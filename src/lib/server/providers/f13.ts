@@ -4,10 +4,10 @@ const ENDPOINT = 'https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1/chat/com
 
 /**
  * F13 Espresso draws one real thing as SVG. It is not a logo model, so it gets
- * the mark only ("a red fox, sitting"). Returns a data URL.
+ * the mark only ("a red fox, sitting"). Returns the SVG source.
  * One picture per request, up to 300 s, no retries (per the Espresso guide).
  */
-export async function f13Mark(subject: string): Promise<string> {
+export async function f13Svg(subject: string): Promise<string> {
 	const response = await fetch(ENDPOINT, {
 		method: 'POST',
 		headers: {
@@ -24,5 +24,5 @@ export async function f13Mark(subject: string): Promise<string> {
 	}
 	const svg: string | undefined = body.choices?.[0]?.message?.content;
 	if (!svg?.startsWith('<svg')) throw new Error('F13 returned no SVG');
-	return 'data:image/svg+xml,' + encodeURIComponent(svg);
+	return svg;
 }

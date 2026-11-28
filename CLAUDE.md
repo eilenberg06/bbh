@@ -12,27 +12,39 @@ Minimal proof of concept on branch `logo-gen`. The user talks to an agent about 
 ## How it fits together
 
 ```
-mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (one tool)
+mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (3 tools)
                                                           |-> reply -> Gradium text-to-speech (WebSocket, browser)
-                                                          '-> tool call -> POST /api/logo -> F13 Espresso -> SVG
+                                                          |-> show_ideas   -> ideas listed on the page (nothing drawn)
+                                                          |-> draw_logo    -> POST /api/logo: F13 draws, Claude reviews a PNG render, redraw (max 3)
+                                                          '-> animate_logo -> POST /api/animate: Claude adds CSS animation to the SVG
+finished drawings/animations -> "[screen] ..." message back to Claude, so it can ask "like it?"
 ```
+
+The conversation flow (set in the system prompt in `brain.ts`): existing or fresh, then name, what it does, look; three ideas on screen; draw only the idea the person approves; when a logo is ready ask if they like it; once approved, offer an animation.
 
 | File | Role |
 |---|---|
 | `src/lib/voice.ts` | Mic capture, speech-to-text socket, end-of-turn detection, speech playback |
 | `src/routes/+page.svelte` | The one page. Holds the conversation history and the logo rows |
-| `src/lib/server/brain.ts` | System prompt, the `generate_logos` tool, the Claude call |
-| `src/lib/server/providers/f13.ts` | F13 Espresso call |
-| `src/routes/api/{chat,logo,gradium-token}/+server.ts` | Endpoints |
+| `src/lib/server/brain.ts` | System prompt, the three tools, the conversation call |
+| `src/lib/server/logo.ts` | Draw-review-redraw loop, the reviewer, the animator, SVG to PNG |
+| `src/lib/server/claude.ts` | Shared client, model, fallback options, error text |
+| `src/lib/server/providers/f13.ts` | F13 Espresso call (returns the SVG source) |
+| `src/routes/api/{chat,logo,animate,gradium-token}/+server.ts` | Endpoints |
 | `src/env.ts` | Declares the env vars |
 
 Design decisions already made with the user:
 
 - Hands-free voice, half-duplex: the mic sends silence while the agent thinks or speaks. Barge-in (interrupting the agent) is planned for later, not now.
 - "Existing startup or fresh idea" is the agent's first question, not a UI mode.
-- Claude is the brain, F13 is the only image generator. Gemini was removed on the user's request.
-- The tool does not draw. It is answered at once with "started" so the agent can reply immediately; the page then calls `/api/logo` in the background.
-- Refinement means the agent calls the tool again with a new complete request. Each call adds a new row.
+- Claude is the brain and the reviewer; F13 is the only image generator. Gemini was removed on the user's request.
+- Ideas first, as text on screen; drawing only after the person approves one. Options are never read aloud.
+- Speech is one short sentence per reply (usually under twelve words). The user found two sentences unnatural.
+- Tools do not do the slow work. They are answered at once so the agent can reply immediately; the page then calls `/api/logo` or `/api/animate` in the background and reports back with a `[screen] ...` message. The page sends it straight away if nobody is talking (`voice.userSpeaking()`), otherwise with the next turn.
+- Every drawing is reviewed by Claude from a PNG render (Claude cannot read SVG images); if not clean, the reviewer writes a better F13 request and it is redrawn, at most 3 drawings. The caption lists each drawing and its verdict.
+- Logos are numbered 1, 2, 3 in drawing order; the page tells `/api/chat` how many exist and which are ready, so `animate_logo` can refuse a logo that is not on screen.
+- Refinement means a new `draw_logo` with a complete new subject. Each call adds a new logo.
+- Animations are CSS `@keyframes` inside the SVG, shown through `<img>`. The server rejects scripts, event attributes and external references, and rejects SVG that does not parse.
 - The server keeps no state. The page sends the full history each turn.
 
 ## SvelteKit 3 specifics (differ from older versions)
@@ -59,23 +71,21 @@ Design decisions already made with the user:
 
 **Claude** (`@anthropic-ai/sdk`, model `claude-opus-5-5`).
 
-- Thinking is always on for this model; depth is set with `output_config.effort` (`low` here for quick turns). Forced `tool_choice` is rejected; the tool is `strict` and the prompt steers when to call it.
+- Thinking is always on for this model; depth is set with `output_config.effort`: `low` for the conversation, `medium` for the reviewer and the animator. Forced `tool_choice` is rejected; the tools are `strict` and the prompt steers when to call them.
+- The reviewer uses structured output (`output_config.format` JSON schema: `clean`, `problems`, `better_request`).
 - The history returned by `/api/chat` contains thinking blocks and must go back unchanged. Never edit or trim it on the page.
 - Refusal fallback is on (`fallbacks: "default"` with beta `server-side-fallback-2026-07-01`).
 
 ## Current state
 
-Tested with real keys: type check, build, F13 drawing and rendering, Gradium token endpoint, and the whole browser voice loop (capture, 24 kHz encoding, turn detection, mic muting, playback) against a stand-in socket fed by Gradium's real models over HTTP.
+The user has run the first version locally with all three keys (voice, Claude brain, F13).
 
-Not yet run live:
-
-1. **Gradium WebSockets against the real server.** The cloud sandbox this was built in cannot carry WebSockets. First thing to check locally. If the sockets fail, look at the browser console and compare message shapes with the docs.
-2. **The Claude brain.** No Anthropic key was available. Check that it asks the opening question, keeps replies to two sentences, calls `generate_logos` with a drawable `subject`, and that a second turn works (history round trip).
+The ideas / review / animation flow was tested in the cloud sandbox with live F13 and a scripted stand-in for the Claude API (no Anthropic key there): ideas shown before drawing, review loop redraws once, `[screen]` messages reach the agent, the animated SVG loads, thinking blocks go back unchanged. Not yet run against the real Claude API: whether real reviews and animations are good, the strict array-of-objects tool schema, structured output together with `fallbacks`, and the `[screen]` timing in voice mode.
 
 ## Next steps, in order
 
-1. Run locally with all three keys and do one full spoken conversation. Fix whatever items 1 and 2 above turn up.
+1. Run the new flow locally end to end and fix what the real Claude API turns up.
 2. Tune end-of-turn feel by ear: `VAD_HORIZON_S`, `VAD_THRESHOLD`, `VAD_STEPS` at the top of `src/lib/voice.ts`.
-3. Tune the `subject` wording in `brain.ts` if F13 marks come out too illustrative for a logo.
+3. Tune the reviewer's bar (`review` in `logo.ts`) if it redraws too often or too rarely, and the `subject` wording if F13 marks look too illustrative.
 4. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.
 5. Later, only if asked: barge-in, Node adapter for deployment, a password.

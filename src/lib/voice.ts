@@ -206,6 +206,8 @@ export function createVoice(handlers: Handlers) {
 		stop,
 		speak,
 		pause: () => void (paused = true),
+		/** True while the person has started a turn that has not ended yet. */
+		userSpeaking: () => spoke,
 		resume: () => void ((paused = false), (words = []), (spoke = false), (quietSteps = 0))
 	};
 }

@@ -4,10 +4,10 @@ Big Berlin Hackathon
 
 ## Voice logo generator (proof of concept)
 
-Talk to an agent about an existing startup or a fresh idea; it asks a few questions and draws a logo.
+Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen, draws the one you pick, checks its own drawing and redraws it if needed, and once you like it offers to animate it.
 
 - **Gradium** turns your speech into text and the agent's replies into speech.
-- **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain. It has one tool, `generate_logos`.
+- **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain, reviews every drawing, and writes the SVG animation.
 - **F13 Espresso** draws the logo mark as SVG. It draws real things, not logos, so the agent gives it one concrete subject ("a red fox, sitting") and the page sets the company name beside the drawing.
 
 ### Run
@@ -34,17 +34,19 @@ Open the page in Chrome, press **Start talking** and allow the microphone. Typin
 - Voice is hands-free but half-duplex: the microphone is muted while the agent thinks or speaks, so you cannot interrupt it yet.
 - Speech-to-text can mishear names ("Brewly" came back as "Browley" in testing). Correct it by voice or type the name.
 - End-of-turn sensitivity is set by three constants at the top of `src/lib/voice.ts`.
-- The brain runs at low effort to keep turns quick. For faster replies, change `MODEL` in `src/lib/server/brain.ts` (for example to `claude-haiku-5-5`).
-- If a safety classifier declines a request, the Anthropic API retries it on a fallback model (`fallbacks: "default"` in `brain.ts`).
+- A logo takes longer now: each drawing is reviewed, and redrawn up to two more times if the reviewer finds problems. The caption shows each drawing and the verdict.
+- The brain runs at low effort to keep turns quick. For faster replies, change `MODEL` (for example to `claude-haiku-5-5`); `MODEL` now lives in `src/lib/server/claude.ts`.
+- If a safety classifier declines a request, the Anthropic API retries it on a fallback model (`fallbacks: "default"` in `src/lib/server/claude.ts`).
 - `/api/gradium-token` hands a speech token to anyone who can reach the server, and `/api/chat` spends your Anthropic credit. Fine locally; add auth before deploying.
 
 ### Where things are
 
 | File | What it does |
 |---|---|
-| `src/lib/server/brain.ts` | Agent prompt, its one tool, the Claude call |
+| `src/lib/server/brain.ts` | Agent prompt and its three tools: `show_ideas`, `draw_logo`, `animate_logo` |
+| `src/lib/server/logo.ts` | Draw, review and redraw loop; the animator |
 | `src/lib/server/providers/f13.ts` | F13 Espresso call |
-| `src/routes/api/` | `chat`, `logo`, `gradium-token` endpoints |
+| `src/routes/api/` | `chat`, `logo`, `animate`, `gradium-token` endpoints |
 | `src/lib/voice.ts` | Microphone, speech-to-text, turn detection, speech playback |
 | `src/routes/+page.svelte` | The one page |
 | `src/env.ts` | Declares the three environment variables |

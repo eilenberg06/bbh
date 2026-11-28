@@ -4,8 +4,8 @@ import type { Finding } from '#lib/audit.ts';
 import type { Draft, FontFace, FontSystem } from '#lib/brand.ts';
 import type { Brand } from '#lib/brand-json.ts';
 import { FONT_SYSTEMS } from '#lib/presets.ts';
-import type { AuditContext } from './index.ts';
-import { closestPresets, rules } from './rules/type.ts';
+import type { AuditContext } from '../index.ts';
+import { closestPresets, rules } from './type.ts';
 
 /** Contexts are built by hand from the fixtures: Halde (a finished fresh brand) and the captured bakery. */
 

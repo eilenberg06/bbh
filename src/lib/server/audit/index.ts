@@ -36,7 +36,7 @@ export type Rule = {
 	check(context: AuditContext): Finding[] | Promise<Finding[]>;
 };
 
-const modules = import.meta.glob<{ rules?: Rule[] }>('./rules/*.ts', { eager: true });
+const modules = import.meta.glob<{ rules?: Rule[] }>(['./rules/*.ts', '!./rules/*.test.ts'], { eager: true });
 
 export const RULES: Rule[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

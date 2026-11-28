@@ -7,7 +7,7 @@ import type { Tool } from '../tool.ts';
  *
  * Each tool is a file in `tools/` that exports `tools: Tool[]`; a file there is found by itself.
  */
-const modules = import.meta.glob<{ tools?: Tool[] }>('./tools/*.ts', { eager: true });
+const modules = import.meta.glob<{ tools?: Tool[] }>(['./tools/*.ts', '!./tools/*.test.ts'], { eager: true });
 
 export const buildTools: Tool[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

@@ -8,6 +8,14 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Anthropic key: the agent brain (Claude)'
 	},
+	GEMINI_API_KEY: {
+		schema: optional,
+		description: 'Gemini key: the model behind the studio agent and the reading of sources. Wins over the Anthropic key when both are set'
+	},
+	GEMINI_MODEL: {
+		schema: optional,
+		description: 'Gemini model id. Defaults to gemini-4-neon'
+	},
 	GRADIUM_API_KEY: {
 		schema: optional,
 		description: 'Gradium key: speech-to-text and text-to-speech'

@@ -42,7 +42,7 @@ export type Exporter = {
 	build(context: ExportContext, name: string): Response | Promise<Response>;
 };
 
-const modules = import.meta.glob<{ exporters?: Exporter[] }>('./formats/*.ts', { eager: true });
+const modules = import.meta.glob<{ exporters?: Exporter[] }>(['./formats/*.ts', '!./formats/*.test.ts'], { eager: true });
 
 export const EXPORTERS: Exporter[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

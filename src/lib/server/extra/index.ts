@@ -5,7 +5,7 @@ import type { Tool } from '../tool.ts';
  * exports `tools: Tool[]`; a file there is found by itself and offered over MCP and in the studio.
  * Set `standalone: true` on a tool whose reply names its own next step.
  */
-const modules = import.meta.glob<{ tools?: Tool[] }>('./tools/*.ts', { eager: true });
+const modules = import.meta.glob<{ tools?: Tool[] }>(['./tools/*.ts', '!./tools/*.test.ts'], { eager: true });
 
 export const extraTools: Tool[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

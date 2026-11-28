@@ -59,6 +59,9 @@ const env = {
 	// The sandbox's proxy fills in the real keys for these two hosts; a placeholder is enough.
 	ESPRESSO_API_KEY: process.env.ESPRESSO_API_KEY || 'placeholder',
 	GRADIUM_API_KEY: process.env.GRADIUM_API_KEY || 'placeholder',
+	// Gemini too goes through the proxy (it holds the key). Set GEMINI_API_KEY to an empty string
+	// in the environment of this script to run the server as if there were no model at all.
+	GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? 'proxy-injected',
 	BASE_URL: base,
 	// Node's own fetch only goes through the sandbox's proxy when told to (the proxy holds the keys).
 	...(process.env.HTTPS_PROXY ? { NODE_USE_ENV_PROXY: '1' } : {})

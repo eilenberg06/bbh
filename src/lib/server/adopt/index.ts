@@ -80,7 +80,7 @@ export type Adopter = {
 	read(evidence: Evidence): Promise<AnyReading | undefined>;
 };
 
-const modules = import.meta.glob<{ adopter?: Adopter; adopters?: Adopter[] }>('./adopters/*.ts', { eager: true });
+const modules = import.meta.glob<{ adopter?: Adopter; adopters?: Adopter[] }>(['./adopters/*.ts', '!./adopters/*.test.ts'], { eager: true });
 
 const adopters: Adopter[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

@@ -24,7 +24,7 @@ export type Extractor = {
 	read(source: Source, context: ReadContext): Promise<Extract>;
 };
 
-const modules = import.meta.glob<{ extractor?: Extractor }>('./extractors/*.ts', { eager: true });
+const modules = import.meta.glob<{ extractor?: Extractor }>(['./extractors/*.ts', '!./extractors/*.test.ts'], { eager: true });
 
 const extractors: Extractor[] = Object.entries(modules)
 	.sort(([a], [b]) => a.localeCompare(b))

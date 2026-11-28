@@ -137,6 +137,30 @@ Claude-Session: https://claude.ai/code/session_0198AGJDoR8VG5vfSwRmqGgN
 what is not done or not checked, plainly; "Needs from the integrator" (exact changes outside your
 files, or "nothing"); the commit hash.
 
+## Decided after the first packages were started
+
+These came out of going through the plan with the product owner. They bind every package started
+from now on; packages already merged are brought in line by the second wave below.
+
+- **The existing brand is the way in that must work best.** When there is a choice of where to
+  spend care and checking, spend it there.
+- **Many brands, with accounts.** Brands will live under `/b/<brand>/...` (the studio, the kit,
+  the exports, the sources, the MCP endpoints). So no address is written out by hand any more:
+  in pages, every link and every request goes through `at()` (`src/lib/at.ts`):
+  `href={at('/kit/colors')}`, `fetch(at('/studio/api/state'))`; on the server, every address in a
+  tool reply or an export goes through `brandUrl(origin, path)` (`src/lib/server/links.ts`).
+  Today both return the address unchanged.
+- **The model is Gemini** (`gemini-4-neon`, through `GEMINI_API_KEY`), with Claude as the second
+  choice when only an Anthropic key is set. Server code that needs a model calls the provider
+  layer in `src/lib/server/llm/` (package `llm-provider`), not a vendor's SDK. In this sandbox the
+  proxy holds the Gemini key and `with-server.mjs` sets a placeholder, so calls to the real model
+  work; keep them few and small, and still try the paths without any key
+  (`GEMINI_API_KEY= ANTHROPIC_API_KEY=` in front of the command).
+- **Sign-in is by Vonage Verify, with a second factor for admins**; everyone a brand's creator
+  invites may edit it, with no roles; a kit is public once published.
+- **The gates are the steps themselves** (strategy, values, fonts, colours, and so on), possibly
+  with more to come; `GATES` in `src/lib/gates.ts` stays the one place that says so.
+
 ## Work packages
 
 Each package: id, what it is for, what it owns, what done looks like.
@@ -507,6 +531,25 @@ by a Google stylesheet link) that shows the three options side by side well enou
 light and dark. `get_preview` returns it by default (`full: true` for the old page). A `Reply`
 may carry images, and `mcp.ts` passes them on; the `propose_*` replies attach a small PNG contact
 sheet of the options where one can be drawn without a browser (colour, roundness, surface).
+
+### I. Model
+
+**llm-provider** — One way to call a model, whichever vendor answers.
+Owns: `src/lib/server/llm/`.
+`provider()` says which model answers (`gemini` when `GEMINI_API_KEY` is set, else `claude` when
+`ANTHROPIC_API_KEY` is, else none) and `llmAvailable()` whether one does. On top of that, the
+three kinds of call this app makes, each working the same for both vendors: `ask` (a system
+prompt, text and optionally images in, text out, with an effort hint), `askJson` (the same with a
+JSON Schema, answering the parsed object; Gemini through the OpenAI-compatible endpoint
+`https://generativelanguage.googleapis.com/v1beta/openai/` with `response_format`, Claude through
+`output_config.format`), and `converse` (a conversation with tools: messages and tool definitions
+in the shape of `toolList()` in `call.ts`, streamed back as text deltas and tool calls, with the
+tool results fed back by the caller, and a history value the caller stores and hands back
+unchanged, since each vendor needs its own fields kept, such as thinking blocks or thought
+signatures). Errors come back as one plain sentence (`describeError`). Usage is logged per call
+as `claude.ts` does. Plain `fetch`, no new package. Done: unit tests against a stand-in for each
+vendor's wire format, and one real round of each call against `gemini-4-neon` (a JSON answer, a
+picture described, a two-step tool conversation).
 
 ### H. The studio (our platform)
 

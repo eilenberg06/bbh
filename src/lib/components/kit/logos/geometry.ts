@@ -1,0 +1,73 @@
+/**
+ * The measurements the kit's Logos page draws with: where the drawing really sits inside the
+ * logo's canvas (a drawing rarely fills it), how much clear space to keep around it, and how small
+ * it may be used. Pure arithmetic, shared by the page and its tests; the measuring itself happens
+ * on the server (`src/routes/kit/logos/measure.ts`).
+ */
+
+/** A rectangle in the logo's own units (its SVG width and height). */
+export type Box = { x: number; y: number; width: number; height: number };
+
+/** The grounds the page shows the logo on. */
+export const GROUNDS = ['light', 'dark', 'brand'] as const;
+export type Ground = (typeof GROUNDS)[number];
+
+export type Measure = {
+	/** The logo's canvas. */
+	width: number;
+	height: number;
+	/** The part of the canvas that is drawn on, so empty margins in the file do not count. */
+	box: Box;
+	/** For each ground: the share (0 to 1) of the drawing's outline that stands out against it. */
+	reads: Record<Ground, number>;
+};
+
+/** Below this share of visible outline, the page says parts of the logo get lost on a ground. */
+export const READS_WELL = 0.85;
+/** Below this, most of it does. */
+export const MOSTLY_LOST = 0.6;
+
+const percent = (value: number) => `${Math.round(value * 10000) / 100}%`;
+
+/**
+ * CSS for an element that shows the logo as its background, cropped to the drawn part: the
+ * element's aspect ratio and the background's size and position. With these the drawing touches
+ * the element's edges, so clear space and sizes are measured from the drawing, not the file.
+ */
+export function crop(measure: Pick<Measure, 'width' | 'height' | 'box'>): { ratio: string; size: string; position: string } {
+	const { width, height, box } = measure;
+	// Along each axis the background is (canvas / drawing) times the element; a percentage position
+	// p places the background's p-point on the element's p-point, which gives offset / (canvas - drawing).
+	const position = (offset: number, canvas: number, drawn: number) => (canvas - drawn <= 0 ? 0 : offset / (canvas - drawn));
+	return {
+		ratio: `${box.width} / ${box.height}`,
+		size: `${percent(width / box.width)} ${percent(height / box.height)}`,
+		position: `${percent(position(box.x, width, box.width))} ${percent(position(box.y, height, box.height))}`
+	};
+}
+
+/**
+ * The clear space: a quarter of the drawing's shorter side, called x. As a share of the drawing's
+ * width and height, for drawing it with percentages.
+ */
+export function clearSpace(box: Box): { x: number; ofWidth: number; ofHeight: number } {
+	const x = Math.min(box.width, box.height) / 4;
+	return { x, ofWidth: x / box.width, ofHeight: x / box.height };
+}
+
+/** How wide the drawing is against its height. */
+export const ratioOf = (box: Box) => (box.height > 0 ? box.width / box.height : 1);
+
+/**
+ * The smallest the logo may be used, as a width. A compact mark holds up small; a wide wordmark
+ * needs more width for its letters to stay readable.
+ */
+export function minimum(box: Box): { screen: number; print: number; kind: 'compact' | 'wide' | 'long' } {
+	const ratio = ratioOf(box);
+	if (ratio < 1.6) return { screen: 24, print: 8, kind: 'compact' };
+	if (ratio < 3) return { screen: 64, print: 18, kind: 'wide' };
+	return { screen: 96, print: 25, kind: 'long' };
+}
+
+/** The whole canvas, for a logo that could not be measured. */
+export const wholeCanvas = (width: number, height: number): Box => ({ x: 0, y: 0, width, height });

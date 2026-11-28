@@ -6,7 +6,8 @@
 	/** A surface style: its line weight, its three depths, and an interface drawn with them. */
 	let { surface, name, copy }: { surface: Surface; name: string; copy: Copy } = $props();
 
-	const flat = $derived(Object.values(surface.shadow).every((shadow) => shadow === 'none'));
+	// A shadow of no size (`0 0 #0000`, see `presets.ts`) is no shadow, the same as `none`.
+	const flat = $derived(Object.values(surface.shadow).every((shadow) => shadow === 'none' || /^0 0 #0000$/.test(shadow.trim())));
 	const DEPTHS = [
 		{ name: 'sm', set: 'shadow-sm' },
 		{ name: 'md', set: 'shadow-md' },

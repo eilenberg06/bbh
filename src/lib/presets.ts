@@ -161,10 +161,15 @@ export const SURFACES: Surface[] = [
 		title: 'Soft with shadows',
 		note: 'Light borders and soft shadows. Layers feel lifted.',
 		borderWidth: '1px',
+		// In the text colour, not black: on a near-black page a black shadow cannot be seen, and the
+		// soft surface looked flat in dark mode. The text colour is dark in light mode (the same
+		// shadow as before) and light in dark mode, where the shadow becomes a faint glow that lifts
+		// the layer. The variable resolves where the shadow is used, in the pages (`themeVars`) and in
+		// the exports (`@theme inline`), so one value serves both modes.
 		shadow: {
-			sm: '0 1px 2px 0 rgb(0 0 0 / 0.06)',
-			md: '0 4px 12px -2px rgb(0 0 0 / 0.10), 0 2px 4px -2px rgb(0 0 0 / 0.06)',
-			lg: '0 16px 32px -8px rgb(0 0 0 / 0.16), 0 4px 8px -4px rgb(0 0 0 / 0.08)'
+			sm: '0 1px 2px 0 color-mix(in oklab, var(--foreground) 7%, transparent)',
+			md: '0 4px 12px -2px color-mix(in oklab, var(--foreground) 11%, transparent), 0 2px 4px -2px color-mix(in oklab, var(--foreground) 7%, transparent)',
+			lg: '0 16px 32px -8px color-mix(in oklab, var(--foreground) 17%, transparent), 0 4px 8px -4px color-mix(in oklab, var(--foreground) 9%, transparent)'
 		}
 	},
 	{

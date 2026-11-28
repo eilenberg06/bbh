@@ -7,6 +7,8 @@ description: How to choose roundness, surface style and motion for a brand from 
 
 Three small decisions, taken one after the other, that set how every button, card and transition feels. The presets are fixed (`get_presets` lists them with their ids); your part is to pick which to offer, say what each would mean for this brand, and keep the three decisions consistent with the fonts and colours already chosen. These steps are quick. Do not turn them into a workshop, and do not merge them into one question.
 
+For a brand that already exists, all three are measured from its website (corner radii of buttons and cards, borders and shadows, durations and easing curves) and adopted as measured, which may lie between two presets. Offer presets only where nothing was measured, where the site is inconsistent (the reading then puts the nearest presets on the table), or where the person wants a change; then say which preset is nearest to what they have now.
+
 ## Roundness
 
 Five steps, from square to very round. Offer three.

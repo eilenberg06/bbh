@@ -7,6 +7,8 @@ description: How to choose three font systems for a brand from this server's fix
 
 The typeface is the first thing that gives the values a visible form, and the later steps (colour, roundness) are judged next to it. The set is fixed: thirteen systems, each a heading, a body and a mono typeface that work together, in four characters (modern, premium, friendly, bold). You choose three of them and argue for each from the values.
 
+For a brand that already exists, its own typefaces are read from its website, its PDFs and its font files and adopted as they are, even when they are not in the set; a face that cannot be loaded is a finding with the closest systems as its ways out (see `brand-review`). Propose from the set only where the material shows no typeface, or where the person wants to change. Then lead with the system closest in character to what the brand uses (serif or sans, narrow or wide, light or heavy) and say in each reason how far it moves from it.
+
 ## How to choose
 
 1. Call `get_presets` and read the set from the reply: each system has an id, its three typefaces, a character, mood words and a note. Work from that list, not from memory.
@@ -30,4 +32,4 @@ Things worth knowing when you argue:
 
 Show the preview (see `brand-presenting`): the same text set in the three systems. Ask which one, or what is missing. Record the pick with `choose`. If none fits, ask what bothers them, then propose three again; that replaces the open options.
 
-Avoid: recommending what is popular; typefaces outside the set (if the person asks for one, say the set is fixed for now and offer the closest system); reasons that describe the typeface without mentioning a value.
+Avoid: recommending what is popular; typefaces outside the set for a fresh brand (if the person asks for one, say the set is fixed for now and offer the closest system; a brand's own typefaces come in with its material instead); reasons that describe the typeface without mentioning a value.

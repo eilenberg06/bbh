@@ -1,17 +1,19 @@
 ---
 name: brand-strategy
-description: How to start a brand for a fresh idea with this server and work out its strategy and values. Use at the very beginning (asking for the idea and existing material, start_brand), while filling the strategy with set_strategy, and for the values table with propose_values and set_values.
+description: How to start a brand for a fresh idea with this server and work out its strategy and values, and how to fill the strategy and values of an existing brand where its material leaves gaps. Use at the beginning of a fresh brand (start_brand), while filling the strategy with set_strategy, and for the values table with propose_values and set_values.
 ---
 
 # Start, strategy and values
 
 Everything later is argued from what is recorded here: fonts, colours and form are chosen from the values' keywords, and the colours from the competitors. Vague input here gives arbitrary design later. Talk to the person in their language.
 
-## 1. Start
+For a brand that already exists, skip the start: the brand comes from `adopt_brand` (see `existing-brand`), and sections 2 and 3 below are how to fill what its material does not answer. There the material is the brand's own, so write the strategy as the brand is, in its own terms, and quote it where it says something well.
+
+## 1. Start (fresh idea)
 
 1. Call `get_brand`. The server keeps one brand. If one is in progress, tell the person its name and ask whether to continue with it or discard it. `start_brand` only replaces a brand when they have confirmed that by name.
 2. In one message, ask what the idea is and whether they have anything already: notes, a pitch, a strategy paper, a deck or PDF, images such as a moodboard or screenshots of brands they like.
-3. Read all of it before asking anything else. The server never sees files, only what you pass as text, so read them yourself (files on disk in Claude Code, uploads in Claude). For images, note what they show: colours, typefaces, mood, and what the brands they like have in common.
+3. Read all of it before asking anything else. On this way the server never sees the files, only what you pass as text, so read them yourself (files on disk in Claude Code, uploads in Claude). For images, note what they show: colours, typefaces, mood, and what the brands they like have in common.
 4. Call `start_brand` with the name, the idea in your own words, and a summary of the material that keeps the facts and wording that matter for a brand: audience, competitors, claims, tone, colours or names already in use. If there is no name yet, agree on a working name; it can change.
 
 ## 2. Strategy

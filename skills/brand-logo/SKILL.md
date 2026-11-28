@@ -5,6 +5,8 @@ description: How to get to a logo for the brand with this server's drawing tools
 
 # Logo
 
+If the brand already has a logo, it is not drawn here: it comes in as a source (`add_source` with `kind` "logo", ideally an SVG) and `adopt_brand` records it (see `existing-brand`). The drawing tools are for a brand that has no logo yet.
+
 The logo comes last because it has to fit everything already decided: it uses the palette's colours and sits next to the brand name set in the chosen heading typeface. The page places the name beside the mark, so the mark itself never contains text.
 
 ## What the drawing tools can do
@@ -41,6 +43,6 @@ Offer it once the person is happy with a logo; it can be skipped.
 
 ## Recording it
 
-When the person has said which logo is the one, call `choose_logo` with its number. The brand page and the logo exports then show that logo, and the animation approved for it is exported with it. That completes the brand; the "Next:" line then points to the exports.
+When the person has said which logo is the one, call `choose_logo` with its number. The brand page and the logo exports then show that logo, and the animation approved for it is exported with it. On the fresh way that is the last decision; the "Next:" line then points to the brand page, the exports and the review before publishing.
 
 Avoid: drawing all three ideas "to compare"; style words in a subject for the drawing model; putting the name or letters into the subject; calling `choose_logo` because a drawing came back clean rather than because the person chose it.

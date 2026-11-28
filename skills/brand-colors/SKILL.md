@@ -7,6 +7,10 @@ description: The method for deriving three colour palettes for a brand from its 
 
 You make a few decisions per option; the server does the arithmetic. From an anchor colour, a harmony and a temperature for the greys it computes the full shadcn/ui token set (background, foreground, primary, secondary, muted, accent, destructive, border, ring, chart colours) for light and dark, checks the text contrast against WCAG AA, and shifts lightness where a pair fails. Its reply says what it adjusted.
 
+## A brand that already exists
+
+Its colours are read from its material and adopted as they are: the brand colour exactly as measured, its own background and text colours, completed for what a website never shows (dark mode, charts) and checked for contrast. What fails, or where the guideline and the site disagree, comes back as findings with repaired and computed alternatives (see `brand-review`); the person chooses. Use the method below only where the material shows no clear brand colour, or where the person wants a change. If they have a brand colour, keep it as the anchor of the option closest to what they have, and say in every reason what the option changes about the colours their customers know.
+
 ## Why not "blue means trust"
 
 Tables that assign a meaning to each hue are weakly supported, and they send every brand in a category to the same colour, which is how categories end up all blue. What carries a brand colour is two other things: how it relates to the colours around it in the category, and its chroma and lightness. So reason from those. Treat all of it as direction, not science, which is why the person sees three options.

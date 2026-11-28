@@ -98,7 +98,7 @@ describe('next addresses', () => {
 			undefined,
 			`/${'a'.repeat(2001)}`
 		])
-			expect(safeNext(bad)).toBe('/start');
+			expect(safeNext(bad)).toBe('/');
 		expect(safeNext('/%2F%2Fevil.example')).toBe('/%2F%2Fevil.example');
 	});
 

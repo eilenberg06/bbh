@@ -5,17 +5,20 @@ import { changePassword } from '#lib/server/accounts/flow.ts';
 import { requireUser } from '#lib/server/accounts/guard.ts';
 import { ago, inMode } from '#lib/server/accounts/pages.ts';
 import { clearSessionCookie, endSession, endSessionsOf, sessionById, sessionsOf } from '#lib/server/accounts/sessions.ts';
+import { brandsOf } from '#lib/server/brands/registry.ts';
+import { brandName } from '#lib/components/front/summary.server.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
- * One's own account: change the password, see the sessions that are open and end any of them, or
- * sign out everywhere at once.
+ * One's own account: the brands one belongs to, change the password, see the sessions that are
+ * open and end any of them, or sign out everywhere at once.
  */
 
 export const load: PageServerLoad = async (event) => {
 	const user = requireUser(event);
-	const [account, sessions] = await Promise.all([accountById(user.id), sessionsOf(user.id)]);
+	const [account, sessions, brands] = await Promise.all([accountById(user.id), sessionsOf(user.id), brandsOf(user.id)]);
 	return {
+		brands: await Promise.all(brands.map(async (brand) => ({ id: brand.id, slug: brand.slug, name: await brandName(brand) }))),
 		email: user.email,
 		admin: user.admin,
 		team: isAdminEmail(user.email),

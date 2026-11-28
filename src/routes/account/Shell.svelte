@@ -9,7 +9,7 @@
 
 	/**
 	 * The frame of the account pages: the studio's name, light or dark, and who is signed in. Neutral
-	 * shadcn look like /start: no brand dresses these pages. `width` is the column: narrow for the
+	 * shadcn look: no brand dresses these pages (the front door, /new, /join and a brand's team page wear it too). `width` is the column: narrow for the
 	 * sign-in forms, wide for the lists.
 	 */
 	let {
@@ -37,7 +37,7 @@
 <div class={['chrome min-h-screen bg-background text-foreground', mode]}>
 	<header class="border-b border-border">
 		<div class={['mx-auto flex h-14 items-center gap-3 px-4 sm:px-6', width === 'wide' ? 'max-w-5xl' : 'max-w-3xl']}>
-			<a href={here('/start')} class="flex shrink-0 items-center gap-2 text-sm font-semibold">
+			<a href={here('/')} class="flex shrink-0 items-center gap-2 text-sm font-semibold">
 				<span class="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
 					<Shapes class="size-4" aria-hidden="true" />
 				</span>

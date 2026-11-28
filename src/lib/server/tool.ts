@@ -11,8 +11,11 @@ export const object = (properties: Record<string, unknown>, optional: string[] =
 /** The answer to a call: `text` for the model, and `action` for whoever does the work. */
 export type Outcome = { text: string; action?: Action; isError?: boolean };
 
-/** The answer of a tool that does its own work. */
-export type Reply = { text: string; isError?: boolean };
+/** A picture for the calling model, base64 without a `data:` prefix. MCP passes it on as image content. */
+export type Image = { data: string; mimeType: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' };
+
+/** The answer of a tool that does its own work. `images` follow the text, in this order. */
+export type Reply = { text: string; isError?: boolean; images?: Image[] };
 
 /** What a working tool is told about the request. `origin` is the address the caller used. */
 export type Context = { origin: string };

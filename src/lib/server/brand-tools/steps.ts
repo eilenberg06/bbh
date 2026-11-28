@@ -11,12 +11,15 @@ import {
 } from '#lib/brand.ts';
 import { PRESETS } from '#lib/presets.ts';
 import { assertReady, assertThree, choose, keep, propose, requireDraft, saveDraft } from '../draft.ts';
-import { object, type Tool } from '../tool.ts';
+import { brandUrl } from '../links.ts';
+import { compactPreview, contactSheet, missing } from '../preview/index.ts';
+import { object, type Reply, type Tool } from '../tool.ts';
 
 /**
  * The tools for the steps where the person picks one of three options: four that pick from the
  * fixed sets (fonts, roundness, surface, motion), two the caller writes (voice, imagery), the one
- * that records a pick, and the one that hands out a preview page as HTML.
+ * that records a pick, and the one that hands out a preview as HTML (compact by default, see
+ * `preview/`).
  */
 
 const OPTION_STEPS = STEPS.filter((step): step is OptionStep => step !== 'values');
@@ -70,16 +73,21 @@ function checked<T extends { label: string; title?: string; reason: string }>(op
 	return tidy.sort((a, b) => a.label.localeCompare(b.label)) as (T & { label: Label })[];
 }
 
-/** Stores the options and answers with one line each and the address of the preview. */
-async function table<S extends OptionStep>(draft: Draft, step: S, options: Option<S>[], origin: string) {
+/**
+ * Stores the options and answers with one line each, the address of the preview and, for the
+ * steps that can be drawn without a browser (roundness and surface here), a picture of the three.
+ */
+async function table<S extends OptionStep>(draft: Draft, step: S, options: Option<S>[], origin: string): Promise<Reply> {
 	propose(draft, step, options);
 	await saveDraft(draft);
+	const images = contactSheet(draft, step);
 	return {
 		text: [
 			`Three options for ${step} are on the table:`,
 			...options.map((option) => `${option.label}. ${named(step, option as Option)}. ${option.reason}`),
-			`Preview: ${origin}/brand/options/${step}`
-		].join('\n')
+			`Preview: ${brandUrl(origin, `/brand/options/${step}`)}`
+		].join('\n'),
+		...(images.length ? { images } : {})
 	};
 }
 
@@ -327,22 +335,28 @@ export const stepsTools: Tool[] = [
 	{
 		name: 'get_preview',
 		description:
-			'Get a preview page as one self-contained HTML document (styles embedded, no scripts). It is for clients that cannot open the local page whose address the propose tools return: show the HTML to the person as an artifact, and remove that artifact once the step is decided. Where the person can open the address in a browser, give them the address instead and do not call this. The reply is large (a whole page), so call it once per page and only when you will show it.',
-		input_schema: object({
-			page: {
-				type: 'string',
-				enum: ['brand', ...STEPS],
-				description:
-					"'brand' for the page of the whole brand as decided so far, or a step (values, fonts, colors, roundness, surface, motion, voice, imagery) for the options of that step that are on the table."
-			}
-		}),
-		async run({ page }: { page: 'brand' | Step }, { origin }) {
+			"Get a preview of a step's options, or of the brand so far, as one small self-contained HTML document (a few kilobytes: inline styles, no scripts, light and dark shown together, fonts from Google Fonts). It is for clients that cannot open the local page whose address the propose tools return: show the HTML to the person as an artifact exactly as it is, and replace that artifact once the step is decided. Where the person can open the address in a browser, give them the address instead and do not call this. Call it once per page and only when you will show it. With full set to true it returns the whole options page instead (90 to 180 KB, every detail), only for a client that can show a large document without writing it out again.",
+		input_schema: object(
+			{
+				page: {
+					type: 'string',
+					enum: ['brand', ...STEPS],
+					description:
+						"'brand' for the page of the whole brand as decided so far, or a step (values, fonts, colors, roundness, surface, motion, voice, imagery) for the options of that step that are on the table."
+				},
+				full: {
+					type: 'boolean',
+					description: 'True for the whole page instead of the compact one. Leave it out unless the compact preview is not enough.'
+				}
+			},
+			['full']
+		),
+		async run({ page, full }: { page: 'brand' | Step; full?: boolean }, { origin }) {
 			const draft = await requireDraft();
-			if (page !== 'brand') {
-				const open = page === 'values' ? draft.candidates.length : draft.options[page]?.length;
-				if (!open) throw new Error(`Nothing is on the table for ${page}, so there is no options page to show.`);
-			}
-			const address = page === 'brand' ? `${origin}/brand/standalone` : `${origin}/brand/standalone/options/${page}`;
+			const why = missing(draft, page);
+			if (why) throw new Error(why);
+			if (!full) return { text: await compactPreview(draft, page) };
+			const address = brandUrl(origin, page === 'brand' ? '/brand/standalone' : `/brand/standalone/options/${page}`);
 			let response: Response;
 			try {
 				response = await fetch(address, { signal: AbortSignal.timeout(20_000) });

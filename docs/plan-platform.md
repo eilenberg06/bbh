@@ -156,10 +156,26 @@ from now on; packages already merged are brought in line by the second wave belo
   proxy holds the Gemini key and `with-server.mjs` sets a placeholder, so calls to the real model
   work; keep them few and small, and still try the paths without any key
   (`GEMINI_API_KEY= ANTHROPIC_API_KEY=` in front of the command).
-- **Sign-in is by Vonage Verify, with a second factor for admins**; everyone a brand's creator
-  invites may edit it, with no roles; a kit is public once published.
-- **The gates are the steps themselves** (strategy, values, fonts, colours, and so on), possibly
-  with more to come; `GATES` in `src/lib/gates.ts` stays the one place that says so.
+- **Sign-in is email and password for everyone. Admins also confirm a one-time code from Vonage
+  Verify at every sign-in.** Admins are our own team, across all brands, named in the server's
+  configuration; customers are never admins. Inside a brand there are no roles: its creator and
+  everyone they invite may edit everything. A kit is public once the brand is signed off.
+- **An MCP client reaches a brand through a secret address** that the brand's members can copy
+  and renew: one that can change the brand, one read-only for building.
+- **The gates are the steps themselves**, with three more: Collect before everything; one gate per
+  decision (strategy, values, typography, colour, roundness, surface, motion, voice, imagery,
+  logo); Assets (real pictures, material in order); and Sign-off at the end, which is what
+  `publish_brand` records. `GATES` in `src/lib/gates.ts` stays the one place that says so.
+- **Storage stays files**, one folder per brand, with the accounts in files beside them; no
+  database until more than one server instance is needed.
+
+Packages that came out of these decisions (their entries were given to their agents directly):
+`llm-provider` and `llm-callsites` (every model call through one layer, Gemini first), `accounts`
+(sign-up, sign-in, sessions, the admin list, the Vonage code step, `/account`, `/admin`), `gates`
+(the real gate list and sign-off), `glue` (what the first packages asked of each other's files),
+and, after everything else is merged, `brands` (many brands under `/b/<brand>`, membership and
+invites, the guards, the secret MCP addresses, and every address through `at()` and
+`brandUrl()`).
 
 ## Work packages
 

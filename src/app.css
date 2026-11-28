@@ -10,7 +10,11 @@
 
 /* Class names are looked for in src/ only, not in docs or other folders of the repository. */
 @import 'tailwindcss' source('.');
-@import 'tw-animate-css';
+/*
+ * By path: the package only offers itself under the `style` condition, which the server half of
+ * the build does not use, so `@import 'tw-animate-css'` works in dev and fails in `npm run build`.
+ */
+@import '../node_modules/tw-animate-css/dist/tw-animate.css';
 
 /*
  * `dark:` applies inside a dark scope. A light scope nested in a dark one switches it off again

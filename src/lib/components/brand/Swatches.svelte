@@ -33,7 +33,7 @@
 			</div>
 		{/each}
 	</div>
-	<div class="grid grid-cols-[3fr_5fr] gap-1.5">
+	<div class="grid gap-1.5 @xs:grid-cols-[3fr_5fr]">
 		<div class="grid grid-cols-3 gap-1.5">
 			{#each LINES as token (token)}
 				<div class="min-w-0">

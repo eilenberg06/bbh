@@ -204,7 +204,7 @@ export interface Brand {
 	strategy?: StrategyBlock;
 	logos: Entry<LogoValue>[];
 	colors: Entry<ColorValue>[];
-	/** For a generated brand, `page` is the selector the variable is set on: `:root` or `.dark`. */
+	/** For a generated brand, `page` is where the variable is set: `:root`, `.dark` or `@theme inline`. */
 	cssVariables: { name: string; value: string; page: string }[];
 	typography: {
 		families: Entry<FontFamilyValue>[];

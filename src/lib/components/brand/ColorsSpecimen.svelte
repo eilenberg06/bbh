@@ -31,7 +31,7 @@
 			<span class="size-3 rounded-full border border-border" style:background-color={palette.recipe.anchor}></span>
 			{palette.recipe.anchor.toUpperCase()}
 		</p>
-		<p class="mt-1 truncate">{palette.recipe.harmony} · {palette.recipe.neutral} greys · {DISTANCE[palette.recipe.distance]}</p>
+		<p class="mt-1">{palette.recipe.harmony} · {palette.recipe.neutral} greys · {DISTANCE[palette.recipe.distance]}</p>
 	</div>
 
 	<div class={['grid gap-3', detail && '@4xl:grid-cols-2']}>

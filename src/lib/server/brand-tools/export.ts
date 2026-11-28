@@ -34,7 +34,7 @@ export const exportTools: Tool[] = [
 				);
 			draft.chosen.logo = logo;
 			await saveDraft(draft);
-			const { animation } = (await chosenLogo(draft))!;
+			const animation = (await chosenLogo(draft))?.animation;
 			return {
 				text:
 					`Logo ${logo} is the final logo of ${draft.name}.` +

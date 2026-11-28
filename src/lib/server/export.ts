@@ -213,6 +213,9 @@ export function themeCss(draft: Draft): string {
 
 // ---------- brand.json ----------
 
+/** A drawn logo with its files, or nothing. */
+type Finished = Awaited<ReturnType<typeof finished>>;
+
 const oklch = converter('oklch');
 
 /** Plain-language hue family, with the thresholds of the onboarding app's `hueFamily`. */
@@ -243,7 +246,6 @@ function generated<T>(id: string, role: string, value: T, reason?: string, label
 	};
 }
 
-/** Tokens in the order that decides which one names a colour that several of them share. */
 /** Roughly how much of a screen each role covers; every role not listed counts 1. */
 const WEIGHT: Partial<Record<Token, number>> = {
 	background: 60,
@@ -318,7 +320,7 @@ const SIZES = [12, 14, 16, 18, 20, 24, 30, 36, 48];
  * reason a person picked it for is not known here. What the option itself says stands in.
  */
 function reasons(draft: Draft) {
-	const { fonts, colors, roundness, surface, motion, imagery } = draft.chosen;
+	const { fonts, colors, roundness, surface, motion } = draft.chosen;
 	const where = {
 		close: 'close to what is usual in the category',
 		between: 'between the usual in the category and standing apart from it',
@@ -334,8 +336,7 @@ function reasons(draft: Draft) {
 			].join(' '),
 		roundness: roundness && `${roundness.title}. ${roundness.note}`,
 		surface: surface && `${surface.title}. ${surface.note}`,
-		motion: motion && `${motion.title}. ${motion.note}`,
-		imagery: imagery?.summary
+		motion: motion && `${motion.title}. ${motion.note}`
 	};
 }
 
@@ -343,7 +344,7 @@ function reasons(draft: Draft) {
  * The brand in the `brand.json` format. Only what is decided is in it: a step without a decision
  * leaves its part empty, where the theme exports fall back to shadcn's defaults.
  */
-export function brandJson(draft: Draft, origin: string, logo?: Awaited<ReturnType<typeof finished>>): Brand {
+export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand {
 	const { chosen, strategy } = draft;
 	const look = lookOf(draft);
 	const why = reasons(draft);
@@ -595,8 +596,6 @@ export function brandJson(draft: Draft, origin: string, logo?: Awaited<ReturnTyp
 }
 
 // ---------- files ----------
-
-type Finished = Awaited<ReturnType<typeof finished>>;
 
 /**
  * Why each export cannot be had right now, in words a caller can act on. An export that is not

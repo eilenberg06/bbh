@@ -87,12 +87,3 @@ export function bezier(motion: Motion): [number, number, number, number] {
 
 export const isOptionStep = (step: Step): step is OptionStep => step !== 'values';
 
-/** The files the brand can be taken away as, under /brand/export/. */
-export const EXPORTS = [
-	{ file: 'brand.json', what: 'Everything that is decided, strategy included, as data.' },
-	{ file: 'theme.json', what: 'The theme as a shadcn/ui registry item: colours, radius, fonts.' },
-	{ file: 'theme.css', what: 'The same theme as CSS variables, to paste into a stylesheet.' },
-	{ file: 'logo.svg', what: 'The logo as a vector file.' },
-	{ file: 'logo.png', what: 'The logo as an image.' },
-	{ file: 'brand.html', what: 'This page as one file that works on its own. Print it for a PDF.' }
-] as const;

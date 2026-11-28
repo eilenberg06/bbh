@@ -3,6 +3,7 @@ import { STEPS, type Step } from '#lib/brand.ts';
 import type { Mode } from '#lib/components/brand/kit.ts';
 import { file } from '#lib/server/board.ts';
 import { loadDraft } from '#lib/server/draft.ts';
+import { listExports } from '#lib/server/export.ts';
 
 /**
  * What the brand pages need from the server. The normal pages and their standalone twins show the
@@ -26,7 +27,14 @@ async function logoOf(n: number | undefined): Promise<string | null> {
 
 export async function brandData(url: URL) {
 	const draft = (await loadDraft()) ?? null;
-	return { draft, mode: modeOf(url), origin: url.origin, logo: await logoOf(draft?.chosen.logo) };
+	return {
+		draft,
+		mode: modeOf(url),
+		origin: url.origin,
+		logo: await logoOf(draft?.chosen.logo),
+		// Every format there is, with why it cannot be had yet, as export_brand lists them.
+		exports: draft ? await listExports(draft, url.origin) : []
+	};
 }
 
 export async function optionsData(url: URL, step: string) {

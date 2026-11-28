@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { describeError } from '#lib/server/claude.ts';
+import { describeError } from '#lib/server/llm/index.ts';
 import { animate } from '#lib/server/logo.ts';
 import type { RequestHandler } from './$types';
 

@@ -1,3 +1,6 @@
+// Claude's settings for the model layer (`llm/anthropic.ts`), which is the only caller of the
+// client now: the model, the refusal fallback, cache points and the usage line. `describeError`
+// stays for the many places that import it; for an error of either vendor prefer the layer's.
 import Anthropic from '@anthropic-ai/sdk';
 import { ANTHROPIC_API_KEY } from '$app/env/private';
 
@@ -23,15 +26,6 @@ export function logUsage(label: string, message: Anthropic.Beta.BetaMessage) {
 	console.log(
 		`[claude] ${label}: cache read ${u.cache_read_input_tokens ?? 0}, cache written ${u.cache_creation_input_tokens ?? 0}, uncached ${u.input_tokens}, output ${u.output_tokens}`
 	);
-}
-
-/** All text blocks of a response, joined. Thinking blocks are skipped. */
-export function textOf(message: Anthropic.Beta.BetaMessage): string {
-	return message.content
-		.filter((block) => block.type === 'text')
-		.map((block) => block.text)
-		.join(' ')
-		.trim();
 }
 
 /** Readable message for the page when an Anthropic call fails. */

@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { describeError } from '#lib/server/claude.ts';
+import { describeError } from '#lib/server/llm/index.ts';
 import { drawReviewed } from '#lib/server/logo.ts';
 import type { RequestHandler } from './$types';
 
-/** Draws the mark (F13, or Claude for a stylised one), reviews it with Claude, redraws if needed. */
+/** Draws the mark (F13, or the model for a stylised one), reviews it with the model, redraws if needed. */
 export const POST: RequestHandler = async ({ request }) => {
 	const { subject, name, stylised } = await request.json();
 	if (typeof subject !== 'string' || !subject.trim())

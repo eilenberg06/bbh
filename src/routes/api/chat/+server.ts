@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { chat } from '#lib/server/brain.ts';
-import { describeError } from '#lib/server/claude.ts';
+import { describeError } from '#lib/server/llm/index.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {

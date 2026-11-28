@@ -1,36 +1,31 @@
-// Claude reads screenshots + copy (voice, imagery, signature moves) and guideline text (declared spec).
+// A model (Gemini, or Claude with only an Anthropic key) reads screenshots + copy (voice, imagery,
+// signature moves) and guideline text (declared spec). The file keeps its name: `run.ts` imports it.
 import fs from "fs";
 import path from "path";
-import type Anthropic from "@anthropic-ai/sdk";
-import { ANTHROPIC_API_KEY } from "$app/env/private";
-import { MODEL, client, fallback } from "../../claude.ts";
+import { askJson, llmAvailable, modelName, type ImageType, type Part } from "../../llm/index.ts";
 import type { Declared } from "./declared";
 
-export { MODEL };
+/**
+ * The model that answered the last analysis, for the capture's record. A live binding: `run.ts`
+ * reads it after `analyseBrand` has resolved, so it names the model that really answered.
+ */
+export let MODEL: string = modelName() ?? "none";
 
+/** Whether a model is available (a Gemini or an Anthropic key). Without one, the capture skips these readings. */
 export function claudeAvailable(): boolean {
-  return !!ANTHROPIC_API_KEY;
+  return llmAvailable();
 }
 
 async function structured<T>(opts: {
+  label: string;
   system: string;
-  content: Anthropic.Beta.Messages.BetaContentBlockParam[];
+  content: Part[];
   schema: Record<string, unknown>;
   effort: "low" | "medium" | "high";
 }): Promise<T> {
-  const stream = client().beta.messages.stream({
-    model: MODEL,
-    max_tokens: 16000,
-    ...fallback,
-    system: opts.system,
-    output_config: { effort: opts.effort, format: { type: "json_schema", schema: opts.schema } },
-    messages: [{ role: "user", content: opts.content }],
-  });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === "refusal") throw new Error("Claude declined to analyse this site");
-  if (msg.stop_reason === "max_tokens") throw new Error("Claude's answer was cut off");
-  const text = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-  return JSON.parse(text) as T;
+  MODEL = modelName() ?? MODEL;
+  const { label, system, content, schema, effort } = opts;
+  return askJson<T>({ label, system, content, schema, effort, maxTokens: 16000 });
 }
 
 // ---------------- brand analysis ----------------
@@ -74,19 +69,19 @@ export async function analyseBrand(input: {
   copyByPage: { page: string; headlines: string[]; buttons: string[]; body: string[] }[];
   tokenSummary: string;
 }): Promise<Analysis> {
-  const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
+  const content: Part[] = [];
   for (const s of input.screenshots) {
     content.push({ type: "text", text: `Screenshot of ${s.page} (first screen, 1440px wide):` });
-    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(path.join(input.runDir, s.file)).toString("base64") } });
+    content.push({ type: "image", mediaType: "image/jpeg", data: fs.readFileSync(path.join(input.runDir, s.file)).toString("base64") });
   }
   for (const im of input.images) {
     const ext = im.file.split(".").pop()!.toLowerCase();
-    const mt = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
+    const mt: ImageType | null = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
     if (!mt) continue;
     const buf = fs.readFileSync(path.join(input.runDir, im.file));
     if (buf.length > 3_500_000) continue;
     content.push({ type: "text", text: `Key image from the site${im.alt ? ` (alt: "${im.alt}")` : ""}:` });
-    content.push({ type: "image", source: { type: "base64", media_type: mt, data: buf.toString("base64") } });
+    content.push({ type: "image", mediaType: mt, data: buf.toString("base64") });
   }
   const copy = input.copyByPage
     .map((p) => `PAGE ${p.page}\nHeadlines:\n${p.headlines.map((h) => `- ${h}`).join("\n")}\nButtons: ${p.buttons.join(" | ")}\nBody:\n${p.body.map((b) => `- ${b}`).join("\n")}`)
@@ -109,6 +104,7 @@ Describe this brand for a designer joining the team:
 Write plainly, no marketing language.`,
   });
   return structured<Analysis>({
+    label: "capture analysis",
     system: "You are a senior brand designer auditing a company's live website. You are precise, concrete and allergic to generic descriptions.",
     content,
     schema: ANALYSIS_SCHEMA,
@@ -146,6 +142,7 @@ const DECLARED_SCHEMA = {
 export async function readGuidelines(pages: { url: string; text: string }[], fallback: Declared): Promise<Declared> {
   const corpus = pages.map((p) => `=== ${p.url}\n${p.text.slice(0, 14000)}`).join("\n\n").slice(0, 70000);
   const out = await structured<DeclaredOut>({
+    label: "capture guidelines",
     system: "You extract design specifications from brand guideline websites into structured data. Only report values that are literally stated in the text.",
     content: [
       {

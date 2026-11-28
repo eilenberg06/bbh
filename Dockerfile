@@ -20,6 +20,10 @@ ENV NODE_ENV=production \
     # replies are right without setting ORIGIN by hand (setting ORIGIN still wins).
     PROTOCOL_HEADER=x-forwarded-proto \
     HOST_HEADER=x-forwarded-host \
+    # The visitor's own address, for the sign-in limits: without it everyone shares the proxy's
+    # address and one person's wrong passwords lock all others out.
+    ADDRESS_HEADER=x-forwarded-for \
+    XFF_DEPTH=1 \
     # A capture or a logo can take minutes; do not cut long requests.
     BODY_SIZE_LIMIT=200M
 RUN mkdir -p /data

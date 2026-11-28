@@ -4,7 +4,7 @@ Big Berlin Hackathon
 
 ## Voice logo generator (proof of concept)
 
-Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen, draws the one you pick, checks its own drawing and redraws it if needed, and once you like it offers to animate it.
+Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen, draws the one you pick, checks its own drawing and redraws it if needed. Once you like it, it offers animation options A to C; you pick some or describe your own, all of them are built at once, and you can improve any of them or approve one.
 
 - **Gradium** turns your speech into text and the agent's replies into speech.
 - **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain, reviews every drawing, and writes the SVG animation.
@@ -43,7 +43,7 @@ Open the page in Chrome, press **Start talking** and allow the microphone. Typin
 
 | File | What it does |
 |---|---|
-| `src/lib/server/brain.ts` | Agent prompt and its three tools: `show_ideas`, `draw_logo`, `animate_logo` |
+| `src/lib/server/brain.ts` | Agent prompt and its tools: `show_ideas`, `draw_logo`, `show_animation_ideas`, `animate_logo`, `approve_animation` |
 | `src/lib/server/logo.ts` | Draw, review and redraw loop; the animator |
 | `src/lib/server/providers/f13.ts` | F13 Espresso call |
 | `src/routes/api/` | `chat`, `logo`, `animate`, `gradium-token` endpoints |

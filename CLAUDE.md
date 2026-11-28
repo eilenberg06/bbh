@@ -12,15 +12,17 @@ Minimal proof of concept on branch `logo-gen`. The user talks to an agent about 
 ## How it fits together
 
 ```
-mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (3 tools)
+mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (5 tools)
                                                           |-> reply -> Gradium text-to-speech (WebSocket, browser)
-                                                          |-> show_ideas   -> ideas listed on the page (nothing drawn)
-                                                          |-> draw_logo    -> POST /api/logo: F13 draws, Claude reviews a PNG render, redraw (max 3)
-                                                          '-> animate_logo -> POST /api/animate: Claude adds CSS animation to the SVG
+                                                          |-> show_ideas           -> logo ideas listed on the page (nothing drawn)
+                                                          |-> draw_logo            -> POST /api/logo: F13 draws, Claude reviews a PNG render, redraw (max 3)
+                                                          |-> show_animation_ideas -> animation options A-C listed under a logo (nothing built)
+                                                          |-> animate_logo         -> POST /api/animate per chosen option, in parallel: Claude adds CSS animation
+                                                          '-> approve_animation    -> marks one option as final
 finished drawings/animations -> "[screen] ..." message back to Claude, so it can ask "like it?"
 ```
 
-The conversation flow (set in the system prompt in `brain.ts`): existing or fresh, then name, what it does, look; three ideas on screen; draw only the idea the person approves; when a logo is ready ask if they like it; once approved, offer an animation.
+The conversation flow (set in the system prompt in `brain.ts`): existing or fresh, then name, what it does, look; three ideas on screen; draw only the idea the person approves; when a logo is ready ask if they like it. Once approved, the same pattern for animation: options A-C on screen, the person picks some or adds their own (next letter), all chosen options are built at once, then they improve specific options or approve one.
 
 | File | Role |
 |---|---|
@@ -44,7 +46,10 @@ Design decisions already made with the user:
 - Every drawing is reviewed by Claude from a PNG render (Claude cannot read SVG images); if not clean, the reviewer writes a better F13 request and it is redrawn, at most 3 drawings. The caption lists each drawing and its verdict.
 - Logos are numbered 1, 2, 3 in drawing order; the page tells `/api/chat` how many exist and which are ready, so `animate_logo` can refuse a logo that is not on screen.
 - Refinement means a new `draw_logo` with a complete new subject. Each call adds a new logo.
-- Animations are CSS `@keyframes` inside the SVG, shown through `<img>`. The server rejects scripts, event attributes and external references, and rejects SVG that does not parse.
+- Animations are CSS `@keyframes` inside the SVG, shown through `<img>`. The server rejects scripts, event attributes and external references, and rejects SVG that does not parse. Logos over 120,000 characters are refused as too detailed (Claude writes the whole SVG back; streamed, 64,000 output tokens).
+- Improving an animation option sends its current animated SVG plus the change (`previous` in `/api/animate`), so the parts the person liked survive. Building several options reports back once, when all are done.
+- If the review fails or a redraw cannot be drawn, the drawing that exists is kept and the caption says why; `/api/logo` returns `shown`, the attempt whose drawing is displayed.
+- One chat turn at a time (`inFlight` on the page). App events are kept if a chat request fails and go with the next turn; no automatic retry.
 - The server keeps no state. The page sends the full history each turn.
 
 ## SvelteKit 3 specifics (differ from older versions)
@@ -80,7 +85,7 @@ Design decisions already made with the user:
 
 The user has run the first version locally with all three keys (voice, Claude brain, F13).
 
-The ideas / review / animation flow was tested in the cloud sandbox with live F13 and a scripted stand-in for the Claude API (no Anthropic key there): ideas shown before drawing, review loop redraws once, `[screen]` messages reach the agent, the animated SVG loads, thinking blocks go back unchanged. Not yet run against the real Claude API: whether real reviews and animations are good, the strict array-of-objects tool schema, structured output together with `fallbacks`, and the `[screen]` timing in voice mode.
+The ideas / review / animation-options flow was tested in the cloud sandbox with live F13 and a scripted stand-in for the Claude API (no Anthropic key there), including streamed animation replies, a failed review, a failed redraw, a failed chat request and approving an option that is not built. Not yet run against the real Claude API: whether real reviews and animations are good, the strict array-of-objects tool schemas, structured output together with `fallbacks`, and the `[screen]` timing in voice mode.
 
 ## Next steps, in order
 

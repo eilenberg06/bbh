@@ -2,8 +2,11 @@
 	import { createVoice } from '#lib/voice.ts';
 
 	type Idea = { subject: string; pitch: string };
-	type Attempt = { subject: string; clean: boolean; problems: string };
-	type Animation = { motion: string; svg?: string; error?: string };
+	type Attempt = { subject: string; drawn: boolean; clean: boolean; problems: string };
+	type Option = { label: string; motion: string };
+	type AnimationIdea = Option & { pitch: string };
+	// `motion` is what was asked for, changes included; `error` can sit next to an older `svg`.
+	type Animation = Option & { svg?: string; error?: string; building: boolean; approved: boolean };
 	type Logo = {
 		n: number;
 		name: string;
@@ -11,12 +14,15 @@
 		svg?: string;
 		error?: string;
 		attempts?: Attempt[];
-		animation?: Animation;
+		animationIdeas: AnimationIdea[];
+		animations: Animation[];
 	};
 	type Action =
 		| { type: 'ideas'; ideas: Idea[] }
 		| { type: 'draw'; logo: number; name: string; subject: string }
-		| { type: 'animate'; logo: number; motion: string };
+		| { type: 'animation_ideas'; logo: number; ideas: AnimationIdea[] }
+		| { type: 'animate'; logo: number; options: Option[] }
+		| { type: 'approve'; logo: number; label: string };
 
 	let status = $state<'idle' | 'listening' | 'thinking' | 'speaking'>('idle');
 	let voiceOn = $state(false);
@@ -29,6 +35,8 @@
 	let history: unknown[] | undefined;
 	// App events ("logo 1 is ready") waiting to be told to the agent.
 	let notes: string[] = [];
+	// One turn at a time: two at once would both start from the same history and one would be lost.
+	let inFlight = false;
 
 	const voice = createVoice({
 		onHeard: (text) => (heard = text),
@@ -37,7 +45,7 @@
 	});
 
 	const src = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg);
-	const busy = () => status === 'thinking' || status === 'speaking' || voice.userSpeaking();
+	const busy = () => inFlight || voice.userSpeaking();
 
 	async function post(url: string, body: unknown) {
 		const response = await fetch(url, {
@@ -52,21 +60,30 @@
 
 	/** One turn, spoken, typed or from the app: ask the brain, act on its tools, speak the reply. */
 	async function turn(text: string, show = true) {
+		if (inFlight) return;
+		inFlight = true;
 		voice.pause();
 		heard = '';
 		if (show) log.push({ who: 'you', text });
 		// Pending app events travel with this turn so the agent knows what is on screen.
-		const message = [...notes, text].filter(Boolean).join('\n');
+		const sent = notes;
 		notes = [];
+		const message = [...sent, text].filter(Boolean).join('\n');
+		let failed = false;
+		let delivered = false;
 		status = 'thinking';
 		try {
 			const data = await post('/api/chat', {
 				text: message,
 				history,
 				count: logos.length,
-				ready: logos.filter((logo) => logo.svg).map((logo) => logo.n)
+				ready: logos.filter((logo) => logo.svg).map((logo) => logo.n),
+				built: logos.flatMap((logo) =>
+					logo.animations.filter((a) => a.svg).map((a) => `${logo.n}${a.label}`)
+				)
 			});
 			history = data.history;
+			delivered = true;
 			for (const action of data.actions as Action[]) act(action);
 			if (data.reply) {
 				log.push({ who: 'agent', text: data.reply });
@@ -77,10 +94,14 @@
 			}
 		} catch (e) {
 			log.push({ who: 'error', text: e instanceof Error ? e.message : String(e) });
+			// Keep the app events for the next turn; do not retry right away, or a dead API loops.
+			if (!delivered) notes = [...sent, ...notes];
+			failed = true;
 		}
 		voice.resume();
+		inFlight = false;
 		status = voiceOn ? 'listening' : 'idle';
-		if (notes.length) tellAgent();
+		if (notes.length && !failed) tellAgent();
 	}
 
 	/** Report an app event to the agent now if nobody is talking, otherwise with the next turn. */
@@ -97,23 +118,32 @@
 	function act(action: Action) {
 		if (action.type === 'ideas') ideas = action.ideas;
 		else if (action.type === 'draw') draw(action);
-		else if (action.type === 'animate') animate(action.logo, action.motion);
+		else {
+			const logo = logos.find((l) => l.n === action.logo);
+			if (!logo?.svg) return;
+			if (action.type === 'animation_ideas') logo.animationIdeas = action.ideas;
+			else if (action.type === 'animate') animate(logo, action.options);
+			else for (const a of logo.animations) a.approved = a.label === action.label;
+		}
 	}
 
 	/** F13 draws, Claude reviews and redraws if needed; the logo shows up when it is ready. */
 	async function draw({ logo: n, name, subject }: { logo: number; name: string; subject: string }) {
-		logos.push({ n, name, subject });
+		logos.push({ n, name, subject, animationIdeas: [], animations: [] });
 		const logo = logos[logos.length - 1];
 		try {
 			const data = await post('/api/logo', { subject });
+			const attempts: Attempt[] = data.attempts;
 			logo.svg = data.svg;
-			logo.attempts = data.attempts;
-			const last: Attempt = data.attempts.at(-1);
-			const redraws = data.attempts.length - 1;
+			logo.attempts = attempts;
+			const shown = attempts[data.shown];
+			const redraws = attempts.filter((a) => a.drawn).length - 1;
+			const failed = attempts.find((a) => !a.drawn);
 			notify(
-				`Logo ${n} is ready: ${last.subject}.` +
+				`Logo ${n} is ready: ${shown.subject}.` +
 					(redraws ? ` Redrawn ${redraws} time${redraws > 1 ? 's' : ''} after review.` : '') +
-					(last.clean ? '' : ` The reviewer still sees: ${last.problems}.`)
+					(shown.clean ? '' : ` Review: ${shown.problems}.`) +
+					(failed ? ` A redraw as "${failed.subject}" ${failed.problems}.` : '')
 			);
 		} catch (e) {
 			logo.error = e instanceof Error ? e.message : String(e);
@@ -121,33 +151,52 @@
 		}
 	}
 
-	async function animate(n: number, motion: string) {
-		const logo = logos.find((l) => l.n === n);
-		if (!logo?.svg) return;
-		logo.animation = { motion };
-		const animation = logo.animation;
-		try {
-			animation.svg = (await post('/api/animate', { svg: logo.svg, motion })).svg;
-			notify(`The animation of logo ${n} is ready.`);
-		} catch (e) {
-			animation.error = e instanceof Error ? e.message : String(e);
-			notify(`The animation of logo ${n} failed: ${animation.error}`);
-		}
+	/**
+	 * Builds the chosen animation options at once and reports back once, when all are done.
+	 * An option that is already built gets the motion as a change on top of its current version.
+	 */
+	async function animate(logo: Logo, options: Option[]) {
+		const jobs = options.map(async ({ label, motion }) => {
+			let animation = logo.animations.find((a) => a.label === label);
+			const previous = animation?.svg;
+			if (animation) {
+				animation.motion = previous ? `${animation.motion}; then: ${motion}` : motion;
+				Object.assign(animation, { building: true, error: undefined, approved: false });
+			} else {
+				logo.animations.push({ label, motion, building: true, approved: false });
+				animation = logo.animations[logo.animations.length - 1];
+			}
+			try {
+				animation.svg = (await post('/api/animate', { svg: logo.svg, motion, previous })).svg;
+			} catch (e) {
+				animation.error = e instanceof Error ? e.message : String(e);
+			}
+			animation.building = false;
+			return animation;
+		});
+		const done = await Promise.all(jobs);
+		const ready = done.filter((a) => !a.error).map((a) => a.label);
+		const failed = done.filter((a) => a.error).map((a) => `${a.label} failed (${a.error})`);
+		notify(
+			[ready.length ? `Animation ${ready.join(', ')} of logo ${logo.n} ready.` : '', ...failed]
+				.filter(Boolean)
+				.join(' ')
+		);
 	}
 
 	async function toggleVoice() {
 		if (voiceOn) {
 			voice.stop();
 			voiceOn = false;
-			status = 'idle';
+			if (!inFlight) status = 'idle';
 			return;
 		}
 		try {
 			await voice.start();
 			voiceOn = true;
-			status = 'listening';
+			if (!inFlight) status = 'listening';
 			// Let the agent open the conversation.
-			if (!history) turn('Hello', false);
+			if (!history && !inFlight) turn('Hello', false);
 		} catch (e) {
 			voice.stop();
 			log.push({ who: 'error', text: e instanceof Error ? e.message : String(e) });
@@ -157,7 +206,7 @@
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const text = input.trim();
-		if (!text || status === 'thinking' || status === 'speaking') return;
+		if (!text || inFlight) return;
 		input = '';
 		turn(text);
 	}
@@ -202,16 +251,27 @@
 					<img src={src(logo.svg)} alt="Logo {logo.n}: {logo.subject}" />
 					<span>{logo.name}</span>
 				</div>
-				{#if logo.animation}
-					<div class="lockup">
-						{#if logo.animation.svg}
-							<img src={src(logo.animation.svg)} alt="Animated logo {logo.n}" />
-							<span>{logo.name}</span>
-						{:else}
-							<p>{logo.animation.error ?? `animating: ${logo.animation.motion}…`}</p>
-						{/if}
-					</div>
+				{#if logo.animationIdeas.length}
+					<p class="options">Animation options:</p>
+					<ul>
+						{#each logo.animationIdeas as idea}
+							<li><b>{idea.label}</b> {idea.motion}: {idea.pitch}</li>
+						{/each}
+					</ul>
 				{/if}
+				<div class="animations">
+					{#each logo.animations as a (a.label)}
+						<div class="option" class:approved={a.approved}>
+							{#if a.svg}<img src={src(a.svg)} alt="Animation {a.label} of logo {logo.n}" />{/if}
+							<small>
+								<b>{a.label}{a.approved ? ', final' : ''}</b>
+								{a.building ? 'building…' : ''}
+								{a.error ?? ''}
+								<br />{a.motion}
+							</small>
+						</div>
+					{/each}
+				</div>
 			{:else}
 				<p>{logo.error ?? 'drawing and reviewing… (can take a minute or two)'}</p>
 			{/if}
@@ -275,6 +335,26 @@
 	}
 	.lockup img {
 		width: 12rem;
+	}
+	.animations {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+	}
+	.option {
+		width: 10rem;
+		padding: 0.25rem;
+		border: 2px solid transparent;
+	}
+	.option img {
+		width: 100%;
+	}
+	.option.approved {
+		border-color: #111;
+	}
+	p.options {
+		min-height: 0;
+		margin-bottom: 0;
 	}
 	.lockup span {
 		font-size: 2rem;

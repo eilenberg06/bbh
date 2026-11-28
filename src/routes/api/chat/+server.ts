@@ -4,10 +4,11 @@ import { describeError } from '#lib/server/claude.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
-	const { text, history, count, ready } = await request.json();
+	const { text, history, count, ready, built } = await request.json();
 	if (typeof text !== 'string' || !text.trim()) return json({ error: 'text is required' }, { status: 400 });
 	try {
-		return json(await chat(text, history, count, ready));
+		const screen = { count: Number(count) || 0, ready: ready ?? [], built: built ?? [] };
+		return json(await chat(text, history, screen));
 	} catch (e) {
 		return json({ error: describeError(e) }, { status: 502 });
 	}

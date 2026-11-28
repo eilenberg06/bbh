@@ -17,7 +17,14 @@ export async function f13Svg(subject: string): Promise<string> {
 		body: JSON.stringify({ model: 'espresso', messages: [{ role: 'user', content: subject }] }),
 		signal: AbortSignal.timeout(300_000)
 	});
-	const body = await response.json();
+	const raw = await response.text();
+	let body: any;
+	try {
+		body = JSON.parse(raw);
+	} catch {
+		// Not JSON, e.g. an HTML error page from a gateway in front of F13.
+		throw new Error(`F13 ${response.status}: ${raw.slice(0, 200) || response.statusText}`);
+	}
 	if (!response.ok) {
 		if (body.error?.code === 'unsupported_request') throw new Error('F13 could not draw that');
 		throw new Error(`F13 ${response.status} ${body.error?.code}: ${body.error?.message}`);

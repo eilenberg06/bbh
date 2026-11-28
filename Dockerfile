@@ -21,7 +21,7 @@ ENV NODE_ENV=production \
     PROTOCOL_HEADER=x-forwarded-proto \
     HOST_HEADER=x-forwarded-host \
     # A capture or a logo can take minutes; do not cut long requests.
-    BODY_SIZE_LIMIT=10M
+    BODY_SIZE_LIMIT=200M
 RUN mkdir -p /data
 
 EXPOSE 3000

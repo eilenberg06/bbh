@@ -52,7 +52,7 @@ export function readSource(id: string, origin = ''): Promise<void> {
 		if (!source) return;
 		const reader = readerFor(source.kind);
 		if (!reader) {
-			await patchSource(id, { status: 'failed', error: `This server cannot read a ${source.kind} source yet.` });
+			await patchSource(id, { status: 'failed', error: `This server cannot read this kind of source yet (${source.kind}).` });
 			return;
 		}
 		await patchSource(id, { status: 'reading', error: undefined });

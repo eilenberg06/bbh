@@ -68,7 +68,43 @@ npx shadcn@latest add http://localhost:5173/brand/export/theme.json
 - The visual system follows shadcn/ui: its colour roles for light and dark, radius, fonts, shadows.
 - Fonts come from a fixed set of 13 systems. Colours are computed from a brand colour, a harmony and a grey temperature, and checked for contrast.
 - There is one brand at a time, kept in `./data` (or `DATA_DIR`). Starting a new one discards the old one and its logos.
-- Not tried yet in a real MCP client, and not deployed. To run it on a host: a Node server with a disk, `DATA_DIR` on that disk, `ORIGIN` set to the public address, and `MCP_KEY` to open `https://<host>/mcp/<key>`.
+- Not tried yet in a real MCP client. To host it, see **Deploy on Railway** below.
+
+### Existing brands: capture and Claude Design
+
+For a company that already has clear branding, nothing is built from scratch. The app opens its website and its brand-guideline site in a real browser (Chromium via Playwright). It measures colour, type, shape, motion, logos, imagery and copy, reads the declared guidelines and compares the two. Guideline values win; where the site disagrees, the result holds open questions for the brand team.
+
+- **First time locally:** install the browser once with `npx playwright install chromium`. The Docker image already has it.
+- **On the web:** `http://localhost:5173/capture`. Paste `telli.com` and `brand.telli.com`. Progress streams live, then a board shows the brand. Every item opens its evidence: which page, where on it, how often.
+- **Over MCP** (same endpoint as above):
+  - `capture_brand` starts a capture; `get_capture_status` follows it.
+  - `get_captured_brand` returns the result with entry ids; `curate_capture` records the name, exclusions and answers to the open questions.
+  - `export_claude_design` writes a **Claude Design design system**: index, `tokens.json`, `tokens.css`, a README brand book, Button, Card and Cover previews, fonts, logos and imagery. It also returns the exact Artifact tool calls that publish it; `record_asset_uploads` follows the asset uploads.
+- **Export links:** the exported files are downloaded through signed links that expire after a day, because they include the brand's (usually licensed) font files.
+- **Storage:** captures are kept in `DATA_DIR/captures/<id>/`, next to the brand builder's files.
+- **Without `ANTHROPIC_API_KEY`:** tone of voice, the imagery description and Claude's signature moves are left out; the board says so.
+
+### Deploy on Railway
+
+The `Dockerfile` builds the whole app (voice page, brand builder, capture, MCP) into one container. It's based on Playwright's image, so the capture's Chromium matches `playwright@1.65.1`. `railway.json` tells Railway to use it, checks `/health`, and runs a single instance.
+
+1. In Railway, **New Project → Deploy from GitHub repo**, pick this repository and the branch `fresh-design-onboarding`.
+2. **Add a volume** to the service with mount path `/data`. The brand, its logos and all captures live there; without it they are gone after every deployment.
+3. Under **Variables**, set `MCP_KEY` (a long random secret, e.g. `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, and if the voice page and logos are used, `GRADIUM_API_KEY` and `ESPRESSO_API_KEY`. Railway sets `PORT`. `DATA_DIR=/data` is set by the image.
+4. **Settings → Networking → Generate Domain.** The public address comes from Railway's forwarded headers, so `ORIGIN` is not needed.
+5. Give the service at least 1 GB of memory, since a capture runs a full Chromium.
+
+Connect MCP clients to `https://<your-app>.up.railway.app/mcp/<MCP_KEY>`. Plain `/mcp` only answers on localhost.
+
+- **Claude Code:**
+
+  ```bash
+  claude mcp add --transport http bbh https://<your-app>.up.railway.app/mcp/<MCP_KEY>
+  ```
+
+- **claude.ai:** Settings → Connectors → Add custom connector, with the same address.
+
+On a public address the pages (`/`, `/brand`, `/capture`) have no login: anyone who has the address can start a capture or spend your Anthropic and Gradium credit through `/api/chat`. Keep the address to yourself or add auth before sharing it.
 
 ### Where things are
 

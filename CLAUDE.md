@@ -1,9 +1,10 @@
 # Voice logo generator and brand builder (Big Berlin Hack)
 
-Two things live in this app:
+Three things live in this app:
 
 1. **Voice logo generator** (from branch `logo-gen`). The user talks to an agent about an existing startup or a fresh idea; the agent interviews them in short spoken turns and draws a logo. Keep it minimal: challenge any new feature before adding it, and keep its UI to the one unstyled page at `/`.
 2. **Brand builder for a fresh idea** (branch `fresh-design-onboarding`, MCP only). Over MCP, the calling Claude leads a person from strategy and values through fonts, colours, roundness, surface, motion, voice and imagery to a logo, with options at every step, and ends with a brand page at `/brand` where everything can be exported. The visual system is deliberately opinionated towards shadcn/ui. Plan and decisions: `docs/plan-fresh-design-onboarding.md` (German). See "Brand builder" below.
+3. **Capture of an existing brand** (merged from `claude/tender-lamport-9ht73o`, which carries the brand onboarding app of `claude/funny-gauss-2ukhyn`). For a company that already has clear branding: Playwright opens its website and brand guidelines, measures and compares them, the board at `/capture` shows the result with evidence, and over MCP it is curated and exported as a Claude Design design system. See "Existing-brand capture" below.
 
 ## Commands
 
@@ -144,6 +145,33 @@ Work through this with the user, who plays the person with the idea:
 Also judge the method itself, since no real model has run it yet: are the proposals good and clearly different, are the questions short, does Claude ever decide for the user or skip a step? Note which skill in `skills/` the weak spot belongs to.
 
 Report per step: passed, or failed with the error or what looked wrong.
+
+## Existing-brand capture (merged in)
+
+The capture and its board came from a Next.js app and were moved into this SvelteKit app; the data model was already shared (`src/lib/brand-json.ts` is that app's `brand.json` format, now with `guidelineRules`).
+
+| File | Role |
+|---|---|
+| `src/lib/server/capture/run.ts` | One capture: homepage, up to 5 inner pages, every guideline page; measure, read guidelines, compare, Claude analysis (voice, imagery, signature moves; skipped without a key) |
+| `src/lib/server/capture/crawl/` | Playwright session (fonts and stylesheets captured as they load), `inpage/extract.js` (runs inside the page; imported as text with `?raw`, never as a module) |
+| `src/lib/server/capture/analyze/` | `observed.ts` (colour clusters and roles, type, shape, motion, buttons, card, copy), `declared.ts` (the guidelines), `merge.ts` (declared vs observed, open questions), `claude.ts` (uses the shared client in `claude.ts`) |
+| `src/lib/server/capture/runs.ts` | Run registry: progress events in memory and in `DATA_DIR/captures/<id>/events.jsonl` |
+| `src/lib/server/capture/tools.ts` | The seven MCP tools (`capture_brand`, `get_capture_status`, `list_captures`, `get_captured_brand`, `curate_capture`, `export_claude_design`, `record_asset_uploads`), appended to the shared list in `tools.ts`. They are `standalone`: `mcp.ts` does not add the brand builder's "Next:" line to their replies |
+| `src/lib/server/capture/files.ts` | Signed, expiring links for the export files (HMAC with `MCP_KEY`, or a per-process secret without it) |
+| `src/lib/server/claude-design/` | The Claude Design "Design System" export: `project/design-system.json` (index, written last), `tokens.json` (lists, never DTCG maps), `tokens.css`, `README.md` brand book with Decisions and Open questions, Button/Card static previews, `cover.ts` (per the type's `cover.md`), fonts, logos and imagery as assets |
+| `src/routes/capture/`, `src/lib/components/capture/` | Start page, live progress (server-sent events), the board and its evidence drawer, in Svelte 5 with their own chrome (`capture.css`, loaded by the `/capture` layout only). Endpoints under `/capture/api`; the export files only under `/capture/files` with a valid signature |
+
+Decisions made with the user:
+
+- One app, one MCP endpoint, one Railway service: the capture was merged in rather than kept as a second app. The Vercel deployment and the stdio MCP entry of the old app were dropped.
+- Guideline values win; disagreements become open questions for the brand team, which the exported README tells later agents to ask.
+- Captured fonts are registered on the board with the `FontFace` API, never as CSS text built from captured values.
+
+Tested: the board side by side with the Next.js original on the same capture (board, drawer, progress view match); a live capture from the start page; over MCP (plain JSON-RPC) capture, curate, export, signed and tampered links; the Docker image with a volume, `/mcp/<key>`, links built from forwarded headers, and a restart. Not tested: a real Railway deployment; a real publish to a Claude Design artifact.
+
+## Hosting (Railway)
+
+`Dockerfile` (Playwright `v1.65.1-noble` image, `npm run build`, `node build`), `railway.json` (Dockerfile builder, health check `/health`, one replica). The image sets `DATA_DIR=/data` (mount a volume there), and `PROTOCOL_HEADER`/`HOST_HEADER` so the public address comes from Railway's forwarded headers instead of `ORIGIN`. Remote MCP clients use `/mcp/<MCP_KEY>`. The pages have no login.
 
 ## SvelteKit 3 specifics (differ from older versions)
 

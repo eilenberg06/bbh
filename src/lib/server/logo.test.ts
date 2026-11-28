@@ -43,7 +43,9 @@ describe('stylised mark', () => {
 		const images = review.messages[0].content.filter((part: { type: string }) => part.type === 'image_url');
 		expect(images).toHaveLength(2);
 		expect(images[0].image_url.url).toMatch(/^data:image\/png;base64,/);
-		expect(server.seen[0].body.reasoning_effort).toBe('medium');
+		// Gemini designs at low effort (medium took 98 s for a few shapes); the review stays at medium.
+		expect(server.seen[0].body.reasoning_effort).toBe('low');
+		expect(server.seen[1].body.reasoning_effort).toBe('medium');
 	});
 
 	it('redraws with the problems, and a refused review keeps the drawing', async () => {

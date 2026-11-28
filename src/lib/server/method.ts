@@ -89,6 +89,8 @@ const BY_STEP: Record<string, string[]> = {
 	gates: ['brand-review'],
 	gate: ['brand-review'],
 	publish: ['brand-review'],
+	'sign-off': ['brand-review'],
+	signoff: ['brand-review'],
 	fresh: [FRESH],
 	idea: [FRESH],
 	strategy: ['brand-strategy'],
@@ -205,7 +207,7 @@ export async function attachMethod(server: McpServer): Promise<void> {
 	server.registerTool(
 		'get_guide',
 		{
-			description: `Read the method for a part of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them, and read a guide before you start its part. Begin with "${START}". Guides: ${names.join(', ')}. A step or part is accepted too (start, existing, sources, adopt, review, findings, gates, publish, fresh, strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export, kit). Without a name, or with an unknown one, it returns the list.`,
+			description: `Read the method for a part of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them, and read a guide before you start its part. Begin with "${START}". Guides: ${names.join(', ')}. A step or part is accepted too (start, existing, sources, adopt, review, findings, gates, sign-off, fresh, strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export, kit). Without a name, or with an unknown one, it returns the list.`,
 			inputSchema: fromJsonSchema(
 				object(
 					{ name: { type: 'string', description: `Name of the guide, for example "${START}" or "brand-review".` } },

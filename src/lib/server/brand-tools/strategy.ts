@@ -6,6 +6,7 @@ import { audit } from '../audit/index.ts';
 import { reset } from '../board.ts';
 import { describeError } from '../claude.ts';
 import { listSources, resetSources } from '../intake/sources.ts';
+import { brandUrl } from '../links.ts';
 import { assertReady, loadDraft, newDraft, requireDraft, saveDraft, setValues } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 import { summary } from './steps.ts';
@@ -280,7 +281,7 @@ export const strategyTools: Tool[] = [
 				text: [
 					`${values.length} candidate values are on the table:`,
 					...values.map((entry, index) => `${index + 1}. ${valueLine(entry)}`),
-					`Preview: ${origin}/brand/options/values`
+					`Preview: ${brandUrl(origin, '/brand/options/values')}`
 				].join('\n')
 			};
 		}
@@ -340,8 +341,8 @@ export const strategyTools: Tool[] = [
 					draft.stale.length ? `Worth a second look: ${draft.stale.join(', ')}` : '',
 					await findingsLine(draft),
 					draft.accepted?.length ? `Accepted as they are: ${draft.accepted.length} finding${draft.accepted.length === 1 ? '' : 's'}` : '',
-					draft.published ? `Published: ${draft.published.at}` : 'Published: not yet',
-					`Page: ${origin}/brand`
+					draft.published ? `Signed off: ${draft.published.at}` : 'Signed off: not yet',
+					`Page: ${brandUrl(origin, '/brand')}`
 				]
 					.filter(Boolean)
 					.join('\n')

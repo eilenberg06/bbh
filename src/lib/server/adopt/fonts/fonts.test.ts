@@ -10,6 +10,7 @@ import type { Evidence } from '../index.ts';
 import { closestPresets, traitsOf } from './character.ts';
 import { googleFamily, nearestWeight } from './google.ts';
 import { cleanFamily, readFonts, type FontFiles } from './read.ts';
+import { WEBSITE_ID } from '#lib/existing-fixture.ts';
 
 /** The bakery fixture: its captured website, as `gather` hands it to the adopters. */
 
@@ -32,7 +33,9 @@ const draft = (): Draft => ({
 });
 
 function evidence(captured: Brand | null = brand(), extra: { source: Source; extract: Extract }[] = []): Evidence {
-	const sources = [...fixtureSources(), ...extra.map((entry) => entry.source)];
+	// Without the capture, the website is left out altogether: its extract names the same faces.
+	const own = captured ? fixtureSources() : fixtureSources().filter((source) => source.kind !== 'website');
+	const sources = [...own, ...extra.map((entry) => entry.source)];
 	const website = sources.find((source) => source.kind === 'website')!;
 	return {
 		draft: draft(),
@@ -78,7 +81,7 @@ describe('the bakery as captured', () => {
 		expect(reading.value.mono.family).toBe('JetBrains Mono');
 		expect(reading.value.character).toBe('premium');
 		expect(reading.origin.confidence).toBeGreaterThanOrEqual(0.7);
-		expect(reading.origin.sources).toEqual(['website-fixture1']);
+		expect(reading.origin.sources).toEqual([WEBSITE_ID]);
 		expect(reading.alternatives).toBeUndefined();
 		expect(reading.reason).toMatch(/Fraunces sets the headings and DM Sans the running text/);
 		expect(reading.reason).toMatch(/on Google Fonts/);
@@ -115,23 +118,23 @@ function renamed(heading: string, body: string, keepFiles = true): Brand {
 
 describe('faces that are not on Google Fonts', () => {
 	it('load from the site\'s own files, copied into the website source where the reader has not', () => {
-		const disk = memoryDisk(['website-fixture1/fonts/f71cbe2c464a.woff2']);
+		const disk = memoryDisk([`${WEBSITE_ID}/fonts/f71cbe2c464a.woff2`]);
 		const reading = readFonts(evidence(renamed('Lumen Display', 'Lumen Text')), disk)!;
 		expect(reading.value.heading).toMatchObject({
 			family: 'Lumen Display',
 			source: 'files',
 			weights: [600],
-			files: [{ url: '/sources/website-fixture1/fonts/8e8d2721ca93.woff2', weight: '600', style: 'normal', format: 'woff2' }]
+			files: [{ url: `/sources/${WEBSITE_ID}/fonts/8e8d2721ca93.woff2`, weight: '600', style: 'normal', format: 'woff2' }]
 		});
 		// One file named for three weights: one rule with the range.
 		expect(reading.value.body).toMatchObject({
 			family: 'Lumen Text',
 			source: 'files',
 			weights: [400, 500, 700],
-			files: [{ url: '/sources/website-fixture1/fonts/f71cbe2c464a.woff2', weight: '400 700', style: 'normal', format: 'woff2' }]
+			files: [{ url: `/sources/${WEBSITE_ID}/fonts/f71cbe2c464a.woff2`, weight: '400 700', style: 'normal', format: 'woff2' }]
 		});
 		// The body file was there already (the website reader copies it); only the heading's was copied.
-		expect(disk.copied).toEqual(['website-fixture1/fonts/8e8d2721ca93.woff2']);
+		expect(disk.copied).toEqual([`${WEBSITE_ID}/fonts/8e8d2721ca93.woff2`]);
 		expect(reading.reason).toMatch(/own font files/);
 		expect(reading.alternatives).toBeUndefined();
 	});

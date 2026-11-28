@@ -1,7 +1,9 @@
 import { converter, formatHex, parse } from 'culori';
 import type { ColorRecipe, Label, Option, Palette } from '#lib/brand.ts';
 import { assertReady, assertThree, propose, requireDraft, saveDraft } from '../draft.ts';
+import { brandUrl } from '../links.ts';
 import { derivePalette } from '../palette.ts';
+import { contactSheet } from '../preview/index.ts';
 import { object, type Tool } from '../tool.ts';
 
 /**
@@ -137,6 +139,7 @@ export const colorsTools: Tool[] = [
 			);
 			propose(draft, 'colors', proposed);
 			await saveDraft(draft);
+			const images = contactSheet(draft, 'colors');
 			return {
 				text: [
 					'Three colour options are on the table:',
@@ -144,8 +147,9 @@ export const colorsTools: Tool[] = [
 					unreadable.length
 						? `Below 4.5 to 1 and worth mentioning: ${unreadable.join('; ')}.`
 						: 'Every text and background pair reaches 4.5 to 1 in light and dark mode.',
-					`Preview: ${origin}/brand/options/colors`
-				].join('\n')
+					`Preview: ${brandUrl(origin, '/brand/options/colors')}`
+				].join('\n'),
+				...(images.length ? { images } : {})
 			};
 		}
 	}

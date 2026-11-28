@@ -22,7 +22,7 @@
 </script>
 
 <script lang="ts">
-	import type { Brand } from '#lib/brand-json.ts';
+	import { readByModel, type Brand } from '#lib/brand-json.ts';
 	import Mark from './Mark.svelte';
 	import Dot from './Dot.svelte';
 	import Tile from './Tile.svelte';
@@ -219,7 +219,7 @@
 		</div>
 		<div class="flex shrink-0 items-center gap-5">
 			<span class="label hidden xl:inline">
-				{sitePages} site pages{guidePages ? ` · ${guidePages} guideline pages` : ''} · {(brand.meta.durationMs / 1000).toFixed(0)}s · {brand.meta.analysis.by === 'claude' ? 'analysed with Claude' : 'measured only'}
+				{sitePages} site pages{guidePages ? ` · ${guidePages} guideline pages` : ''} · {(brand.meta.durationMs / 1000).toFixed(0)}s · {readByModel(brand.meta.analysis) ? 'analysed by a model' : 'measured only'}
 			</span>
 			<span class="label hidden items-center gap-3 lg:flex">
 				<span class="flex items-center gap-1.5"><Dot s="observed" /> site</span>
@@ -466,7 +466,7 @@
 							{/each}
 						</div>
 					{:else}
-						<span class="label">Imagery description needs Claude</span>
+						<span class="label">Imagery description needs a model</span>
 					{/if}
 				</button>
 			</div>
@@ -510,7 +510,7 @@
 				</div>
 			</Tile>
 		{:else}
-			<Tile area="voice" label="Voice" meta="trait analysis needs Claude">
+			<Tile area="voice" label="Voice" meta="trait analysis needs a model">
 				<div class="grid h-full grid-cols-2 content-start gap-x-5 gap-y-3">
 					{#each brand.copy.headlines.slice(0, 4) as l (l.id)}
 						<button onclick={() => select({ kind: 'Copy', title: 'Headline', entry: l })} class="hit clamp3 -m-1 rounded-[6px] p-1 text-left text-ink" style={qCss(16)}>“{l.value}”</button>
@@ -520,7 +520,7 @@
 		{/if}
 
 		<!-- Signature moves -->
-		<Tile area="moves" label="Signature moves" meta={brand.meta.analysis.by === 'claude' ? undefined : 'derived from measurements'}>
+		<Tile area="moves" label="Signature moves" meta={readByModel(brand.meta.analysis) ? undefined : 'derived from measurements'}>
 			{#if brand.signatureMoves.length}
 				<ol class="scroll-quiet -mx-1.5 h-full space-y-2 overflow-auto">
 					{#each brand.signatureMoves.slice(0, 5) as x, i (x.id)}

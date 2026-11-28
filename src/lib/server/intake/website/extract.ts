@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Brand, Entry, Evidence } from '#lib/brand-json.ts';
+import { NOTE_NO_KEY, OLD_NOTE_NO_KEY, readByModel, type Brand, type Entry, type Evidence } from '#lib/brand-json.ts';
 import type { Extract, SeenColor, SeenFont, SeenImage, SeenLogo } from '#lib/intake.ts';
 import { brandName, logoLabel, looksLikeTagline, taglineOf } from './name.ts';
 import { readSiteFacts } from './site.ts';
@@ -116,7 +116,7 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 			logoLabels: brand.logos.flatMap((logo) => (logo.value.svg ? [logoLabel(logo.value.svg) ?? ''] : [])),
 			titles: brand.meta.pages.map((page) => page.title),
 			host: host(brand.meta.url),
-			claude: brand.meta.analysis.by === 'claude' ? brand.meta.name : undefined
+			claude: readByModel(brand.meta.analysis) ? brand.meta.name : undefined
 		});
 		if (!name || looksLikeTagline(name) || derived.from === 'logo' || derived.from === 'page titles') name = derived.name;
 	}
@@ -226,9 +226,9 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	// ---- what the capture skipped
 	const guidePages = brand.meta.pages.filter((page) => page.kind === 'guideline');
 	const sitePages = brand.meta.pages.filter((page) => page.kind === 'site');
-	if (brand.meta.analysis.by !== 'claude')
+	if (!readByModel(brand.meta.analysis))
 		notes.push(
-			`The capture did not describe the voice and imagery: ${brand.meta.analysis.note === 'ANTHROPIC_API_KEY not set' ? 'this server has no Anthropic key' : 'the Claude analysis failed'}. The words of the pages are kept here, so they can be read when the brand is adopted.`
+			`The capture did not describe the voice and imagery: ${brand.meta.analysis.note === NOTE_NO_KEY || brand.meta.analysis.note === OLD_NOTE_NO_KEY ? 'this server has no model key' : 'the model could not read them'}. The words of the pages are kept here, so they can be read when the brand is adopted.`
 		);
 	if (brand.meta.guidelineUrl && !guidePages.length) notes.push(`The guideline site (${host(brand.meta.guidelineUrl)}) could not be opened; only the website was read.`);
 	else if (brand.meta.guidelineUrl) {

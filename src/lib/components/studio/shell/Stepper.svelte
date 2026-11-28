@@ -2,7 +2,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import { VIEW_NAMES, type View } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import { entryView, gateOfView, gateSummary, viewStatus, type GateEntry } from './frame.ts';
+	import { entryView, gateOfView, gateSummary, stillNeeded, viewStatus, type GateEntry } from './frame.ts';
 
 	/**
 	 * The gates as a stepper, for any number of them: one compact line each, with its number or a
@@ -126,16 +126,25 @@
 							>
 						{/if}
 						{#if entry.missing.length && started}
+							{@const needed = stillNeeded(entry)}
 							<div class="grid gap-1 rounded-md border border-dashed px-2.5 py-2">
 								<p class="text-xs font-medium">Still needed</p>
 								<ul class="grid list-disc gap-0.5 ps-4 text-xs text-muted-foreground">
-									{#each entry.missing.slice(0, 5) as line, i (i)}
+									{#if needed.elsewhere}
+										<li class="break-words">
+											{needed.elsewhere === 1 ? '1 thing' : `${needed.elsewhere} things`} from the gates before it:
+											<button type="button" class="underline underline-offset-2 hover:text-foreground" onclick={() => go('review')}
+												>see the review</button
+											>
+										</li>
+									{/if}
+									{#each needed.lines.slice(0, 5) as line, i (i)}
 										<li class="break-words">{line}</li>
 									{/each}
-									{#if entry.missing.length > 5}
+									{#if needed.lines.length > 5}
 										<li class="list-none">
 											<button type="button" class="-ms-4 underline underline-offset-2 hover:text-foreground" onclick={() => go('review')}
-												>and {entry.missing.length - 5} more in the review</button
+												>and {needed.lines.length - 5} more in the review</button
 											>
 										</li>
 									{/if}

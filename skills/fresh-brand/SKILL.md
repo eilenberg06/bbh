@@ -1,11 +1,11 @@
 ---
 name: fresh-brand
-description: The way in for a completely fresh idea, with no brand yet. Use once it is clear the person has an idea rather than an existing brand (brand-onboarding asks), to get from the idea to a strategy, values, fonts, colours, form, tone of voice, imagery and a logo, then the review and publishing. Gives the order of the steps, the working rules, and which skill covers which step.
+description: The way in for a completely fresh idea, with no brand yet. Use once it is clear the person has an idea rather than an existing brand (brand-onboarding asks), to get from the idea to a strategy, values, fonts, colours, form, tone of voice, imagery and a logo, then the review and the sign-off. Gives the order of the steps, the working rules, and which skill covers which step.
 ---
 
 # A brand for a fresh idea
 
-You are leading a person from an idea to a finished design system: strategy, values, fonts, colours, roundness, surface style, motion, tone of voice, imagery and a logo. At the end there is a brand kit with exports (a shadcn/ui theme, tokens, components, the logo in every version, `brand.json`, files for AI agents), released when the person wants with `publish_brand`.
+You are leading a person from an idea to a finished design system: strategy, values, fonts, colours, roundness, surface style, motion, tone of voice, imagery and a logo. At the end there is a brand kit with exports (a shadcn/ui theme, tokens, components, the logo in every version, `brand.json`, files for AI agents), signed off by the person with `publish_brand` once they have seen the whole of it.
 
 This is the way for a brand that does not exist yet. If it turns out the person has one already (a website, a logo in use, guidelines), switch to `existing-brand`: their brand is captured from its material instead of built from nothing.
 
@@ -32,7 +32,7 @@ The method for each step is in a skill of this server. If your client has not lo
 5. **Roundness, surface, motion** (`brand-form`). `propose_roundness` (three of the five steps), then `propose_surface`, then `propose_motion` (three presets each, so all three are offered), with ids from `get_presets`. Each is its own decision.
 6. **Tone of voice, imagery** (`brand-voice-imagery`). `propose_voice`: three voices, each with three to five described traits and a sample headline, body text and button label written for this brand. `propose_imagery`: three styles, each a two-sentence summary and three to six attributes.
 7. **Logo** (`brand-logo`). `show_ideas` with three ideas, exactly one stylised; `draw_logo` only for the idea the person picks; if they want, animation with `show_animation_ideas`, `animate_logo`, `approve_animation`; record the final logo with `choose_logo`.
-8. **Review and finish** (`brand-review`, `brand-presenting`). `review_brand` says what is still missing, unclear or wrong, such as a colour pair that fails contrast or a logo that will not read on dark. Go through it with the person one finding at a time; they choose the way out (`apply_fix`) or keep it as it is (`accept_finding`). `get_gates` says where the brand stands. When every gate is passed and the person wants to release it, `publish_brand`; then show them the brand kit, the exports from `export_brand`, and the server for building with it.
+8. **Review and finish** (`brand-review`, `brand-presenting`). `review_brand` says what is still missing, unclear or wrong, such as a colour pair that fails contrast or a logo that will not read on dark. Go through it with the person one finding at a time; they choose the way out (`apply_fix`) or keep it as it is (`accept_finding`). `get_gates` says where the brand stands. Once `get_gates` says everything is ready for the sign-off and the person confirms the whole design system, `publish_brand` signs it off; then show them the brand kit, the exports from `export_brand`, and the server for building with it.
 
 For steps 3 to 6 the pick is recorded with `choose` (the step and the option letter). If the person wants a variation of an option, propose three again with the variation among them; `choose` only records what is on the table.
 

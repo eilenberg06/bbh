@@ -10,14 +10,14 @@
 	import Animations from './Animations.svelte';
 	import Backdrops from './Backdrops.svelte';
 	import Verdicts from './Verdicts.svelte';
-	import { elapsed, imported, reviewLine } from './describe.ts';
+	import { elapsed, imported, logoStatus, reviewLine } from './describe.ts';
 	import { work, type Drawing } from './work.svelte.ts';
 
 	/**
 	 * One logo on the board, large: on light, dark and the brand colour, with what the reviewer said
 	 * about each drawing, "this is the one" (`choose_logo`), and its animation. While it is being
-	 * drawn the card says so with the time it has taken; a drawing that failed says why and can be
-	 * drawn again as a new logo.
+	 * drawn the card says so (with the time it has taken, when this page started it); a drawing that
+	 * failed says why, as the server recorded it, and can be drawn again as a new logo.
 	 */
 	let {
 		studio,
@@ -29,7 +29,7 @@
 
 	const review = $derived(reviewLine(logo));
 	const fromMaterial = $derived(imported(logo));
-	const failed = $derived(work.failedDrawings[logo.n]);
+	const status = $derived(logoStatus(logo, work.failedDrawings[logo.n]));
 	const hasBrand = $derived(Boolean(studio.state.draft));
 	const choosing = $derived(studio.isBusy('choose_logo'));
 	let animating = $state(false);
@@ -42,7 +42,7 @@
 		chosen ? 'border-primary' : 'border-border'
 	]}
 	aria-labelledby="logo-{logo.n}-title"
-	aria-busy={Boolean(drawing)}
+	aria-busy={status.status === 'drawing'}
 >
 	<header class="flex flex-wrap items-start gap-3">
 		<div class="min-w-0 flex-1">
@@ -65,7 +65,7 @@
 		{/if}
 	</header>
 
-	{#if logo.drawn && logo.url}
+	{#if status.status === 'drawn' && logo.url}
 		<Backdrops src={at(logo.url)} alt="Logo {logo.n}: {logo.subject}" {look} name={fromMaterial ? undefined : logo.name} />
 
 		<div class="grid gap-2">
@@ -94,24 +94,24 @@
 				<Button variant="outline" size="sm" onclick={() => (animating = true)}>Plan an animation</Button>
 			</div>
 		{/if}
-	{:else if drawing}
+	{:else if status.status === 'drawing'}
 		<div
 			class="grid aspect-[3/1] min-h-32 place-items-center rounded-lg border-(length:--border-width) border-dashed border-border bg-muted/40 p-6 text-center"
 			role="status"
 		>
 			<div class="grid justify-items-center gap-2">
 				<LoaderCircle class="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />
-				<p class="text-sm font-medium">Being drawn · {elapsed((work.now - drawing.since) / 1000)}</p>
+				<p class="text-sm font-medium">Being drawn{drawing ? ` · ${elapsed((work.now - drawing.since) / 1000)}` : ''}</p>
 				<p class="max-w-md text-xs text-muted-foreground">
-					{drawing.stylised ? 'The designer draws the mark' : 'The drawing model draws it'}, then the reviewer checks it and
+					{logo.stylised ? 'The designer draws the mark' : 'The drawing model draws it'}, then the reviewer checks it and
 					has it redrawn if needed, up to three times. This takes seconds to a few minutes; you can go on meanwhile.
 				</p>
 			</div>
 		</div>
-	{:else}
+	{:else if status.status === 'failed'}
 		<div class="flex flex-wrap items-center gap-3 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
 			<p class="min-w-0 flex-1">
-				{failed ? `It could not be drawn: ${failed}` : 'There is no drawing. It may still be under way elsewhere, or it failed.'}
+				It could not be drawn: {status.why}
 			</p>
 			<Button
 				variant="outline"

@@ -14,7 +14,7 @@
 		The assistant is not switched on
 	</p>
 	<p class="text-muted-foreground">
-		Everything in the studio works by clicking: add sources, pick options, review and publish in the panels.
+		Everything in the studio works by clicking: add sources, pick options, review and sign off in the panels.
 	</p>
 	<p class="text-muted-foreground">
 		To talk it through with the assistant instead, this server needs a model key: set

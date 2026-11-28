@@ -35,7 +35,7 @@ export const auditTools: Tool[] = [
 	{
 		name: 'review_brand',
 		description:
-			"See what is missing, unclear or wrong in the brand, worked out fresh from the brand and its sources. Call it after adopt_brand, whenever the person asks what is left, and before publishing. The findings come grouped by gate (the stages from collecting the material to a complete design system), each with its id, how serious it is, what was seen and where, the fix, and up to three ways out labelled A, B, C; each gate says what it still needs. It changes nothing. Afterwards go through the findings with the person one at a time, most serious first: offer the ways out and take the one they pick with apply_fix, or, if they want to keep something as it is, accept_finding. Filter by area or by severity to keep the answer short.",
+			"See what is missing, unclear or wrong in the brand, worked out fresh from the brand and its sources. Call it after adopt_brand, whenever the person asks what is left, and before the sign-off. The findings come grouped by gate (the stages from collecting the material to a complete design system), each with its id, how serious it is, what was seen and where, the fix, and up to three ways out labelled A, B, C; each gate says what it still needs. It changes nothing. Afterwards go through the findings with the person one at a time, most serious first: offer the ways out and take the one they pick with apply_fix, or, if they want to keep something as it is, accept_finding. Filter by area or by severity to keep the answer short.",
 		input_schema: object(
 			{
 				area: {
@@ -96,7 +96,7 @@ export const auditTools: Tool[] = [
 	{
 		name: 'get_gates',
 		description:
-			'See where the brand stands on the way to a complete design system: every gate in order, whether it is passed, and what it still needs, with how complete the brand is in percent and whether it is published. A gate can only be passed once the one before it is. It changes nothing. Call it to tell the person where they are; review_brand gives the findings behind each gate with their ways out.',
+			'See where the brand stands on the way to a complete design system: every gate in order, whether it is passed, and what it still needs, with how complete the brand is in percent and whether it is signed off. A gate can only be passed once the one before it is. It changes nothing. Call it to tell the person where they are; review_brand gives the findings behind each gate with their ways out.',
 		input_schema: object({}),
 		async run() {
 			return { text: gatesText(await standing()) };
@@ -105,7 +105,7 @@ export const auditTools: Tool[] = [
 	{
 		name: 'publish_brand',
 		description:
-			"Release the finished design system: the brand kit and the server for building with it stop calling it a draft. Call it when the person wants to release it. It is refused, changing nothing, unless every gate is passed; the refusal lists what is still missing, gate by gate. Once published, give the person the addresses in the reply. unpublish_brand takes it back.",
+			"Sign off the design system once the person has looked at the whole of it and confirms it: the brand kit becomes public and the build server stops calling it a draft. It is refused, changing nothing, unless everything but the sign-off is passed; the refusal lists what is still missing, gate by gate. Once it is signed off, give the person the addresses in the reply. unpublish_brand takes the sign-off back.",
 		input_schema: object({}),
 		async run(_input, { origin }) {
 			return publishBrand(origin);
@@ -114,7 +114,7 @@ export const auditTools: Tool[] = [
 	{
 		name: 'unpublish_brand',
 		description:
-			'Take the release back: the brand is a draft again, and the kit and the build server say so. Call it only when the person asks for it, for example before larger changes. publish_brand releases it again once every gate is passed.',
+			'Take the sign-off back: the brand is a draft again, and the kit and the build server say so. Call it only when the person asks for it, for example before larger changes. publish_brand signs it off again once everything is ready.',
 		input_schema: object({}),
 		async run() {
 			return { text: await unpublishBrand() };

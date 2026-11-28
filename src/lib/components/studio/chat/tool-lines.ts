@@ -227,7 +227,7 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 	accept_finding: ({ finding }, known) => say('Accepting', 'Accepted', 'accept', `${findingName(finding, known)} as it is`),
 	reopen_finding: ({ finding }, known) => say('Opening', 'Opened', 'open', `${findingName(finding, known)} again`),
 	get_gates: () => look('the gates'),
-	publish_brand: () => say('Publishing', 'Published', 'publish', 'the design system'),
+	publish_brand: () => say('Signing off', 'Signed off', 'sign off', 'the design system'),
 	unpublish_brand: () => say('Taking', 'Took', 'take', 'the design system back to a draft'),
 
 	// The capture of a website (capture/tools.ts).

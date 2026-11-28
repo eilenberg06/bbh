@@ -2,12 +2,14 @@
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { at } from '#lib/at.ts';
 	import { STEP_NAMES, copyOf, type Mode } from '#lib/components/brand/kit.ts';
 	import Theme from '#lib/components/brand/Theme.svelte';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
-	import { SINK_SECTIONS } from '#lib/components/kit/sink/index.ts';
+	import { onDarkLogo } from '#lib/components/kit/shell/nav.ts';
+	import { SINK_SECTIONS, type SinkLogo } from '#lib/components/kit/sink/index.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
 	import { lookOf, styleOf, themeVars, type Look } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
@@ -22,6 +24,9 @@
 	const draft = $derived(data.draft!);
 	const look = $derived(lookOf(data.draft));
 	const copy = $derived(copyOf(draft));
+	// The chosen logo for the sections, and its version for dark grounds where the logo pack has one.
+	const darkLogo = $derived(onDarkLogo(data.exports));
+	const sinkLogo = $derived<SinkLogo | null>(data.logo ? { light: data.logo, dark: darkLogo && at(darkLogo) } : null);
 	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
 
 	// ---------- light and dark side by side ----------
@@ -258,7 +263,7 @@
 		{list(undecided.map((step, i) => (i ? STEP_NAMES[step].toLowerCase() : STEP_NAMES[step])))}
 		{undecided.length === 1 ? 'is' : 'are'} not decided yet, so {undecided.length === 1 ? 'that part' : 'those parts'} of the look
 		{undecided.length === 1 ? 'is' : 'are'} still shadcn's neutral default.
-		<a class="font-medium text-foreground underline underline-offset-4" href="/studio">Decide in the studio</a>
+		<a class="font-medium text-foreground underline underline-offset-4" href={at('/studio')}>Decide in the studio</a>
 	</p>
 {/if}
 
@@ -302,12 +307,12 @@
 								onfocusin={() => (touched = mode)}
 							>
 								<p class="eyebrow text-muted-foreground">{mode === 'light' ? 'Light' : 'Dark'}</p>
-								<Sink name={draft.name} {copy} />
+								<Sink name={draft.name} {copy} {draft} logo={sinkLogo} />
 							</Theme>
 						{/each}
 					</div>
 				{:else}
-					<Sink name={draft.name} {copy} />
+					<Sink name={draft.name} {copy} {draft} logo={sinkLogo} />
 				{/if}
 			</Section>
 		{:else}
@@ -327,7 +332,7 @@
 						{@render command(installOf(theme)!, 'The command that installs the theme')}
 						{#if themeCss && !themeCss.unavailable}
 							<p class="text-sm text-muted-foreground">
-								Without the CLI: paste <a class="font-medium text-foreground underline underline-offset-4" href={themeCss.href} data-sveltekit-reload>theme.css</a>
+								Without the CLI: paste <a class="font-medium text-foreground underline underline-offset-4" href={at(themeCss.href)} data-sveltekit-reload>theme.css</a>
 								into the project's global stylesheet.
 							</p>
 						{/if}
@@ -347,7 +352,7 @@
 					<h3 class="heading text-lg">3. Or take the brand's own blocks</h3>
 					<div class="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
 						{#each frameworks as framework (framework.id)}
-							<div class="grid min-w-0 content-start gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
+							<div class="grid min-w-0 grid-cols-1 content-start gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
 								<div>
 									<p class="heading">{framework.name}</p>
 									<p class="mt-1 text-sm text-muted-foreground">{framework.what}</p>
@@ -359,14 +364,14 @@
 											<li class="flex min-w-0 items-baseline gap-2">
 												<a
 													class="truncate font-mono text-xs underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
-													href={entry.href}
+													href={at(entry.href)}
 													data-sveltekit-reload>{entry.file}</a
 												>
 											</li>
 										{/each}
 									</ul>
 									{#if framework.ready.length > SHOWN}
-										<a class="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" href="/kit/downloads{query}"
+										<a class="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" href={at(`/kit/downloads${query}`)}
 											>And {framework.ready.length - SHOWN} more on Downloads</a
 										>
 									{/if}
@@ -374,7 +379,7 @@
 									<p class="text-sm text-muted-foreground">Not available yet: {framework.reason}</p>
 								{:else}
 									<p class="text-sm text-muted-foreground">
-										This server does not offer it yet. <a class="underline underline-offset-4 hover:text-foreground" href="/kit/downloads{query}">See what can be downloaded.</a>
+										This server does not offer it yet. <a class="underline underline-offset-4 hover:text-foreground" href={at(`/kit/downloads${query}`)}>See what can be downloaded.</a>
 									</p>
 								{/if}
 							</div>

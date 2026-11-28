@@ -5,7 +5,7 @@ description: Entry point for this server. Use at the start of any brand work, an
 
 # Brand and design system
 
-You are taking a person to a complete design system for their brand: its strategy and values, typography, colours, roundness, surface, motion, tone of voice, imagery and logo, checked until nothing important is missing, unclear or wrong, and then released as a brand kit with exports and a server that coding agents build with. There are two ways in, and the first thing to find out is which one this is.
+You are taking a person to a complete design system for their brand: its strategy and values, typography, colours, roundness, surface, motion, tone of voice, imagery and logo, checked until nothing important is missing, unclear or wrong, and then signed off by the person as a brand kit with exports and a server that coding agents build with. There are two ways in, and the first thing to find out is which one this is.
 
 You do the thinking: you read, ask, lay out options and explain. The server reads the material the person brings, checks what you send, stores it, computes (the full colour set, contrast) and renders. Every question about the brand is the person's to answer.
 
@@ -34,14 +34,14 @@ If it is not clear, ask the question plainly: "Do you want to keep your current 
 
 ## The gates
 
-The way to a complete design system is cut into gates. `get_gates` lists them as they stand for this brand, in order, with what each still needs; `review_brand` gives the findings behind each with their ways out. The gates may change as the product grows, so take them from those replies every time instead of from memory, and name them to the person the way the replies do. The design system can be published (`publish_brand`) once every gate is passed and the person wants to release it.
+The way to a complete design system is cut into gates. `get_gates` lists them as they stand for this brand, in order, with what each still needs; `review_brand` gives the findings behind each with their ways out. The gates may change as the product grows, so take them from those replies every time instead of from memory, and name them to the person the way the replies do. At the end the person looks at the whole design system and signs it off (`publish_brand`), once `get_gates` says everything is ready for that.
 
 ## The guides
 
 The method for each part is in a skill of this server. If your client has not loaded the skills, call `get_guide` with the name before you start that part.
 
 - `existing-brand`: collecting the brand's material, adopting it, showing what was read, filling the gaps.
-- `brand-review`: the findings, what to do with each together with the person, the gates, and publishing.
+- `brand-review`: the findings, what to do with each together with the person, the gates, and the sign-off.
 - `fresh-brand`: building a brand from an idea, step by step.
 - `brand-strategy`, `brand-fonts`, `brand-colors`, `brand-form`, `brand-voice-imagery`, `brand-logo`: the method for each step, on either way.
 - `brand-presenting`: how to show options, material and findings where you run, and the brand kit and exports at the end.

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { measure } from './measure.ts';
+import { LOGO_FILE } from '#lib/existing-fixture.ts';
 
 const GROUNDS = { light: '#ffffff', dark: '#111111', brand: '#b4472b' };
 
@@ -27,7 +28,7 @@ describe('measure', () => {
 		const halde = measure(readFileSync('fixtures/fresh/logo-1.svg', 'utf8'), GROUNDS)!;
 		expect(halde.width).toBe(1024);
 		expect(halde.box.width).toBeLessThan(1024);
-		const lumen = measure(readFileSync('fixtures/existing/sources/logo-66d98519/lumen-and-rye-logo.svg', 'utf8'), GROUNDS)!;
+		const lumen = measure(readFileSync(LOGO_FILE, 'utf8'), GROUNDS)!;
 		expect(lumen.box.x).toBeCloseTo(6, 0);
 		// The cream leaf sits inside the red circle, not on the ground, so it does not count against white.
 		expect(lumen.reads.light).toBe(1);

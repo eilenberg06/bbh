@@ -1,14 +1,16 @@
 import type { Finding } from '#lib/audit.ts';
 import type { Mode } from '#lib/components/brand/kit.ts';
-import type { FontFace } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import type { Look } from '#lib/theme.ts';
 
 /**
  * What the kit's shell works out without drawing anything: the addresses of its links (the mode
  * lives in the address), when a page is shown bare, how much is still open, the date in the
- * footer, which faces load from where. Kept apart from the components so it can be tested.
+ * footer. Kept apart from the components so it can be tested.
  */
+
+/** What the shell reads of a finding: the layout sends only this much. */
+export type FindingLine = Pick<Finding, 'id' | 'rule' | 'area' | 'severity' | 'title' | 'accepted'>;
 
 /** The parts of an address the shell reads; `page.url` and a plain `URL` both have them. */
 export type Address = { pathname: string; search: string; hash: string; searchParams: { has(name: string): boolean } };
@@ -42,7 +44,7 @@ export const isCurrent = (pathname: string, path: string) => pathname.replace(/\
 /** What still stands between the draft and a complete design system, as the banner tells it. */
 export type Open = {
 	/** Open findings that block completion. */
-	blocking: Finding[];
+	blocking: FindingLine[];
 	/** Open findings that are worth a look but block nothing. */
 	remarks: number;
 	/** What the gates still need that no finding says (sources still being read, for example). */
@@ -57,7 +59,7 @@ export type GateSummary = { id: string; title: string; passed: boolean; missing:
  * Counts what is open: every blocking finding is one thing. A gate's need that is not a finding
  * (the audit lists most of them, but not, say, a source that is still being read) counts once too.
  */
-export function openThings(findings: Finding[], gates: GateSummary[]): Open {
+export function openThings(findings: FindingLine[], gates: GateSummary[]): Open {
 	const standing = findings.filter((finding) => !finding.accepted);
 	const blocking = standing.filter((finding) => finding.severity === 'blocker');
 	// The gates name audit findings as "<area>: <title>"; those are already counted above. An
@@ -86,38 +88,6 @@ export function longDate(iso: string): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '';
 	return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
-}
-
-/** The faces of a look, each once (a system may use one family for heading and body). */
-function faces(look: Look): FontFace[] {
-	const seen = new Map<string, FontFace>();
-	for (const face of [look.fonts.heading, look.fonts.body, look.fonts.mono]) {
-		const known = seen.get(face.family);
-		if (known) seen.set(face.family, { ...known, weights: [...new Set([...known.weights, ...face.weights])] });
-		else seen.set(face.family, face);
-	}
-	return [...seen.values()];
-}
-
-/**
- * The Google Fonts stylesheet for the faces Google serves, or `undefined` if none of them is
- * there. A face from the brand's own files, or one installed on the reader's machine, would only
- * make the request fail.
- */
-export function googleFontsHref(look: Look): string | undefined {
-	const google = faces(look).filter((face) => (face.source ?? 'google') === 'google');
-	if (!google.length) return undefined;
-	const families = google.map(
-		(face) => `family=${face.family.replaceAll(' ', '+')}:wght@${[...face.weights].sort((a, b) => a - b).join(';')}`
-	);
-	return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
-}
-
-/** The files of the faces that load from the brand's own files, ready for the `FontFace` API. */
-export function fileFaces(look: Look): { family: string; url: string; weight: string; style: string }[] {
-	return faces(look)
-		.filter((face) => face.source === 'files')
-		.flatMap((face) => (face.files ?? []).map((file) => ({ family: face.family, url: file.url, weight: file.weight, style: file.style })));
 }
 
 /** The exports offered on the overview, in this order, as far as they can be had. */

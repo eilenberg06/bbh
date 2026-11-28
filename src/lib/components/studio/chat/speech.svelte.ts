@@ -10,8 +10,11 @@ import { createVoice } from '#lib/voice.ts';
 
 export type SpeechStatus = 'off' | 'starting' | 'listening' | 'thinking' | 'speaking';
 
-/** Hands one heard turn on and resolves with what to say back ('' for nothing). */
-export type Reply = (text: string) => Promise<string>;
+/**
+ * Hands one turn on and resolves with what to say back ('' for nothing). `spoken` is true when the
+ * words came from the microphone, so the assistant knows they were heard, not typed.
+ */
+export type Reply = (text: string, spoken: boolean) => Promise<string>;
 
 /** Why the microphone cannot be used here, before trying, or `null` if it may work. */
 export function microphoneBlocked(): string | null {
@@ -53,7 +56,7 @@ export class Speech {
 		this.#reply = reply;
 		this.#voice = createVoice({
 			onHeard: (text) => (this.heard = text),
-			onTurn: (text) => void this.#turn(text),
+			onTurn: (text) => void this.#turn(text, true),
 			onError: (message) => {
 				this.problem = speechProblem(new Error(message));
 			}
@@ -103,21 +106,21 @@ export class Speech {
 	 */
 	async typed(text: string): Promise<void> {
 		if (!this.on) {
-			await this.#reply(text);
+			await this.#reply(text, false);
 			return;
 		}
 		this.#voice.pause();
-		await this.#turn(text);
+		await this.#turn(text, false);
 	}
 
-	async #turn(text: string): Promise<void> {
+	async #turn(text: string, spoken: boolean): Promise<void> {
 		const session = this.#session;
 		this.heard = '';
 		this.status = 'thinking';
 		// The speech socket opens while the assistant thinks, so the answer starts without a wait.
 		const speech = this.#voice.prepare();
 		try {
-			const answer = await this.#reply(text);
+			const answer = await this.#reply(text, spoken);
 			if (session !== this.#session) return speech.cancel();
 			if (answer) {
 				this.status = 'speaking';

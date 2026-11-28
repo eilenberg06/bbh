@@ -120,7 +120,7 @@ function summarize(b: Brand, section: string): string {
     );
   if (want("voice"))
     parts.push(
-      `## Voice\n${b.voice.length ? b.voice.map((v) => `- ${v.value.trait}: ${v.value.description}`).join("\n") : "(not described: the Claude analysis did not run)"}\n${b.imagery ? `Imagery: ${b.imagery.value.summary}` : ""}\nSignature moves: ${b.signatureMoves.map((m) => m.value.title).join(" · ")}\nHeadlines: ${b.copy.headlines.slice(0, 5).map((h) => `“${h.value}”`).join(", ")}${b.guidelineRules?.length ? `\nGuideline rules:\n${b.guidelineRules.map((r) => `- ${r.text}`).join("\n")}` : ""}`,
+      `## Voice\n${b.voice.length ? b.voice.map((v) => `- ${v.value.trait}: ${v.value.description}`).join("\n") : "(not described: no model read them)"}\n${b.imagery ? `Imagery: ${b.imagery.value.summary}` : ""}\nSignature moves: ${b.signatureMoves.map((m) => m.value.title).join(" · ")}\nHeadlines: ${b.copy.headlines.slice(0, 5).map((h) => `“${h.value}”`).join(", ")}${b.guidelineRules?.length ? `\nGuideline rules:\n${b.guidelineRules.map((r) => `- ${r.text}`).join("\n")}` : ""}`,
     );
   if (want("questions"))
     parts.push(`## Open questions (answer with curate_capture answers: {id: answer})\n${b.conflicts.map((c) => `${c.id} · [${c.topic}] ${c.question}`).join("\n") || "none"}`);

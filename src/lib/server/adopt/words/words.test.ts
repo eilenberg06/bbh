@@ -8,8 +8,9 @@ import { imageryReading, plainVoiceReading, strategyReading, valuesReading, voic
 import { buildCorpus, normalise, quoted } from './corpus.ts';
 import { forbiddenWords, plainVoice } from './plain.ts';
 import type { ModelReading, Section } from './prompt.ts';
+import { CAPTURE_DIR, TEXT_ID, WEBSITE_ID } from '#lib/existing-fixture.ts';
 
-const CAPTURE = 'fixtures/existing/captures/127-0-0-1-36465-mx0w01jl';
+const CAPTURE = CAPTURE_DIR;
 
 /** The read sources of the made-up bakery, as `gather` would find them. */
 function bakery(): Evidence {
@@ -102,8 +103,8 @@ describe('the corpus', () => {
 	const corpus = buildCorpus(bakery());
 
 	it('labels each source and maps the labels back to ids', () => {
-		expect(corpus.labels.get('S1')).toBe('website-fixture1');
-		expect(corpus.labels.get('S2')).toBe('text-92922b50');
+		expect(corpus.labels.get('S1')).toBe(WEBSITE_ID);
+		expect(corpus.labels.get('S2')).toBe(TEXT_ID);
 		expect(corpus.document).toContain('<source id="S2" kind="text" name="About us (leaflet)">');
 	});
 
@@ -157,7 +158,7 @@ describe('the strategy, checked', () => {
 	it('is unsure as a whole when a section was read between the lines', () => {
 		expect(reading.strategy.personality).toEqual(['patient', 'honest', 'dry']);
 		expect(reading.origin.confidence).toBeLessThan(CONFIDENT);
-		expect(reading.origin.sources).toEqual(expect.arrayContaining(['website-fixture1', 'text-92922b50']));
+		expect(reading.origin.sources).toEqual(expect.arrayContaining([WEBSITE_ID, TEXT_ID]));
 	});
 
 	it('is sure when everything is stated', () => {
@@ -196,7 +197,8 @@ describe('the voice, checked', () => {
 
 	it('counts only real lines as the brand’s own and is unsure when read from the copy', () => {
 		const reading = voiceReading(answer().voice, corpus, 'Lumen & Rye')!;
-		expect(reading.value.traits.map((entry) => entry.trait)).toEqual(['Short', 'Concrete', 'Dry']);
+		// The site's guideline page says "We never say artisanal.", so the voice carries it as a trait of its own.
+		expect(reading.value.traits.map((entry) => entry.trait)).toEqual(['Short', 'Concrete', 'Dry', 'Own words']);
 		expect(reading.value.samples.headline).toBe('Slow bread, baked before sunrise.');
 		expect(reading.reason).toContain('The headline and body are the brand');
 		expect(reading.reason).toContain('the button is written in its voice');

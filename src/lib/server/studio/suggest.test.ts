@@ -19,6 +19,7 @@ import {
 	suggestSurface,
 	written
 } from './suggest.ts';
+import { CAPTURE_DIR } from '#lib/existing-fixture.ts';
 
 /** Halde, the finished fresh brand of the fixtures: values like "Serviced" (precise, documented) and "Sturdy". */
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
@@ -187,7 +188,7 @@ describe('colours', () => {
 	});
 
 	it('offers the brand colours of the material, without backgrounds and greys', () => {
-		const dir = 'fixtures/existing/captures/127-0-0-1-36465-mx0w01jl';
+		const dir = CAPTURE_DIR;
 		const brand = JSON.parse(readFileSync(`${dir}/brand.json`, 'utf8')) as Brand;
 		const site: Source = { id: 's', kind: 'website', name: 'lumenandrye.example', addedAt: '', status: 'read' };
 		const text: Source = { ...site, id: 't', kind: 'text', name: 'leaflet', extract: { summary: '', notes: [], colors: [{ hex: '#b4472b', share: 0, where: 'named in the text' }] } };

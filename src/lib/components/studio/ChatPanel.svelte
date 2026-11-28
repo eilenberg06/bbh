@@ -36,10 +36,10 @@
 	const name = $derived(studio.state.draft?.name);
 
 	/** One turn: the person's words go to the assistant; resolves with what to say back if speaking is on. */
-	async function talk(text: string): Promise<string> {
+	async function talk(text: string, fromSpeech: boolean): Promise<string> {
 		const at = studio.messages.length;
 		follow = true;
-		await studio.send(text);
+		await studio.send(text, fromSpeech ? { spoken: true } : {});
 		if (studio.messages.length <= at) return '';
 		const reply = studio.messages[at + 1];
 		if (studio.error) {

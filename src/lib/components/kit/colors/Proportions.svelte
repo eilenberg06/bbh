@@ -15,12 +15,13 @@
 	const restShare = $derived(rest.reduce((sum, share) => sum + share.share, 0));
 </script>
 
-<div class="grid gap-5">
-	<div class="grid gap-2">
+<div class="grid min-w-0 grid-cols-1 gap-5">
+	<div class="grid min-w-0 grid-cols-1 gap-2">
 		{#each MODES as mode (mode)}
-			<div class="grid grid-cols-[3rem_1fr] items-center gap-3">
+			<!-- minmax(0, 1fr): the bar is as wide as there is room, never as wide as its slivers would like. -->
+			<div class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3">
 				<span class="eyebrow text-muted-foreground">{mode}</span>
-				<div class="flex h-14 overflow-hidden rounded-lg border border-border" role="img" aria-label="The colours by share of a screen, {mode}">
+				<div class="flex h-14 min-w-0 overflow-hidden rounded-lg border border-border" role="img" aria-label="The colours by share of a screen, {mode}">
 					{#each shares as share (share.tokens.join())}
 						<span
 							class="h-full min-w-px"
@@ -34,7 +35,7 @@
 		{/each}
 	</div>
 
-	<ul class="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+	<ul class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
 		{#each listed as share (share.tokens.join())}
 			<li class="flex items-start gap-3">
 				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border" aria-hidden="true">
@@ -54,7 +55,7 @@
 				</span>
 				<span class="min-w-0">
 					<span class="block text-sm"><span class="font-medium tabular-nums">{percent(restShare)}</span> Small details</span>
-					<span class="block font-mono text-[11px] text-muted-foreground">{rest.flatMap((share) => share.tokens).join(', ')}</span>
+					<span class="block font-mono text-[11px] break-words text-muted-foreground">{rest.flatMap((share) => share.tokens).join(', ')}</span>
 				</span>
 			</li>
 		{/if}

@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Brand } from '#lib/brand-json.ts';
 import { buildExtract, imageSize, svgSize } from './extract.ts';
 import { SITE_FILE, type SiteFacts } from './site.ts';
+import { CAPTURE_DIR } from '#lib/existing-fixture.ts';
 
-const FIXTURE = path.resolve('fixtures/existing/captures/127-0-0-1-36465-mx0w01jl');
+const FIXTURE = path.resolve(CAPTURE_DIR);
 
 let root: string;
 let captureDir: string;
@@ -27,7 +28,10 @@ afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe('buildExtract', () => {
 	it('names an old capture again: Lumen & Rye, not its tagline', () => {
-		expect(brand.meta.name).toBe('slow bread, baked before sunrise');
+		// A capture from before site.json, which named the bakery by its tagline.
+		expect(brand.meta.name).toBe('Lumen & Rye');
+		fs.rmSync(path.join(captureDir, SITE_FILE));
+		brand.meta.name = 'slow bread, baked before sunrise';
 		const extract = buildExtract(brand, { captureDir, sourceDir, maxText: 20_000 });
 		expect(extract.facts?.name).toBe('Lumen & Rye');
 		expect(extract.facts?.tagline).toBe('Slow bread, baked before sunrise.');
@@ -64,7 +68,7 @@ describe('buildExtract', () => {
 
 	it('says what the capture skipped', () => {
 		const extract = buildExtract(brand, { captureDir, sourceDir, maxText: 20_000 });
-		expect(extract.notes.join(' ')).toMatch(/no Anthropic key/);
+		expect(extract.notes.join(' ')).toMatch(/no model key/);
 		expect(extract.notes.join(' ')).toMatch(/No large pictures/);
 	});
 

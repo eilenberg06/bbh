@@ -66,6 +66,19 @@ export function gateSummary(entry: GateEntry, entries: GateEntry[], started: boo
 	return left.length === 1 ? '1 to settle' : `${left.length} to settle`;
 }
 
+/**
+ * What the stepper lists under "Still needed" for a gate. A gate that asks for the audit over the
+ * whole brand (the sign-off) would repeat every blocker of the gates before it, which can be dozens
+ * while the brand is far from ready; it lists them as a count that leads to the review instead,
+ * and keeps its own lines (the sign-off itself).
+ */
+export function stillNeeded(entry: GateEntry): { lines: string[]; elsewhere: number } {
+	const wide = entry.gate.needs.some((need) => need.kind === 'audit' && !need.areas);
+	if (!wide) return { lines: entry.missing, elsewhere: 0 };
+	const own = entry.missing.filter((line) => line === SIGN_OFF_MISSING);
+	return { lines: own, elsewhere: entry.missing.length - own.length };
+}
+
 /** Views that no gate holds; the frame still offers them, beside the stepper. */
 export function looseViews(entries: GateEntry[]): View[] {
 	const held = new Set(entries.flatMap((entry) => entry.views));

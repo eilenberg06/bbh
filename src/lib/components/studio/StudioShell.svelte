@@ -56,6 +56,10 @@
 
 	let drawer = $state(false);
 	let gatesOpen = $state(false);
+	/** The chosen logo already says the name, so the top bar does not set it again beside it. */
+	let wordmark = $state(false);
+	// The logo pack's version for dark grounds, with the chosen logo's number so a new choice is not taken from the cache.
+	const onDark = $derived(draft?.chosen.logo === undefined ? undefined : at(`/brand/export/logo-on-dark.svg?logo=${draft.chosen.logo}`));
 	/** On wide screens the conversation sits beside the panel; this says whether it is open there. */
 	let docked = $state(untrack(() => studio.state.agent));
 	/** On narrower screens it slides in over the panel. */
@@ -191,11 +195,11 @@
 				onclick={() => (drawer = true)}
 				aria-label={draft ? `${draft.name}: the brand so far` : 'The brand so far'}
 			>
-				<BrandMark logo={studio.state.logo} name={draft?.name} />
+				<BrandMark logo={studio.state.logo} name={draft?.name} {onDark} bind:wordmark />
 				<span class="grid min-w-0">
-					<span class="heading truncate text-base leading-tight">{draft?.name ?? 'New brand'}</span>
+					{#if !wordmark}<span class="heading truncate text-base leading-tight">{draft?.name ?? 'New brand'}</span>{/if}
 					<span class="truncate text-xs text-muted-foreground"
-						>{draft ? (draft.published ? 'Published' : 'Draft') : 'Not started'} · Studio</span
+						>{draft ? (draft.published ? 'Signed off' : 'Draft') : 'Not started'} · Studio</span
 					>
 				</span>
 			</button>

@@ -275,13 +275,13 @@ function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
 			parts.push(
 				`review_brand has ${openPhrase(findings)}. Go through them with the person one at a time, in the order it gives, most serious first: lay out the ways out, take the one they pick with apply_fix, and accept_finding only when they say it stays as it is.`
 			);
-			// Nothing blocks any more: the rest is the person's to look at, and releasing is in reach.
+			// Nothing blocks any more: the rest is the person's to look at, and the sign-off is in reach.
 			if (!open(findings, 'blocker').length && !undecided(draft).length && !draft.published)
-				parts.push('None of them blocks: once get_gates says every gate is passed and the person wants to release the design system, publish_brand.');
-		} else if (draft.published) parts.push('Nothing is open in review_brand, and the brand is published.');
+				parts.push('None of them blocks: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.');
+		} else if (draft.published) parts.push('Nothing is open in review_brand, and the brand is signed off.');
 		else
 			parts.push(
-				'Nothing is open in review_brand. get_gates says whether every gate is passed; when the person wants to release the design system, publish_brand.'
+				'Nothing is open in review_brand: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.'
 			);
 	} else
 		parts.push(
@@ -292,8 +292,8 @@ function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
 	else if (!findings)
 		parts.push(
 			draft.published
-				? 'Everything is decided and the brand is published.'
-				: 'Everything is decided: once get_gates says every gate is passed and the person wants to release the design system, publish_brand.'
+				? 'Everything is decided and the brand is signed off.'
+				: 'Everything is decided: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.'
 		);
 	return `Next: ${parts.join(' ')}${STALE(draft)}`;
 }
@@ -324,12 +324,14 @@ export function guide(draft: Draft | undefined, seen: Seen = {}): string {
 	if (next === 'done') {
 		const findings = seen.findings;
 		const review = !findings
-			? ' Then review_brand: go through what it finds with the person, one finding at a time, and when nothing blocks and the person wants to release it, publish_brand.'
+			? ' Then review_brand: go through what it finds with the person, one finding at a time; once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.'
 			: open(findings, 'nice').length
-				? ` review_brand has ${openPhrase(findings)}: go through them with the person one at a time before publish_brand.`
+				? draft.published
+					? ` The brand is signed off; review_brand still has ${openPhrase(findings)}, to take up with the person when they want.`
+					: ` review_brand has ${openPhrase(findings)}: go through them with the person one at a time before the sign-off.`
 				: draft.published
-					? ' Nothing is open in review_brand, and the brand is published.'
-					: ' Nothing is open in review_brand: when the person wants to release the design system, publish_brand.';
+					? ' Nothing is open in review_brand, and the brand is signed off.'
+					: ' Nothing is open in review_brand: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.';
 		return `Next: everything is decided. Show the person the brand page and the exports from export_brand.${review}${stale}`;
 	}
 	const waiting = next !== 'values' && draft.options[next]?.length;

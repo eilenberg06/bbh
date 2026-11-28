@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { answered, competitorColors, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
+import { TEXT_ID } from '#lib/existing-fixture.ts';
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 const existingSources = () => JSON.parse(readFileSync('fixtures/existing/sources.json', 'utf8')) as Source[];
@@ -58,9 +59,11 @@ describe('wordLists', () => {
 		expect(lists.avoid.map((t) => t.word)).toEqual(['cheap']);
 	});
 
-	it('finds nothing in the existing fixture’s leaflet, which states no word rules', () => {
-		expect(wordLists(materialTexts(null, existingSources()))).toEqual({ use: [], avoid: [] });
-		expect(materialTexts(null, existingSources()).map((m) => m.from)).toEqual(['About us (leaflet)']);
+	it('finds the one word rule of the existing fixture, on its website’s guideline page, and none in the leaflet', () => {
+		const lists = wordLists(materialTexts(null, existingSources()));
+		expect(lists.use).toEqual([]);
+		expect(lists.avoid).toEqual([{ word: 'artisanal', quote: 'We never say artisanal.', from: 'lumenandrye.example' }]);
+		expect(materialTexts(null, existingSources()).map((m) => m.from)).toEqual(['lumenandrye.example', 'About us (leaflet)']);
 	});
 });
 
@@ -113,7 +116,7 @@ describe('texts to take away', () => {
 		const sources = existingSources();
 		expect(whereFrom(undefined, sources)).toBeUndefined();
 		expect(whereFrom({ from: 'generated', sources: [], confidence: 1 }, sources)).toBeUndefined();
-		expect(whereFrom({ from: 'captured', sources: ['text-92922b50'], confidence: 0.9, note: 'the leaflet names three bakeries' }, sources)).toBe(
+		expect(whereFrom({ from: 'captured', sources: [TEXT_ID], confidence: 0.9, note: 'the leaflet names three bakeries' }, sources)).toBe(
 			'Read from About us (leaflet) (stated outright). The leaflet names three bakeries.'
 		);
 		expect(whereFrom({ from: 'captured', sources: ['gone'], confidence: 0.4 }, sources)).toBe(

@@ -13,8 +13,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { onDestroy } from 'svelte';
-	import { page } from '$app/state';
-	import type { Copy } from '#lib/components/brand/kit.ts';
+	import type { SinkProps } from './index.ts';
 	import * as Alert from '#lib/components/ui/alert/index.ts';
 	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.ts';
@@ -37,11 +36,11 @@
 	 * photo; the brand itself gets its logo where it has one. Laid out with container queries, so
 	 * it works as wide as the page and as half of it.
 	 */
-	let { name, copy }: { name: string; copy: Copy } = $props();
+	let { name, copy, logo: given }: SinkProps = $props();
 	const uid = $props.id();
 
-	/** The chosen logo, from the kit's layout data, as a `data:` address for an `<img>`; none before a logo is chosen. */
-	const logo = $derived(typeof page.data?.logo === 'string' && page.data.logo.startsWith('data:image/') ? page.data.logo : null);
+	/** The chosen logo for an `<img>`; none before a logo is chosen. */
+	const logo = $derived(given?.light || null);
 	const handle = $derived(name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'hello');
 
 	// ---------- table ----------

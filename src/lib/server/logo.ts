@@ -94,7 +94,9 @@ async function designSvg(name: string, subject: string, fix?: string, colours?: 
 			: '';
 	const reply = ask({
 		label: 'design',
-		effort: 'medium',
+		// Gemini at medium thought for about 11,000 tokens and took 98 s on a mark of a few shapes;
+		// low gives a mark that reads as well. Claude keeps the effort decided for it.
+		effort: provider() === 'gemini' ? 'low' : 'medium',
 		maxTokens: 16000,
 		content: `Design the mark of a logo for "${name}": ${subject}. The name is set beside it as text.
 ${fix ? `\nA previous version had these problems; avoid them: ${fix}.\n` : ''}

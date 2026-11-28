@@ -1,6 +1,6 @@
 ---
 name: brand-presenting
-description: How to show this server's options, the material read from a brand and the review's findings to the person, depending on where you run (Claude Code, Claude with artifacts, Claude Design), how to tidy up after a decision, and how to hand over the brand kit, the exports and the server for building at the end. Use whenever a propose tool has returned options, after choose, when showing what was read or found, and when the brand is finished or published.
+description: How to show this server's options, the material read from a brand and the review's findings to the person, depending on where you run (Claude Code, Claude with artifacts, Claude Design), how to tidy up after a decision, and how to hand over the brand kit, the exports and the server for building at the end. Use whenever a propose tool has returned options, after choose, when showing what was read or found, and when the brand is finished or signed off.
 ---
 
 # Showing options and results
@@ -11,9 +11,9 @@ A design decision is made by looking, so every proposal has to reach the person 
 
 **Claude Code** (you have a shell and can read files). The app is a web server, usually on the person's machine. Each propose tool replies with a preview address for the step, `get_brand` gives the address of the brand page, and the sources and the review name the addresses of logos, pictures and the captured website board. Give the person the address as a link and open it in their browser if you can (`open` on macOS, `xdg-open` on Linux, `start` on Windows, or a browser tool if you have one). The options page shows the three options side by side, each on top of everything decided so far, and can be switched between light and dark.
 
-**Claude** (claude.ai and the apps; you can create artifacts). Addresses on the person's own machine (localhost) do not open from here; a server that is hosted can be linked to. Call `get_preview` with the step and show the HTML it returns as an HTML artifact, unchanged: it is one self-contained page with its styles inside and no scripts. Call it once per page, when you are about to show it. Keep one artifact for the brand and update it at each step instead of creating a new one each time.
+**Claude** (claude.ai and the apps; you can create artifacts). Addresses on the person's own machine (localhost) do not open from here; a server that is hosted can be linked to. Call `get_preview` with the step and show the HTML it returns as an HTML artifact, unchanged: it is one small self-contained page (a few kilobytes, styles inside, no scripts) that shows the three options in light and dark at once, so nothing has to be switched. Only if the person needs every detail, call it with `full: true` for the whole options page (90 to 180 KB). Call it once per page, when you are about to show it. Keep one artifact for the brand and update it at each step instead of creating a new one each time.
 
-**Claude Design** (you have a canvas). Call `get_preview` with the step and place the returned HTML on the canvas. When a step is decided, replace that frame instead of adding another.
+**Claude Design** (you have a canvas). Call `get_preview` with the step and place the returned HTML on the canvas. The compact preview is the default; use `full: true` only when the canvas can take a large document. When a step is decided, replace that frame instead of adding another.
 
 If none of this is possible, describe the options in the chat as well as you can and say that a preview exists at the address in the tool reply.
 
@@ -55,10 +55,10 @@ Then confirm in one sentence what was decided and move on as the "Next:" line sa
 
 ## At the end
 
-When everything is decided, show the finished brand page the same way as the previews (its address in Claude Code; `get_preview` with page `brand` as an artifact in Claude or on the canvas in Claude Design), then go through the review and the gates (`brand-review`). Once the person releases the design system with `publish_brand`, its reply gives three addresses, and they are what the person takes away:
+When everything is decided, show the finished brand page the same way as the previews (its address in Claude Code; `get_preview` with page `brand` as an artifact in Claude or on the canvas in Claude Design), then go through the review and the gates (`brand-review`). Once the person has looked at the whole design system and confirms it, `publish_brand` signs it off; its reply gives three addresses, and they are what the person takes away:
 
 - **The brand kit**: the brand as a website of its own, in its own look. Story and values, the logo in every version with clear space and what not to do, the colours with every value to copy and their contrast, the typography, the voice with examples, the imagery, motion, every interface component in the brand's look, the brand at work (a landing page, a social post, a slide, a card), and the downloads. It is the page to send to anyone who works on the brand.
 - **The downloads**: `export_brand` lists every export with what it is for, the command that installs it where there is one, and, for an export that is not available yet, what is missing. Depending on what the server offers, among them are `brand.json`, the shadcn/ui theme and its install command, design tokens for Figma, CSS and Tailwind, native colours for iOS and Android, components for React, Svelte and Vue, the logo pack, the written guidelines and a PDF, and files for AI agents (a rules file to paste into a project, a skill). Pass the addresses and commands on exactly as given and say in a few words what each is for; do not list files the reply does not name.
 - **The server for building**: an MCP address a coding agent connects to, so what it builds uses the brand's tokens, components, logos and voice. Give the person the address and say that Claude Code, Claude or another client can be connected to it; the kit's page about building with AI has the commands.
 
-Before the brand is published, the kit and the build server call it a draft; `export_brand` works at any time and says what is not ready yet. Say plainly what is missing rather than handing over a draft as finished.
+Before the brand is signed off, the kit and the build server call it a draft; `export_brand` works at any time and says what is not ready yet. Say plainly what is missing rather than handing over a draft as finished.

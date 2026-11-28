@@ -4,7 +4,7 @@ import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { KIT_PAGES } from '#lib/kit.ts';
 import { DEFAULT_LOOK, type Look } from '#lib/theme.ts';
-import { fileFaces, googleFontsHref, isBare, isCurrent, longDate, modeHref, openThings, pageHref, quickDownloads, signOffReady, things } from './nav.ts';
+import { isBare, isCurrent, longDate, modeHref, openThings, pageHref, quickDownloads, signOffReady, things } from './nav.ts';
 import { heroWords, pictures, standing } from './previews.ts';
 
 const finding = (over: Partial<Finding>): Finding => ({
@@ -96,27 +96,6 @@ describe('longDate', () => {
 	it('writes the day in UTC', () => {
 		expect(longDate('2026-11-28T23:30:00Z')).toBe('28 November 2026');
 		expect(longDate('not a date')).toBe('');
-	});
-});
-
-describe('fonts', () => {
-	it('asks Google only for the faces Google serves', () => {
-		expect(googleFontsHref(DEFAULT_LOOK)).toContain('fonts.googleapis.com');
-		const look: Look = {
-			...DEFAULT_LOOK,
-			fonts: {
-				...DEFAULT_LOOK.fonts,
-				heading: { family: 'Acme Display', weights: [700], fallback: 'serif', source: 'files', files: [{ url: '/sources/s1/acme.woff2', weight: '700', style: 'normal' }] },
-				body: { family: 'Helvetica', weights: [400], fallback: 'sans-serif', source: 'system' }
-			}
-		};
-		const href = googleFontsHref(look) ?? '';
-		expect(href).not.toContain('Acme');
-		expect(href).not.toContain('Helvetica');
-		expect(href).toContain(DEFAULT_LOOK.fonts.mono.family.replaceAll(' ', '+'));
-		expect(fileFaces(look)).toEqual([{ family: 'Acme Display', url: '/sources/s1/acme.woff2', weight: '700', style: 'normal' }]);
-		const none: Look = { ...look, fonts: { ...look.fonts, mono: { ...look.fonts.body } } };
-		expect(googleFontsHref(none)).toBeUndefined();
 	});
 });
 

@@ -43,6 +43,6 @@ Offer it once the person is happy with a logo; it can be skipped.
 
 ## Recording it
 
-When the person has said which logo is the one, call `choose_logo` with its number. The brand page and the logo exports then show that logo, and the animation approved for it is exported with it. On the fresh way that is the last decision; the "Next:" line then points to the brand page, the exports and the review before publishing.
+When the person has said which logo is the one, call `choose_logo` with its number. The brand page and the logo exports then show that logo, and the animation approved for it is exported with it. On the fresh way that is the last decision; the "Next:" line then points to the brand page, the exports and the review before the sign-off.
 
 Avoid: drawing all three ideas "to compare"; style words in a subject for the drawing model; putting the name or letters into the subject; calling `choose_logo` because a drawing came back clean rather than because the person chose it.

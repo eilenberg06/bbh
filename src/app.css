@@ -1,0 +1,230 @@
+/*
+ * The stylesheet of the brand pages (everything under /brand). It is imported by the layout there
+ * and nowhere else, so the voice page at / stays unstyled.
+ *
+ * Colours, type, shape, depth and motion all come from CSS variables in the shadcn/ui vocabulary.
+ * `themeVars()` in `src/lib/theme.ts` writes them as an inline style on a `.theme` element, so one
+ * page can show several looks side by side. The values on :root are shadcn's neutral theme: the
+ * page chrome uses them and never takes the brand's look.
+ */
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * `dark:` applies inside a dark scope. A light scope nested in a dark one switches it off again
+ * (the colour options show light and dark next to each other, whatever the page is set to).
+ */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
+
+:root {
+	--background: oklch(0.985 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: oklch(0.205 0 0);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.5 0 0);
+	--accent: oklch(0.955 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.91 0 0);
+	--input: oklch(0.91 0 0);
+	--ring: oklch(0.708 0 0);
+	--chart-1: oklch(0.646 0.222 41.116);
+	--chart-2: oklch(0.6 0.118 184.704);
+	--chart-3: oklch(0.398 0.07 227.392);
+	--chart-4: oklch(0.828 0.189 84.429);
+	--chart-5: oklch(0.769 0.188 70.08);
+
+	--radius: 0.5rem;
+	--font-heading: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--border-width: 1px;
+	--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+	--shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+	--shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.16), 0 4px 8px -4px rgb(0 0 0 / 0.08);
+	--duration: 150ms;
+	--easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The chrome in dark. The page says which mode it is in on its outermost element. */
+:root:has(.chrome.dark) {
+	color-scheme: dark;
+	--background: oklch(0.145 0 0);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.185 0 0);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.205 0 0);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(0.922 0 0);
+	--primary-foreground: oklch(0.205 0 0);
+	--secondary: oklch(0.269 0 0);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.269 0 0);
+	--muted-foreground: oklch(0.708 0 0);
+	--accent: oklch(0.269 0 0);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.704 0.191 22.216);
+	--border: oklch(0.27 0 0);
+	--input: oklch(0.33 0 0);
+	--ring: oklch(0.556 0 0);
+}
+
+/*
+ * Tailwind's theme points at the variables instead of holding values (`inline`), so a utility such
+ * as `bg-primary`, `rounded-md`, `shadow-sm` or `transition-colors` takes whatever look is in
+ * scope where it is used.
+ */
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+
+	--font-heading: var(--font-heading);
+	--font-sans: var(--font-sans);
+	--font-mono: var(--font-mono);
+
+	/* shadcn components ask for `shadow-xs` on buttons and inputs: the smallest step of the surface. */
+	--shadow-xs: var(--shadow-sm);
+	--shadow-sm: var(--shadow-sm);
+	--shadow-md: var(--shadow-md);
+	--shadow-lg: var(--shadow-lg);
+
+	/* Every `transition-*` utility runs at the brand's speed and curve. */
+	--default-transition-duration: var(--duration);
+	--default-transition-timing-function: var(--easing);
+	--ease-brand: var(--easing);
+}
+
+@layer base {
+	* {
+		border-color: var(--border);
+		outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+	}
+
+	body {
+		margin: 0;
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	/* A look, scoped to one element: the variables are in its inline style. */
+	.theme {
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+	}
+}
+
+/* Widths that follow the surface style, for borders and rules drawn by the brand's components. */
+@utility border-brand {
+	border-style: var(--tw-border-style);
+	border-width: var(--border-width);
+}
+@utility border-t-brand {
+	border-top-style: var(--tw-border-style);
+	border-top-width: var(--border-width);
+}
+@utility border-b-brand {
+	border-bottom-style: var(--tw-border-style);
+	border-bottom-width: var(--border-width);
+}
+
+/* Small uppercase label, used by the chrome and inside specimens. */
+@utility eyebrow {
+	font-family: var(--font-mono);
+	font-size: 0.6875rem;
+	line-height: 1rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* The motion specimen: a dot that travels a track at the brand's duration and easing, forever. */
+@keyframes travel {
+	0%,
+	12% {
+		left: 0;
+		translate: 0 0;
+	}
+	50%,
+	62% {
+		left: 100%;
+		translate: -100% 0;
+	}
+	100% {
+		left: 0;
+		translate: 0 0;
+	}
+}
+@utility animate-travel {
+	/* Four legs: wait, go, wait, come back; each as long as one transition. */
+	animation: travel calc(var(--duration) * 5) var(--easing) infinite;
+}
+
+@keyframes pulse-in {
+	0%,
+	15% {
+		opacity: 0;
+		transform: translateY(0.5rem) scale(0.96);
+	}
+	45%,
+	85% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(0.5rem) scale(0.96);
+	}
+}
+@utility animate-pulse-in {
+	animation: pulse-in calc(var(--duration) * 8 + 1200ms) var(--easing) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-travel,
+	.animate-pulse-in {
+		animation: none;
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
+}

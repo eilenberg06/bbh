@@ -21,6 +21,11 @@ export interface CapturedFont {
 const EXTRACT_SRC = () => fs.readFileSync(path.join(process.cwd(), "lib/crawl/inpage/extract.js"), "utf8");
 
 export async function launchBrowser(): Promise<Browser> {
+  // Serverless (Vercel / Lambda): a Chromium build made for it, unpacked into /tmp.
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.SERVERLESS_CHROMIUM) {
+    const { default: sparticuz } = await import("@sparticuz/chromium");
+    return chromium.launch({ executablePath: await sparticuz.executablePath(), args: sparticuz.args, headless: true });
+  }
   try {
     return await chromium.launch();
   } catch {

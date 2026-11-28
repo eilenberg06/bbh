@@ -61,6 +61,36 @@ Claude Code picks it up from `.mcp.json` in this folder. Any other MCP client ca
 
 There is also a prompt, `onboard_brand`, that walks through the whole flow, and a resource, `brand://runs/{id}/brand.json`.
 
+### Deploy the MCP server on Vercel
+
+The MCP server is also an HTTP endpoint of this Next.js app: `POST /api/mcp`. On Vercel:
+
+- **Captures** run in a Chromium build made for serverless (`@sparticuz/chromium`). They run inside the tool call, which is allowed up to 300 s; a capture takes about 30–90 s.
+- **Runs** are stored in a private **Vercel Blob** store, because a function's `/tmp` doesn't last between calls.
+- **Exports** come back as download links (`/api/mcp/files/...`). The agent fetches the files into its own folder, then publishes them with the Artifact tool.
+
+1. Import the repository in Vercel (New Project). Framework: Next.js; no build settings needed.
+2. Storage → create a **Blob** store and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`.
+3. Settings → Environment Variables:
+   - `MCP_AUTH_TOKEN`: a long random secret (16+ characters). Every MCP request and file download must carry it.
+   - `ANTHROPIC_API_KEY` (optional): enables tone of voice, imagery description and signature moves.
+   - `PUBLIC_BASE_URL` (optional): your production URL, if download links should use it rather than the host of the request.
+4. Deploy. `vercel.json` gives `/api/mcp` 2 GB of memory and 300 s.
+
+Connect a client:
+
+- **claude.ai** (Settings → Connectors → Add custom connector) takes a URL only, so put the key in it: `https://<your-app>.vercel.app/api/mcp?key=<MCP_AUTH_TOKEN>`
+- **Claude Code**:
+  ```bash
+  claude mcp add --transport http brand-onboarding https://<your-app>.vercel.app/api/mcp --header "Authorization: Bearer <MCP_AUTH_TOKEN>"
+  ```
+
+Notes:
+
+- Anyone with the key can make the deployment crawl sites, so treat it like a password.
+- Captured font files stay in the private Blob store and are served only with the key.
+- The web board (`/`) is built for a long-running server, where a capture keeps going after the request returns. On Vercel, use the MCP endpoint, or run the board locally.
+
 What the export maps:
 
 - **`tokens.json`**: the guideline palette under its declared names (`hero-blue`, `offwhite`), plus semantic aliases (`background`, `surface`, `text`, `text-muted`, `border`, `primary`, `on-primary`). Each token has a usage note saying where it came from and how much of the site it covers. Text pairs are contrast-checked: a failing pair is kept exact and flagged, never re-tinted. Also: the declared type scale (plus site UI styles the guide lacks) wired to the captured font files, spacing on the measured grid, corner radii, shadows.

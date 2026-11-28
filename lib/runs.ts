@@ -4,7 +4,8 @@ import path from "path";
 import { EventEmitter } from "events";
 import type { RunEvent, RunInput } from "./types";
 
-export const DATA_DIR = path.join(process.cwd(), "data", "runs");
+// Serverless (Vercel) only has a writable /tmp; runs are mirrored to Blob by mcp/store.ts.
+export const DATA_DIR = process.env.BRAND_DATA_DIR || (process.env.VERCEL ? "/tmp/brand-runs" : path.join(process.cwd(), "data", "runs"));
 
 interface Live {
   events: RunEvent[];

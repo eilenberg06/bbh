@@ -12,6 +12,13 @@ import { runBrand } from "../lib/run";
 import type { Brand, RunEvent } from "../lib/types";
 import { CurationSchema, readCuration, updateCuration } from "./curation";
 import { exportDesignSystem, readUploads, saveUploads, DESIGN_SYSTEM_TYPE_URL, type ExportResult } from "./design-system";
+import { pullRun, pushRun, pullIndex } from "./store";
+
+/** Remote (HTTP / Vercel) mode: files are fetched over HTTP instead of read from this machine's disk. */
+export interface RemoteOptions {
+  baseUrl: string; // e.g. https://brand-onboarding.vercel.app
+  key: string; // the access key, appended to file URLs
+}
 
 const running = new Map<string, Promise<void>>();
 
@@ -19,8 +26,9 @@ const text = (s: string) => ({ content: [{ type: "text" as const, text: s }] });
 const fail = (s: string) => ({ content: [{ type: "text" as const, text: s }], isError: true });
 const json = (o: unknown) => JSON.stringify(o, null, 2);
 
-function loadBrand(id: string): { brand: Brand; dir: string } {
+async function loadBrand(id: string): Promise<{ brand: Brand; dir: string }> {
   const dir = runDir(id);
+  await pullRun(id);
   const f = path.join(dir, "brand.json");
   if (!fs.existsSync(f)) {
     if (running.has(id)) throw new Error(`Run ${id} is still capturing — call get_capture_status.`);
@@ -77,27 +85,39 @@ function summarize(b: Brand, section: string): string {
 
 // ---------------------------------------------------------------- publish plan
 
-function publishPlan(r: ExportResult, systemUrl?: string) {
+function fileUrl(remote: RemoteOptions, id: string, rel: string) {
+  return `${remote.baseUrl}/api/mcp/files/${id}/design-system/${rel.split("/").map(encodeURIComponent).join("/")}?key=${encodeURIComponent(remote.key)}`;
+}
+
+function publishPlan(r: ExportResult, systemUrl?: string, remote?: RemoteOptions, id?: string) {
   const files: Record<string, string> = {};
   for (const f of r.files) if (f !== "project/design-system.json") files[f] = f;
   const pending = r.uploads.filter((u) => !u.blob);
   const steps: string[] = [];
   let n = 1;
+  if (remote && id) {
+    // The files live on the server: the agent downloads them into a folder of its own first.
+    const all = [...r.files, ...r.uploads.map((u) => u.path)];
+    const dl = all.map((f) => `mkdir -p "$DIR/${path.posix.dirname(f)}" && curl -sSf -o "$DIR/${f}" "${fileUrl(remote, id, f)}"`).join("\n");
+    steps.push(`${n++}. Download the ${all.length} exported files into one folder of yours, <dir> (inside your working directory or scratchpad), keeping their paths:\n\n\`\`\`bash\nDIR=<dir>\n${dl}\n\`\`\`\n   In the steps below, <dir> is that folder.`);
+  }
+  const rootDir = remote ? "<dir>" : r.root;
+  const absOf = (u: { path: string; abs: string }) => (remote ? `<dir>/${u.path}` : u.abs);
   if (!systemUrl)
     steps.push(`${n++}. Create the design system (once): Artifact publish ${json({ type_url: DESIGN_SYSTEM_TYPE_URL, title: r.title, auto_open: "after_first_write" })} — keep the url it returns; never pass type_url again.`);
   if (pending.length)
     steps.push(
-      `${n++}. Upload each asset to the system's asset store, one call per file: Artifact publish {url: <system url>, file_path: <abs>, asset: true}. Files:\n${pending.map((u) => `   - ${u.abs}`).join("\n")}\n   Then call record_asset_uploads with each path and the /_blob/<id> it returned — that rewrites the index with the asset records.`,
+      `${n++}. Upload each asset to the system's asset store, one call per file: Artifact publish {url: <system url>, file_path: <abs>, asset: true}. Files:\n${pending.map((u) => `   - ${absOf(u)}`).join("\n")}\n   Then call record_asset_uploads with each path and the /_blob/<id> it returned — that rewrites the index with the asset records.`,
     );
   steps.push(
-    `${n++}. Publish the files in ONE call, the index last (as file_path): Artifact publish ${json({ url: systemUrl || "<system url>", root: r.root, file_path: path.join(r.root, "project/design-system.json"), files })}`,
+    `${n++}. Publish the files in ONE call, the index last (as file_path): Artifact publish ${json({ url: systemUrl || "<system url>", root: rootDir, file_path: `${rootDir}/project/design-system.json`, files })}`,
   );
   steps.push(`${n++}. Show the person the link, what came from the site vs the guidelines, the warnings, and the open questions (the README lists them for later agents too).`);
-  return { steps, files, pendingUploads: pending.map((u) => ({ path: u.path, abs: u.abs, type: u.type, size: u.size })) };
+  return { steps, files, pendingUploads: pending.map((u) => ({ path: u.path, abs: absOf(u), type: u.type, size: u.size })) };
 }
 
-function runExport(id: string, existingIndexJson?: string) {
-  const { brand, dir } = loadBrand(id);
+async function runExport(id: string, existingIndexJson?: string) {
+  const { brand, dir } = await loadBrand(id);
   const outDir = path.join(dir, "design-system");
   let existingIndex: Record<string, unknown> | null = null;
   if (existingIndexJson) {
@@ -113,12 +133,14 @@ function runExport(id: string, existingIndexJson?: string) {
     fs.writeFileSync(path.join(outDir, "existing-index.json"), JSON.stringify(existingIndex, null, 2));
   }
   const r = exportDesignSystem({ brand, runDir: dir, outDir, curation: readCuration(dir), uploads: readUploads(outDir), existingIndex });
+  await pushRun(id, "design-system");
   return r;
 }
 
 // ================================================================= server
 
-export function createServer() {
+export function createServer(opts: { remote?: RemoteOptions } = {}) {
+  const remote = opts.remote;
   const server = new McpServer(
     { name: "brand-onboarding", version: "0.1.0" },
     {
@@ -153,7 +175,11 @@ export function createServer() {
       const id = createRun(input);
       const p = runBrand(id, input).finally(() => running.delete(id));
       running.set(id, p);
-      await waitFor(id, waitSeconds);
+      if (remote) {
+        // Serverless: the function ends with the request, so the capture runs to completion here.
+        await p;
+        await pushRun(id);
+      } else await waitFor(id, waitSeconds);
       const finished = fs.existsSync(path.join(runDir(id), "brand.json"));
       return text(`${statusText(id)}\n\n${finished ? `Next: get_brand {runId: "${id}"} to review, then curate_brand / export_design_system.` : `Still running — call get_capture_status {runId: "${id}"}.`}`);
     },
@@ -174,6 +200,7 @@ export function createServer() {
         return fail("Bad run id");
       }
       await waitFor(runId, waitSeconds);
+      if (!running.has(runId)) await pullRun(runId);
       return text(statusText(runId));
     },
   );
@@ -182,6 +209,7 @@ export function createServer() {
     "list_brands",
     { title: "List captured brands", description: "Every capture run on this machine, newest first.", inputSchema: {}, annotations: { readOnlyHint: true } },
     async () => {
+      await pullIndex();
       const runs = listRuns();
       return text(runs.length ? runs.map((r) => `${r.id} · ${r.name || "(capturing)"} · ${r.url}${r.guidelineUrl ? ` + ${r.guidelineUrl}` : ""} · ${r.done ? "done" : running.has(r.id) ? "capturing" : "incomplete"} · ${r.createdAt}`).join("\n") : "No captures yet — call capture_brand.");
     },
@@ -200,7 +228,7 @@ export function createServer() {
     },
     async ({ runId, section }) => {
       try {
-        const { brand, dir } = loadBrand(runId);
+        const { brand, dir } = await loadBrand(runId);
         const cur = readCuration(dir);
         return text(summarize(brand, section) + (Object.keys(cur).length ? `\n\n## Current curation\n${json(cur)}` : ""));
       } catch (e) {
@@ -219,8 +247,9 @@ export function createServer() {
     },
     async ({ runId, ...patch }) => {
       try {
-        const { dir } = loadBrand(runId);
+        const { dir } = await loadBrand(runId);
         const next = updateCuration(dir, patch);
+        await pushRun(runId, "curation.json");
         return text(`Saved.\n${json(next)}\n\nNext: export_design_system {runId: "${runId}"}.`);
       } catch (e) {
         return fail((e as Error).message);
@@ -242,11 +271,11 @@ export function createServer() {
     },
     async ({ runId, systemUrl, existingIndexJson }) => {
       try {
-        const r = runExport(runId, existingIndexJson);
-        const plan = publishPlan(r, systemUrl);
+        const r = await runExport(runId, existingIndexJson);
+        const plan = publishPlan(r, systemUrl, remote, runId);
         return text(
           [
-            `Exported “${r.title}” to ${path.join(r.root, "project")}`,
+            `Exported “${r.title}”${remote ? "" : ` to ${path.join(r.root, "project")}`}`,
             `Tokens: ${r.summary.colors} colours, ${r.summary.textStyles} text styles, ${r.summary.fonts} font files, ${r.summary.spacing} spacing, ${r.summary.radii} radii, ${r.summary.shadows} shadows. Components: ${r.summary.components.join(", ") || "none"} + Cover. Assets: ${r.summary.assets}.`,
             r.warnings.length ? `\nWarnings:\n${r.warnings.map((w) => `- ${w}`).join("\n")}` : "",
             r.openQuestions.length ? `\nOpen questions (in the README; answer with curate_brand answers):\n${r.openQuestions.map((q) => `- ${q.id}: ${q.question}`).join("\n")}` : "",
@@ -272,12 +301,13 @@ export function createServer() {
     },
     async ({ runId, systemUrl, uploads }) => {
       try {
-        const { dir } = loadBrand(runId);
+        const { dir } = await loadBrand(runId);
         const outDir = path.join(dir, "design-system");
         const add: Record<string, { blob: string; size: number; type: string }> = {};
         const bad: string[] = [];
         for (const u of uploads) {
-          let rel = u.path.startsWith(outDir) ? path.relative(path.join(outDir, "project"), u.path) : u.path.replace(/^project\//, "");
+          // Accept "project/assets/…", this server's absolute path, or (remote) the agent's "<dir>/project/assets/…".
+          let rel = u.path.startsWith(outDir) ? path.relative(path.join(outDir, "project"), u.path) : u.path.replace(/^(.*\/)?project\//, "");
           rel = rel.split(path.sep).join("/");
           const abs = path.join(outDir, "project", rel);
           const id = /([0-9a-f]{32})/i.exec(u.blob)?.[1] || u.blob.replace(/^.*\/_blob\//, "");
@@ -288,8 +318,8 @@ export function createServer() {
           add[rel] = { blob: id, size: fs.statSync(abs).size, type: "" };
         }
         saveUploads(outDir, add);
-        const r = runExport(runId);
-        const plan = publishPlan(r, systemUrl);
+        const r = await runExport(runId);
+        const plan = publishPlan(r, systemUrl, remote, runId);
         return text(`${Object.keys(add).length} recorded${bad.length ? `; not recognised (no such exported asset or bad id): ${bad.join(", ")}` : ""}.${plan.pendingUploads.length ? `\nStill to upload: ${plan.pendingUploads.map((u) => u.path).join(", ")}` : ""}\n\nPublish steps:\n${plan.steps.filter((s) => !/Create the design system/.test(s)).join("\n\n")}`);
       } catch (e) {
         return fail((e as Error).message);
@@ -305,7 +335,7 @@ export function createServer() {
     }),
     { title: "Captured brand (raw)", description: "The full brand.json of a capture, with evidence for every value.", mimeType: "application/json" },
     async (uri, { runId }) => {
-      const { dir } = loadBrand(String(runId));
+      const { dir } = await loadBrand(String(runId));
       return { contents: [{ uri: uri.href, mimeType: "application/json", text: fs.readFileSync(path.join(dir, "brand.json"), "utf8") }] };
     },
   );

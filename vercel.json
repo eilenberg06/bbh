@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/mcp/route.ts": { "memory": 2048, "maxDuration": 300 }
+  }
+}

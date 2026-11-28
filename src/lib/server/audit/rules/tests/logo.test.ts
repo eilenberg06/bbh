@@ -173,6 +173,14 @@ describe('no vector logo', () => {
 		expect(findings[0].alternatives?.[0].action).toEqual({ tool: 'adopt_brand', input: {} });
 	});
 
+	it('says which logo in the material sets live text before one is chosen', async () => {
+		const draft = existing();
+		delete draft.chosen.logo;
+		const findings = await run({ draft, ...withLogos([{ file: 'logo.svg', kind: 'lockup', format: 'svg', liveText: ['Lumen', 'Rye'] }], 'logo.svg') });
+		expect(findings.map((finding) => finding.id)).toEqual(['logo-vector:not-adopted']);
+		expect(findings[0].detail).toContain('sets "Lumen Rye" as live text');
+	});
+
 	it('says nothing when a fresh brand simply has no logo yet', async () => {
 		const draft = fresh();
 		delete draft.chosen.logo;

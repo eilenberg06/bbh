@@ -43,12 +43,12 @@
 
 	/*
 	 * Menus, dialogs, popovers and toasts are put at the end of <body>, outside every `Theme`
-	 * element, so they would wear the page's neutral chrome. The page therefore gives <body> the
-	 * brand's variables too, in the mode of the column the person last touched: a menu opened in
-	 * the dark column opens dark. What was on <body> before is put back when the page is left.
+	 * element. The kit's layout already gives <body> the brand in the page's mode. Side by side,
+	 * this page puts the mode of the column the person last touched on it instead, so a menu
+	 * opened in the dark column opens dark; what the layout set is put back afterwards.
 	 */
 	let touched = $state<Mode>();
-	const bodyMode = $derived(both ? (touched ?? data.mode) : data.mode);
+	const bodyMode = $derived(touched ?? data.mode);
 
 	function bodyVars(look: Look, mode: Mode): Record<string, string> {
 		const vars = themeVars(look, mode);
@@ -58,18 +58,22 @@
 	}
 
 	$effect(() => {
+		if (!both || bodyMode === data.mode) return;
 		const body = document.body;
 		const vars = bodyVars(look, bodyMode);
 		const before = Object.keys(vars).map((name) => [name, body.style.getPropertyValue(name)] as const);
 		const wasDark = body.classList.contains('dark');
+		const scheme = body.style.colorScheme;
 		for (const [name, value] of Object.entries(vars)) body.style.setProperty(name, value);
 		body.classList.toggle('dark', bodyMode === 'dark');
+		body.style.colorScheme = bodyMode;
 		return () => {
 			for (const [name, value] of before) {
 				if (value) body.style.setProperty(name, value);
 				else body.style.removeProperty(name);
 			}
 			body.classList.toggle('dark', wasDark);
+			body.style.colorScheme = scheme;
 		};
 	});
 
@@ -132,8 +136,17 @@
 	const theme = $derived(data.exports.find((entry) => entry.file === 'theme.json'));
 	const themeCss = $derived(data.exports.find((entry) => entry.file === 'theme.css'));
 
-	/** The shadcn components this page shows, as one command that adds them to a project. */
-	const BASICS = 'button badge card input label separator dropdown-menu';
+	/**
+	 * The shadcn components the sections show, by shadcn's own names (its toast is `sonner`), as
+	 * one command that adds them to a project: basics, forms, overlays, navigation, data.
+	 */
+	const COMPONENTS = [
+		'button badge card input label separator dropdown-menu',
+		'checkbox radio-group switch select textarea slider toggle toggle-group',
+		'dialog alert-dialog sheet popover tooltip hover-card sonner',
+		'tabs accordion breadcrumb pagination menubar collapsible',
+		'table avatar progress skeleton alert scroll-area chart'
+	].join(' ');
 
 	type Framework = {
 		id: string;
@@ -184,9 +197,16 @@
 		FRAMEWORKS.map((framework) => {
 			const entries = data.exports.filter((entry) => framework.match(entry.file));
 			const ready = entries.filter((entry) => !entry.unavailable);
-			const named = ready.find((entry) => entry.install);
 			const item = installable(ready);
-			const command = named ? installOf(named) : item && framework.cli ? `${framework.cli} ${absolute(item)}` : undefined;
+			// The item's own install text first (a React item's names what it needs), then the CLI with its address.
+			const named = item?.install ? item : ready.find((entry) => entry.install);
+			const command = item?.install
+				? installOf(item)
+				: item && framework.cli
+					? `${framework.cli} ${absolute(item)}`
+					: named
+						? installOf(named)
+						: undefined;
 			return { ...framework, entries, ready, command, reason: entries.find((entry) => entry.unavailable)?.unavailable };
 		})
 	);
@@ -319,8 +339,8 @@
 				<div class="grid max-w-3xl grid-cols-1 gap-3">
 					<h3 class="heading text-lg">2. Add the components on this page</h3>
 					<p class="text-sm text-muted-foreground">They are shadcn's own; the theme is what makes them look like this.</p>
-					{@render command(`npx shadcn@latest add ${BASICS}`, 'The command that adds the components to a React project')}
-					{@render command(`npx shadcn-svelte@latest add ${BASICS}`, 'The command that adds the components to a Svelte project')}
+					{@render command(`npx shadcn@latest add ${COMPONENTS}`, 'The command that adds the components to a React project')}
+					{@render command(`npx shadcn-svelte@latest add ${COMPONENTS}`, 'The command that adds the components to a Svelte project')}
 				</div>
 
 				<div class="grid grid-cols-1 gap-3">

@@ -56,12 +56,18 @@ export function createVoice(handlers: Handlers) {
 	let quietSteps = 0;
 	let flushId = 0;
 	let flushing = false;
+	// Speech-to-text sockets in a row that did not open; after STT_TRIES it stops trying.
+	let sttFailures = 0;
+	const STT_TRIES = 3;
 
 	async function connectStt() {
 		const socket = new WebSocket(`${API}/asr?token=${await token()}`);
 		stt = socket;
 		sttReady = false;
-		socket.onopen = () =>
+		let opened = false;
+		socket.onopen = () => {
+			opened = true;
+			sttFailures = 0;
 			socket.send(
 				JSON.stringify({
 					type: 'setup',
@@ -70,6 +76,7 @@ export function createVoice(handlers: Handlers) {
 					json_config: { language: 'en' }
 				})
 			);
+		};
 		socket.onmessage = (event) => {
 			const message = JSON.parse(event.data);
 			if (message.type === 'ready') {
@@ -113,10 +120,19 @@ export function createVoice(handlers: Handlers) {
 		socket.onclose = () => {
 			if (!running || stt !== socket) return;
 			flushing = false;
+			if (!opened && !failed('the connection could not be opened')) return;
 			setTimeout(() => {
-				if (running && stt === socket) connectStt().catch((e) => handlers.onError(String(e)));
+				if (running && stt === socket) connectStt().catch((e) => failed(String(e)));
 			}, 1000);
 		};
+	}
+
+	/** Reports a socket that did not open; true while it is still worth trying again. */
+	function failed(why: string): boolean {
+		sttFailures++;
+		const giveUp = sttFailures >= STT_TRIES;
+		handlers.onError(`speech-to-text: ${why}${giveUp ? ` (${STT_TRIES} times in a row, so it stopped trying)` : ''}`);
+		return !giveUp;
 	}
 
 	async function start() {
@@ -139,6 +155,7 @@ export function createVoice(handlers: Handlers) {
 		context.createMediaStreamSource(microphone).connect(processor);
 		processor.connect(context.destination);
 		running = true;
+		sttFailures = 0;
 		await connectStt();
 	}
 

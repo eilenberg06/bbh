@@ -33,8 +33,10 @@ export const extractor: Extractor = {
 		const clear = transparency(picture.pixels);
 		const notes: string[] = [];
 
+		let preview = false;
 		try {
 			await writeFile(path.join(context.dir, PREVIEW), await picture.preview());
+			preview = true;
 		} catch {
 			notes.push('No small preview could be made; pages show the picture itself.');
 		}
@@ -49,7 +51,9 @@ export const extractor: Extractor = {
 		return {
 			summary: `A ${shade} ${what}${cutOut}, ${picture.width} × ${picture.height} (${FORMAT_NAMES[picture.format]})${colors.length ? `, mostly ${describeColors(colors)}` : ''}.`,
 			colors: colors.map((color) => ({ hex: color.hex, share: color.share, where: `${what} (${source.name})` })),
-			images: [{ file: file.path, width: picture.width, height: picture.height, where: `uploaded ${what}, ${shade}` }],
+			images: [
+				{ file: file.path, width: picture.width, height: picture.height, where: `uploaded ${what}, ${shade}`, ...(preview ? { preview: PREVIEW } : {}) }
+			],
 			notes
 		};
 	}

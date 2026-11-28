@@ -9,6 +9,7 @@ import {
 	type View
 } from '../studio.ts';
 import type { Source } from '../intake.ts';
+import { at } from '../at.ts';
 
 /**
  * The studio in the browser: one object that holds the state every panel shows and the few things
@@ -31,6 +32,8 @@ export class Studio {
 
 	#events: EventSource | undefined;
 	#refreshing: Promise<void> | undefined;
+	/** A change arrived while a refresh was already on its way, so that answer may be too old. */
+	#again = false;
 
 	constructor(initial: StudioState, view?: View, messages: ChatMessage[] = []) {
 		this.state = initial;
@@ -55,13 +58,25 @@ export class Studio {
 		}
 	}
 
-	/** Fetches the state again. Calls that overlap share one request. */
+	/**
+	 * Fetches the state again. A call while a refresh runs does not start a second request; it makes
+	 * that refresh fetch once more when it is done, because the first answer may predate the change
+	 * that caused the call. Everyone waiting gets the promise of the last fetch.
+	 */
 	refresh(): Promise<void> {
-		return (this.#refreshing ??= (async () => {
+		if (this.#refreshing) {
+			this.#again = true;
+			return this.#refreshing;
+		}
+		return (this.#refreshing = (async () => {
 			try {
-				const response = await fetch('/studio/api/state');
-				if (response.ok) this.state = (await response.json()) as StudioState;
+				do {
+					this.#again = false;
+					const response = await fetch(at('/studio/api/state'));
+					if (response.ok) this.state = (await response.json()) as StudioState;
+				} while (this.#again);
 			} finally {
+				this.#again = false;
 				this.#refreshing = undefined;
 			}
 		})());
@@ -69,7 +84,7 @@ export class Studio {
 
 	/** Starts listening for changes made elsewhere. Call once from the page; returns the function that stops it. */
 	listen(): () => void {
-		this.#events = new EventSource('/studio/api/events');
+		this.#events = new EventSource(at('/studio/api/events'));
 		this.#events.addEventListener('change', () => void this.refresh());
 		return () => this.#events?.close();
 	}
@@ -85,7 +100,7 @@ export class Studio {
 	 */
 	async act(tool: string, input: Record<string, unknown> = {}): Promise<ActResult | undefined> {
 		return this.#during(tool, async () => {
-			const response = await fetch('/studio/api/act', {
+			const response = await fetch(at('/studio/api/act'), {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ tool, input })
@@ -103,7 +118,7 @@ export class Studio {
 	async addSource(source: NewSourceRequest): Promise<Source[]> {
 		return (
 			(await this.#during('sources', async () => {
-				const response = await fetch('/studio/api/sources', {
+				const response = await fetch(at('/studio/api/sources'), {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
 					body: JSON.stringify(source)
@@ -120,7 +135,7 @@ export class Studio {
 				const form = new FormData();
 				for (const file of files) form.append('file', file);
 				if (kind) form.append('kind', kind);
-				return this.#added(await fetch('/studio/api/sources', { method: 'POST', body: form }));
+				return this.#added(await fetch(at('/studio/api/sources'), { method: 'POST', body: form }));
 			})) ?? []
 		);
 	}
@@ -135,7 +150,7 @@ export class Studio {
 
 	async removeSource(id: string): Promise<void> {
 		await this.#during('sources', async () => {
-			const response = await fetch(`/studio/api/sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+			const response = await fetch(at(`/studio/api/sources/${encodeURIComponent(id)}`), { method: 'DELETE' });
 			if (!response.ok) throw new Error(await response.text());
 			await this.refresh();
 		});
@@ -144,7 +159,7 @@ export class Studio {
 	/** Reads a source again. */
 	async rereadSource(id: string): Promise<void> {
 		await this.#during('sources', async () => {
-			const response = await fetch(`/studio/api/sources/${encodeURIComponent(id)}`, { method: 'POST' });
+			const response = await fetch(at(`/studio/api/sources/${encodeURIComponent(id)}`), { method: 'POST' });
 			if (!response.ok) throw new Error(await response.text());
 			await this.refresh();
 		});
@@ -153,8 +168,9 @@ export class Studio {
 	/**
 	 * Says something to the studio's agent. The reply grows in `messages` while it is written; the
 	 * tools it calls appear on the reply. Does nothing while a reply is still being written.
+	 * `spoken` says the turn was heard, not typed, so the agent can answer in one short sentence.
 	 */
-	async send(text: string): Promise<void> {
+	async send(text: string, options: { spoken?: boolean } = {}): Promise<void> {
 		const said = text.trim();
 		if (!said || this.isBusy('chat')) return;
 		const now = () => new Date().toISOString();
@@ -162,10 +178,10 @@ export class Studio {
 		this.messages.push({ role: 'assistant', text: '', tools: [], at: now() });
 		const reply = this.messages[this.messages.length - 1];
 		await this.#during('chat', async () => {
-			const response = await fetch('/studio/api/chat', {
+			const response = await fetch(at('/studio/api/chat'), {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ text: said })
+				body: JSON.stringify(options.spoken ? { text: said, spoken: true } : { text: said })
 			});
 			if (!response.ok || !response.body) throw new Error((await response.text()) || 'The agent did not answer.');
 			const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -197,13 +213,13 @@ export class Studio {
 
 	/** Loads the conversation so far (after a reload of the page). */
 	async loadChat(): Promise<void> {
-		const response = await fetch('/studio/api/chat');
+		const response = await fetch(at('/studio/api/chat'));
 		if (response.ok) this.messages = ((await response.json()) as ChatHistory).messages;
 	}
 
 	/** Forgets the conversation. The brand stays as it is. */
 	async clearChat(): Promise<void> {
-		await fetch('/studio/api/chat', { method: 'DELETE' });
+		await fetch(at('/studio/api/chat'), { method: 'DELETE' });
 		this.messages = [];
 	}
 }

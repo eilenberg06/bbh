@@ -417,7 +417,8 @@ export function offPalette(report: SvgReport, palette: Palette): { share: number
 // ---------------------------------------------------------------------------------------------
 // What the material says about logos
 
-type Found = { where: string; vector: boolean; kind?: string; onDark?: boolean };
+/** `liveText`: the words the file sets as live text, as its reader found them (`SeenLogo.liveText`). */
+type Found = { where: string; vector: boolean; kind?: string; onDark?: boolean; liveText?: string[] };
 
 const isSvgName = (name: string | undefined) => !!name && /\.svgz?(?:$|\?)/i.test(name);
 
@@ -428,7 +429,13 @@ export function materialLogos({ sources, extracts, captured }: AuditContext): Fo
 	for (const { source, extract } of extracts)
 		for (const logo of extract.logos ?? []) {
 			covered.add(source.id);
-			found.push({ where: `${source.name}: ${logo.file}`, vector: logo.format === 'svg', kind: logo.kind, onDark: logo.onDark });
+			found.push({
+				where: `${source.name}: ${logo.file}`,
+				vector: logo.format === 'svg',
+				kind: logo.kind,
+				onDark: logo.onDark,
+				...(logo.liveText?.length ? { liveText: logo.liveText } : {})
+			});
 		}
 	for (const source of sources) {
 		if (covered.has(source.id) || !source.file) continue;
@@ -535,6 +542,11 @@ export const rules: Rule[] = [
 			const found = materialLogos(context);
 			if (!found.length) return []; // No logo yet is the plain open step (step-open:logo).
 			const vectors = found.filter((logo) => logo.vector);
+			// Said now, before one is chosen: the logo-text rule only sees the chosen file.
+			const live = vectors.filter((logo) => logo.liveText?.length);
+			const liveNote = live.length
+				? ` ${live.map((logo) => `${logo.where} sets "${(logo.liveText ?? []).join(' ').slice(0, 60)}" as live text`).join('; ')}: wherever that font is missing it is drawn in another one, so a version with the text as outlines is the better one to adopt.`
+				: '';
 			if (vectors.length)
 				return [
 					finding({
@@ -543,7 +555,7 @@ export const rules: Rule[] = [
 						kind: 'unclear',
 						severity: 'should',
 						title: 'The material has a vector logo, but none is chosen',
-						detail: `${plural(vectors.length, 'vector logo')} found: ${vectors.map((logo) => logo.where).join('; ')}.`,
+						detail: `${plural(vectors.length, 'vector logo')} found: ${vectors.map((logo) => logo.where).join('; ')}.${liveNote}`,
 						evidence: vectors.map((logo) => logo.where),
 						fix: "Call adopt_brand: it puts the brand's own logo on the board and chooses it. If the person prefers another logo, choose_logo.",
 						alternatives: [

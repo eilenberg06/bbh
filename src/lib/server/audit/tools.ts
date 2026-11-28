@@ -96,7 +96,7 @@ export const auditTools: Tool[] = [
 	{
 		name: 'get_gates',
 		description:
-			'See where the brand stands on the way to a complete design system: every gate in order (collect, foundation, look, expression, complete), whether it is passed, and what it still needs, with how complete the brand is in percent and whether it is published. A gate can only be passed once the one before it is. It changes nothing. Call it to tell the person where they are; review_brand gives the findings behind each gate with their ways out.',
+			'See where the brand stands on the way to a complete design system: every gate in order, whether it is passed, and what it still needs, with how complete the brand is in percent and whether it is published. A gate can only be passed once the one before it is. It changes nothing. Call it to tell the person where they are; review_brand gives the findings behind each gate with their ways out.',
 		input_schema: object({}),
 		async run() {
 			return { text: gatesText(await standing()) };

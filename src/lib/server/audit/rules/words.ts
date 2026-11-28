@@ -832,11 +832,12 @@ export const rules: Rule[] = [
 						severity: 'blocker',
 						title: `The brand's name, "${name}", reads like a tagline`,
 						detail: `${candidates.length ? `The material calls the brand ${list(candidates.map((entry) => `"${entry.name}" (${entry.where})`))}.` : 'No other name was found in the material.'} The name is set on the logo, the kit and every export, so it has to be the name itself.`,
-						fix: 'Ask the person how the name is written. The name is set when a brand is started: if it is wrong, start again with start_brand (replace, only after the person confirms; it discards the decisions so far) or, for an existing brand, with adopt_brand and the right name after that.',
+						fix: 'Ask the person how the name is written, then correct it with rename_brand; the decisions stay as they are.',
 						alternatives: candidates.slice(0, 3).map((entry, i) => ({
 							label: 'ABC'[i],
 							title: `Call it "${entry.name}"`,
-							note: `As ${entry.where} writes it.`
+							note: `As ${entry.where} writes it.`,
+							action: { tool: 'rename_brand', input: { name: entry.name } }
 						}))
 					})
 				);

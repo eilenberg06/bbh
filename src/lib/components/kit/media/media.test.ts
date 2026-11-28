@@ -54,6 +54,27 @@ describe('mediaOf', () => {
 		expect(items.map((item) => item.key)).toEqual(['video-1/film.mp4']);
 	});
 
+	it('carries the preview of a picture, and never shows the preview as a picture of its own', () => {
+		const items = mediaOf([
+			source({
+				id: 'image-3',
+				kind: 'image',
+				name: 'loaf.jpg',
+				file: { name: 'loaf.jpg', type: 'image/jpeg', size: 10, path: 'loaf.jpg' },
+				extract: {
+					summary: '',
+					notes: [],
+					images: [
+						{ file: 'loaf.jpg', width: 3000, height: 2000, preview: 'preview.webp' },
+						{ file: 'preview.webp', width: 480, height: 320 }
+					]
+				}
+			})
+		]);
+		expect(items.map((item) => item.key)).toEqual(['image-3/loaf.jpg']);
+		expect(items[0].preview).toBe('/sources/image-3/preview.webp');
+	});
+
 	it('is empty for a brand without sources', () => {
 		expect(mediaOf([])).toEqual([]);
 	});

@@ -17,6 +17,8 @@ export type MediaItem = {
 	src: string;
 	/** A still for a film, if the reading made one. */
 	poster?: string;
+	/** A smaller copy of a picture for lists, if the reading made one (`SeenImage.preview`). Never an item of its own. */
+	preview?: string;
 	/** The file name a download is saved under. */
 	download: string;
 	/** What to call it: its alt text, the uploaded name, or the file name. */
@@ -85,11 +87,14 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 			});
 		}
 		const extract = source.status === 'read' ? source.extract : undefined;
+		// A preview is a copy of another picture, so it is never shown as a picture of its own.
+		const previews = new Set((extract?.images ?? []).flatMap((image) => (image?.preview ? [image.preview] : [])));
 		for (const image of extract?.images ?? []) {
-			if (!image?.file || !IMAGE.test(image.file)) continue;
+			if (!image?.file || !IMAGE.test(image.file) || previews.has(image.file)) continue;
 			add({
 				file: image.file,
 				kind: 'image',
+				preview: image.preview ? sourceFileUrl(source.id, image.preview) : undefined,
 				title: image.alt?.trim() || readableName(image.file),
 				alt: image.alt?.trim() || readableName(image.file),
 				where: image.where,

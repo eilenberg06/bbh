@@ -119,6 +119,8 @@ describe('the bakery after adoption', () => {
 		const name = findings.find((finding) => finding.id === 'brand-name:tagline');
 		expect(name?.severity).toBe('blocker');
 		expect(name?.alternatives?.map((alternative) => alternative.title)).toContain('Call it "Lumen & Rye"');
+		const fix = name?.alternatives?.find((alternative) => alternative.title === 'Call it "Lumen & Rye"');
+		expect(fix?.action).toEqual({ tool: 'rename_brand', input: { name: 'Lumen & Rye' } });
 	});
 
 	it('catches "We never say artisanal" that the voice does not carry', async () => {

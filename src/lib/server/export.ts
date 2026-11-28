@@ -18,7 +18,7 @@ import {
 } from '#lib/brand-json.ts';
 import { TOKENS, type DecisionArea, type Draft, type FontFace, type Origin, type Step, type Token } from '#lib/brand.ts';
 import { SOURCE_NAMES, sourceFileUrl, type SeenColor, type SeenImage, type SeenLogo, type Source } from '#lib/intake.ts';
-import { fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
+import { cssFamily, fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
 import { SVG_HEADERS, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
 import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
@@ -326,12 +326,16 @@ export async function embeddedFonts(draft: Draft, origin: string): Promise<Map<s
  */
 const plain = (text: string) => text.replace(/["'\\;{}<>\n\r]|\*\/|\/\*/g, '').trim();
 
-/** The declarations of one `@font-face` rule. */
+/**
+ * The declarations of one `@font-face` rule. The family is cut down the way `theme.ts` cuts it for
+ * the `--font-*` variables and for the pages' own rules, so the name the rule gives is the name
+ * the theme asks for; the style is the same choice of three.
+ */
 const faceDeclarations = (rule: FaceRule, src: string): Vars => ({
-	'font-family': `"${plain(rule.family)}"`,
+	'font-family': `"${cssFamily(rule.family)}"`,
 	src: `url("${src.replace(/["\\\s()]/g, encodeURIComponent)}")${rule.format ? ` format("${rule.format}")` : ''}`,
 	'font-weight': plain(rule.weight) || '400',
-	'font-style': plain(rule.style) || 'normal',
+	'font-style': /^(italic|oblique)$/i.test(rule.style.trim()) ? rule.style.trim().toLowerCase() : 'normal',
 	'font-display': 'swap'
 });
 
@@ -702,7 +706,8 @@ function descriptions(draft: Draft) {
 /** More pictures than this are left out of `brand.json`; the sources still have them all. */
 const MAX_IMAGES = 60;
 
-const LOGO_KINDS = { wordmark: 'wordmark', mark: 'mark', favicon: 'favicon', unknown: 'mark' } as const;
+// `brand.json` has no word for a mark with the name: it is the version that carries the name.
+const LOGO_KINDS = { wordmark: 'wordmark', mark: 'mark', lockup: 'wordmark', favicon: 'favicon', unknown: 'mark' } as const;
 
 /**
  * The brand's own logos and pictures, as its sources hold them: every logo found (the chosen one

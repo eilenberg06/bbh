@@ -1,6 +1,5 @@
 import { perform, screen } from './board.ts';
 import { describeError } from './claude.ts';
-import { guide, loadDraft } from './draft.ts';
 import { tools } from './tools.ts';
 
 /**
@@ -20,7 +19,9 @@ export type CallResult = {
 
 async function nextLine(): Promise<string> {
 	try {
-		return guide(await loadDraft());
+		// Imported when needed: `method.ts` reaches the audit, whose fixes call tools through this file.
+		const { whatNext } = await import('./method.ts');
+		return await whatNext();
 	} catch {
 		return '';
 	}

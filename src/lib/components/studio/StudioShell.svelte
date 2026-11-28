@@ -13,13 +13,14 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import { lookOf } from '#lib/theme.ts';
+	import { at } from '#lib/at.ts';
+	import { fontFaceCss, fontsHref as fontsLink, lookOf } from '#lib/theme.ts';
 	import BrandMark from './shell/BrandMark.svelte';
 	import BrandSoFar from './shell/BrandSoFar.svelte';
 	import Notices from './shell/Notices.svelte';
 	import Sheet from './shell/Sheet.svelte';
 	import Stepper from './shell/Stepper.svelte';
-	import { bodyVars, fileFaces, gateEntries, gateOfView, googleFontsHref, looseViews, viewStatus } from './shell/frame.ts';
+	import { bodyVars, gateEntries, gateOfView, looseViews, viewStatus } from './shell/frame.ts';
 
 	/**
 	 * The studio's frame: the brand's name, mark and completeness in the bar, the gates as a stepper
@@ -36,7 +37,10 @@
 
 	const look = $derived(lookOf(studio.state.draft));
 	const draft = $derived(studio.state.draft);
-	const fontsHref = $derived(googleFontsHref(look));
+	// As in `Chrome`: Google's stylesheet for the faces it has (empty when none is there), and
+	// `@font-face` rules for the brand's own files, built by `fontFaceCss` from checked parts only.
+	const fontsHref = $derived(fontsLink([look]));
+	const faces = $derived(fontFaceCss([look], at));
 	const entries = $derived(gateEntries(studio.state));
 	const loose = $derived(looseViews(entries));
 	const active = $derived(gateOfView(entries, studio.view));
@@ -146,25 +150,6 @@
 		};
 	});
 
-	/* Faces the brand brought as files, registered through the `FontFace` API as they appear. */
-	const registered = new Set<string>();
-	$effect(() => {
-		for (const face of fileFaces(look)) {
-			const key = `${face.family}|${face.url}|${face.weight}|${face.style}`;
-			if (registered.has(key)) continue;
-			registered.add(key);
-			try {
-				const font = new FontFace(face.family, `url(${JSON.stringify(face.url)})`, { weight: face.weight, style: face.style });
-				document.fonts.add(font);
-				font.load().catch(() => {
-					// A file that does not load leaves the fallback in the stack; nothing to tell the person here.
-				});
-			} catch {
-				// A weight or style the browser does not understand: skip this file.
-			}
-		}
-	});
-
 	const gateCount = $derived(entries.length);
 
 	/* On narrow screens the views of a gate are a strip that scrolls sideways: keep the open one in it. */
@@ -186,6 +171,7 @@
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<link rel="stylesheet" href={fontsHref} />
 	{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 </svelte:head>
 
 <svelte:window

@@ -15,7 +15,10 @@ export type BoardLogo = {
 	name: string;
 	subject: string;
 	stylised: boolean;
+	/** False while the drawing is being made, and for good if it failed (then `failed` says why). */
 	drawn: boolean;
+	/** Why the drawing failed. Absent while it is still being drawn. */
+	failed?: string;
 	url: string | null;
 	/** What the reviewer said about each drawing. */
 	attempts: { subject: string; drawn: boolean; clean: boolean; problems: string }[];

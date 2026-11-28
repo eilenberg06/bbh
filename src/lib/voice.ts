@@ -1,0 +1,200 @@
+// Hands-free voice loop on Gradium: microphone -> speech-to-text, and text-to-speech -> speakers.
+// Half-duplex: while paused (agent thinking or speaking) the microphone is replaced by silence,
+// so the agent never hears itself. Barge-in is deliberately not implemented.
+
+const API = 'wss://api.gradium.ai/api/speech';
+const VOICE_ID = 'Bla6SbVMczYnOhfK'; // "Marlowe", en-US
+const RATE = 24000; // Gradium "pcm" input is 24 kHz 16-bit mono; we ask for the same back
+const VAD_HORIZON_S = 2; // which of Gradium's "will they stay silent?" predictions to read
+const VAD_THRESHOLD = 0.5;
+const VAD_STEPS = 3; // consecutive 80 ms steps above the threshold that end a turn
+
+type Handlers = {
+	/** Words recognised so far in the current turn. */
+	onHeard: (text: string) => void;
+	/** The user finished speaking. The microphone is already paused. */
+	onTurn: (text: string) => void;
+	onError: (message: string) => void;
+};
+
+async function token(): Promise<string> {
+	const response = await fetch('/api/gradium-token');
+	const body = await response.json();
+	if (!response.ok) throw new Error(body.error ?? 'could not get a Gradium token');
+	return body.token;
+}
+
+function toBase64(bytes: Uint8Array): string {
+	let binary = '';
+	for (let i = 0; i < bytes.length; i += 0x8000)
+		binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(binary);
+}
+
+function fromBase64(text: string): Uint8Array {
+	const binary = atob(text);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+	return bytes;
+}
+
+export function createVoice(handlers: Handlers) {
+	let context: AudioContext | undefined;
+	let microphone: MediaStream | undefined;
+	let processor: ScriptProcessorNode | undefined;
+	let stt: WebSocket | undefined;
+	let sttReady = false;
+	let running = false;
+	let paused = false;
+
+	let words: string[] = [];
+	let quietSteps = 0;
+	let flushId = 0;
+	let flushing = false;
+
+	async function connectStt() {
+		const socket = new WebSocket(`${API}/asr?token=${await token()}`);
+		stt = socket;
+		sttReady = false;
+		socket.onopen = () =>
+			socket.send(
+				JSON.stringify({
+					type: 'setup',
+					model_name: 'default',
+					input_format: 'pcm',
+					json_config: { language: 'en' }
+				})
+			);
+		socket.onmessage = (event) => {
+			const message = JSON.parse(event.data);
+			if (message.type === 'ready') {
+				sttReady = true;
+			} else if (message.type === 'text') {
+				if (paused) return;
+				words.push(message.text);
+				handlers.onHeard(words.join(' '));
+			} else if (message.type === 'step') {
+				if (paused || flushing || !words.length) return void (quietSteps = 0);
+				const vad: { horizon_s: number; inactivity_prob: number }[] = message.vad ?? [];
+				const quiet = vad.find((v) => v.horizon_s === VAD_HORIZON_S)?.inactivity_prob ?? 0;
+				quietSteps = quiet > VAD_THRESHOLD ? quietSteps + 1 : 0;
+				if (quietSteps >= VAD_STEPS) {
+					// Ask for any audio still in the pipeline; "flushed" then marks the end of the turn.
+					flushing = true;
+					socket.send(JSON.stringify({ type: 'flush', flush_id: ++flushId }));
+				}
+			} else if (message.type === 'flushed') {
+				const text = words.join(' ').trim();
+				words = [];
+				quietSteps = 0;
+				flushing = false;
+				if (text && !paused) {
+					paused = true;
+					handlers.onTurn(text);
+				}
+			} else if (message.type === 'error') {
+				handlers.onError(`speech-to-text: ${message.message ?? JSON.stringify(message)}`);
+			}
+		};
+		// Sessions have a time cap; reopen for as long as we are meant to be listening.
+		socket.onclose = () => {
+			if (!running || stt !== socket) return;
+			flushing = false;
+			setTimeout(() => {
+				if (running && stt === socket) connectStt().catch((e) => handlers.onError(String(e)));
+			}, 1000);
+		};
+	}
+
+	async function start() {
+		microphone = await navigator.mediaDevices.getUserMedia({
+			audio: { echoCancellation: true, noiseSuppression: true }
+		});
+		context = new AudioContext({ sampleRate: RATE });
+		// ScriptProcessor is deprecated but is what Gradium's own browser recipe uses; fine for a prototype.
+		processor = context.createScriptProcessor(2048, 1, 1);
+		processor.onaudioprocess = (event) => {
+			if (!sttReady || stt?.readyState !== WebSocket.OPEN) return;
+			const samples = event.inputBuffer.getChannelData(0);
+			const pcm = new Int16Array(samples.length); // stays all zero (silence) while paused
+			if (!paused)
+				for (let i = 0; i < samples.length; i++) {
+					const s = Math.max(-1, Math.min(1, samples[i]));
+					pcm[i] = s < 0 ? s * 32768 : s * 32767;
+				}
+			stt.send(JSON.stringify({ type: 'audio', audio: toBase64(new Uint8Array(pcm.buffer)) }));
+		};
+		context.createMediaStreamSource(microphone).connect(processor);
+		processor.connect(context.destination);
+		running = true;
+		await connectStt();
+	}
+
+	function stop() {
+		running = false;
+		paused = false;
+		words = [];
+		stt?.close();
+		processor?.disconnect();
+		microphone?.getTracks().forEach((track) => track.stop());
+		context?.close();
+		stt = processor = microphone = context = undefined;
+	}
+
+	/** Speaks the text and resolves when playback has finished. Does not change the paused state. */
+	async function speak(text: string) {
+		const audio = context;
+		if (!audio || !text) return;
+		const socket = new WebSocket(`${API}/tts?token=${await token()}`);
+		let playAt = 0;
+		await new Promise<void>((resolve, reject) => {
+			socket.onopen = () =>
+				socket.send(
+					JSON.stringify({
+						type: 'setup',
+						model_name: 'default',
+						voice_id: VOICE_ID,
+						output_format: `pcm_${RATE}`
+					})
+				);
+			socket.onmessage = (event) => {
+				const message = JSON.parse(event.data);
+				if (message.type === 'ready') {
+					socket.send(JSON.stringify({ type: 'text', text }));
+					socket.send(JSON.stringify({ type: 'end_of_stream' }));
+				} else if (message.type === 'audio') {
+					const bytes = fromBase64(message.audio);
+					const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+					const buffer = audio.createBuffer(1, pcm.length, RATE);
+					const channel = buffer.getChannelData(0);
+					for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+					const source = audio.createBufferSource();
+					source.buffer = buffer;
+					source.connect(audio.destination);
+					// Queue each chunk right after the previous one.
+					playAt = Math.max(playAt, audio.currentTime + 0.05);
+					source.start(playAt);
+					playAt += buffer.duration;
+				} else if (message.type === 'end_of_stream') {
+					resolve();
+				} else if (message.type === 'error') {
+					reject(new Error(`text-to-speech: ${message.message ?? JSON.stringify(message)}`));
+				}
+			};
+			socket.onerror = () => reject(new Error('text-to-speech connection failed'));
+			socket.onclose = () => resolve();
+		});
+		socket.close();
+		// Wait for the queued audio to play out, plus a short tail for room echo.
+		const remaining = playAt - audio.currentTime;
+		if (remaining > 0) await new Promise((r) => setTimeout(r, remaining * 1000 + 300));
+	}
+
+	return {
+		start,
+		stop,
+		speak,
+		pause: () => void (paused = true),
+		resume: () => void ((paused = false), (words = []), (quietSteps = 0))
+	};
+}

@@ -30,7 +30,7 @@ const image = (svg: string, width?: number) => ({
  * Pulls the SVG out of a Claude reply and checks it: it must parse, and it must not contain
  * scripts, event attributes or external references. It is shown through <img> either way.
  */
-function checkedSvg(reply: string, what: string): string {
+export function checkedSvg(reply: string, what: string): string {
 	const svg = reply.match(/<svg[\s\S]*<\/svg>/)?.[0];
 	if (!svg) throw new Error(`The ${what} came back without an SVG`);
 	try {

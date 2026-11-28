@@ -9,6 +9,7 @@ import {
 	type Step,
 	type Value
 } from '#lib/brand.ts';
+import { EventEmitter } from 'node:events';
 import { readJson, remove, writeJson } from './store.ts';
 
 /**
@@ -18,9 +19,50 @@ import { readJson, remove, writeJson } from './store.ts';
 
 const KEY = 'draft.json';
 
+/** Told after every change of the brand, so an open page can show it without being asked to. */
+// Kept on `globalThis`: in dev a module is loaded again when it is edited, and the pages that are
+// already listening must go on hearing the changes.
+const shared = globalThis as { __bbhChanges?: EventEmitter };
+const changes = (shared.__bbhChanges ??= new EventEmitter().setMaxListeners(200));
+
+/** Calls `listener` after each change of the brand. Returns the function that stops it. */
+export function onDraftChange(listener: () => void): () => void {
+	changes.on('change', listener);
+	return () => changes.off('change', listener);
+}
+
+/** Says that something a brand page shows has changed (the brand, a source, a logo). */
+export const announceChange = () => void changes.emit('change');
+
 export const loadDraft = () => readJson<Draft>(KEY);
-export const saveDraft = (draft: Draft) => writeJson(KEY, draft);
-export const deleteDraft = () => remove(KEY);
+export async function saveDraft(draft: Draft): Promise<void> {
+	await writeJson(KEY, draft);
+	announceChange();
+}
+export async function deleteDraft(): Promise<void> {
+	await remove(KEY);
+	announceChange();
+}
+
+let last: Promise<unknown> = Promise.resolve();
+
+/**
+ * Changes the brand: reads it, lets `change` edit it, writes it back. Changes made this way run
+ * one after the other, each on what the one before it wrote, so two callers at the same moment
+ * (the studio and an MCP client, two background readers) cannot lose each other's change. Use it
+ * for every change that does not happen inside a single tool call; never do slow work inside
+ * `change`.
+ */
+export function updateDraft<T>(change: (draft: Draft) => T | Promise<T>): Promise<T> {
+	const run = last.then(async () => {
+		const draft = await requireDraft();
+		const result = await change(draft);
+		await saveDraft(draft);
+		return result;
+	});
+	last = run.catch(() => {});
+	return run;
+}
 
 /** The draft, or an error that tells the caller how to begin. */
 export async function requireDraft(): Promise<Draft> {
@@ -29,10 +71,11 @@ export async function requireDraft(): Promise<Draft> {
 	return draft;
 }
 
-export const newDraft = (name: string, idea: string, material: string): Draft => ({
+export const newDraft = (name: string, idea: string, material: string, path: 'existing' | 'fresh' = 'fresh'): Draft => ({
 	name,
 	idea,
 	material,
+	path,
 	createdAt: new Date().toISOString(),
 	strategy: {},
 	candidates: [],
@@ -47,6 +90,9 @@ export const newDraft = (name: string, idea: string, material: string): Draft =>
  * turn. Proposing again for a step that is already decided is fine.
  */
 export function assertReady(draft: Draft, step: Step): void {
+	// A brand that already exists has its look before anyone wrote its strategy down: what was read
+	// from its material may be confirmed or replaced in any order. `guide` still walks the usual way.
+	if (draft.path === 'existing') return;
 	const missing = missingStrategy(draft);
 	if (missing.length) throw new Error(`The strategy comes first. Still missing: ${missing.join(', ')}.`);
 	const open = STEPS.slice(0, STEPS.indexOf(step)).find((s) => draft.chosen[s] === undefined);
@@ -85,6 +131,10 @@ export function choose(draft: Draft, step: OptionStep, label: Label): Option {
 	settle(draft, step);
 	(draft.chosen as Record<string, unknown>)[step] = picked.value;
 	draft.reasons = { ...draft.reasons, [step]: { title: picked.title, reason: picked.reason } };
+	// Where the decision came from: the material if the picked option was read from it, else a proposal.
+	draft.origins = { ...draft.origins };
+	if (picked.origin) draft.origins[step] = picked.origin;
+	else delete draft.origins[step];
 	delete draft.options[step];
 	return picked;
 }

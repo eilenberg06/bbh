@@ -13,6 +13,8 @@ import { TOKENS, type Draft, type FontFace, type Step, type Token } from '#lib/b
 import { fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
 import { SVG_HEADERS, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
+import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
+import type { ExportEntry } from '#lib/exports.ts';
 import { png } from './logo.ts';
 
 /**
@@ -634,6 +636,49 @@ export function unavailable(draft: Draft, logo: Finished): Partial<Record<Export
 export const chosenLogo = async (draft: Draft): Promise<Finished> =>
 	draft.chosen.logo === undefined ? undefined : finished(draft.chosen.logo);
 
+const FIRST: Record<ExportName, Pick<ExportEntry, 'title' | 'what' | 'group' | 'install'>> = {
+	'brand.json': {
+		title: 'brand.json',
+		what: 'The whole brand as data: strategy, values, colours, type, shape, motion, voice, imagery, logo.',
+		group: 'data'
+	},
+	'theme.json': {
+		title: 'shadcn/ui theme',
+		what: 'The theme as a shadcn/ui registry item: colours in light and dark, radius, fonts, shadows, motion.',
+		group: 'theme',
+		install: 'npx shadcn@latest add {url}'
+	},
+	'theme.css': {
+		title: 'Theme as CSS',
+		what: 'The same theme as CSS to paste into the globals.css of a shadcn/ui project on Tailwind 4.',
+		group: 'theme'
+	},
+	'logo.svg': { title: 'Logo (SVG)', what: 'The final logo as a vector file.', group: 'logo' },
+	'logo.png': { title: 'Logo (PNG)', what: 'The final logo as an image, 1024 pixels wide.', group: 'logo' },
+	'logo-animated.svg': { title: 'Animated logo', what: 'The final logo with its approved animation.', group: 'logo' },
+	'brand.html': {
+		title: 'Brand page as one file',
+		what: 'The brand page as one HTML file that opens without this server; printing it gives a PDF.',
+		group: 'kit'
+	}
+};
+
+/**
+ * Every export there is, the first seven and the registry's, each with why it cannot be had if it
+ * cannot. For `export_brand`, the brand page and the kit's downloads page.
+ */
+export async function listExports(draft: Draft, origin: string, fetch: typeof globalThis.fetch = globalThis.fetch): Promise<ExportEntry[]> {
+	const logo = await chosenLogo(draft);
+	const missing = unavailable(draft, logo);
+	const first: ExportEntry[] = EXPORTS.map((file) => ({
+		file,
+		...FIRST[file],
+		href: `/brand/export/${file}`,
+		...(missing[file] ? { unavailable: missing[file] } : {})
+	}));
+	return [...first, ...registryEntries(contextOf(draft, origin, logo, fetch))];
+}
+
 /** Thrown for an export that does not exist or cannot be had yet. The message is the reason. */
 export class NotAvailable extends Error {}
 
@@ -645,10 +690,18 @@ const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
  */
 export async function exportFile(name: string, origin: string, fetch: typeof globalThis.fetch): Promise<Response> {
 	const isFont = name in FONTS;
-	if (!isFont && !(EXPORTS as readonly string[]).includes(name))
+	const extra = !isFont && !(EXPORTS as readonly string[]).includes(name) ? exporterFor(name) : undefined;
+	if (!isFont && !extra && !(EXPORTS as readonly string[]).includes(name))
 		throw new NotAvailable(`There is no export called ${name}.`);
 	const draft = await loadDraft();
 	if (!draft) throw new NotAvailable('No brand has been started yet.');
+	if (extra) {
+		// A format from the registry (`exports/formats/`).
+		const context = contextOf(draft, origin, await chosenLogo(draft), fetch);
+		const reason = extra.unavailable?.(context);
+		if (reason) throw new NotAvailable(sentence(reason));
+		return extra.build(context, name);
+	}
 	const text = (body: string, type: string) =>
 		new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' } });
 	const json = (value: unknown) => text(JSON.stringify(value, null, 2), 'application/json');

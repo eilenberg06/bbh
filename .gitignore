@@ -25,3 +25,7 @@ vite.config.ts.timestamp-*
 
 # The brand being built and its logos
 /data
+
+# Checkouts that agents work in, and their caches
+/.claude/worktrees
+/.vite-cache

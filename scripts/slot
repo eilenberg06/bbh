@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs a command while holding one of a few machine-wide slots, so that many checkouts working at
+# the same time do not all start a dev server, a browser or a type check at once.
+#   scripts/slot npm run check
+#   scripts/slot node scripts/with-server.mjs --seed fresh -- node my-check.mjs
+dir=/tmp/bbh-slots
+mkdir -p "$dir"
+slots=${BBH_SLOTS:-3}
+while true; do
+	for i in $(seq 1 "$slots"); do
+		exec {fd}>"$dir/$i.lock"
+		if flock -n "$fd"; then
+			"$@"
+			exit $?
+		fi
+		exec {fd}>&-
+	done
+	sleep "0.$((RANDOM % 9 + 1))"
+done

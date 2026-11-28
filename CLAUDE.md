@@ -6,6 +6,15 @@ Three things live in this app:
 2. **Brand builder for a fresh idea** (branch `fresh-design-onboarding`, MCP only). Over MCP, the calling Claude leads a person from strategy and values through fonts, colours, roundness, surface, motion, voice and imagery to a logo, with options at every step, and ends with a brand page at `/brand` where everything can be exported. The visual system is deliberately opinionated towards shadcn/ui. Plan and decisions: `docs/plan-fresh-design-onboarding.md` (German). See "Brand builder" below.
 3. **Capture of an existing brand** (merged from `claude/tender-lamport-9ht73o`, which carries the brand onboarding app of `claude/funny-gauss-2ukhyn`). For a company that already has clear branding: Playwright opens its website and brand guidelines, measures and compares them, the board at `/capture` shows the result with evidence, and over MCP it is curated and exported as a Claude Design design system. See "Existing-brand capture" below.
 
+## Current work: the whole platform (`docs/plan-platform.md`)
+
+The three parts above are being joined into one product: a customer starts with us (`/start`, the studio at `/studio`) or in Claude over MCP, brings what the brand has as sources (website, PDFs, social, text, assets) or nothing, the sources are read and adopted into the brand, an audit says what is missing, unclear or wrong with alternatives, gates lead to a complete design system, and that is shown as a brand kit (`/kit`) with exports and an MCP server for building (`/mcp/build`). The plan, the shared contracts, the rules for work packages and the packages themselves are in `docs/plan-platform.md`. If you were given a work package, that file is binding for you, and the two "test only" checklists further down do not apply to you.
+
+- `npm test`: unit tests (vitest, `src/**/*.test.ts`)
+- `scripts/slot <command>`: run a heavy command (type check, dev server, browser) in one of a few machine-wide slots
+- `node scripts/with-server.mjs [--seed fresh|existing] -- <command>`: dev server with seeded data on a free port, at `$BASE_URL` for the command, stopped afterwards
+- From Node, requests to F13 and Gradium only go through the cloud sandbox's proxy with `NODE_USE_ENV_PROXY=1` (`with-server.mjs` sets it)
+
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:5173 (use Chrome; the microphone needs localhost or HTTPS)

@@ -24,7 +24,21 @@ export type Strategy = {
 	personality: string[];
 };
 
-export type FontFace = { family: string; weights: number[]; fallback: string };
+/** A font file of a face that is not on Google Fonts: an address this server (or the brand's site) serves it from. */
+export type FontFile = { url: string; weight: string; style: string; format?: string };
+
+export type FontFace = {
+	family: string;
+	weights: number[];
+	fallback: string;
+	/**
+	 * Where the face loads from. Left out, it is on Google Fonts (every preset is). `files` is a
+	 * face captured from an existing brand, served from `files`; `system` is installed on the
+	 * reader's machine and needs no loading.
+	 */
+	source?: 'google' | 'files' | 'system';
+	files?: FontFile[];
+};
 
 /** A preset font system: heading, body and mono faces that work together. All on Google Fonts. */
 export type FontSystem = {
@@ -130,7 +144,32 @@ export type Option<S extends OptionStep = OptionStep> = {
 	title: string;
 	reason: string;
 	value: StepValue[S];
+	/** Set on an option read from the brand's own material; it becomes the decision's origin if picked. */
+	origin?: Origin;
 };
+
+/** Everything of a brand that gets decided: the strategy, the eight steps and the logo. */
+export const AREAS = ['strategy', ...STEPS, 'logo'] as const;
+export type DecisionArea = (typeof AREAS)[number];
+
+/**
+ * Where a decision came from. `captured`: read from the brand's own material (website, PDF,
+ * assets). `generated`: proposed for this brand and picked by the person. `person`: stated by the
+ * person directly. A decision without an origin was generated (every brand made before origins
+ * existed).
+ */
+export type Origin = {
+	from: 'captured' | 'generated' | 'person';
+	/** Ids of the sources it was read from. Empty unless captured. */
+	sources: string[];
+	/** 0 to 1: how sure the reading is. Below `CONFIDENT` the audit asks the person to confirm. */
+	confidence: number;
+	/** What exactly was seen, in a line a person can check: "Inter on 92% of the text of telli.com". */
+	note?: string;
+};
+
+/** From this confidence on, a captured decision stands without the person confirming it. */
+export const CONFIDENT = 0.7;
 
 export type Draft = {
 	name: string;
@@ -148,6 +187,17 @@ export type Draft = {
 	reasons: { [S in OptionStep]?: { title: string; reason: string } };
 	/** Steps decided before an earlier step was changed; worth a second look. */
 	stale: Step[];
+	/**
+	 * How the brand began: from material that exists (`existing`) or from an idea alone (`fresh`).
+	 * Left out on brands made before there were two ways in; those are fresh.
+	 */
+	path?: 'existing' | 'fresh';
+	/** Where each decision came from. A decision that is not listed was generated. */
+	origins?: { [A in DecisionArea]?: Origin };
+	/** Audit findings the person has looked at and accepts as they are, by finding id. */
+	accepted?: string[];
+	/** Set when the person released the finished design system; `at` is an ISO date. */
+	published?: { at: string };
 };
 
 export const STRATEGY_FIELDS = [

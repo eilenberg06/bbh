@@ -107,6 +107,27 @@ export async function finished(
 	return { logo, svg, animation: animated ? { ...approved, svg: animated } : undefined };
 }
 
+/** Everything on the board, for a page that shows the logo work: ideas, logos, animation options. */
+export const board = load;
+
+/**
+ * Puts a logo that already exists (uploaded, or found on the brand's site) on the board as the
+ * next number, as if it had been drawn. `svg` must be checked SVG (`checkedSvg` in `logo.ts`).
+ */
+export async function importLogo(svg: string, name: string, subject: string): Promise<number> {
+	const n = await update((board) => {
+		const n = board.logos.length + 1;
+		board.logos.push({ n, name, subject, stylised: false, drawn: false, animationIdeas: [], animations: [] });
+		return n;
+	});
+	await write(svgKey(n), svg);
+	await update((board) => {
+		const logo = board.logos.find((l) => l.n === n);
+		if (logo) logo.drawn = true;
+	});
+	return n;
+}
+
 /** Empties the board and deletes its files. For starting a new brand in place of the old one. */
 export async function reset(): Promise<void> {
 	const { logos } = await update((board) => {

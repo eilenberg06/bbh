@@ -1,0 +1,55 @@
+[
+  {
+    "id": "website-fixture1",
+    "kind": "website",
+    "name": "lumenandrye.example",
+    "addedAt": "2026-11-28T20:53:04.597Z",
+    "status": "read",
+    "url": "https://lumenandrye.example/",
+    "guidelineUrl": "https://lumenandrye.example/brand.html",
+    "captureId": "127-0-0-1-36465-mx0w01jl",
+    "extract": {
+      "summary": "Website and guideline page captured: 6 colours, 2 typefaces, 1 logos.",
+      "facts": {
+        "name": "Lumen & Rye",
+        "tagline": "Slow bread, baked before sunrise.",
+        "description": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin. Four loaves, three days each, flour from one mill."
+      },
+      "notes": []
+    }
+  },
+  {
+    "id": "text-92922b50",
+    "kind": "text",
+    "addedAt": "2026-11-28T20:53:03.074Z",
+    "status": "read",
+    "name": "About us (leaflet)",
+    "text": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin Prenzlauer Berg, opened in 2021 by Mara Lindqvist and Jonas Reuter. We bake four loaves, each fermented for three days, with flour from the Kremmen mill. We sell from seven until the bread is gone. Our regulars are people from the street: families, the cafes on Kastanienallee, and a few restaurants. We are not a chain and do not want to become one. Our rust red is #B4472B. Other bakeries nearby: Zeit fuer Brot (brown and white, cinnamon buns, busy), Sironi (black and white, Italian), Brot ist Gold (gold and black, premium).",
+    "extract": {
+      "summary": "102 words of text, naming 1 colour.",
+      "text": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin Prenzlauer Berg, opened in 2021 by Mara Lindqvist and Jonas Reuter. We bake four loaves, each fermented for three days, with flour from the Kremmen mill. We sell from seven until the bread is gone. Our regulars are people from the street: families, the cafes on Kastanienallee, and a few restaurants. We are not a chain and do not want to become one. Our rust red is #B4472B. Other bakeries nearby: Zeit fuer Brot (brown and white, cinnamon buns, busy), Sironi (black and white, Italian), Brot ist Gold (gold and black, premium).",
+      "colors": [
+        {
+          "hex": "#b4472b",
+          "share": 0,
+          "where": "named in the text"
+        }
+      ],
+      "notes": []
+    }
+  },
+  {
+    "id": "logo-66d98519",
+    "kind": "logo",
+    "addedAt": "2026-11-28T20:53:03.087Z",
+    "status": "failed",
+    "name": "lumen-and-rye-logo.svg",
+    "file": {
+      "name": "lumen-and-rye-logo.svg",
+      "type": "image/svg+xml",
+      "size": 451,
+      "path": "lumen-and-rye-logo.svg"
+    },
+    "error": "This server cannot read a logo source yet."
+  }
+]

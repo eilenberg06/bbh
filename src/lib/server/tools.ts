@@ -1,5 +1,10 @@
+import { adoptTools } from './adopt/tools.ts';
+import { auditTools } from './audit/tools.ts';
 import { brandTools } from './brand-tools/index.ts';
+import { buildTools } from './build/index.ts';
 import { captureTools } from './capture/tools.ts';
+import { extraTools } from './extra/index.ts';
+import { intakeTools } from './intake/tools.ts';
 import { object, type Outcome, type Tool } from './tool.ts';
 
 export type { Outcome, Tool };
@@ -140,7 +145,20 @@ const logoTools: Tool[] = [
 	}
 ];
 
-export const tools: Tool[] = [...logoTools, ...brandTools, ...captureTools];
+/**
+ * Every tool. The logo tools come first and stay as they are (the voice agent's list must not
+ * change); everything after them does its own work and is offered over MCP and in the studio.
+ */
+export const tools: Tool[] = [
+	...logoTools,
+	...brandTools,
+	...intakeTools,
+	...adoptTools,
+	...auditTools,
+	...extraTools,
+	...captureTools,
+	...buildTools
+];
 
 /** A tool's description for one of the two callers. */
 export const describe = (tool: Tool, caller: 'agent' | 'mcp') =>

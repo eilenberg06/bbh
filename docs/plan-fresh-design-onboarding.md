@@ -25,13 +25,13 @@ Für bestehende Marken gibt es das Brand-Onboarding auf `claude/funny-gauss-2ukh
 | Logo | Bestehender Ablauf (F13 zeichnet, Claude prüft, eine Idee stilisiert), neu mit den Farben der Palette |
 | Darstellung | Claude Code: lokaler Webserver. Claude: Artefakt. Claude Design: dort. Entschiedenes wird danach gelöscht |
 | Webseite | Svelte mit shadcn-svelte, alles exportierbar |
-| Hosting | Vercel, Zugang über geheimen Schlüssel in der Adresse |
+| Hosting | Railway (fester Node-Server mit Platte), Zugang über geheimen Schlüssel in der Adresse |
 | Zustand | Ein gemeinsamer Stand |
-| Bauen | Erst lokal in Claude Code komplett, dann Vercel, dann die anderen Oberflächen |
+| Bauen | Erst lokal in Claude Code komplett, dann Railway, dann die anderen Oberflächen |
 
 ## Von mir entschieden (bitte widersprechen, wenn falsch)
 
-- **Speicher:** Upstash Redis über Vercel; lokal eine Datei. Beides hinter einer kleinen Schnittstelle, damit Phase 1 ohne Vercel läuft.
+- **Speicher:** Dateien, lokal und auf Railway mit demselben Code; dort liegen sie auf der angehängten Platte. Keine Datenbank.
 - **Server ruft Claude nur noch fürs Logo.** Alle anderen Schritte denkt der Client; der Server prüft, rechnet, speichert, rendert.
 - **Material liest der Client.** Claude Code liest Dateien selbst, in Claude sind es Uploads. Unser Server bekommt den Inhalt als Text, keine Datei-Uploads.
 - **Hell und dunkel** werden beide erzeugt, wie in shadcn üblich.
@@ -97,7 +97,7 @@ Der Server rechnet daraus im OKLCH-Farbraum alle shadcn-Rollen für hell und dun
 Claude (Code / claude.ai / Design)
   |-- Master-Prompt + Skills (vom MCP-Server ausgeliefert): Methode je Schritt, Darstellung je Oberfläche
   '-- MCP-Tools --> prüfen, rechnen, speichern, rendern
-                      |-- Speicher: Datei (lokal) oder Redis (Vercel)
+                      |-- Speicher: Dateien (lokal, auf Railway auf der Platte)
                       |-- Farb-Rechnung (OKLCH, Kontrast)
                       |-- Logo-Ablauf wie heute (F13 + Claude-Prüfung)
                       '-- Webseite /brand (Svelte, shadcn-svelte): Vorschau der Optionen, fertige Marke, Exporte
@@ -122,7 +122,7 @@ Claude (Code / claude.ai / Design)
 
 **Daten** (`src/lib/brand.ts`): `Brand` aus `lib/types.ts` des anderen Branches, dazu ein Block `strategy` (Zweck, Mission, Vision, Zielgruppe, Positionierung, Wettbewerber, Persönlichkeit, Werte-Tabelle). Erzeugte Werte tragen statt Fundstellen ihre Begründung. Die Farbhelfer aus `lib/color.ts` des anderen Branches werden übernommen.
 
-**Speicher** (`src/lib/server/store.ts`): lesen, schreiben, löschen. Lokal `data/` (nicht eingecheckt), auf Vercel Redis. `board.ts` mit den Logos zieht ebenfalls dorthin um.
+**Speicher** (`src/lib/server/store.ts`): lesen, schreiben, löschen, in einem Ordner `data/` (nicht eingecheckt), dessen Ort eine Umgebungsvariable festlegt; auf Railway zeigt sie auf die Platte. `board.ts` mit den Logos zieht ebenfalls dorthin um, damit sie Neustarts und Deployments überstehen.
 
 **Webseite** (`/brand`): Kacheln wie das Board des anderen Branches (Logo, Schriftmuster, Farben, Skala, Button und Karte, Tonalität, Bildsprache, Bewegung), dazu Strategie und Werte-Tabelle. Gebaut mit shadcn-svelte und Tailwind 4, gefärbt mit dem erzeugten Theme. Dieselben Bausteine zeigen unter `/brand/options/<schritt>` drei Optionen nebeneinander. Eine Fassung ohne Skripte mit eingebetteten Styles dient als Artefakt und für Claude Design.
 
@@ -139,7 +139,7 @@ Claude (Code / claude.ai / Design)
 1. **Fundament, lokal.** Datenmodell, Speicher, „nur MCP"-Markierung, Master-Prompt und Skills, `start_brand`, `set_strategy`, Werte mit Optionen und Freigabe, `get_brand`.
 2. **Visuelle Schritte.** Schrift-Set, Farb-Rechnung mit Kontrastprüfung, Rundung, Fläche, Bewegung, Tonalität, Bildsprache; Tailwind und shadcn-svelte; Options-Vorschau; Aufräumen nach der Wahl.
 3. **Logo und Webseite.** Palette in den Logo-Ablauf; `/brand` mit allen Kacheln; Exporte.
-4. **Vercel.** Vercel-Adapter, `/mcp/<Schlüssel>` statt Localhost-Prüfung, Redis, Laufzeitgrenzen, Keys.
+4. **Railway.** Node-Adapter, `/mcp/<Schlüssel>` statt Localhost-Prüfung, Platte anhängen, Keys eintragen, Deployment aus dem GitHub-Repo.
 5. **Andere Oberflächen.** HTML-Fassung für Artefakte, Anweisungen für Claude und Claude Design, Test in beiden.
 
 Nach jeder Phase ist etwas vorzeigbar: nach 1 die Strategie im Gespräch, nach 2 die Optionen im Browser, nach 3 der ganze Weg lokal.
@@ -148,7 +148,8 @@ Nach jeder Phase ist etwas vorzeigbar: nach 1 die Strategie im Gespräch, nach 2
 
 - **MCP-Skills sind im SDK als experimentell markiert**, und ob Claude Code, Claude und Claude Design sie von einem MCP-Server laden, ist nicht geprüft. Absicherung: Master-Prompt als normaler MCP-Prompt und der nächste Schritt in jedem Tool-Ergebnis.
 - **Claude Design:** Wie es MCP-Server anbindet und was es auf die Fläche legen kann, weiß ich nicht. Das kläre ich zu Beginn von Phase 5, nicht vorher.
-- **Vercel-Laufzeit:** Ein Logo mit drei Zeichnungen und Prüfungen oder eine Animation kann Minuten dauern. Ob das in die Grenze passt und ob das PNG-Rendering (`@resvg/resvg-js`, nativer Baustein) dort läuft, zeigt erst Phase 4.
+- **Railway:** Weil der Stand in Dateien liegt, darf nur eine Instanz laufen, und ohne angehängte Platte ist er nach jedem Deployment weg. Die Preise habe ich nicht geprüft.
+- **Lange Aufrufe:** Der Server hat auf Railway keine Laufzeitgrenze, aber ein MCP-Client kann bei einem Logo oder einer Animation, die Minuten dauert, von sich aus abbrechen. Falls das passiert: Fortschrittsmeldungen während des Aufrufs.
 - **shadcn-svelte in dieser App:** Die Versionen passen laut Paketangaben zu SvelteKit 3 und Svelte 5, gebaut ist noch nichts.
 - **Ein gemeinsamer Stand:** Zwei Personen gleichzeitig überschreiben sich. Bewusst so gewählt.
 - **Schlüssel in der Adresse:** Wer die Adresse kennt, verbraucht Anthropic- und F13-Guthaben.
@@ -162,4 +163,4 @@ Nach jeder Phase ist etwas vorzeigbar: nach 1 die Strategie im Gespräch, nach 2
 - Jeder Schritt mit einem MCP-SDK-Client: drei Optionen vorschlagen, wählen, die anderen sind danach weg.
 - Ein vollständiger Durchlauf in Claude Code mit echter Idee, einmal ohne und einmal mit Material (Text, Bild, PDF).
 - Exporte: Theme in ein frisches shadcn-Projekt installieren und ansehen; `brand.json` gegen den Typ prüfen.
-- Phase 4 und 5: derselbe Durchlauf gegen die Vercel-Adresse, in Claude und in Claude Design.
+- Phase 4 und 5: derselbe Durchlauf gegen die Railway-Adresse, in Claude und in Claude Design; nach einem erneuten Deployment ist der Stand noch da.

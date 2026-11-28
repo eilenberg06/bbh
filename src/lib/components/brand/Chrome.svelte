@@ -1,13 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { fontsHref, type Look } from '#lib/theme.ts';
+	import { page } from '$app/state';
+	import { at } from '#lib/at.ts';
+	import { fontFaceCss, fontsHref, type Look } from '#lib/theme.ts';
 	import type { Mode } from './kit.ts';
 	import ModeSwitch from './ModeSwitch.svelte';
 
 	/**
 	 * The page around the brand: a neutral canvas and a thin bar. It never takes the brand's look.
 	 * A standalone page is a document to be shown elsewhere, so it has nothing to click that would
-	 * need this server.
+	 * need this server. The faces of every look are loaded here: Google's stylesheet for those on
+	 * Google Fonts, `@font-face` rules for a brand's own font files.
 	 */
 	let {
 		title,
@@ -27,11 +30,18 @@
 		actions?: Snippet;
 		children: Snippet;
 	} = $props();
+
+	const href = $derived(fontsHref(looks));
+	// A brand's own font files are addresses of this app; a standalone document is opened elsewhere,
+	// so it gets them whole. The rules are built by fontFaceCss from checked parts only (address,
+	// weight, style, family name), never from captured CSS text, so they may go into a <style>.
+	const faces = $derived(fontFaceCss(looks, (url) => (standalone ? new URL(at(url), page.url.origin).href : at(url))));
 </script>
 
 <svelte:head>
 	<title>{title}</title>
-	<link rel="stylesheet" href={fontsHref(looks)} />
+	{#if href}<link rel="stylesheet" {href} />{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 </svelte:head>
 
 <div class={['chrome min-h-screen bg-background text-foreground', mode]}>

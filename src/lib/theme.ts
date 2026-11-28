@@ -95,7 +95,7 @@ export function lookOf(draft?: Draft | null, step?: OptionStep, option?: Option)
 	return look;
 }
 
-const stack = (face: FontFace) => `"${face.family}", ${face.fallback}`;
+const stack = (face: FontFace) => `"${cssFamily(face.family)}", ${face.fallback}`;
 
 /** The weight headings are set in: semibold if the face has it, otherwise its heaviest (some have one weight). */
 export const headingWeight = (face: FontFace) => (face.weights.includes(600) ? 600 : Math.max(...face.weights));
@@ -132,11 +132,22 @@ export const styleOf = (vars: Record<string, string>) =>
 		.map(([name, value]) => `${name}:${value}`)
 		.join(';');
 
-/** One Google Fonts stylesheet address that loads every face of the given looks. */
+const facesOf = (looks: Look[]) => looks.flatMap((look) => [look.fonts.heading, look.fonts.body, look.fonts.mono]);
+
+/** Where a face loads from; left out, it is Google Fonts (every preset is). */
+const sourceOf = (face: FontFace) => face.source ?? 'google';
+
+/**
+ * One Google Fonts stylesheet address that loads every face of the given looks that is on Google
+ * Fonts. Faces loaded from files (`fontFaceCss`) or left to the system are skipped. If no face is
+ * on Google the address is empty: a `<link>` with an empty `href` loads nothing, so leave the link
+ * out (or keep it, it does no harm).
+ */
 export function fontsHref(looks: Look[]): string {
 	const weights = new Map<string, Set<number>>();
 	for (const look of looks)
 		for (const face of [look.fonts.heading, look.fonts.body, look.fonts.mono]) {
+			if (sourceOf(face) !== 'google') continue;
 			const set = weights.get(face.family) ?? new Set<number>();
 			for (const weight of face.weights) set.add(weight);
 			weights.set(face.family, set);
@@ -144,5 +155,50 @@ export function fontsHref(looks: Look[]): string {
 	const families = [...weights].map(
 		([family, set]) => `family=${family.replaceAll(' ', '+')}:wght@${[...set].sort((a, b) => a - b).join(';')}`
 	);
+	if (!families.length) return '';
 	return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
+}
+
+/** A font address this app may write into CSS: its own (`/sources/...`) or an absolute http(s) one (a document opened elsewhere), without characters that could end the `url("...")`. */
+const SAFE_URL = /^(\/|https?:\/\/)[A-Za-z0-9\-._~/%?=&+:@!$,;]*$/;
+const SAFE_WEIGHT = /^(normal|bold|\d{1,4}( \d{1,4})?)$/;
+const FORMATS = new Set(['woff2', 'woff', 'truetype', 'opentype', 'collection']);
+const FORMAT_NAMES: Record<string, string> = { ttf: 'truetype', otf: 'opentype' };
+
+/**
+ * A family name as it may stand in CSS between double quotes: letters, digits, spaces and a few
+ * marks. Every preset name passes unchanged; a captured name with anything else is cut down to
+ * what is safe, the same way wherever it is written (`--font-*` variables and `@font-face`).
+ */
+export const cssFamily = (family: string) => family.replace(/[^\p{L}\p{N} &'._-]/gu, '').trim();
+
+/**
+ * The `@font-face` rules for every face of the given looks that loads from files, as one block of
+ * CSS (empty if there is none). Font addresses are stored as addresses of this app without the
+ * brand prefix (`/sources/<id>/fonts/x.woff2`), so `address` turns each into the address to write:
+ * pages pass `at`, the server passes `(url) => brandUrl(origin, url)`, and a document meant to be
+ * opened elsewhere passes something that makes them absolute. Everything that goes into the CSS is
+ * checked, because it was read from a brand's material: a file whose address, weight or style is
+ * not plain is left out rather than written.
+ */
+export function fontFaceCss(looks: Look[], address: (url: string) => string = (url) => url): string {
+	const rules = new Set<string>();
+	for (const face of facesOf(looks)) {
+		if (sourceOf(face) !== 'files') continue;
+		const family = cssFamily(face.family);
+		if (!family) continue;
+		for (const file of face.files ?? []) {
+			const url = file.url?.trim() ?? '';
+			if (!SAFE_URL.test(url) || url.startsWith('//')) continue;
+			const href = url.startsWith('/') ? address(url) : url;
+			if (!SAFE_URL.test(href) || href.startsWith('//')) continue;
+			const weight = (file.weight ?? '400').trim().toLowerCase() || '400';
+			if (!SAFE_WEIGHT.test(weight)) continue;
+			const style = /^(italic|oblique)$/i.test(file.style?.trim() ?? '') ? file.style.trim().toLowerCase() : 'normal';
+			const format = FORMAT_NAMES[file.format ?? ''] ?? file.format;
+			const src = `url("${href}")${format && FORMATS.has(format) ? ` format("${format}")` : ''}`;
+			rules.add(`@font-face{font-family:"${family}";src:${src};font-weight:${weight};font-style:${style};font-display:swap}`);
+		}
+	}
+	return [...rules].join('\n');
 }

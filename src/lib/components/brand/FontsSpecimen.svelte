@@ -1,10 +1,20 @@
 <script lang="ts">
-	import type { FontSystem } from '#lib/brand.ts';
+	import type { FontFace, FontSystem } from '#lib/brand.ts';
+	import { FONT_SYSTEMS } from '#lib/presets.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Copy } from './kit.ts';
 
-	/** A font system at work: a heading, a paragraph, interface text and mono, then the three faces. */
+	/**
+	 * A font system at work: a heading, a paragraph, interface text and mono, then the three faces,
+	 * each with where it loads from. A face read from a brand's material may not be on Google Fonts:
+	 * it loads from the brand's own files, or only where it is installed, and the page says so.
+	 * The presets are all on Google Fonts and say nothing about it.
+	 */
 	let { fonts, copy }: { fonts: FontSystem; copy: Copy } = $props();
+
+	const isPreset = $derived(FONT_SYSTEMS.some((preset) => preset.id === fonts.id));
+	const loadsFrom = (face: FontFace) =>
+		face.source === 'files' ? 'Own font files' : face.source === 'system' ? 'Installed only, not loaded' : 'Google Fonts';
 
 	const faces = $derived([
 		{ role: 'Heading', face: fonts.heading, set: 'heading' },
@@ -31,6 +41,11 @@
 					<span class="{set} block text-4xl leading-none">Aa</span>
 					<span class="mt-2 block text-sm leading-tight font-medium">{face.family}</span>
 					<span class="mt-0.5 block font-mono text-[11px] text-muted-foreground">{face.weights.join(' ')}</span>
+					{#if !isPreset}
+						<span class={['mt-0.5 block text-[11px] leading-tight', face.source === 'system' ? 'text-destructive' : 'text-muted-foreground']}>
+							{loadsFrom(face)}
+						</span>
+					{/if}
 				</dd>
 			</div>
 		{/each}

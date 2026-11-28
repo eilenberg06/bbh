@@ -1,9 +1,90 @@
 <script lang="ts">
+	import ImagePlus from '@lucide/svelte/icons/image-plus';
+	import PageHeader from '#lib/components/kit/PageHeader.svelte';
+	import Section from '#lib/components/kit/Section.svelte';
+	import BriefCard from '#lib/components/kit/media/BriefCard.svelte';
+	import Gallery from '#lib/components/kit/media/Gallery.svelte';
+	import ImageryStyle from '#lib/components/kit/media/ImageryStyle.svelte';
+	import PromptCard from '#lib/components/kit/media/PromptCard.svelte';
+	import { mediaOf } from '#lib/components/kit/media/media.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 
-	/** Placeholder. The work package of this page replaces it. `data` is what the kit's layout loads. */
+	/**
+	 * The kit's Imagery page: the style in words, how to ask an image model or a photographer for
+	 * new pictures, and the pictures and films the brand already has in its sources. A brand with
+	 * no pictures yet gets the brief and the prompt as the page's main part, not an empty gallery.
+	 */
 	let { data }: PageProps = $props();
+
+	const media = $derived(mediaOf(data.sources));
+	const pictures = $derived(media.filter((item) => item.kind === 'image').length);
+	const films = $derived(media.length - pictures);
+	const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+	const found = $derived(
+		[pictures && count(pictures, 'picture', 'pictures'), films && count(films, 'film', 'films')].filter(Boolean).join(' and ')
+	);
+	const studio = '/studio';
 </script>
 
-<h1 class="heading text-3xl">imagery</h1>
-<p class="mt-2 text-muted-foreground">This page of the {data.draft?.name} kit is not built yet.</p>
+{#if data.draft}
+	{@const draft = data.draft}
+	{@const imagery = draft.chosen.imagery}
+	<PageHeader
+		eyebrow="Brand"
+		title="Imagery"
+		lead={`What ${draft.name}’s pictures look like, how to ask for new ones, and the pictures and films the brand already has.`}
+	/>
+
+	<Section id="style" title="The style" note={imagery ? undefined : 'Not decided yet.'}>
+		{#if imagery}
+			<ImageryStyle {draft} sources={data.sources} />
+		{:else}
+			<div class="grid gap-3 rounded-xl border-(length:--border-width) border-dashed border-border p-6 sm:p-8">
+				<p class="heading text-xl">The imagery style is the step after the voice.</p>
+				<p class="max-w-prose text-muted-foreground">
+					Once it is decided in the studio, it is described here in a sentence and its attributes, with a prompt for an image model and a brief
+					for a photographer made from it.
+				</p>
+				<div><Button href={studio} variant="outline">Decide it in the studio</Button></div>
+			</div>
+		{/if}
+	</Section>
+
+	{#if media.length}
+		<Section
+			id="pictures"
+			title="Pictures and films"
+			note={`${found[0].toUpperCase()}${found.slice(1)} from the brand’s sources. Open one to see it large; each downloads as the file it is.`}
+		>
+			<Gallery items={media} />
+		</Section>
+	{/if}
+
+	{#if imagery}
+		<Section
+			id="new-pictures"
+			title="Asking for new pictures"
+			note={media.length
+				? 'Hand these on, so new pictures match the ones above.'
+				: `${draft.name} has no pictures of its own yet. These two describe them, so the first ones come out on brand.`}
+		>
+			<div class="grid items-start gap-5 lg:grid-cols-2">
+				<PromptCard {draft} />
+				<BriefCard {draft} />
+			</div>
+		</Section>
+	{/if}
+
+	{#if !media.length}
+		<Section id="pictures" title="Pictures and films">
+			<div class="flex flex-wrap items-center gap-4 rounded-xl bg-muted/60 p-5 sm:p-6">
+				<span class="grid size-11 shrink-0 place-items-center rounded-full bg-background text-muted-foreground shadow-sm"><ImagePlus class="size-5" /></span>
+				<p class="min-w-0 flex-1 basis-64 text-sm/6 text-muted-foreground">
+					Photos and films added as sources show up here, each to download, and so do the pictures found on the brand’s website or in its PDFs.
+				</p>
+				<Button href={studio} variant="outline" class="no-print">Add pictures in the studio</Button>
+			</div>
+		</Section>
+	{/if}
+{/if}

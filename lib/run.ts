@@ -274,6 +274,7 @@ export async function runBrand(id: string, input: RunInput) {
       voice,
       imagery,
       signatureMoves: moves,
+      guidelineRules: (declared?.rules || []).slice(0, 60),
       conflicts: [...conflicts, ...consistencyQuestions(colors, shape.radii.map((r) => r.value.px), buttons, families, styles)].slice(0, 7),
     };
     fs.writeFileSync(path.join(dir, "brand.json"), JSON.stringify(brand, null, 2));

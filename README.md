@@ -43,9 +43,38 @@ From the command line (no UI): `npx tsx scripts/capture.ts https://www.telli.com
 
 Results are saved in `data/runs/<id>/`: `brand.json`, screenshots, fonts, images and the progress log.
 
+## MCP server: onboard a brand into Claude Design
+
+For companies that already have clear branding (a live site plus a brand-guidelines site), `mcp/` exposes this pipeline as an MCP server. It turns the capture into a **Claude Design design system**: the files the Design System artifact type reads under `project/`. Guideline values are the source of truth; where the site disagrees, the disagreement becomes an open question for the brand team instead of a guess.
+
+Claude Code picks it up from `.mcp.json` in this folder. Any other MCP client can start it over stdio with `npm run mcp` (or `npx tsx mcp/index.ts`).
+
+| Tool | What it does |
+|---|---|
+| `capture_brand` | Runs the capture on a URL and its guideline URL. Waits up to ~2 minutes, then returns the run id and progress. |
+| `get_capture_status` | Steps and findings of a running capture. |
+| `list_brands` | Every capture in `data/runs/`. |
+| `get_brand` | The captured brand with entry ids: colours, type, shape, logos, voice and open questions. |
+| `curate_brand` | Saves decisions to `curation.json` before export: name, tagline, include/exclude by id, renames, usage notes, answers to open questions, extra rules. |
+| `export_design_system` | Writes `data/runs/<id>/design-system/project/` and returns the exact Artifact tool calls that publish it. |
+| `record_asset_uploads` | Records the asset-store blob ids of uploaded logos and images, so the index names them. |
+
+There is also a prompt, `onboard_brand`, that walks through the whole flow, and a resource, `brand://runs/{id}/brand.json`.
+
+What the export maps:
+
+- **`tokens.json`**: the guideline palette under its declared names (`hero-blue`, `offwhite`), plus semantic aliases (`background`, `surface`, `text`, `text-muted`, `border`, `primary`, `on-primary`). Each token has a usage note saying where it came from and how much of the site it covers. Text pairs are contrast-checked: a failing pair is kept exact and flagged, never re-tinted. Also: the declared type scale (plus site UI styles the guide lacks) wired to the captured font files, spacing on the measured grid, corner radii, shadows.
+- **`README.md`**: the brand book. Content fundamentals from real copy, colour, type, spacing, motion and imagery rules that name tokens, logos, guideline rules, Decisions (answered questions) and Open questions (unanswered; agents reading the system are told to ask them).
+- **`components/`**: static renditions of the measured Button and Card, and a Cover built from the palette and the brand's most repeated shape.
+- **`assets/Logos`, `assets/Imagery`, `fonts/`**: the guideline SVG logos, favicon, key images and font files, copied as captured.
+- **`design-system.json`** and **`tokens.css`**: the index (written last) and the compiled tokens.
+
+The Design System type and its format reference: https://claude.ai/artifact/5M7UeXXcx16TP3vzVFNDzd
+
 ## Layout
 
 - `app/`: start screen, run page, API routes (start a run, stream progress over server-sent events, serve files)
 - `components/RunView.tsx`: the live progress view
 - `components/Board.tsx`: the brand board and evidence drawer
 - `lib/`: crawler, analysis and data model (`lib/types.ts`)
+- `mcp/`: the MCP server (`server.ts`), the Claude Design exporter (`design-system.ts`, `cover.ts`) and per-run curation (`curation.ts`)

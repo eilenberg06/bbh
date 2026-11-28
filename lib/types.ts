@@ -199,6 +199,8 @@ export interface Brand {
   voice: Entry<VoiceTrait>[];
   imagery: Entry<ImageryValue> | null;
   signatureMoves: Entry<SignatureMove>[];
+  /** Usage rules the guideline site states in words ("Never stretch the logo"). */
+  guidelineRules?: { text: string; page: string }[];
   conflicts: Conflict[];
 }
 

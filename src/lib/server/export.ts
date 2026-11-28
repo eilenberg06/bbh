@@ -1,4 +1,6 @@
-import { converter } from 'culori';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { converter, differenceCiede2000 } from 'culori';
 import {
 	hex,
 	type Brand,
@@ -6,21 +8,35 @@ import {
 	type CardValue,
 	type ColorValue,
 	type Entry,
+	type Evidence,
+	type FontFaceFile,
 	type FontFamilyValue,
+	type ImageValue,
+	type LogoValue,
+	type Source as EntrySource,
 	type TextStyleValue
 } from '#lib/brand-json.ts';
-import { TOKENS, type Draft, type FontFace, type Step, type Token } from '#lib/brand.ts';
+import { TOKENS, type DecisionArea, type Draft, type FontFace, type Origin, type Step, type Token } from '#lib/brand.ts';
+import { SOURCE_NAMES, sourceFileUrl, type SeenColor, type SeenImage, type SeenLogo, type Source } from '#lib/intake.ts';
 import { fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
 import { SVG_HEADERS, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
 import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
 import type { ExportEntry } from '#lib/exports.ts';
+import { listSources, sourcePath } from './intake/sources.ts';
+import { brandUrl } from './links.ts';
 import { png } from './logo.ts';
 
 /**
  * Everything a finished brand can be taken away as: `brand.json`, the shadcn/ui theme as a
  * registry item and as CSS, the logo files, and the brand page as one HTML file. The theme is
  * built from the same variables the pages render with (`theme.ts`), so it matches the preview.
+ *
+ * A brand adopted from its own material may have faces that are not on Google Fonts: the brand's
+ * own font files (`source: 'files'`) or a face the reader has installed (`system`). Those cannot
+ * be shadcn `registry:font` items (the CLI only knows Google), so the theme brings them itself:
+ * `@font-face` rules, and the font variable and its selector set the way the CLI sets them for a
+ * Google face.
  */
 
 export const EXPORTS = [
@@ -45,6 +61,12 @@ const FONTS = {
 	'font-mono.json': { face: 'mono', variable: '--font-mono', selector: 'code, kbd, samp, pre' }
 } as const;
 type FontFile = keyof typeof FONTS;
+
+/** The role of a face in a look, as `FONTS` names it. */
+type FontRole = (typeof FONTS)[FontFile]['face'];
+
+/** A face is on Google Fonts unless it says otherwise (every preset is). */
+export const onGoogle = (face: FontFace) => (face.source ?? 'google') === 'google';
 
 /** A file name from a brand name: lower case, dashes. */
 const slug = (name: string) =>
@@ -155,30 +177,252 @@ export function fontItem(draft: Draft, file: FontFile) {
 	};
 }
 
+/** The roles of a look whose face is not on Google Fonts, with that face. */
+const ownFaces = (look: Look) =>
+	(Object.entries(FONTS) as [FontFile, (typeof FONTS)[FontFile]][])
+		.map(([file, spec]) => ({ file, ...spec, font: look.fonts[spec.face as FontRole] }))
+		.filter(({ font }) => !onGoogle(font));
+
+/**
+ * The Google Fonts stylesheet for the faces of a look that are on Google, or nothing if none is.
+ * A face that is not on Google is swapped for one that is: `fontsHref` merges a family it sees
+ * twice, so the swap adds nothing, and with every face on Google the address is the one the pages
+ * load.
+ */
+export function googleFontsHref(look: Look): string | undefined {
+	const faces = [look.fonts.heading, look.fonts.body, look.fonts.mono];
+	const google = faces.find(onGoogle);
+	if (!google) return undefined;
+	const pick = (face: FontFace) => (onGoogle(face) ? face : google);
+	return fontsHref([{ ...look, fonts: { ...look.fonts, heading: pick(look.fonts.heading), body: pick(look.fonts.body), mono: pick(look.fonts.mono) } }]);
+}
+
+/** One `@font-face` rule of a face that loads from its own files. */
+export type FaceRule = {
+	family: string;
+	weight: string;
+	style: string;
+	/** Absolute address of the file. */
+	url: string;
+	format?: string;
+	/**
+	 * For a file of a source: its name among the exports (`fonts/fraunces-600-normal.woff2`) and
+	 * where it is on disk. It is served from there rather than from `/sources/`, because a page
+	 * on another site may only use a font that is sent with CORS headers.
+	 */
+	file?: string;
+	path?: string;
+};
+
+const FORMATS: Record<string, string> = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype' };
+const MEDIA: Record<string, string> = { woff2: 'font/woff2', woff: 'font/woff', truetype: 'font/ttf', opentype: 'font/otf' };
+
+const extensionOf = (url: string) => url.split(/[?#]/)[0].toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
+
+/** The file on disk behind a `/sources/<id>/<path>` address, if it is one. */
+function sourceFileOf(url: string): string | undefined {
+	const match = url.match(/^\/sources\/([^/?#]+)\/([^?#]+)$/);
+	if (!match) return undefined;
+	try {
+		return sourcePath(decodeURIComponent(match[1]), ...match[2].split('/').map(decodeURIComponent));
+	} catch {
+		return undefined;
+	}
+}
+
+/** An address as it can be used outside this server: absolute, under the brand's prefix. */
+const absolute = (origin: string, url: string) =>
+	/^[a-z][a-z0-9+.-]*:/i.test(url) ? url : brandUrl(origin, url.startsWith('/') ? url : `/${url}`);
+
+/**
+ * The `@font-face` rules of a look's faces that have files, one per file, without repeats (a
+ * family used for two roles is loaded once).
+ */
+export function faceRules(look: Look, origin: string): FaceRule[] {
+	const rules = new Map<string, FaceRule>();
+	const names = new Set<string>();
+	for (const { font } of ownFaces(look)) {
+		if (font.source !== 'files') continue;
+		for (const given of font.files ?? []) {
+			const key = `${font.family}|${given.weight}|${given.style}|${given.url}`;
+			if (rules.has(key)) continue;
+			const path = sourceFileOf(given.url);
+			// A file of a source that is gone (removed, or never copied) would only answer 404.
+			if (path && !existsSync(path)) continue;
+			const weight = given.weight || '400';
+			const style = given.style || 'normal';
+			let file: string | undefined;
+			if (path) {
+				const stem = `fonts/${slug(font.family)}-${slug(weight)}-${slug(style)}`;
+				const extension = extensionOf(given.url) || 'font';
+				file = `${stem}.${extension}`;
+				for (let n = 2; names.has(file); n++) file = `${stem}-${n}.${extension}`;
+				names.add(file);
+			}
+			rules.set(key, {
+				family: font.family,
+				weight,
+				style,
+				url: file ? brandUrl(origin, `/brand/export/${file}`) : absolute(origin, given.url),
+				format: given.format ?? FORMATS[extensionOf(given.url)],
+				...(file ? { file, path } : {})
+			});
+		}
+	}
+	return [...rules.values()];
+}
+
+/** A font file of the brand's own faces, as an export: with CORS, so any site can load it. */
+async function fontFile(rule: FaceRule): Promise<Response> {
+	try {
+		return new Response(new Uint8Array(await readFile(rule.path!)), {
+			headers: {
+				'content-type': (rule.format && MEDIA[rule.format]) || 'application/octet-stream',
+				'access-control-allow-origin': '*',
+				'x-content-type-options': 'nosniff',
+				'cache-control': 'public, max-age=300'
+			}
+		});
+	} catch {
+		throw new NotAvailable(`The font file ${rule.file} could not be read; add the font again as a source.`);
+	}
+}
+
+/**
+ * Font files above this size together are not put into `theme.json`: the CSS would weigh more than
+ * the page it styles. They are linked instead.
+ */
+export const EMBED_LIMIT = 600 * 1024;
+
+/**
+ * The brand's own font files as `data:` addresses, keyed by their address, for `theme.json`: once
+ * installed, the project then needs nothing from this server. All of them or none: if one cannot
+ * be read, or together they weigh more than `EMBED_LIMIT`, every face is linked to this server
+ * instead, and `theme.json` says so.
+ */
+export async function embeddedFonts(draft: Draft, origin: string): Promise<Map<string, string>> {
+	const rules = faceRules(lookOf(draft), origin);
+	const embedded = new Map<string, string>();
+	let total = 0;
+	for (const rule of rules) {
+		const media = rule.format && MEDIA[rule.format];
+		if (!rule.path || !media) return new Map();
+		let bytes: Buffer;
+		try {
+			bytes = await readFile(rule.path);
+		} catch {
+			return new Map();
+		}
+		total += bytes.byteLength;
+		if (total > EMBED_LIMIT) return new Map();
+		embedded.set(rule.url, `data:${media};base64,${bytes.toString('base64')}`);
+	}
+	return embedded;
+}
+
+/**
+ * A family name or a weight as it may stand in CSS. They were read from the brand's material, so
+ * nothing in them may end a string, a comment or a rule.
+ */
+const plain = (text: string) => text.replace(/["'\\;{}<>\n\r]|\*\/|\/\*/g, '').trim();
+
+/** The declarations of one `@font-face` rule. */
+const faceDeclarations = (rule: FaceRule, src: string): Vars => ({
+	'font-family': `"${plain(rule.family)}"`,
+	src: `url("${src.replace(/["\\\s()]/g, encodeURIComponent)}")${rule.format ? ` format("${rule.format}")` : ''}`,
+	'font-weight': plain(rule.weight) || '400',
+	'font-style': plain(rule.style) || 'normal',
+	'font-display': 'swap'
+});
+
+/** The words for the faces that are not on Google, for the theme's notes. */
+function ownFacesNote(look: Look, origin: string, embedded: boolean): string {
+	const own = ownFaces(look);
+	if (!own.length) return '';
+	const names = (source: FontFace['source']) => [
+		...new Set(own.filter(({ font }) => font.source === source).map(({ font }) => plain(font.family)))
+	];
+	const files = names('files');
+	const system = names('system');
+	const linked = faceRules(look, origin).length > 0;
+	return [
+		files.length
+			? !linked
+				? ` ${files.join(' and ')} should load from the brand's own font files, but none is known yet: it shows in the fallback font.`
+				: embedded
+					? ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own font, embedded in this theme's CSS: the project needs nothing more to load it.`
+					: ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own font, loaded from ${brandUrl(origin, '')}. To keep it working without that server, copy the font files (they are listed with the exports) into the project and change the addresses in the @font-face rules.`
+			: '',
+		system.length
+			? ` ${system.join(' and ')} ${system.length > 1 ? 'are' : 'is'} not loaded: ${system.length > 1 ? 'they are' : 'it is'} used where installed, the fallback font elsewhere.`
+			: ''
+	].join('');
+}
+
 /**
  * The theme as a shadcn registry item, for `npx shadcn@latest add <address>`.
  *
  * Fonts: the three fonts are `registry:font` items that this item depends on (see `fontItem`).
+ * A face that is not on Google cannot be one (the CLI only knows Google): its `@font-face` rules,
+ * its variable and its selector are in this item itself, and its files are put into the CSS as
+ * `data:` addresses when they are small enough (`embeddedFonts`), so the project does not need
+ * this server to stay up.
  * Importing the Google Fonts stylesheet through the item's `css` was tried first and does not
  * hold: the CLI writes the `@import url(...)` below the project's other imports, and a Tailwind 4
  * build then drops it without a word, because an external import must be the first rule.
  */
-export function themeItem(draft: Draft, origin: string) {
+export function themeItem(draft: Draft, origin: string, embedded: Map<string, string> = new Map()) {
 	const open = undecided(draft);
+	const look = lookOf(draft);
+	const own = ownFaces(look);
+	const vars = themeVarsOf(look);
+	const rules = faceRules(look, origin);
+	// How the CLI writes `css`: a key that starts with "@" is an at-rule whose string values it
+	// reads as nested rules, so `@font-face` with declarations breaks the install ("Unknown word").
+	// A key that does not start with "@" is written as it is, with its declarations: so each rule
+	// is keyed by a comment that names it, followed by `@font-face`, which in the project's CSS is
+	// a plain `@font-face` rule. The comment also keeps the keys apart. Installing again adds the
+	// rules a second time (the CLI does not find them again); a repeated `@font-face` is harmless.
+	const faces: Record<string, Vars> = {};
+	for (const rule of rules) {
+		const name = `${plain(rule.family)} ${plain(rule.weight)} ${plain(rule.style)}${rule.format ? ` ${rule.format}` : ''}`;
+		let key = `/* ${name} */ @font-face`;
+		for (let n = 2; key in faces; n++) key = `/* ${name} (${n}) */ @font-face`;
+		faces[key] = faceDeclarations(rule, embedded.get(rule.url) ?? rule.url);
+	}
+	// Each own face is set the way the CLI sets a Google one: its variable in `@theme inline`, and
+	// `@apply font-...` on its selector (the body font on <html>).
+	// The three roles have three different selectors, so none is set twice.
+	const selectors = Object.fromEntries(own.map(({ variable, selector }) => [selector ?? 'html', { [`@apply ${variable.slice(2)}`]: {} }]));
 	return {
 		$schema: 'https://ui.shadcn.com/schema/registry-item.json',
 		name: `${slug(draft.name)}-theme`,
 		type: 'registry:theme',
 		title: `${draft.name} theme`,
 		description: `The look of ${draft.name}: colours in light and dark, radius, fonts, shadows and motion.`,
-		registryDependencies: Object.keys(FONTS).map((file) => `${origin}/brand/export/${file}`),
-		cssVars: themeVarsOf(lookOf(draft)),
+		registryDependencies: (Object.keys(FONTS) as FontFile[])
+			.filter((file) => onGoogle(look.fonts[FONTS[file].face]))
+			.map((file) => brandUrl(origin, `/brand/export/${file}`)),
+		cssVars: own.length
+			? {
+					...vars,
+					theme: { ...vars.theme, ...Object.fromEntries(own.map(({ variable }) => [variable.slice(2), sharedVars(look)[variable]])) }
+				}
+			: vars,
+		...(own.length ? { css: { ...faces, '@layer base': selectors } } : {}),
 		docs:
 			'Headings (h1 to h6) are set in the heading font, code in the mono font, everything else in the body font.' +
+			ownFacesNote(look, origin, rules.length > 0 && rules.every((rule) => embedded.has(rule.url))) +
 			(open.length ? ` Not decided yet, so still the shadcn default: ${open.join(', ')}.` : ''),
-		meta: { brand: `${origin}/brand`, undecided: open }
+		meta: { brand: brandUrl(origin, '/brand'), undecided: open }
 	};
 }
+
+/** A CSS rule from declarations. */
+const cssRule = (selector: string, declarations: Vars) =>
+	`${selector} {\n${Object.entries(declarations)
+		.map(([name, value]) => `\t${name}: ${value};`)
+		.join('\n')}\n}`;
 
 const block = (selector: string, vars: Vars) =>
 	`${selector} {\n${Object.entries(vars)
@@ -190,7 +434,7 @@ const block = (selector: string, vars: Vars) =>
  * Here the fonts come from the Google Fonts stylesheet the preview loads; pasted by hand, its
  * `@import` can be put where it works, on the first line.
  */
-export function themeCss(draft: Draft): string {
+export function themeCss(draft: Draft, origin = ''): string {
 	const look = lookOf(draft);
 	const { light, dark, theme } = themeVarsOf(look);
 	const open = undecided(draft);
@@ -198,15 +442,26 @@ export function themeCss(draft: Draft): string {
 		[...TOKENS, ...Object.keys(SIDEBAR)].map((name) => [`color-${name}`, `var(--${name})`])
 	);
 	const note = open.length ? `\n * Not decided yet, so still the shadcn default: ${open.join(', ')}.` : '';
+	const google = googleFontsHref(look);
+	const rules = faceRules(look, origin);
+	const own = ownFacesNote(look, origin, false)
+		.trim()
+		.replace(/([^\n]{1,92})(\s+|$)/g, '\n * $1')
+		.replace(/^\n \* $/, '');
 	const parts = [
 		`/*
- * ${draft.name}: theme for shadcn/ui on Tailwind 4.${note}
+ * ${draft.name}: theme for shadcn/ui on Tailwind 4.${note}${own ? `\n *${own}` : ''}
  *
- * Paste into globals.css in place of the :root, .dark and @theme inline blocks that are there.
+ * Paste into globals.css in place of the :root, .dark and @theme inline blocks that are there.${
+		google
+			? `
  * The @import line below must be the first line of that file, above @import "tailwindcss":
- * anywhere else the build drops it and the fonts do not load.
+ * anywhere else the build drops it and the fonts do not load.`
+			: ''
+	}
  */`,
-		`@import url("${fontsHref([look])}");`,
+		...(google ? [`@import url("${google}");`] : []),
+		...rules.map((rule) => cssRule('@font-face', faceDeclarations(rule, rule.url))),
 		block(':root', light),
 		block('.dark', dark),
 		block('@theme inline', { ...colours, ...fontVars(look), ...theme }),
@@ -250,6 +505,75 @@ function generated<T>(id: string, role: string, value: T, reason?: string, label
 	};
 }
 
+/** What `brand.json` needs to say where things came from: the brand's sources and this server's address. */
+type Provenance = { origin: string; sources: Map<string, Source> };
+
+/** Kinds of source that state the brand (a guideline, a text) rather than show it in use. */
+const STATING = new Set<Source['kind']>(['pdf', 'text']);
+
+/** Where a source can be looked at: its address, the file on this server, or nothing for a pasted text. */
+const addressOf = (source: Source, origin: string) =>
+	source.url ?? (source.file ? brandUrl(origin, sourceFileUrl(source.id, source.file.path)) : '');
+
+/** Seen in use (`observed`), stated (`declared`), or both, by the kinds of sources a decision was read from. */
+function kindOf(sources: Source[]): EntrySource {
+	const declared = sources.some((source) => STATING.has(source.kind));
+	const observed = sources.some((source) => !STATING.has(source.kind));
+	return declared && observed ? 'both' : declared ? 'declared' : 'observed';
+}
+
+/** A line of evidence for something read from a source. A pasted text has no address, so its name goes in the line. */
+const evidenceIn = (source: Source, where: string, origin: string, share?: number): Evidence => {
+	const page = addressOf(source, origin);
+	return {
+		page,
+		where: page ? where : `${where} (${SOURCE_NAMES[source.kind].toLowerCase()} "${source.name}")`,
+		...(share ? { share: Math.round(share * 1000) / 1000 } : {})
+	};
+};
+
+type Make = <T>(id: string, role: string, value: T, reason?: string, label?: string) => Entry<T>;
+
+/**
+ * Makes the entries of one decision. A generated decision (every one of a fresh brand) gives
+ * `generated` entries. A captured one says how it was read (`observed` on a site or in assets,
+ * `declared` in a guideline or a text), its evidence from the origin's note and sources, and how
+ * sure the reading is. One the person stated is `declared` with no evidence beyond the reason.
+ */
+function maker(draft: Draft, area: DecisionArea, provenance: Provenance): Make {
+	const origin = draft.origins?.[area];
+	return (id, role, value, reason, label) => {
+		const entry = generated(id, role, value, reason, label);
+		if (!origin || origin.from === 'generated') return entry;
+		if (origin.from === 'person') return { ...entry, source: 'declared', confidence: origin.confidence };
+		return { ...entry, source: kindOf(sourcesOf(origin, provenance)), confidence: origin.confidence, evidence: evidenceOf(origin, provenance) };
+	};
+}
+
+/** The sources an origin names that still exist. */
+const sourcesOf = (origin: Origin, provenance: Provenance) =>
+	origin.sources.flatMap((id) => provenance.sources.get(id) ?? []);
+
+/** One line of evidence per source a decision was read from, with what was seen there. */
+function evidenceOf(origin: Origin, provenance: Provenance): Evidence[] {
+	const known = sourcesOf(origin, provenance);
+	if (!known.length) return origin.note ? [{ page: '', where: origin.note }] : [];
+	return known.map((source) =>
+		evidenceIn(source, origin.note ?? `read from ${SOURCE_NAMES[source.kind].toLowerCase()} ${source.name}`, provenance.origin)
+	);
+}
+
+/** Colours closer than this (CIEDE2000) count as the same colour: what was measured, rounded on the way. */
+const SAME_COLOUR = 2.5;
+
+const colourDistance = differenceCiede2000();
+
+/** The colours seen in the sources a decision was read from, each with its source. */
+function seenColours(origin: Origin | undefined, provenance: Provenance): { colour: SeenColor; source: Source }[] | undefined {
+	if (origin?.from !== 'captured') return undefined;
+	return sourcesOf(origin, provenance).flatMap((source) => (source.extract?.colors ?? []).map((colour) => ({ colour, source })));
+}
+
 /** Roughly how much of a screen each role covers; every role not listed counts 1. */
 const WEIGHT: Partial<Record<Token, number>> = {
 	background: 60,
@@ -280,7 +604,13 @@ const usageOf = (token: Token) =>
  * popover on the background's): the entry is named after the weightiest and lists them all in
  * `cssVars`. Every role with its exact value, light and dark, is in `cssVariables`.
  */
-function colourEntries(look: Look, reason: string): Entry<ColorValue>[] {
+function colourEntries(
+	look: Look,
+	reason: string,
+	make: Make,
+	seen?: { colour: SeenColor; source: Source }[],
+	origin = ''
+): Entry<ColorValue>[] {
 	const groups = new Map<string, Token[]>();
 	for (const token of BY_WEIGHT) {
 		const value = hex(look.colors.light[token]);
@@ -291,20 +621,35 @@ function colourEntries(look: Look, reason: string): Entry<ColorValue>[] {
 		const usage = { background: 0, text: 0, border: 0, graphic: 0 };
 		for (const token of tokens) usage[usageOf(token)]++;
 		const share = tokens.reduce((sum, token) => sum + weightOf(token), 0) / total;
-		return generated<ColorValue>(
-			`color-${tokens[0]}`,
-			tokens[0],
-			{
-				hex: value,
-				share: Math.round(share * 1000) / 1000,
-				family: family(look.colors.light[tokens[0]]),
-				usage,
-				cssVars: tokens.map((token) => `--${token}`),
-				dark: hex(look.colors.dark[tokens[0]])
-			},
-			reason,
-			tokens.join(', ')
-		);
+		// A captured palette carries the brand's real colours where the material showed them, and
+		// colours worked out for the roles it never shows (dark mode, charts). Only the first are
+		// evidence of anything; the others say they were completed.
+		const matches = seen?.filter(({ colour }) => colourDistance(colour.hex, value) <= SAME_COLOUR) ?? [];
+		const name = matches.find(({ colour }) => colour.name)?.colour.name;
+		const colour: ColorValue = {
+			hex: value,
+			share: Math.round(share * 1000) / 1000,
+			...(name ? { name } : {}),
+			family: family(look.colors.light[tokens[0]]),
+			usage,
+			cssVars: tokens.map((token) => `--${token}`),
+			dark: hex(look.colors.dark[tokens[0]])
+		};
+		if (!seen) return make<ColorValue>(`color-${tokens[0]}`, tokens[0], colour, reason, tokens.join(', '));
+		if (!matches.length)
+			return generated<ColorValue>(
+				`color-${tokens[0]}`,
+				tokens[0],
+				colour,
+				`${reason} Not seen in the material: worked out for this role from the brand's colours.`,
+				tokens.join(', ')
+			);
+		const entry = make<ColorValue>(`color-${tokens[0]}`, tokens[0], colour, reason, tokens.join(', '));
+		return {
+			...entry,
+			source: kindOf([...new Set(matches.map((match) => match.source))]),
+			evidence: matches.map(({ colour, source }) => evidenceIn(source, colour.where, origin, colour.share))
+		};
 	});
 }
 
@@ -354,14 +699,86 @@ function descriptions(draft: Draft) {
 	};
 }
 
+/** More pictures than this are left out of `brand.json`; the sources still have them all. */
+const MAX_IMAGES = 60;
+
+const LOGO_KINDS = { wordmark: 'wordmark', mark: 'mark', favicon: 'favicon', unknown: 'mark' } as const;
+
+/**
+ * The brand's own logos and pictures, as its sources hold them: every logo found (the chosen one
+ * is listed apart, as the primary logo), the pictures, and a favicon if one was found. Each points
+ * at the file on this server.
+ */
+function ownAssets({ origin, sources }: Provenance): {
+	logos: Entry<LogoValue>[];
+	images: Entry<ImageValue>[];
+	favicon: string | null;
+} {
+	const read = [...sources.values()].filter((source) => source.status === 'read');
+	const fileUrl = (source: Source, file: string) => brandUrl(origin, sourceFileUrl(source.id, file));
+	const found = (source: Source, where: string) => ({
+		source: kindOf([source]),
+		confidence: 1,
+		evidence: [evidenceIn(source, where, origin)]
+	});
+
+	const seenLogos = read.flatMap((source): { source: Source; logo: SeenLogo }[] => {
+		const logos = source.extract?.logos ?? [];
+		// An uploaded logo whose reading named no file of its own is the upload itself.
+		if (!logos.length && source.kind === 'logo' && source.file)
+			return [{ source, logo: { file: source.file.path, kind: 'unknown', format: /svg/.test(source.file.type) ? 'svg' : 'raster' } }];
+		return logos.map((logo) => ({ source, logo }));
+	});
+	const logos = seenLogos.map(({ source, logo }, i): Entry<LogoValue> => ({
+		id: `logo-found-${i + 1}`,
+		value: {
+			file: `${source.id}/${logo.file}`,
+			src: fileUrl(source, logo.file),
+			kind: LOGO_KINDS[logo.kind],
+			...(logo.onDark !== undefined ? { onDark: logo.onDark } : {})
+		},
+		role: `${logo.kind === 'unknown' ? 'logo' : logo.kind} found in ${source.name}`,
+		...found(source, `${logo.format === 'svg' ? 'vector' : 'raster'} ${logo.kind === 'unknown' ? 'logo' : logo.kind}`)
+	}));
+
+	const seenImages = read.flatMap((source): { source: Source; image: SeenImage }[] => {
+		const images = source.extract?.images ?? [];
+		if (!images.length && source.kind === 'image' && source.file)
+			return [{ source, image: { file: source.file.path, width: 0, height: 0 } }];
+		return images.map((image) => ({ source, image }));
+	});
+	const images = seenImages.slice(0, MAX_IMAGES).map(({ source, image }, i): Entry<ImageValue> => ({
+		id: `image-${i + 1}`,
+		value: {
+			file: `${source.id}/${image.file}`,
+			src: fileUrl(source, image.file),
+			alt: image.alt ?? '',
+			width: image.width,
+			height: image.height
+		},
+		role: 'image',
+		...(image.alt ? { label: image.alt } : {}),
+		...found(source, image.where ?? `picture in ${source.name}`)
+	}));
+
+	const favicon = seenLogos.find(({ logo }) => logo.kind === 'favicon');
+	return { logos, images, favicon: favicon ? fileUrl(favicon.source, favicon.logo.file) : null };
+}
+
 /**
  * The brand in the `brand.json` format. Only what is decided is in it: a step without a decision
  * leaves its part empty, where the theme exports fall back to shadcn's defaults.
+ *
+ * `sources` are the brand's sources (`listSources`). With them, a decision read from the brand's
+ * material says where it came from, and the logos and pictures found in the sources are listed as
+ * the brand's own assets. Without them (a fresh brand has none) every entry is `generated`.
  */
-export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand {
+export function brandJson(draft: Draft, origin: string, logo?: Finished, sources: Source[] = []): Brand {
 	const { chosen, strategy } = draft;
 	const look = lookOf(draft);
 	const why = reasons(draft);
+	const provenance: Provenance = { origin, sources: new Map(sources.map((source) => [source.id, source])) };
+	const make = (area: DecisionArea) => maker(draft, area, provenance);
 	const sample = chosen.voice?.samples;
 	const light = (token: Token) => hex(look.colors.light[token]);
 	const radius = px(look.roundness.radius);
@@ -380,18 +797,34 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 			] as const)
 		: [];
 	const families = new Map<string, Entry<FontFamilyValue>>();
+	// The brand's own font files, by the absolute address the theme loads them from: `file` is
+	// where a reader gets the file.
+	const rules = faceRules(look, origin);
+	const filesOf = (face: FontFace): FontFaceFile[] =>
+		face.source === 'files'
+			? rules.filter((rule) => rule.family === face.family).map((rule) => ({ file: rule.url, weight: rule.weight, style: rule.style }))
+			: [];
 	for (const [id, usage, face] of faces) {
 		const same = families.get(face.family);
 		if (same) {
 			same.value.usage += `, ${usage}`;
 			same.value.weights = [...new Set([...same.value.weights, ...face.weights])].sort((a, b) => a - b);
+			const known = new Set(same.value.files.map((file) => `${file.file}|${file.weight}|${file.style}`));
+			same.value.files.push(...filesOf(face).filter((file) => !known.has(`${file.file}|${file.weight}|${file.style}`)));
 		} else
 			families.set(
 				face.family,
-				generated(
+				make('fonts')(
 					`font-${id}`,
 					id,
-					{ family: face.family, weights: face.weights, files: [], usage, share: 0, foundry: 'Google Fonts' },
+					{
+						family: face.family,
+						weights: face.weights,
+						files: filesOf(face),
+						usage,
+						share: 0,
+						...(onGoogle(face) ? { foundry: 'Google Fonts' } : {})
+					},
 					why.fonts
 				)
 			);
@@ -477,7 +910,11 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 	);
 
 	const lines = sample ? [sample.headline, sample.body, sample.button] : [];
-	const address = (file: ExportName) => `${origin}/brand/export/${file}`;
+	const address = (file: ExportName) => brandUrl(origin, `/brand/export/${file}`);
+	const assets = ownAssets(provenance);
+	const captured = draft.origins?.logo?.from === 'captured';
+	// For a brand adopted from its material, the address it was measured on.
+	const website = draft.path === 'existing' ? sources.find((source) => source.kind === 'website' && source.url) : undefined;
 	// The theme as it is exported, once any of it is decided.
 	const sets = themeVarsOf(look);
 	const variables = {
@@ -490,13 +927,17 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 		meta: {
 			id: slug(draft.name),
 			name: draft.name,
-			url: `${origin}/brand`,
+			url: website?.url ?? brandUrl(origin, '/brand'),
+			...(website?.guidelineUrl ? { guidelineUrl: website.guidelineUrl } : {}),
 			createdAt: draft.createdAt,
 			durationMs: 0,
 			pages: [],
 			analysis: {
 				by: 'claude',
-				note: 'Generated for a fresh idea in conversation; nothing was measured on a website.'
+				note:
+					draft.path === 'existing'
+						? `Adopted from the brand's own material${sources.length ? ` (${sources.map((source) => source.name).join(', ')})` : ''}. Each entry says whether it was observed in use, declared in a guideline or text, or generated here, with its evidence and confidence.`
+						: 'Generated for a fresh idea in conversation; nothing was measured on a website.'
 			}
 		},
 		strategy: {
@@ -510,17 +951,20 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 			personality: strategy.personality ?? [],
 			values: chosen.values ?? []
 		},
-		logos: logo
-			? [
-					generated(
-						'logo',
-						'primary logo',
-						{ svg: logo.svg, src: address('logo.svg'), kind: 'mark' as const },
-						logo.logo.stylised
-							? 'A flat geometric mark designed for the brand.'
-							: 'A drawing of the real thing, reviewed before use.',
-						logo.logo.subject
-					),
+		logos: [
+			...(logo
+				? [
+						make('logo')(
+							'logo',
+							'primary logo',
+							{ svg: logo.svg, src: address('logo.svg'), kind: 'mark' as const },
+							captured
+								? "The brand's own logo, as found in its material."
+								: logo.logo.stylised
+									? 'A flat geometric mark designed for the brand.'
+									: 'A drawing of the real thing, reviewed before use.',
+							logo.logo.subject
+						),
 					...(logo.animation
 						? [
 								generated(
@@ -532,9 +976,13 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 								)
 							]
 						: [])
-				]
+					]
+				: []),
+			...assets.logos
+		],
+		colors: chosen.colors
+			? colourEntries(look, why.colors!, make('colors'), seenColours(draft.origins?.colors, provenance), origin)
 			: [],
-		colors: chosen.colors ? colourEntries(look, why.colors!) : [],
 		cssVariables:
 			undecided(draft).length < VISUAL.length
 				? Object.entries(variables).flatMap(([page, set]) =>
@@ -552,7 +1000,7 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 						'The sizes shadcn/ui components are set in.'
 					)
 				: null,
-			...(fonts ? { stylesheet: fontsHref([look]) } : {})
+			...(fonts && googleFontsHref(look) ? { stylesheet: googleFontsHref(look) } : {})
 		},
 		shape: {
 			radii: chosen.roundness
@@ -564,12 +1012,12 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 					] as const)
 						.map(([label, factor]) => ({ label, px: tenth(radius * factor) }))
 						.filter((r, i, all) => all.findIndex((other) => other.px === r.px) === i)
-						.map((r) => generated(`radius-${r.label}`, r.label, r, why.roundness))
+						.map((r) => make('roundness')(`radius-${r.label}`, r.label, r, why.roundness))
 				: [],
 			shadows: chosen.surface
 				? (['sm', 'md', 'lg'] as const).flatMap((size) => {
 						const value = shadowOf(size);
-						return value ? [generated(`shadow-${size}`, size, value, why.surface)] : [];
+						return value ? [make('surface')(`shadow-${size}`, size, value, why.surface)] : [];
 					})
 				: [],
 			spacing: [],
@@ -577,10 +1025,10 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 		},
 		motion: {
 			durations: motion
-				? [generated('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion)]
+				? [make('motion')('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion)]
 				: [],
 			easings: motion
-				? [generated('easing', 'standard', { value: motion.easing, name: motion.title }, why.motion)]
+				? [make('motion')('easing', 'standard', { value: motion.easing, name: motion.title }, why.motion)]
 				: []
 		},
 		components: chosen.colors
@@ -592,17 +1040,17 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished): Brand 
 					card
 				}
 			: { buttons: [], card: null },
-		assets: { favicon: null, images: [] },
+		assets: { favicon: assets.favicon, images: assets.images },
 		copy: { headlines: [], buttons: [], body: [] },
 		// Each trait is shown with the sample lines of the voice; a different line leads each time.
 		voice: (chosen.voice?.traits ?? []).map((trait, i) =>
-			generated(`voice-${i + 1}`, 'trait', {
+			make('voice')(`voice-${i + 1}`, 'trait', {
 				...trait,
 				quotes: lines.map((_, j) => ({ text: lines[(i + j) % lines.length], page: '' }))
 			})
 		),
 		imagery: chosen.imagery
-			? generated('imagery', 'imagery', { summary: chosen.imagery.summary, attributes: chosen.imagery.attributes })
+			? make('imagery')('imagery', 'imagery', { summary: chosen.imagery.summary, attributes: chosen.imagery.attributes })
 			: null,
 		signatureMoves: [],
 		conflicts: []
@@ -676,7 +1124,21 @@ export async function listExports(draft: Draft, origin: string, fetch: typeof gl
 		href: `/brand/export/${file}`,
 		...(missing[file] ? { unavailable: missing[file] } : {})
 	}));
-	return [...first, ...registryEntries(contextOf(draft, origin, logo, fetch))];
+	// The brand's own font files, for a project that should not depend on this server.
+	const fonts: ExportEntry[] = faceRules(lookOf(draft), origin).flatMap((rule) =>
+		rule.file
+			? [
+					{
+						file: rule.file,
+						title: `${rule.family} ${rule.weight}${rule.style === 'normal' ? '' : ` ${rule.style}`}`,
+						what: `${rule.family}, weight ${rule.weight}, ${rule.style}: a font file of the brand's own, as theme.css loads it.`,
+						group: 'theme' as const,
+						href: `/brand/export/${rule.file}`
+					}
+				]
+			: []
+	);
+	return [...first, ...fonts, ...registryEntries(contextOf(draft, origin, logo, fetch))];
 }
 
 /** Thrown for an export that does not exist or cannot be had yet. The message is the reason. */
@@ -689,6 +1151,12 @@ const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
  * ask this server for the page without going out to the network.
  */
 export async function exportFile(name: string, origin: string, fetch: typeof globalThis.fetch): Promise<Response> {
+	if (name.startsWith('fonts/')) {
+		const draft = await loadDraft();
+		const rule = draft && faceRules(lookOf(draft), origin).find((entry) => entry.file === name);
+		if (!rule) throw new NotAvailable(`There is no font file called ${name}: the brand's fonts do not use it.`);
+		return fontFile(rule);
+	}
 	const isFont = name in FONTS;
 	const extra = !isFont && !(EXPORTS as readonly string[]).includes(name) ? exporterFor(name) : undefined;
 	if (!isFont && !extra && !(EXPORTS as readonly string[]).includes(name))
@@ -705,18 +1173,27 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 	const text = (body: string, type: string) =>
 		new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' } });
 	const json = (value: unknown) => text(JSON.stringify(value, null, 2), 'application/json');
-	if (isFont) return json(fontItem(draft, name as FontFile));
+	if (isFont) {
+		const role = FONTS[name as FontFile].face;
+		const face = lookOf(draft).fonts[role];
+		// The CLI only knows Google faces; theme.json brings the others in its own CSS.
+		if (!onGoogle(face))
+			throw new NotAvailable(
+				`The ${role} font, ${face.family}, is not on Google Fonts, so it has no font item of its own: theme.json brings it in its own CSS.`
+			);
+		return json(fontItem(draft, name as FontFile));
+	}
 	const logo = await chosenLogo(draft);
 	const missing = unavailable(draft, logo)[name as ExportName];
 	if (missing) throw new NotAvailable(sentence(missing));
 
 	switch (name as ExportName) {
 		case 'brand.json':
-			return json(brandJson(draft, origin, logo));
+			return json(brandJson(draft, origin, logo, await listSources()));
 		case 'theme.json':
-			return json(themeItem(draft, origin));
+			return json(themeItem(draft, origin, await embeddedFonts(draft, origin)));
 		case 'theme.css':
-			return text(themeCss(draft), 'text/css');
+			return text(themeCss(draft, origin), 'text/css');
 		case 'logo.svg':
 			return new Response(logo!.svg, { headers: SVG_HEADERS });
 		case 'logo-animated.svg':

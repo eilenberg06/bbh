@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import { STEPS, type Draft, type OptionStep, type Step } from '#lib/brand.ts';
+	import type { ExportEntry } from '#lib/exports.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import Chrome from './Chrome.svelte';
 	import ColorsSpecimen from './ColorsSpecimen.svelte';
@@ -30,6 +32,7 @@
 		mode,
 		logo,
 		origin,
+		exports = [],
 		standalone = false
 	}: {
 		draft: Draft | null;
@@ -37,6 +40,8 @@
 		/** The chosen logo as a `data:` address. Only ever used as the source of an image. */
 		logo: string | null;
 		origin: string;
+		/** Every export with whether it can be had (`listExports`). */
+		exports?: ExportEntry[];
 		standalone?: boolean;
 	} = $props();
 
@@ -60,7 +65,7 @@
 	{#if state === 'open' && step !== 'logo'}
 		{step === 'values' ? `${draft?.candidates.length} candidates are on the table.` : 'Three options are on the table.'}
 		{#if !standalone}
-			<a href="/brand/options/{step}{query}" class="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+			<a href={at(`/brand/options/${step}${query}`)} class="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
 				See them
 			</a>
 		{/if}
@@ -76,7 +81,7 @@
 <!-- A decided step that has new options waiting says so next to its name. -->
 {#snippet reopened(step: OptionStep)}
 	{#if draft?.options[step]?.length}
-		{#if standalone}New options open{:else}<a href="/brand/options/{step}{query}" class="underline underline-offset-4">New options open</a>{/if}
+		{#if standalone}New options open{:else}<a href={at(`/brand/options/${step}${query}`)} class="underline underline-offset-4">New options open</a>{/if}
 	{/if}
 {/snippet}
 
@@ -90,7 +95,7 @@
 		{/if}
 	{/snippet}
 	{#snippet actions()}
-		{#if draft}<ExportMenu />{/if}
+		{#if draft}<ExportMenu {exports} />{/if}
 	{/snippet}
 
 	{#if !draft}
@@ -261,7 +266,7 @@
 				<section id="export" class="no-print scroll-mt-16 rounded-[10px] border border-border bg-card px-5 pt-4 pb-3 sm:px-7 sm:pt-5 md:col-span-12">
 					<h2 class="eyebrow text-muted-foreground">Export</h2>
 					<p class="mt-1 mb-4 max-w-prose text-sm text-muted-foreground">Everything on this page can be taken away. The files always show the current state.</p>
-					<ExportList {origin} hasLogo={Boolean(logo)} />
+					<ExportList {origin} {exports} />
 				</section>
 			{/if}
 		</div>

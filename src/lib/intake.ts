@@ -52,6 +52,11 @@ export type Source = {
 	captureId?: string;
 	/** What reading it found. Set when `status` is `read`. */
 	extract?: Extract;
+	/**
+	 * Set on a picture an image model made for a brand from an idea (`generate_pictures`), never on
+	 * the brand's own material: the whole prompt it was made from, the model, and when (ISO date).
+	 */
+	generated?: { prompt: string; model: string; at: string };
 };
 
 /** A colour seen in a source. `share` is 0 to 1 of the area or of the mentions, 0 if unknown. */

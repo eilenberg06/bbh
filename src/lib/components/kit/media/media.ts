@@ -32,6 +32,8 @@ export type MediaItem = {
 	sourceKind: SourceKind;
 	/** True for a file the person uploaded themselves, not one found inside a website or PDF. */
 	uploaded: boolean;
+	/** True for a picture an image model made in the brand's style (`Source.generated`), not one of the brand's own. */
+	generated?: boolean;
 };
 
 const IMAGE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
@@ -66,6 +68,7 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				sourceId: source.id,
 				sourceName: source.name,
 				sourceKind: source.kind,
+				...(source.generated && { generated: true }),
 				...rest
 			};
 			// The second mention of a file fills in what the first did not know (size, poster), and
@@ -79,9 +82,10 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				file: upload.path,
 				name: upload.name,
 				kind: source.kind,
-				title: readableName(upload.name),
-				alt: readableName(upload.name),
-				uploaded: true
+				// A generated picture is named after its subject; its file name is only a slug of it.
+				title: source.generated ? source.name : readableName(upload.name),
+				alt: source.generated ? source.name : readableName(upload.name),
+				uploaded: !source.generated
 			});
 		}
 		const extract = source.status === 'read' ? source.extract : undefined;
@@ -92,7 +96,8 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				kind: 'image',
 				title: image.alt?.trim() || readableName(image.file),
 				alt: image.alt?.trim() || readableName(image.file),
-				where: image.where,
+				// The image reader calls every file it was given "uploaded", which a generated picture was not.
+				where: source.generated ? undefined : image.where,
 				width: positive(image.width),
 				height: positive(image.height),
 				uploaded: upload?.path === image.file

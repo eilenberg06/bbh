@@ -13,6 +13,7 @@
 	import { OPTION_STEPS, STEP_PROMPTS, blockedBy, modeOf, tableLine } from './steps/describe.ts';
 	import OptionCard from './steps/OptionCard.svelte';
 	import SuggestCard from './steps/SuggestCard.svelte';
+	import Pictures from './pictures/Pictures.svelte';
 
 	/**
 	 * The panel for one of the seven option steps. What is on the table is shown large, each option
@@ -130,6 +131,10 @@
 			</section>
 		{:else if !decided || changing}
 			<SuggestCard {studio} {draft} {step} oncancel={decided ? () => (changing = false) : undefined} />
+		{/if}
+
+		{#if step === 'imagery' && decided}
+			<Pictures {studio} {draft} />
 		{/if}
 
 		{#if findings.length}

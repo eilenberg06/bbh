@@ -16,6 +16,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Gemini model id. Defaults to gemini-4-neon'
 	},
+	GEMINI_IMAGE_MODEL: {
+		schema: optional,
+		description: 'Gemini image model for the first pictures of a brand from an idea. Defaults to gemini-3-pro-image-preview'
+	},
 	GRADIUM_API_KEY: {
 		schema: optional,
 		description: 'Gradium key: speech-to-text and text-to-speech'

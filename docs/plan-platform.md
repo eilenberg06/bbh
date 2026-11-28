@@ -166,6 +166,14 @@ from now on; packages already merged are brought in line by the second wave belo
   decision (strategy, values, typography, colour, roundness, surface, motion, voice, imagery,
   logo); Assets (real pictures, material in order); and Sign-off at the end, which is what
   `publish_brand` records. `GATES` in `src/lib/gates.ts` stays the one place that says so.
+- **Sign-up is by invite only.** An admin makes an invite link; a brand's members can invite
+  colleagues into their brand. Nobody unknown can start a brand and spend model credit.
+- **A brand that starts from an idea gets its first pictures generated** in its imagery style
+  with a Gemini image model (package `pictures`); the person keeps, redoes or replaces them, and
+  uploads work as well. Never for a brand that already exists.
+- **`/` becomes the product's way in** (sign in, or start a brand); the voice logo page moves to
+  `/voice` and stays as it is. Done with the `brands` package, which moves the routes anyway.
+- **The product's own pages are English only** for now.
 - **Storage stays files**, one folder per brand, with the accounts in files beside them; no
   database until more than one server instance is needed.
 

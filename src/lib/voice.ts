@@ -8,6 +8,9 @@ const RATE = 24000; // Gradium "pcm" input is 24 kHz 16-bit mono; we ask for the
 const VAD_HORIZON_S = 2; // which of Gradium's "will they stay silent?" predictions to read
 const VAD_THRESHOLD = 0.5;
 const VAD_STEPS = 3; // consecutive 80 ms steps above the threshold that end a turn
+// Note: Gradium's transcript runs a few seconds behind the audio, but its voice-activity
+// signal does not. So the end of a turn is decided from voice activity alone, and a "flush"
+// then makes the server hand over the words it still holds.
 
 type Handlers = {
 	/** Words recognised so far in the current turn. */
@@ -48,6 +51,7 @@ export function createVoice(handlers: Handlers) {
 	let paused = false;
 
 	let words: string[] = [];
+	let spoke = false; // voice activity seen since the last turn
 	let quietSteps = 0;
 	let flushId = 0;
 	let flushing = false;
@@ -72,22 +76,29 @@ export function createVoice(handlers: Handlers) {
 			} else if (message.type === 'text') {
 				if (paused) return;
 				words.push(message.text);
+				spoke = true;
 				handlers.onHeard(words.join(' '));
 			} else if (message.type === 'step') {
-				if (paused || flushing || !words.length) return void (quietSteps = 0);
+				if (paused || flushing) return;
 				const vad: { horizon_s: number; inactivity_prob: number }[] = message.vad ?? [];
 				const quiet = vad.find((v) => v.horizon_s === VAD_HORIZON_S)?.inactivity_prob ?? 0;
-				quietSteps = quiet > VAD_THRESHOLD ? quietSteps + 1 : 0;
-				if (quietSteps >= VAD_STEPS) {
-					// Ask for any audio still in the pipeline; "flushed" then marks the end of the turn.
+				if (quiet > VAD_THRESHOLD) quietSteps++;
+				else {
+					quietSteps = 0;
+					spoke = true;
+				}
+				if (spoke && quietSteps >= VAD_STEPS) {
+					// Ask for the words still in the pipeline; "flushed" then marks the end of the turn.
 					flushing = true;
 					socket.send(JSON.stringify({ type: 'flush', flush_id: ++flushId }));
 				}
 			} else if (message.type === 'flushed') {
 				const text = words.join(' ').trim();
 				words = [];
+				spoke = false;
 				quietSteps = 0;
 				flushing = false;
+				// No words means it was only noise: keep listening.
 				if (text && !paused) {
 					paused = true;
 					handlers.onTurn(text);
@@ -195,6 +206,6 @@ export function createVoice(handlers: Handlers) {
 		stop,
 		speak,
 		pause: () => void (paused = true),
-		resume: () => void ((paused = false), (words = []), (quietSteps = 0))
+		resume: () => void ((paused = false), (words = []), (spoke = false), (quietSteps = 0))
 	};
 }

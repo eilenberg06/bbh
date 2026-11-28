@@ -2,8 +2,8 @@
 	import { createVoice } from '#lib/voice.ts';
 
 	type Slot = { src?: string; error?: string };
-	type Row = { name: string; subject: string; gemini: Slot; f13: Slot };
-	type LogoRequest = { name: string; subject: string; logo_prompt: string };
+	type Row = { name: string; subject: string; mark: Slot };
+	type LogoRequest = { name: string; subject: string };
 
 	let status = $state<'idle' | 'listening' | 'thinking' | 'speaking'>('idle');
 	let voiceOn = $state(false);
@@ -11,7 +11,8 @@
 	let heard = $state('');
 	let input = $state('');
 	let rows = $state<Row[]>([]);
-	let interactionId: string | undefined;
+	// Conversation so far, kept here and sent back unchanged each turn (the server keeps no state).
+	let history: unknown[] | undefined;
 
 	const voice = createVoice({
 		onHeard: (text) => (heard = text),
@@ -37,8 +38,8 @@
 		if (show) log.push({ who: 'you', text });
 		status = 'thinking';
 		try {
-			const data = await post('/api/chat', { text, previousId: interactionId });
-			interactionId = data.interactionId;
+			const data = await post('/api/chat', { text, history });
+			history = data.history;
 			if (data.request) draw(data.request);
 			log.push({ who: 'agent', text: data.reply });
 			if (voiceOn) {
@@ -52,17 +53,12 @@
 		status = voiceOn ? 'listening' : 'idle';
 	}
 
-	/** Both providers run in the background; each picture shows up when it is ready. */
-	function draw(request: LogoRequest) {
-		rows.unshift({ name: request.name, subject: request.subject, gemini: {}, f13: {} });
-		const row = rows[0];
-		fill(row.gemini, 'gemini', request.logo_prompt);
-		fill(row.f13, 'f13', request.subject);
-	}
-
-	async function fill(slot: Slot, provider: string, prompt: string) {
+	/** F13 draws in the background; the picture shows up when it is ready. */
+	async function draw(request: LogoRequest) {
+		rows.unshift({ name: request.name, subject: request.subject, mark: {} });
+		const slot = rows[0].mark;
 		try {
-			slot.src = (await post('/api/logo', { provider, prompt })).src;
+			slot.src = (await post('/api/logo', { subject: request.subject })).src;
 		} catch (e) {
 			slot.error = e instanceof Error ? e.message : String(e);
 		}
@@ -80,7 +76,7 @@
 			voiceOn = true;
 			status = 'listening';
 			// Let the agent open the conversation.
-			if (!interactionId) turn('Hello', false);
+			if (!history) turn('Hello', false);
 		} catch (e) {
 			voice.stop();
 			log.push({ who: 'error', text: e instanceof Error ? e.message : String(e) });
@@ -119,28 +115,18 @@
 	</ul>
 
 	{#each rows as row}
-		<section>
-			<figure>
-				{#if row.gemini.src}
-					<img src={row.gemini.src} alt="Logo concept for {row.name}" />
-				{:else}
-					<p>{row.gemini.error ?? 'generating…'}</p>
-				{/if}
-				<figcaption>Gemini concept</figcaption>
-			</figure>
-			<figure>
-				{#if row.f13.src}
-					<!-- SVG goes through <img>, never into the page as HTML, so it cannot run scripts. -->
-					<div class="lockup">
-						<img src={row.f13.src} alt="Vector mark: {row.subject}" />
-						<span>{row.name}</span>
-					</div>
-				{:else}
-					<p>{row.f13.error ?? 'generating… (can take a few minutes)'}</p>
-				{/if}
-				<figcaption>F13 vector mark: {row.subject}</figcaption>
-			</figure>
-		</section>
+		<figure>
+			{#if row.mark.src}
+				<!-- SVG goes through <img>, never into the page as HTML, so it cannot run scripts. -->
+				<div class="lockup">
+					<img src={row.mark.src} alt="Logo mark: {row.subject}" />
+					<span>{row.name}</span>
+				</div>
+			{:else}
+				<p>{row.mark.error ?? 'drawing… (can take a few minutes)'}</p>
+			{/if}
+			<figcaption>{row.subject}</figcaption>
+		</figure>
 	{/each}
 </main>
 
@@ -168,22 +154,12 @@
 	.heard {
 		color: #666;
 	}
-	section {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 1rem;
-		margin-top: 1.5rem;
-	}
 	figure {
-		margin: 0;
+		margin: 1.5rem 0 0;
 		border: 1px solid #ccc;
 		padding: 1rem;
 		background: #fff;
 		color: #111;
-	}
-	figure > img {
-		width: 100%;
-		display: block;
 	}
 	figure > p {
 		min-height: 8rem;
@@ -201,7 +177,7 @@
 		min-height: 8rem;
 	}
 	.lockup img {
-		width: 40%;
+		width: 12rem;
 	}
 	.lockup span {
 		font-size: 2rem;

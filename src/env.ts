@@ -1,12 +1,12 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// All three are optional at startup: a missing key only breaks the provider that needs it.
+// All are optional at startup: a missing key only breaks the provider that needs it.
 const optional = (value: string | undefined) => value;
 
 export const variables = defineEnvVars({
-	GEMINI_API_KEY: {
+	ANTHROPIC_API_KEY: {
 		schema: optional,
-		description: 'Google AI Studio key: agent brain and raster logo concepts'
+		description: 'Anthropic key: the agent brain (Claude)'
 	},
 	GRADIUM_API_KEY: {
 		schema: optional,

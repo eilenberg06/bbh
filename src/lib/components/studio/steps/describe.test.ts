@@ -1,0 +1,99 @@
+/** Unit tests for the step panel's words: what blocks a step, where an option came from, the line above the options. */
+import { describe, expect, it } from 'vitest';
+import type { Draft, Option } from '#lib/brand.ts';
+import type { Source } from '#lib/intake.ts';
+import { askFor, blockedBy, modeOf, provenance, tableLine, typedHex } from './describe.ts';
+
+const draft = (over: Partial<Draft> = {}): Draft => ({
+	name: 'Lumen & Rye',
+	idea: '',
+	material: '',
+	createdAt: '',
+	strategy: {},
+	candidates: [],
+	options: {},
+	chosen: {},
+	reasons: {},
+	stale: [],
+	...over
+});
+
+const full = {
+	purpose: 'p',
+	mission: 'm',
+	vision: 'v',
+	audience: 'a',
+	positioning: 'x',
+	competitors: [{ name: 'c', colors: 'red', note: '' }],
+	personality: ['warm']
+};
+
+const site: Source = { id: 'site', kind: 'website', name: 'lumenandrye.example', addedAt: '', status: 'read' };
+const pdf: Source = { id: 'pdf', kind: 'pdf', name: 'guide.pdf', addedAt: '', status: 'read' };
+
+describe('blockedBy', () => {
+	it('asks for the strategy first, then the steps in order, on a fresh brand', () => {
+		expect(blockedBy(draft(), 'fonts')).toBe('strategy');
+		expect(blockedBy(draft({ strategy: full }), 'fonts')).toBe('values');
+		expect(blockedBy(draft({ strategy: full, chosen: { values: [] } }), 'fonts')).toBeUndefined();
+		expect(blockedBy(draft({ strategy: full, chosen: { values: [] } }), 'roundness')).toBe('fonts');
+	});
+
+	it('never blocks a brand that exists already', () => {
+		expect(blockedBy(draft({ path: 'existing' }), 'imagery')).toBeUndefined();
+	});
+});
+
+describe('provenance', () => {
+	it('names a reading of the site, its sources and how sure it is', () => {
+		const from = provenance({ from: 'captured', sources: ['site'], confidence: 0.8, note: 'cards 20 px' }, [site]);
+		expect(from).toMatchObject({ badge: 'As on your site', captured: true, sources: ['lumenandrye.example'], confidence: 80, unsure: false });
+	});
+
+	it('marks a reading below the confidence that stands on its own', () => {
+		expect(provenance({ from: 'captured', sources: ['pdf'], confidence: 0.3 }, [pdf])).toMatchObject({ badge: 'As in your guidelines', unsure: true });
+	});
+
+	it('calls everything else our proposal, or the person’s own', () => {
+		expect(provenance(undefined, []).badge).toBe('Our proposal');
+		expect(provenance({ from: 'generated', sources: [], confidence: 1 }, []).badge).toBe('Our proposal');
+		expect(provenance({ from: 'person', sources: [], confidence: 1 }, []).badge).toBe('Your own');
+	});
+});
+
+describe('tableLine', () => {
+	const option = (label: 'A' | 'B' | 'C', captured = false) =>
+		({ label, title: label, reason: '', value: {}, ...(captured ? { origin: { from: 'captured', sources: [], confidence: 0.5 } } : {}) }) as unknown as Option;
+
+	it('says which options are the reading and which are proposals', () => {
+		expect(tableLine([option('A', true), option('B'), option('C')])).toBe(
+			'A is what we read from your material; B and C are our proposals, an alternative or a repair.'
+		);
+	});
+
+	it('says when a lone reading has nothing to compare with', () => {
+		expect(tableLine([option('A', true)])).toContain('nothing to compare');
+	});
+
+	it('describes three proposals plainly', () => {
+		expect(tableLine([option('A'), option('B'), option('C')])).toContain('Three options');
+	});
+});
+
+describe('small helpers', () => {
+	it('tidies typed hex values', () => {
+		expect(typedHex('b4472b')).toBe('#B4472B');
+		expect(typedHex(' #abc ')).toBe('#AABBCC');
+		expect(typedHex('#12345')).toBeUndefined();
+	});
+
+	it('reads the mode from the address', () => {
+		expect(modeOf(new URL('http://x/studio?mode=dark'))).toBe('dark');
+		expect(modeOf(new URL('http://x/studio'))).toBe('light');
+	});
+
+	it('asks the agent for the step by its tool', () => {
+		expect(askFor('voice', draft())).toContain('propose_voice');
+		expect(askFor('imagery', draft({ chosen: { imagery: { summary: '', attributes: [] } } }))).toContain('stays until');
+	});
+});

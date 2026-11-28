@@ -37,7 +37,8 @@ The conversation flow (set in the system prompt in `brain.ts`): existing or fres
 
 Design decisions already made with the user:
 
-- Hands-free voice, half-duplex: the mic sends silence while the agent thinks or speaks. Barge-in (interrupting the agent) is planned for later, not now.
+- Hands-free voice, half-duplex: no audio is sent while the agent thinks or speaks (it never hears itself, and those seconds are not billed). Barge-in (interrupting the agent) is planned for later, not now.
+- Speech latency: the text-to-speech socket is opened while Claude thinks (`voice.prepare()`), so the reply starts about 0.15 s after its text arrives. When the model speaks alongside a tool call, `/api/chat` skips the second model call (tools return at once anyway); the prompt asks it to always do that. A soft tick plays when a spoken turn is captured.
 - "Existing startup or fresh idea" is the agent's first question, not a UI mode.
 - Claude is the brain and the reviewer; F13 is the only image generator. Gemini was removed on the user's request.
 - Ideas first, as text on screen; drawing only after the person approves one. Options are never read aloud.
@@ -69,11 +70,12 @@ Design decisions already made with the user:
 - The transcript runs about 4 s behind the audio; the voice-activity signal does not (it crossed 0.5 about 0.7 s after speech ended, and stayed under 0.4 in mid-sentence pauses). So a turn ends on voice activity, then a `flush` makes the server hand over the remaining words. Do not go back to waiting for words first.
 - Text-to-speech: `wss://api.gradium.ai/api/speech/tts`, one socket per reply, `output_format: "pcm_24000"`. Free plan allows 1,500 characters per session, hence two-sentence replies.
 - The same endpoints accept plain `POST` (`/api/speech/tts` with `only_audio: true`, `/api/speech/asr` with a raw audio body) and return the same message shapes. Handy for tests.
+- Credits: `GET https://api.gradium.ai/api/usages/credits` with `x-api-key` returns `remaining_credits` and `allocated_credits` (20,000 a month on this key). Text-to-speech costs 1 credit per character, speech-to-text 2 credits per second of audio sent, so an open microphone costs about 120 credits a minute while listening. Measured: token about 0.1 s, first audio about 0.13 s after the text is sent.
 
 **F13 Espresso** (guide PDF from the hackathon, not in the repo). OpenAI-style `POST https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1/chat/completions`, model `espresso`, bearer key.
 
 - It draws one real thing (or a diagram, chart, map) as SVG. It is not a logo model: "a logo for X" gets HTTP 422 `unsupported_request`. That is why the tool asks for one concrete `subject` and the page sets the company name beside the drawing.
-- One picture per request, nothing remembered, no retries, up to 300 s (about 8 s in testing), max 2 requests a second. The key expires 48 hours after issue.
+- One picture per request, nothing remembered, no retries, up to 300 s (about 8 s in testing), max 2 requests a second. The key expires 48 hours after issue. No credits and no usage endpoint: the limits are the rate and the key's expiry.
 - SVG is shown through `<img src="data:image/svg+xml,...">`. Never inject it as HTML.
 
 **Claude** (`@anthropic-ai/sdk`, model `claude-opus-5-5`).

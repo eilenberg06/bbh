@@ -1,8 +1,8 @@
-import { readJson, writeJson } from '#lib/server/store.ts';
+import { readJson, writeJson } from '#lib/server/root-store.ts';
 
 /**
- * One JSON file in the data folder that this process owns: the accounts, the sessions, the rate
- * limits. It is read once and then kept in memory (nothing else writes it; there is one server),
+ * One JSON file in the data folder itself (never in a brand's folder) that this process owns: the
+ * accounts, the sessions, the invites, the rate limits. It is read once and then kept in memory (nothing else writes it; there is one server),
  * and every change runs after the one before it, so two requests at the same moment cannot lose
  * each other's change the way a plain read-change-write would.
  */

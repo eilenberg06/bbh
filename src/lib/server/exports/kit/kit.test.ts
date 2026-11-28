@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { CHAPTERS, pagesFrom, pagesParam, scaleFrom } from '../../../../routes/kit/print/chapters.ts';
 import type { ExportContext } from '../index.ts';
 import { forget, keep } from './cache.ts';
 import { localAddress } from './pdf.ts';
 import { FOLDERS, readme, type Left, type Packed } from './zip.ts';
+
+enterBrand();
 
 /** The small parts of the brand kit export: the print page's address, the cache, where Chromium goes, the zip's README. */
 
@@ -95,7 +98,7 @@ describe('the zip README', () => {
 	it('says where to start, how to install the theme, what is in each folder and what is missing', () => {
 		expect(text).toContain('# Halde brand kit');
 		expect(text).toContain(`\`${FOLDERS.kit}/brand-guidelines.pdf\`: the guidelines to read or print.`);
-		expect(text).toContain('npx shadcn@latest add https://brand.example/brand/export/theme.json');
+		expect(text).toContain('npx shadcn@latest add https://brand.example/b/test/brand/export/theme.json');
 		expect(text).toContain('### Logo (`logo/`)');
 		expect(text).toContain('- `brand-guidelines.pdf` (1.8 MB): The guidelines on paper.');
 		expect(text).toContain('- `logo.svg` (400 B): The logo.');

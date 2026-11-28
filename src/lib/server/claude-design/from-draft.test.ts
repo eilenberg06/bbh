@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Finding } from '#lib/audit.ts';
 import type { Draft } from '#lib/brand.ts';
 
@@ -15,6 +16,8 @@ vi.mock('$app/env/private', () => {
 
 const { coverAccent, designBrand, designSystemId, exportBrandDesignSystem, latinFiles, questionsOf } = await import('./from-draft.ts');
 const { brandJson } = await import('../export.ts');
+
+enterBrand(data.dir);
 
 afterAll(() => {
 	vi.unstubAllGlobals();
@@ -179,6 +182,6 @@ describe('the whole export of the fresh brand', async () => {
 	it('names the chosen logo after the brand, and says in the index what it was built from', () => {
 		expect(result.uploads.map((u) => u.path)).toEqual(['project/assets/Logos/halde-logo.svg']);
 		const index = JSON.parse(read('design-system.json'));
-		expect(index.lastChange).toMatchObject({ by: 'the team', note: 'built for a fresh idea in the brand studio at brand.test/brand' });
+		expect(index.lastChange).toMatchObject({ by: 'the team', note: 'built for a fresh idea in the brand studio at brand.test/b/test/brand' });
 	});
 });

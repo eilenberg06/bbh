@@ -6,6 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { ChatEvent } from '#lib/studio.ts';
 import { standIn, type StandIn } from '../llm/standin.ts';
 
@@ -26,6 +27,8 @@ const { startTurn, answering } = await import('./brain.ts');
 const { loadConversation, forgetConversation } = await import('./history.ts');
 const { SYSTEM, TOOLS } = await import('./prompt.ts');
 const { loadDraft, deleteDraft } = await import('../draft.ts');
+
+enterBrand(mkdtempSync(path.join(tmpdir(), 'bbh-studio-brain-brand-')));
 
 let server: StandIn;
 beforeAll(async () => {

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft, FontFace } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import type { Source } from '#lib/intake.ts';
@@ -17,6 +18,8 @@ vi.mock('$app/env/private', () => {
 
 const { EMBED_LIMIT, brandJson, embeddedFonts, faceRules, googleFontsHref, themeCss, themeItem } = await import('./export.ts');
 const { exportLines } = await import('./brand-tools/export.ts');
+
+enterBrand(data.dir);
 
 afterAll(() => rmSync(data.dir, { recursive: true, force: true }));
 
@@ -93,13 +96,13 @@ describe('a fresh brand', () => {
 		expect(entries.length).toBeGreaterThan(5);
 		expect(entries.every((entry) => entry.source === 'generated' && entry.evidence.length === 0)).toBe(true);
 		expect(brand.assets).toEqual({ favicon: null, images: [] });
-		expect(brand.meta.url).toBe(`${ORIGIN}/brand`);
+		expect(brand.meta.url).toBe(`${ORIGIN}/b/test/brand`);
 		expect(brand.typography.stylesheet).toBe(fontsHref([lookOf(fresh())]));
 	});
 
 	it('loads every face through the font items, with no CSS of its own', () => {
 		const item = themeItem(fresh(), ORIGIN);
-		expect(item.registryDependencies).toEqual(['font-sans.json', 'font-heading.json', 'font-mono.json'].map((file) => `${ORIGIN}/brand/export/${file}`));
+		expect(item.registryDependencies).toEqual(['font-sans.json', 'font-heading.json', 'font-mono.json'].map((file) => `${ORIGIN}/b/test/brand/export/${file}`));
 		expect('css' in item).toBe(false);
 		expect(themeCss(fresh(), ORIGIN).split('\n\n')[1]).toMatch(/^@import url\("https:\/\/fonts\.googleapis\.com/);
 		expect(themeCss(fresh(), ORIGIN)).not.toContain('@font-face');
@@ -116,7 +119,7 @@ describe('faces that are not on Google', () => {
 		const rules = faceRules(lookOf(adopted()), ORIGIN);
 		expect(rules).toHaveLength(1);
 		expect(rules[0]).toMatchObject({ family: 'Fraunces', weight: '600', format: 'woff2', file: 'fonts/fraunces-600-normal.woff2' });
-		expect(rules[0].url).toBe(`${ORIGIN}/brand/export/fonts/fraunces-600-normal.woff2`);
+		expect(rules[0].url).toBe(`${ORIGIN}/b/test/brand/export/fonts/fraunces-600-normal.woff2`);
 	});
 
 	it('leaves out a file that is not there', () => {
@@ -130,7 +133,7 @@ describe('faces that are not on Google', () => {
 		fontFile('font-a', 'fraunces.woff2');
 		const item = themeItem(adopted(), ORIGIN);
 		// Only the body is on Google.
-		expect(item.registryDependencies).toEqual([`${ORIGIN}/brand/export/font-sans.json`]);
+		expect(item.registryDependencies).toEqual([`${ORIGIN}/b/test/brand/export/font-sans.json`]);
 		const css = (item as { css: Record<string, Record<string, unknown>> }).css;
 		const faces = Object.keys(css).filter((key) => key.endsWith('@font-face'));
 		expect(faces).toEqual(['/* Fraunces 600 normal woff2 */ @font-face']);
@@ -178,7 +181,7 @@ describe('faces that are not on Google', () => {
 		const css = themeCss(adopted(), ORIGIN);
 		expect(css).toContain('@import url("https://fonts.googleapis.com/css2?family=');
 		expect(css).not.toMatch(/family=Fraunces|family=Lumen/);
-		expect(css).toContain(`@font-face {\n\tfont-family: "Fraunces";\n\tsrc: url("${ORIGIN}/brand/export/fonts/fraunces-600-normal.woff2") format("woff2");`);
+		expect(css).toContain(`@font-face {\n\tfont-family: "Fraunces";\n\tsrc: url("${ORIGIN}/b/test/brand/export/fonts/fraunces-600-normal.woff2") format("woff2");`);
 		// The note is a comment: nothing from the material may close it.
 		const draft = adopted();
 		draft.chosen.fonts!.mono = { ...system, family: 'Evil */ body{color:red} /*' };
@@ -207,7 +210,7 @@ describe('brand.json of an adopted brand', () => {
 		expect(heading.confidence).toBe(0.9);
 		expect(heading.evidence.map((line) => line.page)).toEqual(['https://lumenandrye.example/', '']);
 		expect(heading.evidence[1].where).toBe('Fraunces on headings (font "Fraunces.woff2")');
-		expect(heading.value.files).toEqual([{ file: `${ORIGIN}/brand/export/fonts/fraunces-600-normal.woff2`, weight: '600', style: 'normal' }]);
+		expect(heading.value.files).toEqual([{ file: `${ORIGIN}/b/test/brand/export/fonts/fraunces-600-normal.woff2`, weight: '600', style: 'normal' }]);
 		expect(heading.value.foundry).toBeUndefined();
 		expect(brand.typography.families.find((entry) => entry.value.family !== 'Fraunces' && entry.role === 'body')?.value.foundry).toBe('Google Fonts');
 	});
@@ -234,12 +237,12 @@ describe('brand.json of an adopted brand', () => {
 
 	it("lists the brand's own logos and pictures with addresses on this server", () => {
 		expect(brand.logos.map((entry) => [entry.id, entry.value.kind, entry.value.src])).toEqual([
-			['logo-found-1', 'wordmark', `${ORIGIN}/sources/website-a/logo.svg`],
-			['logo-found-2', 'favicon', `${ORIGIN}/sources/website-a/favicon.png`]
+			['logo-found-1', 'wordmark', `${ORIGIN}/b/test/sources/website-a/logo.svg`],
+			['logo-found-2', 'favicon', `${ORIGIN}/b/test/sources/website-a/favicon.png`]
 		]);
-		expect(brand.assets.favicon).toBe(`${ORIGIN}/sources/website-a/favicon.png`);
+		expect(brand.assets.favicon).toBe(`${ORIGIN}/b/test/sources/website-a/favicon.png`);
 		expect(brand.assets.images[0]).toMatchObject({
-			value: { file: 'website-a/hero.jpg', src: `${ORIGIN}/sources/website-a/hero.jpg`, alt: 'Loaves', width: 1200, height: 800 },
+			value: { file: 'website-a/hero.jpg', src: `${ORIGIN}/b/test/sources/website-a/hero.jpg`, alt: 'Loaves', width: 1200, height: 800 },
 			source: 'observed',
 			evidence: [{ page: 'https://lumenandrye.example/', where: 'homepage hero' }]
 		});
@@ -275,10 +278,10 @@ describe('export_brand lines', () => {
 		);
 		expect(lines).toEqual([
 			'Brand data:',
-			`- brand.json (the thing): ${ORIGIN}/brand/export/brand.json`,
+			`- brand.json (the thing): ${ORIGIN}/b/test/brand/export/brand.json`,
 			'Components:',
-			`- r/registry.json (SwiftUI colours): ${ORIGIN}/brand/export/r/registry.json`,
-			`  Install: npx shadcn@latest add ${ORIGIN}/brand/export/r/registry.json`,
+			`- r/registry.json (SwiftUI colours): ${ORIGIN}/b/test/brand/export/r/registry.json`,
+			`  Install: npx shadcn@latest add ${ORIGIN}/b/test/brand/export/r/registry.json`,
 			'Not available yet:',
 			'- logo.svg, logo.png, favicon.ico: no logo is chosen yet.'
 		]);

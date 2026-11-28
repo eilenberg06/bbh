@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { contextOf } from '../index.ts';
 import { ITEMS, registryIndex, registryOf } from './registry.ts';
+
+enterBrand();
 
 /** The React registry for the finished fixture brand (Halde), and for a brand with nothing decided. */
 
@@ -30,15 +33,15 @@ describe('registryOf', () => {
 	it('names its own items by absolute address and shadcn components by name', () => {
 		for (const name of ITEMS)
 			for (const dependency of items[name].registryDependencies)
-				expect(dependency.startsWith(`${origin}/brand/export/`) || /^[a-z-]+$/.test(dependency)).toBe(true);
+				expect(dependency.startsWith(`${origin}/b/test/brand/export/`) || /^[a-z-]+$/.test(dependency)).toBe(true);
 		expect(items['brand-hero'].registryDependencies).toEqual([
 			'badge',
 			'button',
-			`${origin}/brand/export/r/brand-theme.json`,
-			`${origin}/brand/export/r/brand-content.json`,
-			`${origin}/brand/export/r/brand-logo.json`
+			`${origin}/b/test/brand/export/r/brand-theme.json`,
+			`${origin}/b/test/brand/export/r/brand-content.json`,
+			`${origin}/b/test/brand/export/r/brand-logo.json`
 		]);
-		expect(items['brand-theme'].registryDependencies).toContain(`${origin}/brand/export/font-heading.json`);
+		expect(items['brand-theme'].registryDependencies).toContain(`${origin}/b/test/brand/export/font-heading.json`);
 	});
 
 	it('sets the components in the brand words', () => {
@@ -81,7 +84,7 @@ describe('registryIndex', () => {
 	it('lists every item without the file contents', () => {
 		const index = registryIndex(context, registryOf(context));
 		expect(index.name).toBe('halde');
-		expect(index.homepage).toBe(`${origin}/kit`);
+		expect(index.homepage).toBe(`${origin}/b/test/kit`);
 		expect(index.items.map((i) => i.name)).toEqual([...ITEMS]);
 		expect(JSON.stringify(index)).not.toContain('"content"');
 	});

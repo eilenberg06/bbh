@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { transform } from 'lightningcss';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { SURFACES } from '#lib/presets.ts';
 import { lookOf } from '#lib/theme.ts';
@@ -13,6 +14,8 @@ import { brandKotlin, brandSwift, colorsXml, kotlinPackage } from './native.ts';
 import { studioTokens } from './studio.ts';
 import { tailwindPreset, tailwindTheme } from './tailwind.ts';
 import { curveOf, msOf, pxOf, resolveColor, rgbaOf, shadowLayers } from './values.ts';
+
+enterBrand();
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 
@@ -289,7 +292,7 @@ describe('tokens.css', () => {
 	it('loads file faces with absolute addresses and leaves system faces out of Google', () => {
 		const tokens = brandTokens(contextOf(captured()));
 		const css = tokensCss(tokens);
-		expect(css).toContain('src: url("http://localhost:5173/sources/font-1/fraunces.woff2") format("woff2")');
+		expect(css).toContain('src: url("http://localhost:5173/b/test/sources/font-1/fraunces.woff2") format("woff2")');
 		expect(tokens.googleFonts).toBe('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap');
 		// The captured shadow in the text colour gets a resolved copy for old browsers, per mode.
 		expect(css.match(/--shadow-sm: 0 2px 6px 0 rgba\(/g)).toHaveLength(2);

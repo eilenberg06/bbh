@@ -1,41 +1,43 @@
-// Run registry: progress events in memory + on disk (data/runs/<id>/events.jsonl).
+// Run registry: progress events in memory + on disk (<brand folder>/captures/<id>/events.jsonl).
 import fs from "fs";
 import path from "path";
 import { EventEmitter } from "events";
 import type { RunEvent, RunInput } from "./types";
+import { currentBrand } from "../brands/context.ts";
 
-import { DATA_DIR as DATA } from "$app/env/private";
-
-/** Captures live next to the brand builder's files: <DATA_DIR>/captures/<id>/. */
-export const DATA_DIR = path.resolve(DATA || "data", "captures");
+/** Captures live next to the brand's other files: <DATA_DIR>/brands/<id>/captures/<run>/. Throws outside a brand. */
+export const capturesDir = () => path.join(currentBrand().dir, "captures");
 
 interface Live {
   events: RunEvent[];
   emitter: EventEmitter;
   finished: boolean;
+  /** The run's folder, kept from the start: events come from browser callbacks, which do not carry the brand. */
+  dir: string;
 }
 const g = globalThis as unknown as { __boRuns?: Map<string, Live> };
 const live = (g.__boRuns ||= new Map());
 
 export function runDir(id: string) {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error("bad id");
-  return path.join(DATA_DIR, id);
+  return path.join(capturesDir(), id);
 }
 
 export function createRun(input: RunInput): string {
   const host = new URL(input.url).host.replace(/^www\./, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   const id = `${host}-${Date.now().toString(36)}`;
-  fs.mkdirSync(runDir(id), { recursive: true });
-  fs.writeFileSync(path.join(runDir(id), "input.json"), JSON.stringify({ ...input, createdAt: new Date().toISOString() }, null, 2));
+  const dir = runDir(id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "input.json"), JSON.stringify({ ...input, createdAt: new Date().toISOString() }, null, 2));
   const em = new EventEmitter();
   em.setMaxListeners(50);
-  live.set(id, { events: [], emitter: em, finished: false });
+  live.set(id, { events: [], emitter: em, finished: false, dir });
   return id;
 }
 
 export function emit(id: string, ev: RunEvent) {
   const l = live.get(id);
-  fs.appendFileSync(path.join(runDir(id), "events.jsonl"), JSON.stringify(ev) + "\n");
+  fs.appendFileSync(path.join(l?.dir ?? runDir(id), "events.jsonl"), JSON.stringify(ev) + "\n");
   if (!l) return;
   l.events.push(ev);
   if (ev.type === "done" || ev.type === "error") l.finished = true;
@@ -56,13 +58,14 @@ export function readEvents(id: string): { events: RunEvent[]; live: Live | undef
 }
 
 export function listRuns(): { id: string; url: string; guidelineUrl?: string; createdAt: string; done: boolean; name?: string }[] {
-  if (!fs.existsSync(DATA_DIR)) return [];
+  const root = capturesDir();
+  if (!fs.existsSync(root)) return [];
   return fs
-    .readdirSync(DATA_DIR)
-    .filter((d) => fs.existsSync(path.join(DATA_DIR, d, "input.json")))
+    .readdirSync(root)
+    .filter((d) => fs.existsSync(path.join(root, d, "input.json")))
     .map((d) => {
-      const input = JSON.parse(fs.readFileSync(path.join(DATA_DIR, d, "input.json"), "utf8"));
-      const brandFile = path.join(DATA_DIR, d, "brand.json");
+      const input = JSON.parse(fs.readFileSync(path.join(root, d, "input.json"), "utf8"));
+      const brandFile = path.join(root, d, "brand.json");
       let name: string | undefined;
       if (fs.existsSync(brandFile)) {
         try {

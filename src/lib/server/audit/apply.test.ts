@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Finding } from '#lib/audit.ts';
 import type { Draft } from '#lib/brand.ts';
 import { SIGN_OFF_MISSING, gateStates } from '#lib/gates.ts';
@@ -15,6 +16,8 @@ import {
 	signOffAnswer,
 	type Standing
 } from './apply.ts';
+
+enterBrand();
 
 // The parts of the audit tools that work on what is given: no store, no server.
 
@@ -213,7 +216,7 @@ describe('signOffAnswer', () => {
 		const done = signOffAnswer(standingOf(draft, []), origin)!;
 		expect(done).toMatchObject({ isError: false });
 		expect(done.text).toContain('already signed off, since 2026-11-01');
-		expect(done.text).toContain(`${origin}/kit`);
+		expect(done.text).toContain(`${origin}/b/test/kit`);
 		const broken = signOffAnswer(standingOf(draft, [contrast]), origin)!;
 		expect(broken.isError).toBe(true);
 		expect(broken.text).toContain('was signed off on 2026-11-01, but since then');

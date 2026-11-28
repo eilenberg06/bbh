@@ -1,8 +1,12 @@
 import { fromJsonSchema, type JsonSchemaType, type McpServer } from '@modelcontextprotocol/server';
 import { SkillsExtension, memorySkillFiles, type SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
+import { splitBrandPath } from '#lib/brands.ts';
 import { audit } from './audit/index.ts';
+import { currentBrand } from './brands/context.ts';
+import { mcpKeys } from './brands/registry.ts';
 import { guide, loadDraft } from './draft.ts';
 import { listSources } from './intake/sources.ts';
+import { brandUrl } from './links.ts';
 import { object } from './tool.ts';
 
 /**
@@ -127,7 +131,7 @@ export function findGuide(name: string): Guide | undefined {
 
 const listing = () => names.map((name) => `- ${name}: ${guides.get(name)!.description}`).join('\n');
 
-/** Short instructions sent to every MCP client when it connects. */
+/** The method in short, the same for every brand; `connectInstructions` puts the brand and its address before it. */
 export const INSTRUCTIONS = [
 	'This server takes a brand to a complete design system together with the person, whichever way they come in: a brand that already exists (its website, guidelines, logo, documents, profiles) or a fresh idea. The result is a brand kit with exports (shadcn/ui theme, tokens, components, logo files, brand.json, files for AI agents) and a server for building with the brand.',
 	'You do the thinking: you read, ask, lay out options and explain; the person decides every question about their brand; the server reads the material, checks, stores, computes and renders. Talk to the person in their language.',
@@ -136,6 +140,67 @@ export const INSTRUCTIONS = [
 	'Every reply of the brand tools ends with a "Next:" line that says what to do now; get_brand and get_gates say where things stand at any time.',
 	'The tools capture_brand, get_captured_brand, curate_capture and export_claude_design are a separate, older way: they turn a website straight into a Claude Design design system without building the brand here. Use them only when the person asks for exactly that; for an existing brand otherwise, use add_source.'
 ].join(' ');
+
+/**
+ * Which brand an MCP request is about and where its client is connected: the brand's name (its
+ * slug while it has none), the address the client used, and the brand's other address. The key
+ * in the address alone named the brand (`hooks.server.ts`); the slug written here is the current
+ * one, whatever slug the client's address still carries.
+ */
+export type Place = {
+	/** The brand's name, or its slug while it has no name yet. */
+	name: string;
+	endpoint: 'edit' | 'build';
+	/** The key of the address the client used. */
+	key: string;
+	/** The address this client is connected to, with its key. */
+	address: string;
+	/** The read-only address for building, with the build key. */
+	buildAddress: string;
+	/** Where the brand's people copy and renew both addresses. */
+	team: string;
+};
+
+/** The key in an MCP address: `/b/<slug>/mcp/<key>[/build|/files/...]`. */
+export function keyOf(pathname: string): string {
+	const rest = splitBrandPath(pathname)?.rest ?? pathname;
+	return /^\/mcp\/([^/]+)/.exec(rest)?.[1] ?? '';
+}
+
+/** The place of the MCP request that runs now, from its address. Only inside a brand. */
+export async function placeOf(url: string, endpoint: Place['endpoint']): Promise<Place> {
+	const { brand, origin } = currentBrand();
+	const key = keyOf(new URL(url).pathname);
+	const draft = await loadDraft().catch(() => undefined);
+	const keys = await mcpKeys(brand.id);
+	return {
+		name: draft?.name?.trim() || brand.slug,
+		endpoint,
+		key,
+		address: brandUrl(origin, endpoint === 'build' ? `/mcp/${key}/build` : `/mcp/${key}`),
+		buildAddress: brandUrl(origin, `/mcp/${keys.build}/build`),
+		team: brandUrl(origin, '/team')
+	};
+}
+
+/** Why the address must not travel: its key opens the brand to anyone who has it. */
+export const secretNote = (place: Place) =>
+	`The address is secret, because its key opens the brand to whoever has it: give it only to the person, never write it into files, commits or anything shared. The brand's people can renew it on the team page (${place.team}), which stops the old address at once.`;
+
+/** One line that says which brand this server is for, for the top of every text it sends about itself. */
+export const servingLine = (place: Place) =>
+	`This server serves one brand, "${place.name}", at ${place.address}; another brand has an address of its own.`;
+
+/** The instructions sent to a client of the main endpoint when it connects: the brand and its addresses, then the method. */
+export function connectInstructions(place: Place): string {
+	return [
+		servingLine(place),
+		'Every tool here reads and changes that brand only.',
+		`A coding agent that only builds with the brand connects to the read-only address ${place.buildAddress} instead.`,
+		secretNote(place),
+		INSTRUCTIONS
+	].join(' ');
+}
 
 let catalog: Promise<SkillCatalog> | undefined;
 
@@ -187,7 +252,8 @@ const PROMPTS = [
 	}
 ];
 
-export async function attachMethod(server: McpServer): Promise<void> {
+export async function attachMethod(server: McpServer, place: Place): Promise<void> {
+	const serving = servingLine(place);
 	// The extension is experimental. If it fails, the prompts and get_guide still carry the method.
 	try {
 		(await (catalog ??= loadCatalog())).attach(server);
@@ -200,7 +266,7 @@ export async function attachMethod(server: McpServer): Promise<void> {
 		// A way in whose skill is missing is not offered, rather than offered empty.
 		if (!guide) continue;
 		server.registerPrompt(prompt.name, { title: prompt.title, description: prompt.description }, () => ({
-			messages: [{ role: 'user', content: text(guide.text) }]
+			messages: [{ role: 'user', content: text(`${serving}\n\n${guide.text}`) }]
 		}));
 	}
 
@@ -220,7 +286,7 @@ export async function attachMethod(server: McpServer): Promise<void> {
 			const found = findGuide(name);
 			// An unknown name is answered with the list, not an error: the caller is finding its way.
 			const unknown = name.trim() ? `There is no guide "${name}". ` : '';
-			return { content: [text(found ? found.text : `${unknown}The guides are:\n${listing()}`)] };
+			return { content: [text(`${serving}\n\n${found ? found.text : `${unknown}The guides are:\n${listing()}`}`)] };
 		}
 	);
 }

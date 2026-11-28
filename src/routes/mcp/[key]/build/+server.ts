@@ -1,18 +1,15 @@
-import { timingSafeEqual } from 'node:crypto';
-import { MCP_KEY } from '$app/env/private';
+import { currentBrand } from '#lib/server/brands/context.ts';
 import { buildHandler } from '#lib/server/build/mcp.ts';
 import type { RequestHandler } from './$types';
 
 /**
- * The build endpoint for callers that are not on this machine: whoever knows the key in the
- * address may use it, as on `/mcp/<key>`. Without MCP_KEY this route does not exist and only
- * `/mcp/build` on localhost answers.
+ * A brand's MCP endpoint for building with it, `/b/<slug>/mcp/<key>/build`: only the read-only
+ * build tools, for whoever holds the brand's build key or its edit key. As on the main endpoint,
+ * the key alone names the brand and `hooks.server.ts` has entered it.
  */
-const serve: RequestHandler = async ({ request, params }) => {
-	const key = Buffer.from(MCP_KEY ?? '');
-	const given = Buffer.from(params.key);
-	if (!key.length || key.length !== given.length || !timingSafeEqual(key, given))
-		return new Response('not found', { status: 404 });
+const serve: RequestHandler = async ({ request }) => {
+	const { access } = currentBrand();
+	if (access !== 'mcp-build' && access !== 'mcp-edit') return new Response('Not found', { status: 404 });
 	return buildHandler.fetch(request);
 };
 

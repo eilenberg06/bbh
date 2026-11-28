@@ -6,11 +6,12 @@ import {
 	type JsonSchemaType
 } from '@modelcontextprotocol/server';
 import { perform, screen } from './board.ts';
+import { currentBrand } from './brands/context.ts';
 import { describeError } from './claude.ts';
 import { loadDraft } from './draft.ts';
 import { brandUrl } from './links.ts';
 import { png } from './logo.ts';
-import { INSTRUCTIONS, attachMethod, whatNext } from './method.ts';
+import { attachMethod, connectInstructions, placeOf, whatNext, type Place } from './method.ts';
 import type { Image, Tool } from './tool.ts';
 import { describe, tools } from './tools.ts';
 
@@ -42,7 +43,7 @@ async function next(): Promise<string> {
  * board, as the page does for the voice agent. Every answer ends with what to do next, so a caller
  * without the skills still finds its way.
  */
-async function call(tool: Tool, input: unknown, origin: string): Promise<CallToolResult> {
+async function call(tool: Tool, input: unknown, origin: string, place: Place): Promise<CallToolResult> {
 	if (tool.run) {
 		try {
 			const reply = await tool.run(input, { origin });
@@ -62,7 +63,8 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
 	return {
 		content: [
 			text(note),
-			...shown.flatMap(({ file, svg }) => [...preview(svg), text(`${file}: ${brandUrl(origin, `/mcp/files/${file}`)}`)]),
+			// Under the client's own key: the client has no session, and the key is what lets it in.
+			...shown.flatMap(({ file, svg }) => [...preview(svg), text(`${file}: ${brandUrl(origin, `/mcp/${place.key}/files/${file}`)}`)]),
 			...(draft ? [text(await next())] : [])
 		],
 		isError: failed
@@ -70,13 +72,20 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
 }
 
 /**
- * The MCP endpoint: every tool of the shared list, with the same name and input schema as in the
- * agent. A fresh server object answers each request; the state lives in the store.
+ * The MCP endpoint of one brand, `/b/<slug>/mcp/<key>`: every tool of the shared list, with the
+ * same name and input schema as in the agent. A fresh server object answers each request, inside
+ * the brand the key named (`hooks.server.ts` entered it), so every tool call reads and changes
+ * that brand and no other; the state lives in the brand's store. Its name carries the brand's
+ * name, so a client connected to two brands can tell them apart.
  */
 export const handler = createMcpHandler(async ({ requestInfo }) => {
-	const origin = requestInfo ? new URL(requestInfo.url).origin : '';
-	const server = new McpServer({ name: 'bbh-brand', version: '0.1.0' }, { instructions: INSTRUCTIONS });
-	await attachMethod(server);
+	const { origin } = currentBrand();
+	const place = await placeOf(requestInfo?.url ?? brandUrl(origin, '/mcp'), 'edit');
+	const server = new McpServer(
+		{ name: `bbh-brand: ${place.name}`, title: `${place.name}: brand work`, version: '0.2.0' },
+		{ instructions: connectInstructions(place) }
+	);
+	await attachMethod(server, place);
 	for (const tool of tools)
 		server.registerTool(
 			tool.name,
@@ -84,7 +93,7 @@ export const handler = createMcpHandler(async ({ requestInfo }) => {
 				description: describe(tool, 'mcp'),
 				inputSchema: fromJsonSchema(tool.input_schema as JsonSchemaType)
 			},
-			(input) => call(tool, input, origin)
+			(input) => call(tool, input, origin, place)
 		);
 	return server;
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createVoice } from '#lib/voice.ts';
 
-	type Idea = { subject: string; pitch: string };
+	type Idea = { subject: string; pitch: string; stylised: boolean };
 	type Attempt = { subject: string; drawn: boolean; clean: boolean; problems: string };
 	type Option = { label: string; motion: string };
 	type AnimationIdea = Option & { pitch: string };
@@ -11,6 +11,7 @@
 		n: number;
 		name: string;
 		subject: string;
+		stylised: boolean;
 		svg?: string;
 		error?: string;
 		attempts?: Attempt[];
@@ -19,7 +20,7 @@
 	};
 	type Action =
 		| { type: 'ideas'; ideas: Idea[] }
-		| { type: 'draw'; logo: number; name: string; subject: string }
+		| { type: 'draw'; logo: number; name: string; subject: string; stylised: boolean }
 		| { type: 'animation_ideas'; logo: number; ideas: AnimationIdea[] }
 		| { type: 'animate'; logo: number; options: Option[] }
 		| { type: 'approve'; logo: number; label: string };
@@ -127,12 +128,12 @@
 		}
 	}
 
-	/** F13 draws, Claude reviews and redraws if needed; the logo shows up when it is ready. */
-	async function draw({ logo: n, name, subject }: { logo: number; name: string; subject: string }) {
-		logos.push({ n, name, subject, animationIdeas: [], animations: [] });
+	/** F13 (or Claude, for a stylised mark) draws, Claude reviews and redraws if needed. */
+	async function draw({ logo: n, name, subject, stylised }: Omit<Logo, 'n' | 'animationIdeas' | 'animations'> & { logo: number }) {
+		logos.push({ n, name, subject, stylised, animationIdeas: [], animations: [] });
 		const logo = logos[logos.length - 1];
 		try {
-			const data = await post('/api/logo', { subject });
+			const data = await post('/api/logo', { subject, name, stylised });
 			const attempts: Attempt[] = data.attempts;
 			logo.svg = data.svg;
 			logo.attempts = attempts;
@@ -238,7 +239,7 @@
 		<h2>Ideas</h2>
 		<ol>
 			{#each ideas as idea}
-				<li><b>{idea.subject}</b> {idea.pitch}</li>
+				<li><b>{idea.subject}</b>{idea.stylised ? ' (stylised)' : ''} {idea.pitch}</li>
 			{/each}
 		</ol>
 	{/if}
@@ -276,7 +277,7 @@
 				<p>{logo.error ?? 'drawing and reviewing… (can take a minute or two)'}</p>
 			{/if}
 			<figcaption>
-				Logo {logo.n}
+				Logo {logo.n}, {logo.stylised ? 'stylised mark designed by Claude' : 'drawn by F13'}
 				{#each logo.attempts ?? [{ subject: logo.subject }] as attempt, i}
 					<br />Drawing {i + 1}, "{attempt.subject}":
 					{'clean' in attempt ? (attempt.clean ? 'passed review' : attempt.problems) : 'in progress'}

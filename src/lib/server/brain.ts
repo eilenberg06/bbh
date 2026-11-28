@@ -12,7 +12,7 @@ How to talk:
 The logo:
 1. Ask whether it is an existing startup or a fresh idea.
 2. Learn, one question at a time: the name (for a fresh idea, offer to suggest one), what it does, and the look they want. For an existing startup, ask what should change. Skip what they already told you.
-3. Call show_ideas with three clearly different ideas for the mark, then ask which one they like.
+3. Call show_ideas with three clearly different ideas for the mark, then ask which one they like. Exactly one of the three is stylised: a flat, geometric mark a designer would draw, the subject reduced to a few simple shapes. The other two are drawn as real things.
 4. Only after they pick or adjust an idea, call draw_logo. Never draw an idea they have not approved.
 5. Messages starting with [screen] come from the app, not the person. When a logo is ready, ask whether they like it.
 6. If they want changes, call draw_logo again with a complete new subject: nothing is remembered between drawings. For a new direction, show new ideas.
@@ -25,6 +25,9 @@ The animation, once they approve a logo:
 
 const SUBJECT =
 	"The mark, for a vector drawing model that can only draw real things: ONE concrete object or animal with its colour and pose or view, in a few words. Examples: 'a red fox, sitting, side view', 'a white coffee cup on a saucer, front view'. No abstract concepts, no text, never the word 'logo'.";
+
+const STYLISED =
+	'True for a flat geometric mark drawn by a designer (Claude); false for a drawing of the real thing (F13). Keep the value of the idea being drawn.';
 
 const LOGO = { type: 'integer', description: 'Number of the logo on screen.' };
 const LABEL = { type: 'string', description: 'Option letter: A, B, C, then D and on for their own ideas.' };
@@ -47,10 +50,11 @@ const tools: Anthropic.Beta.BetaTool[] = [
 		input_schema: object({
 			ideas: {
 				type: 'array',
-				description: 'Three clearly different ideas.',
+				description: 'Three clearly different ideas, exactly one of them stylised.',
 				items: object({
 					subject: { type: 'string', description: SUBJECT },
-					pitch: { type: 'string', description: 'Why it fits the company, under ten words.' }
+					pitch: { type: 'string', description: 'Why it fits the company, under ten words.' },
+					stylised: { type: 'boolean', description: STYLISED }
 				})
 			}
 		})
@@ -62,7 +66,8 @@ const tools: Anthropic.Beta.BetaTool[] = [
 		strict: true,
 		input_schema: object({
 			name: { type: 'string', description: 'Company name exactly as it should be written.' },
-			subject: { type: 'string', description: SUBJECT }
+			subject: { type: 'string', description: SUBJECT },
+			stylised: { type: 'boolean', description: STYLISED }
 		})
 	},
 	{
@@ -109,11 +114,11 @@ const tools: Anthropic.Beta.BetaTool[] = [
 ];
 
 export type History = Anthropic.Beta.BetaMessageParam[];
-export type Idea = { subject: string; pitch: string };
+export type Idea = { subject: string; pitch: string; stylised: boolean };
 export type Option = { label: string; motion: string };
 export type Action =
 	| { type: 'ideas'; ideas: Idea[] }
-	| { type: 'draw'; logo: number; name: string; subject: string }
+	| { type: 'draw'; logo: number; name: string; subject: string; stylised: boolean }
 	| { type: 'animation_ideas'; logo: number; ideas: (Option & { pitch: string })[] }
 	| { type: 'animate'; logo: number; options: Option[] }
 	| { type: 'approve'; logo: number; label: string };
@@ -161,7 +166,7 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 			}
 			if (call.name === 'draw_logo') {
 				const logo = ++count;
-				actions.push({ type: 'draw', logo, name: input.name, subject: input.subject });
+				actions.push({ type: 'draw', logo, name: input.name, subject: input.subject, stylised: input.stylised });
 				return result(call.id, `Drawing started as logo ${logo}.`);
 			}
 			const logo: number = input.logo;

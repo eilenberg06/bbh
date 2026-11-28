@@ -15,7 +15,7 @@ Minimal proof of concept on branch `logo-gen`. The user talks to an agent about 
 mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (5 tools)
                                                           |-> reply -> Gradium text-to-speech (WebSocket, browser)
                                                           |-> show_ideas           -> logo ideas listed on the page (nothing drawn)
-                                                          |-> draw_logo            -> POST /api/logo: F13 draws, Claude reviews a PNG render, redraw (max 3)
+                                                          |-> draw_logo            -> POST /api/logo: F13 draws (or Claude, if stylised), Claude reviews a PNG render, redraw (max 3)
                                                           |-> show_animation_ideas -> animation options A-C listed under a logo (nothing built)
                                                           |-> animate_logo         -> POST /api/animate per chosen option, in parallel: Claude adds CSS animation
                                                           '-> approve_animation    -> marks one option as final
@@ -41,6 +41,8 @@ Design decisions already made with the user:
 - "Existing startup or fresh idea" is the agent's first question, not a UI mode.
 - Claude is the brain and the reviewer; F13 is the only image generator. Gemini was removed on the user's request.
 - Ideas first, as text on screen; drawing only after the person approves one. Options are never read aloud.
+- One of the three ideas is always stylised (`stylised: true`): a flat geometric mark that Claude writes as SVG itself (`designSvg` in `logo.ts`, 64x64 grid, max 10 shapes, max 3 colours, readable at 32 px). F13 ignores style words (0 of 10 in testing), so it cannot do this. The stylised review also sees a 32 px render; a stylised redraw keeps the subject and passes the reviewer's problems to the designer.
+- Every SVG Claude writes (stylised marks, animations) goes through `checkedSvg`: it must parse, with no scripts, event attributes or external references.
 - Speech is one short sentence per reply (usually under twelve words). The user found two sentences unnatural.
 - Tools do not do the slow work. They are answered at once so the agent can reply immediately; the page then calls `/api/logo` or `/api/animate` in the background and reports back with a `[screen] ...` message. The page sends it straight away if nobody is talking (`voice.userSpeaking()`), otherwise with the next turn.
 - Every drawing is reviewed by Claude from a PNG render (Claude cannot read SVG images); if not clean, the reviewer writes a better F13 request and it is redrawn, at most 3 drawings. The caption lists each drawing and its verdict.
@@ -95,16 +97,17 @@ Cost: each logo is 1 to 3 F13 drawings plus 1 to 3 reviews; each animation optio
 
 1. **Server calls with the real API (no microphone).** With `npm run dev` running, POST to `/api/chat` with curl: `{"text":"Hello"}`, then a second turn sending back the `history` it returned. Expect a short question and the history accepted unchanged. A 400 here most likely means a tool schema the API rejects (strict arrays of objects in `show_ideas`, `show_animation_ideas`, `animate_logo`) or `fallbacks` with this model; the error message names the field.
 2. **Review.** POST `/api/logo` with `{"subject":"a red fox, sitting, side view"}`. Expect `svg`, `attempts` with real verdicts, and `shown`. If every attempt says `not reviewed (...)`, the structured-output request is failing: read the message (suspect `output_config.format` together with `fallbacks`; try without `fallback` in `review`).
-3. **Animation.** Take that `svg` and POST `/api/animate` with `{"svg": ..., "motion": "the fox's tail sways"}`. Open the returned SVG in Chrome: it should move, look like the same drawing, and loop smoothly. Then POST again with `previous` set to the result and `motion` "slower": only the speed should change.
-4. **Typed conversation in the page.** Without voice: interview, three ideas appear, nothing is drawn before you pick, the logo appears with review lines in the caption, the agent asks "like it?" on its own, animation options A-C appear, building two plus your own gives three options, "make B slower" changes only B, approving one outlines it.
-5. **Spoken conversation.** Same flow by voice. Check: replies are one short sentence; the agent never reads lists aloud; the Gradium WebSockets connect (browser console); the turn ends about a second after you stop; a logo finishing while you talk does not cut you off (the `[screen]` message waits for your next turn).
-6. **Judge by eye and tune.** Reviewer too strict or too lax: the prompt in `review()` in `logo.ts`. Marks too illustrative: the `SUBJECT` description in `brain.ts`. Speech still too long: the "How to talk" lines in `SYSTEM`. End of turn too eager or too slow: `VAD_*` constants in `voice.ts`.
+3. **Stylised mark.** POST `/api/logo` with `{"subject":"a fox head, front view","name":"Foxly","stylised":true}`. Expect a small geometric SVG (under ~2 KB) that reads at 32 px. Try 3 to 5 subjects: the stylised option is offered every time, so it must work every time. If marks come out too detailed or fail the review often, tighten the rules in `designSvg`.
+4. **Animation.** Take that `svg` and POST `/api/animate` with `{"svg": ..., "motion": "the fox's tail sways"}`. Open the returned SVG in Chrome: it should move, look like the same drawing, and loop smoothly. Then POST again with `previous` set to the result and `motion` "slower": only the speed should change.
+5. **Typed conversation in the page.** Without voice: interview, three ideas appear with exactly one marked "(stylised)", nothing is drawn before you pick, the logo appears with review lines in the caption, the agent asks "like it?" on its own, animation options A-C appear, building two plus your own gives three options, "make B slower" changes only B, approving one outlines it.
+6. **Spoken conversation.** Same flow by voice. Check: replies are one short sentence; the agent never reads lists aloud; the Gradium WebSockets connect (browser console); the turn ends about a second after you stop; a logo finishing while you talk does not cut you off (the `[screen]` message waits for your next turn).
+7. **Judge by eye and tune.** Reviewer too strict or too lax: the prompt in `review()` in `logo.ts`. Marks too illustrative: the `SUBJECT` description in `brain.ts`. Speech still too long: the "How to talk" lines in `SYSTEM`. End of turn too eager or too slow: `VAD_*` constants in `voice.ts`.
 
 Report back per step: passed, fixed (what), or failed (with the error).
 
-## Pending from the cloud session
+## Background: stylised marks research (cloud session)
 
-- Research on reliably producing *stylised* logo marks (F13 style words vs Claude restyling the F13 SVG vs Claude drawing it) is running in the cloud session. If it finds a reliable method, one of the three logo ideas becomes a stylised option every time. Not in the code yet.
+Compared on 5+ subjects with 40 F13 calls: style words to F13 0/10; naming an already-stylised real object ("a round blue road sign showing a white mountain") 9/12 but always a round badge and fails on detailed animals; recolouring F13's SVG 5/8 but outlines stay illustrative; SVG written from scratch by Claude 8/8 after one fix (white-on-white snow cap). The from-scratch marks were hand-written by Claude in the session as a stand-in, so the real API model's hit rate is not measured yet: that is checklist step 3.
 
 ## Later, only if asked
 

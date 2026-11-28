@@ -4,10 +4,10 @@ Big Berlin Hackathon
 
 ## Voice logo generator (proof of concept)
 
-Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen, draws the one you pick, checks its own drawing and redraws it if needed. Once you like it, it offers animation options A to C; you pick some or describe your own, all of them are built at once, and you can improve any of them or approve one.
+Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen (one of them always a stylised, geometric mark), draws the one you pick, checks its own drawing and redraws it if needed. Once you like it, it offers animation options A to C; you pick some or describe your own, all of them are built at once, and you can improve any of them or approve one.
 
 - **Gradium** turns your speech into text and the agent's replies into speech.
-- **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain, reviews every drawing, and writes the SVG animation.
+- **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain, designs the stylised mark, reviews every drawing, and writes the SVG animation.
 - **F13 Espresso** draws the logo mark as SVG. It draws real things, not logos, so the agent gives it one concrete subject ("a red fox, sitting") and the page sets the company name beside the drawing.
 
 ### Run

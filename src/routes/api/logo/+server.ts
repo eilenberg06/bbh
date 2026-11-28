@@ -3,13 +3,13 @@ import { describeError } from '#lib/server/claude.ts';
 import { drawReviewed } from '#lib/server/logo.ts';
 import type { RequestHandler } from './$types';
 
-/** Draws the mark with F13, reviews it with Claude and redraws if needed. Can take a few minutes. */
+/** Draws the mark (F13, or Claude for a stylised one), reviews it with Claude, redraws if needed. */
 export const POST: RequestHandler = async ({ request }) => {
-	const { subject } = await request.json();
+	const { subject, name, stylised } = await request.json();
 	if (typeof subject !== 'string' || !subject.trim())
 		return json({ error: 'subject is required' }, { status: 400 });
 	try {
-		return json(await drawReviewed(subject));
+		return json(await drawReviewed(subject, typeof name === 'string' ? name : '', stylised === true));
 	} catch (e) {
 		return json({ error: describeError(e) }, { status: 502 });
 	}

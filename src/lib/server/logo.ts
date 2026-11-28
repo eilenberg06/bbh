@@ -13,28 +13,79 @@ const MAX_ANIMATE_CHARS = 120_000;
 export type Attempt = { subject: string; drawn: boolean; clean: boolean; problems: string };
 
 /** Claude cannot read SVG as an image, so the reviewer and the animator get a PNG render. */
-function png(svg: string): string {
-	const image = new Resvg(svg, { fitTo: { mode: 'width', value: 512 }, background: 'white' });
+function png(svg: string, width = 512): string {
+	const image = new Resvg(svg, { fitTo: { mode: 'width', value: width }, background: 'white' });
 	return Buffer.from(image.render().asPng()).toString('base64');
 }
 
-const image = (svg: string) => ({
+const image = (svg: string, width?: number) => ({
 	type: 'image' as const,
-	source: { type: 'base64' as const, media_type: 'image/png' as const, data: png(svg) }
+	source: { type: 'base64' as const, media_type: 'image/png' as const, data: png(svg, width) }
 });
 
 /**
- * Draws with F13, has Claude review the result, and redraws with a better request until the
- * reviewer calls it clean (at most MAX_DRAWINGS drawings). Returns the latest drawing and the
- * index of its attempt in `shown`. A failed review or a failed redraw keeps the drawing there is.
+ * Pulls the SVG out of a Claude reply and checks it: it must parse, and it must not contain
+ * scripts, event attributes or external references. It is shown through <img> either way.
  */
-export async function drawReviewed(subject: string) {
+function checkedSvg(reply: string, what: string): string {
+	const svg = reply.match(/<svg[\s\S]*<\/svg>/)?.[0];
+	if (!svg) throw new Error(`The ${what} came back without an SVG`);
+	try {
+		png(svg); // throws if the SVG does not parse
+	} catch {
+		throw new Error(`The ${what} came back as a broken SVG`);
+	}
+	if (/<script|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|@import|url\(\s*(?!["']?#)/i.test(svg))
+		throw new Error(`The ${what} contained scripts or external references`);
+	return svg;
+}
+
+/**
+ * A stylised mark: Claude designs it as SVG from simple geometry. F13 ignores style words, so it
+ * cannot do this; rules from the research in the cloud session (8 of 8 hand-made test marks passed).
+ * `fix` carries the reviewer's problems on a redraw.
+ */
+async function designSvg(name: string, subject: string, fix?: string): Promise<string> {
+	const response = await client().beta.messages.create({
+		model: MODEL,
+		max_tokens: 16000,
+		output_config: { effort: 'medium' },
+		...fallback,
+		messages: [
+			{
+				role: 'user',
+				content: `Design the mark of a logo for "${name}": ${subject}. The name is set beside it as text.
+${fix ? `\nA previous version had these problems; avoid them: ${fix}.\n` : ''}
+Reply with one SVG document only. Rules:
+- viewBox="0 0 64 64", coordinates on a whole or half grid, mark fills about 52 of 64 units, centred.
+- Built from simple geometry: circle, rect, straight-edged or single-arc paths. At most 10 shapes.
+- At most 3 flat colours (one dominant, one accent, optionally one light). No gradients, opacity, filters, text, outlines around fills.
+- Reduce the subject to its 2-4 defining features, front or side view; drop everything else.
+- If strokes are used: one width, at least 4 units, round caps.
+- No part thinner than 3 units, no gap narrower than 2: it must read at 32 px.
+- It must read as a single-colour silhouette. White only inside a coloured shape, never touching the page.`
+			}
+		]
+	});
+	if (response.stop_reason === 'refusal') throw new Error('Claude declined to design this mark');
+	return checkedSvg(textOf(response), 'stylised mark');
+}
+
+/**
+ * Draws the mark (F13, or Claude for a stylised one), has Claude review the result, and redraws
+ * until the reviewer calls it clean (at most MAX_DRAWINGS drawings). An F13 redraw uses the
+ * reviewer's rewritten request; a stylised redraw keeps the subject and gets the problems to fix.
+ * Returns the latest drawing and the index of its attempt in `shown`. A failed review or a failed
+ * redraw keeps the drawing there is.
+ */
+export async function drawReviewed(subject: string, name: string, stylised: boolean) {
+	let fix: string | undefined;
 	const attempts: Attempt[] = [];
 	let svg = '';
 	let shown = -1;
 	for (let i = 0; i < MAX_DRAWINGS; i++) {
 		try {
-			svg = await f13Svg(subject);
+			svg = stylised ? await designSvg(name, subject, fix) : await f13Svg(subject);
 			shown = i;
 		} catch (e) {
 			if (!svg) throw e; // the first drawing failed: nothing to show
@@ -45,7 +96,7 @@ export async function drawReviewed(subject: string) {
 		let verdict: Verdict | null = null;
 		let unreviewed = 'not reviewed';
 		try {
-			verdict = await review(svg, subject);
+			verdict = await review(svg, subject, stylised);
 		} catch (e) {
 			unreviewed = `not reviewed (${describeError(e)})`;
 		}
@@ -54,8 +105,10 @@ export async function drawReviewed(subject: string) {
 			break;
 		}
 		attempts.push({ subject, drawn: true, clean: verdict.clean, problems: verdict.problems });
-		if (verdict.clean || i === MAX_DRAWINGS - 1 || !verdict.better_request.trim()) break;
-		subject = verdict.better_request;
+		if (verdict.clean || i === MAX_DRAWINGS - 1) break;
+		if (stylised) fix = verdict.problems;
+		else if (verdict.better_request.trim()) subject = verdict.better_request;
+		else break;
 	}
 	return { svg, attempts, shown };
 }
@@ -63,7 +116,7 @@ export async function drawReviewed(subject: string) {
 type Verdict = { clean: boolean; problems: string; better_request: string };
 
 /** Returns null when Claude declines to review. Throws on API errors or a malformed verdict. */
-async function review(svg: string, subject: string): Promise<Verdict | null> {
+async function review(svg: string, subject: string, stylised: boolean): Promise<Verdict | null> {
 	const response = await client().beta.messages.create({
 		model: MODEL,
 		max_tokens: 16000,
@@ -87,17 +140,30 @@ async function review(svg: string, subject: string): Promise<Verdict | null> {
 		messages: [
 			{
 				role: 'user',
-				content: [
-					image(svg),
-					{
-						type: 'text',
-						text: `A vector drawing model made this picture from the request "${subject}". It will be the mark of a logo; the company name is set beside it as text.
+				content: stylised
+					? [
+							image(svg),
+							image(svg, 32),
+							{
+								type: 'text',
+								text: `A designer drew this stylised logo mark of "${subject}", shown large and then at 32 px. The company name is set beside it as text.
+
+Is it clean enough to use as it is? Clean means: recognisable at both sizes, flat and geometric, at most three colours, nothing misaligned, floating or cut off, no text, and no white shape touching the white page.
+
+Set clean to true or false and name the problems in a few words ("none" if clean); the designer gets them to fix. Repeat the original request as better_request.`
+							}
+						]
+					: [
+							image(svg),
+							{
+								type: 'text',
+								text: `A vector drawing model made this picture from the request "${subject}". It will be the mark of a logo; the company name is set beside it as text.
 
 Is it clean enough to use as it is? Clean means: one clear subject that matches the request, simple shapes that still read at icon size, nothing stray, broken, cut off or garbled, no text or labels, no background scene.
 
 Set clean to true or false and name the problems in a few words ("none" if clean). If it is not clean, write better_request: a new request for the same model, which draws ONE concrete real thing from a few words (object or animal, colour, pose or view) and cannot edit, so describe the whole thing again, simpler, avoiding the problems. If it is clean, repeat the original request.`
-					}
-				]
+							}
+						]
 			}
 		]
 	});
@@ -144,14 +210,5 @@ ${source}`
 	}).finalMessage();
 	if (response.stop_reason === 'max_tokens') throw new Error('This logo is too detailed to animate');
 	if (response.stop_reason === 'refusal') throw new Error('Claude declined to animate this logo');
-	const animated = textOf(response).match(/<svg[\s\S]*<\/svg>/)?.[0];
-	if (!animated) throw new Error('The animation came back without an SVG');
-	try {
-		png(animated); // throws if the SVG does not parse
-	} catch {
-		throw new Error('The animation came back as a broken SVG');
-	}
-	if (/<script|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|@import|url\(\s*(?!["']?#)/i.test(animated))
-		throw new Error('The animation contained scripts or external references');
-	return animated;
+	return checkedSvg(textOf(response), 'animation');
 }

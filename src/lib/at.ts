@@ -10,6 +10,7 @@ import { page } from '$app/state';
  * that belong to no brand (`/start`, `/health`, sign-in).
  */
 export function at(path: string): string {
-	const brand = page.params?.brand;
+	// The `brand` parameter only exists once the routes have moved under `/b/[brand]`.
+	const brand = (page.params as Record<string, string | undefined> | undefined)?.brand;
 	return brand ? `/b/${brand}${path}` : path;
 }

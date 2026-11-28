@@ -1,0 +1,70 @@
+import * as React from "react"
+
+import { BrandLogo } from "@/components/brand/brand-logo"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * The opening of a landing page in the brand's own words: logo, a line of its values, the
+ * headline, a paragraph and the call to action. Every text can be passed in; left out, it is the
+ * brand's.
+ */
+
+export type BrandHeroProps = Omit<React.ComponentProps<"section">, "title"> & {
+  eyebrow?: string
+  headline?: string
+  body?: string
+  action?: string
+  onAction?: () => void
+  /** A second, quieter action beside the first. Left out unless given. */
+  secondaryAction?: string
+  onSecondaryAction?: () => void
+  /** Shows the logo above the text. */
+  showLogo?: boolean
+}
+
+export function BrandHero({
+  eyebrow = brand.eyebrow,
+  headline = brand.headline,
+  body = brand.body,
+  action = brand.action,
+  onAction,
+  secondaryAction,
+  onSecondaryAction,
+  showLogo = true,
+  className,
+  ...props
+}: BrandHeroProps) {
+  return (
+    <section
+      data-slot="brand-hero"
+      className={cn("bg-background text-foreground", className)}
+      {...props}
+    >
+      <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-6 py-16 md:py-24">
+        {showLogo ? <BrandLogo showName className="h-10" /> : null}
+        {eyebrow ? <Badge variant="secondary">{eyebrow}</Badge> : null}
+        <h1 className="font-heading max-w-3xl text-4xl font-semibold tracking-tight text-balance md:text-6xl">
+          {headline}
+        </h1>
+        {body ? (
+          <p className="text-muted-foreground max-w-2xl text-lg text-pretty md:text-xl">
+            {body}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-3 pt-2">
+          <Button size="lg" onClick={onAction}>
+            {action}
+          </Button>
+          {secondaryAction ? (
+            <Button size="lg" variant="outline" onClick={onSecondaryAction}>
+              {secondaryAction}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  )
+}

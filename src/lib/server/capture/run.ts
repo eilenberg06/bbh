@@ -24,6 +24,8 @@ import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
 import { emit, runDir } from "./runs";
 import { isChromatic, parseColor, plural, hexDelta, toOklch } from "./color";
+import { brandName, logoLabel, taglineOf } from "../intake/website/name.ts";
+import { PAGE_TEXT, SITE_FILE, socialHandles, type SiteFacts } from "../intake/website/site.ts";
 
 const MAX_SITE_PAGES = 5;
 const MAX_GUIDE_PAGES = 10;
@@ -40,6 +42,8 @@ export async function runBrand(id: string, input: RunInput) {
   const session = new Session(browser, dir);
   await session.init();
   const pageEvent = (p: RawPage) => send({ type: "page", url: p.url, title: p.title, kind: p.kind, thumb: p.thumb });
+  // What could not be opened, kept for the website reader's notes (site.json).
+  const skipped: string[] = [];
 
   try {
     // 1. Homepage
@@ -67,6 +71,7 @@ export async function runBrand(id: string, input: RunInput) {
         find("pages", `Read ${new URL(p.url).pathname}: ${p.textStyles.length} text styles, ${Object.keys(p.colors).length} colour values`);
       } catch (e) {
         find("pages", `Skipped ${new URL(u).pathname} (${(e as Error).message.split("\n")[0].slice(0, 60)})`);
+        skipped.push(`${new URL(u).pathname} on the site (${errMsg(e)})`);
       }
     });
     sitePages.sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
@@ -217,11 +222,9 @@ export async function runBrand(id: string, input: RunInput) {
     const voice: Entry<VoiceTrait>[] = [];
     let imagery: Entry<ImageryValue> | null = null;
     let moves: Entry<SignatureMove>[] = [];
-    let name = home.meta.siteName || guessName(home.title, input.url);
     const analysis = await analysisP;
     const corpus = sitePages.map((p) => ({ url: p.url, norm: normText(p.text + "\n" + p.copy.headlines.map((h) => h.text).join("\n")) }));
     if (analysis) {
-      name = analysis.brand_name || name;
       let dropped = 0;
       for (const v of analysis.voice.slice(0, 5)) {
         const quotes = v.quotes
@@ -251,10 +254,36 @@ export async function runBrand(id: string, input: RunInput) {
       if (moves.length) find("voice", `Derived ${plural(moves.length, "signature move")} from the measurements`);
     }
 
+    // The name: what the site states plainly (og:site_name, the logo's label, the part of the
+    // titles that recurs) before Claude's reading and before guessing from one title, which often
+    // carries a tagline beside the name.
+    const allPages = [...sitePages, ...guidePages];
+    const named = brandName({
+      siteName: home.meta.siteName,
+      logoLabels: logos.flatMap((l) => (l.value.svg ? [logoLabel(l.value.svg) ?? ""] : [])),
+      titles: [home.title, ...allPages.filter((p) => p !== home).map((p) => p.title)],
+      host: new URL(input.url).host,
+      claude: analysis?.brand_name,
+    });
+    const name = cleanName(named.name);
+    const tagline = taglineOf(home.title, name, copy.headlines.map((h) => h.value));
+    const site: SiteFacts = {
+      name,
+      nameFrom: named.from,
+      ...(home.meta.siteName ? { siteName: home.meta.siteName } : {}),
+      ...(home.meta.description?.trim() ? { description: home.meta.description.trim() } : {}),
+      ...(tagline ? { tagline } : {}),
+      ...(home.meta.themeColor ? { themeColor: home.meta.themeColor } : {}),
+      handles: socialHandles(allPages.flatMap((p) => p.links.map((l) => l.href))),
+      pages: allPages.map((p) => ({ url: p.url, title: p.title, kind: p.kind, text: p.text.slice(0, PAGE_TEXT) })),
+      skipped,
+    };
+    fs.writeFileSync(path.join(dir, SITE_FILE), JSON.stringify(site, null, 2));
+
     const brand: Brand = {
       meta: {
         id,
-        name: cleanName(name),
+        name,
         url: input.url,
         guidelineUrl: input.guidelineUrl,
         createdAt: new Date().toISOString(),
@@ -295,6 +324,7 @@ export async function runBrand(id: string, input: RunInput) {
       first = await capturePage(session, start, "guideline", dir, 0);
     } catch (e) {
       find("guide", `Couldn't open the guideline site (${errMsg(e)})`);
+      skipped.push(`the guideline site ${shortUrl(start)} (${errMsg(e)})`);
       return out;
     }
     out.push(first);
@@ -465,12 +495,6 @@ function sanitizeSvg(svg: string) {
     .trim();
 }
 
-function guessName(title: string, url: string) {
-  const parts = title.split(/\s[|–—-]\s|:\s/).map((s) => s.trim()).filter(Boolean);
-  const host = new URL(url).host.replace(/^www\./, "").split(".")[0];
-  const withHost = parts.filter((p) => p.toLowerCase().includes(host.toLowerCase())).sort((a, b) => a.length - b.length);
-  return withHost[0] || (parts.length > 1 ? parts[parts.length - 1] : parts[0]) || host;
-}
 function cleanName(n: string) {
   return n.length > 40 ? n.slice(0, 40) : n;
 }

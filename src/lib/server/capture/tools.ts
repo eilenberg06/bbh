@@ -42,6 +42,28 @@ export function startCapture(url: string, guidelineUrl?: string): string {
 
 export const isRunning = (id: string) => running.has(id);
 
+/** Resolves when the capture has ended, done or failed (at once if it is not running here). Never rejects. */
+export const captureEnded = (id: string): Promise<void> => (running.get(id) ?? Promise.resolve()).catch(() => {});
+
+/**
+ * Where a capture stands, for readers outside the capture tools (the website source):
+ * running; done (its brand.json is there); failed, with the reason it gave; or gone (no such
+ * capture, or it stopped without a word because the server restarted mid-capture).
+ */
+export function captureState(id: string): { state: "running" | "done" | "failed" | "gone"; message?: string } {
+  let dir: string;
+  try {
+    dir = runDir(id);
+  } catch {
+    return { state: "gone" };
+  }
+  if (running.has(id)) return { state: "running" };
+  if (fs.existsSync(path.join(dir, "brand.json"))) return { state: "done" };
+  if (!fs.existsSync(path.join(dir, "input.json"))) return { state: "gone" };
+  const end = readEvents(id).events.findLast((e) => e.type === "error");
+  return end?.type === "error" ? { state: "failed", message: end.message } : { state: "gone" };
+}
+
 function statusText(id: string): string {
   const { events } = readEvents(id);
   const steps = new Map<string, Extract<RunEvent, { type: "step" }>>();

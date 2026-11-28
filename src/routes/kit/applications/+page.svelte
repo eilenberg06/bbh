@@ -134,7 +134,7 @@
 				Once a brand is started, this page shows it at work: a landing page, a product card, an app screen, an email signature, a
 				post, a story, a slide and a business card.
 			</p>
-			<Button href="/start" class="no-print mt-5">Start a brand</Button>
+			<Button href={at('/start')} class="no-print mt-5">Start a brand</Button>
 		</div>
 	{:else}
 		<p class="-mt-4 mb-12 max-w-2xl text-sm text-muted-foreground">

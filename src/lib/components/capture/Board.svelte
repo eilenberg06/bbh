@@ -23,6 +23,7 @@
 
 <script lang="ts">
 	import { readByModel, type Brand } from '#lib/brand-json.ts';
+	import { at } from '#lib/at.ts';
 	import Mark from './Mark.svelte';
 	import Dot from './Dot.svelte';
 	import Tile from './Tile.svelte';
@@ -58,7 +59,7 @@
 	let sel = $state<Sel | null>(null);
 	const select = (s: Sel) => (sel = s);
 	const id = $derived(brand.meta.id);
-	const file = (f: string) => `/capture/api/${id}/files/${f}`;
+	const file = (f: string) => at(`/capture/api/${id}/files/${f}`);
 	const c = $derived(palette(brand));
 
 	$effect(() => {
@@ -229,8 +230,8 @@
 			{#if onShowLog}
 				<button onclick={onShowLog} class="text-[12px] text-ink-2 hover:text-ink">Process</button>
 			{/if}
-			<a href="/capture/api/{id}" download="{slugify(brand.meta.name)}-brand.json" class="text-[12px] text-ink-2 hover:text-ink">brand.json</a>
-			<a href="/capture" class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a]">New capture</a>
+			<a href={at(`/capture/api/${id}`)} download="{slugify(brand.meta.name)}-brand.json" class="text-[12px] text-ink-2 hover:text-ink">brand.json</a>
+			<a href={at('/capture')} class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a]">New capture</a>
 		</div>
 	</header>
 

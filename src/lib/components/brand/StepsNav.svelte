@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
+	import { at } from '#lib/at.ts';
 	import { STEPS, type Draft, type Step } from '#lib/brand.ts';
 	import { STEP_NAMES, stateOf, type Mode } from './kit.ts';
 
@@ -23,7 +24,7 @@
 	<ol class="flex w-max gap-1.5 text-[13px]">
 		{#each [...STEPS, 'logo' as const] as step (step)}
 			{@const state = stateOf(draft, step)}
-			{@const href = standalone || step === 'logo' ? undefined : `/brand/options/${step}${query}`}
+			{@const href = standalone || step === 'logo' ? undefined : at(`/brand/options/${step}${query}`)}
 			<li>
 				<svelte:element
 					this={href ? 'a' : 'span'}

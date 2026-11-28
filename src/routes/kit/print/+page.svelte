@@ -113,7 +113,7 @@
 			const version = forGround(data.exports, ground, data.brandTextIsLight, share >= READS_WELL);
 			return {
 				ground,
-				src: version?.href ?? data.logo ?? '',
+				src: version ? at(version.href) : (data.logo ?? ''),
 				file: version?.file ?? 'logo.svg',
 				lost: !version && share < READS_WELL
 			};

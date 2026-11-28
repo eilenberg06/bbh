@@ -93,6 +93,13 @@ export function formatOf(url: string, format?: string): string | undefined {
 	return FORMATS[ext];
 }
 
+/**
+ * A font file's address as the page uses it: one on this server (`/sources/...`, stored without the
+ * brand's prefix) goes through `address` (the page's `at`); one elsewhere stays as it is.
+ */
+export const onServer = (url: string, address: (path: string) => string = (path) => path) =>
+	url.startsWith('/') && !url.startsWith('//') ? address(url) : url;
+
 /** An address as it is written into a stylesheet that may live anywhere: absolute, on this server. */
 export function absolute(url: string, origin: string): string {
 	try {
@@ -106,11 +113,11 @@ export function absolute(url: string, origin: string): string {
  * The `@font-face` rules of a face with files, as text to copy. Shown and copied only, never put
  * into the page: the addresses came from the brand's material.
  */
-export function fontFaceRules(face: FontFace, origin: string): string {
+export function fontFaceRules(face: FontFace, origin: string, address?: (path: string) => string): string {
 	return (face.files ?? [])
 		.map((file) => {
 			const format = formatOf(file.url, file.format);
-			const src = `url(${JSON.stringify(absolute(file.url, origin))})${format ? ` format("${format}")` : ''}`;
+			const src = `url(${JSON.stringify(absolute(onServer(file.url, address), origin))})${format ? ` format("${format}")` : ''}`;
 			return [
 				'@font-face {',
 				`\tfont-family: ${JSON.stringify(face.family)};`,

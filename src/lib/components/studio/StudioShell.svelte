@@ -13,7 +13,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import { at } from '#lib/at.ts';
+	import { at, brandSlug } from '#lib/at.ts';
 	import { fontFaceCss, fontsHref as fontsLink, lookOf } from '#lib/theme.ts';
 	import BrandMark from './shell/BrandMark.svelte';
 	import BrandSoFar from './shell/BrandSoFar.svelte';
@@ -65,7 +65,8 @@
 	/** On narrower screens it slides in over the panel. */
 	let overlay = $state(false);
 	let wide = $state(false);
-	const DOCK_KEY = 'studio.dock';
+	// Kept per brand: a person working on two brands may want the conversation open in one only.
+	const DOCK_KEY = `studio.dock:${brandSlug() ?? ''}`;
 
 	onMount(() => {
 		try {

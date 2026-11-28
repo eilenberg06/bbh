@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
 	import Brief from '#lib/components/kit/words/Brief.svelte';
@@ -16,6 +18,7 @@
 	 * avoid; and a brief to hand to a writer or a model.
 	 */
 	let { data }: PageProps = $props();
+	const team = useTeam();
 
 	const draft = $derived(data.draft);
 	const voice = $derived(draft?.chosen.voice);
@@ -68,7 +71,7 @@
 			{#if draft.stale.includes('voice')}
 				<p class="mb-8 max-w-[62ch] text-sm/6 text-muted-foreground">
 					Marked for a second look: an earlier decision changed after the voice was picked.
-					<a class="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground" href="/studio?view=voice">Look again in the studio</a>
+					{#if team()}<a class="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground" href={at('/studio?view=voice')}>Look again in the studio</a>{/if}
 				</p>
 			{/if}
 

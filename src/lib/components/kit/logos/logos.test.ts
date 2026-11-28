@@ -98,14 +98,15 @@ describe('forGround', () => {
 
 describe('headTags', () => {
 	it('lists the tags for the icons that exist', () => {
-		const tags = headTags([entry('favicon.svg'), entry('favicon.ico'), entry('apple-touch-icon.png'), entry('og-image.png')], 'https://kit.test');
+		const absolute = (href: string) => `https://kit.test/b/halde${href}`;
+		const tags = headTags([entry('favicon.svg'), entry('favicon.ico'), entry('apple-touch-icon.png'), entry('og-image.png')], absolute);
 		expect(tags).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
 		expect(tags).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
-		expect(tags).toContain('content="https://kit.test/brand/export/og-image.png"');
+		expect(tags).toContain('content="https://kit.test/b/halde/brand/export/og-image.png"');
 		expect(tags).not.toContain('favicon-32.png');
 	});
 
 	it('is empty without icons', () => {
-		expect(headTags([entry('logo.svg'), entry('favicon.svg', 'not made yet')], 'https://kit.test')).toBe('');
+		expect(headTags([entry('logo.svg'), entry('favicon.svg', 'not made yet')], (href) => href)).toBe('');
 	});
 });

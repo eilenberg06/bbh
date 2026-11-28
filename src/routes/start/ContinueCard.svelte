@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { tally } from '#lib/components/studio/sources/describe.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
@@ -50,9 +51,9 @@
 		</div>
 		<div class="flex w-full flex-wrap gap-2 sm:w-auto">
 			{#if studio.state.next !== 'strategy' && studio.state.next !== 'start'}
-				<Button variant="ghost" href="/kit" class="max-sm:flex-1">Brand kit</Button>
+				<Button variant="ghost" href={at('/kit')} class="max-sm:flex-1">Brand kit</Button>
 			{/if}
-			<Button href="/studio" class="max-sm:flex-1">Continue<ArrowRight /></Button>
+			<Button href={at('/studio')} class="max-sm:flex-1">Continue<ArrowRight /></Button>
 		</div>
 	</section>
 {:else if counts.total}
@@ -67,6 +68,6 @@
 				below, or continue in the studio and adopt them into the brand.
 			</p>
 		</div>
-		<Button href="/studio?view=collect" class="max-sm:w-full">Continue<ArrowRight /></Button>
+		<Button href={at('/studio?view=collect')} class="max-sm:w-full">Continue<ArrowRight /></Button>
 	</section>
 {/if}

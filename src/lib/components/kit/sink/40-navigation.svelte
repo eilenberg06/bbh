@@ -9,6 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { at } from '#lib/at.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { TOKENS, type Draft } from '#lib/brand.ts';
 	import type { Copy } from '#lib/components/brand/kit.ts';
 	import { KIT_PAGES } from '#lib/kit.ts';
@@ -49,6 +50,7 @@
 	const idea = $derived(draft?.idea || copy.body || copy.headline);
 
 	const studio = $derived(at('/studio'));
+	const team = useTeam();
 
 	// ---------- tabs ----------
 
@@ -250,7 +252,7 @@
 {#snippet empty(text: string)}
 	<div class="grid justify-items-start gap-2 rounded-lg border-(length:--border-width) border-dashed border-border p-4 text-sm text-muted-foreground">
 		<p>{text}</p>
-		<a class="font-medium text-foreground underline underline-offset-4" href={studio}>Decide it in the studio</a>
+		{#if team()}<a class="font-medium text-foreground underline underline-offset-4" href={studio}>Decide it in the studio</a>{/if}
 	</div>
 {/snippet}
 

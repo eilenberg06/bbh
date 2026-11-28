@@ -2,6 +2,7 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { goto } from '$app/navigation';
+	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -33,7 +34,7 @@
 		if (existing && !discard) return void (problem = `Tick the box to discard “${existing}” first, or continue with it above.`);
 		const result = await studio.act('start_brand', { name: name.trim(), idea: idea.trim(), material: '', replace: Boolean(existing) });
 		if (!result) return void (problem = studio.error ?? 'The brand could not be started.');
-		await goto('/studio');
+		await goto(at('/studio'));
 	}
 </script>
 

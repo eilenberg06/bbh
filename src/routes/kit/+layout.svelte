@@ -11,6 +11,7 @@
 	import PhoneBar from '#lib/components/kit/shell/PhoneBar.svelte';
 	import Sidebar from '#lib/components/kit/shell/Sidebar.svelte';
 	import { isBare, onDarkLogo, pageHref } from '#lib/components/kit/shell/nav.ts';
+	import { isTeam, provideViewer, viewerOf } from '#lib/components/kit/shell/viewer.ts';
 	import { fontFaceCss, fontsHref, lookOf, themeVars } from '#lib/theme.ts';
 	import type { LayoutProps } from './$types';
 
@@ -25,6 +26,11 @@
 	 */
 	let { data, children }: LayoutProps = $props();
 
+	// The public reads a published kit: what is for the team (the draft line, the studio) is left out.
+	const viewer = $derived(viewerOf(data));
+	const team = $derived(isTeam(viewer));
+	provideViewer(() => viewer);
+
 	const look = $derived(lookOf(data.draft));
 	const name = $derived(data.draft?.name ?? null);
 	// As in `Chrome`: Google's stylesheet for the faces it has (empty when none), and `@font-face`
@@ -34,7 +40,8 @@
 	const bare = $derived(isBare(page.url, at('/kit/print')));
 	const home = $derived(pageHref(at('/kit'), data.mode));
 	// A logo drawn for dark backgrounds, where the logo pack has one.
-	const logo = $derived((data.mode === 'dark' && data.logo && onDarkLogo(data.exports)) || data.logo);
+	const onDark = $derived(data.mode === 'dark' && data.logo ? onDarkLogo(data.exports) : undefined);
+	const logo = $derived(onDark ? at(onDark) : data.logo);
 	const description = $derived(data.draft ? copyOf(data.draft).body : '');
 	const background = $derived(themeVars(look, data.mode)['--background']);
 </script>
@@ -70,7 +77,7 @@
 			<Sidebar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
 			<PhoneBar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
 			<div class="flex min-h-dvh min-w-0 flex-col">
-				{#if data.draft}
+				{#if data.draft && team}
 					<DraftBanner findings={data.findings} gates={data.gates} complete={data.complete} published={data.published} />
 				{/if}
 				<main id="content" tabindex="-1" class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-8 pb-16 outline-none sm:px-8 sm:pt-12 lg:px-12 lg:pt-14">
@@ -85,10 +92,10 @@
 								{:else}
 									<p class="heading text-xl/7">No brand has been started yet.</p>
 									<p class="mt-2 text-muted-foreground">This page fills in as the brand is decided.</p>
-									<a
+									{#if team}<a
 										class="no-print mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-										href="/start">Start a brand</a
-									>
+										href={at('/start')}>Start a brand</a
+									>{/if}
 								{/if}
 							</div>
 						{/snippet}

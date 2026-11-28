@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
-import { KEY_PLACEHOLDER, bridgeJson, claudeCodeCommand, isLocal, mcpJson, ordered, serverName, starters, summarise } from './connect.ts';
+import { ADDRESS_PLACEHOLDER, bridgeJson, claudeCodeCommand, mcpJson, ordered, serverName, starters, summarise } from './connect.ts';
 import { absolute, featured, fileCount, grouped, installCommand, narrowed, sentence } from './downloads.ts';
 
 const entry = (file: string, group: ExportEntry['group'], extra: Partial<ExportEntry> = {}): ExportEntry => ({
@@ -99,25 +99,19 @@ describe('addresses and commands', () => {
 });
 
 describe('connecting', () => {
-	it('knows this machine from elsewhere', () => {
-		expect(isLocal('http://localhost:5173')).toBe(true);
-		expect(isLocal('http://127.0.0.1:3000')).toBe(true);
-		expect(isLocal('http://[::1]:3000')).toBe(true);
-		expect(isLocal('https://brand.example.com')).toBe(false);
-		expect(isLocal('not an address')).toBe(false);
-	});
 	it('names the server after the brand', () => {
 		expect(serverName({ name: 'Lumen & Rye' })).toBe('lumen-rye');
 		expect(serverName({ name: '¡¡' })).toBe('brand');
 		expect(serverName(null)).toBe('brand');
 	});
 	it('writes the command and the configuration with the address', () => {
-		const url = `https://brand.example.com/mcp/${KEY_PLACEHOLDER}/build`;
+		const url = 'https://brand.example.com/b/halde/mcp/k3y/build';
 		expect(claudeCodeCommand('halde', url)).toBe(`claude mcp add --transport http halde ${url}`);
 		expect(JSON.parse(mcpJson('halde', url))).toEqual({ mcpServers: { halde: { type: 'http', url } } });
 		expect(JSON.parse(bridgeJson('halde', url)).mcpServers.halde.args).toEqual(['-y', 'mcp-remote', url]);
-		// The stand-in for the key must be safe to paste into a shell.
-		expect(KEY_PLACEHOLDER).not.toMatch(/[<>&|;$`'"\s]/);
+		// The stand-in for the address must be safe to paste into a shell.
+		expect(ADDRESS_PLACEHOLDER).not.toMatch(/[<>&|;$`'"\s]/);
+		expect(claudeCodeCommand('halde', ADDRESS_PLACEHOLDER)).toBe(`claude mcp add --transport http halde ${ADDRESS_PLACEHOLDER}`);
 	});
 });
 

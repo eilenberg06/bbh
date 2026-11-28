@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Look } from '#lib/theme.ts';
@@ -11,6 +12,7 @@
 
 	// Tiny icons are shown larger than life, with their pixels kept sharp, so they can be judged.
 	const tiny = $derived(/favicon-32|\.ico$/.test(version.file));
+	const href = $derived(at(version.href));
 	const fileName = $derived(version.file.split('/').pop() ?? version.file);
 </script>
 
@@ -23,7 +25,7 @@
 	{#if version.preview}
 		<Ground {look} ground={version.ground} class={cn('border-b border-border', version.wide ? 'p-4 sm:p-6' : 'h-40 p-6')}>
 			<img
-				src={version.href}
+				src={href}
 				alt="{name} logo: {version.title}"
 				class={cn(
 					'max-w-full object-contain',
@@ -43,8 +45,8 @@
 			{#if version.size}<span>{version.size}</span>{/if}
 		</p>
 		<div class="no-print flex flex-wrap items-center gap-2">
-			<Button href={version.href} download={fileName} variant="outline" size="sm">Download</Button>
-			<CopyButton text="{origin}{version.href}" label="Copy address" />
+			<Button {href} download={fileName} variant="outline" size="sm">Download</Button>
+			<CopyButton text="{origin}{href}" label="Copy address" />
 		</div>
 	</div>
 </article>

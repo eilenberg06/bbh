@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { at } from '#lib/at.ts';
 
 	let url = $state('');
 	let guide = $state('');
@@ -11,10 +12,10 @@
 		busy = true;
 		err = null;
 		try {
-			const res = await fetch('/capture/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, guidelineUrl: guide }) });
+			const res = await fetch(at('/capture/api'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, guidelineUrl: guide }) });
 			const j = await res.json();
 			if (!res.ok) throw new Error(j.error || 'Something went wrong');
-			await goto(`/capture/${j.id}`);
+			await goto(at(`/capture/${j.id}`));
 		} catch (e) {
 			err = (e as Error).message;
 			busy = false;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import { STEPS, type Draft, type Option, type Step } from '#lib/brand.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import Chrome from './Chrome.svelte';
@@ -34,7 +35,7 @@
 		{#if standalone}
 			<span class="text-muted-foreground">Brand</span>
 		{:else}
-			<a href="/brand{mode === 'dark' ? '?mode=dark' : ''}" class="text-muted-foreground transition-colors hover:text-foreground">Brand</a>
+			<a href={at(`/brand${mode === 'dark' ? '?mode=dark' : ''}`)} class="text-muted-foreground transition-colors hover:text-foreground">Brand</a>
 		{/if}
 		{#if draft}
 			<span class="text-muted-foreground/60" aria-hidden="true">/</span>

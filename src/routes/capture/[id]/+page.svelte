@@ -1,5 +1,6 @@
 <script lang="ts">
 	// One capture: its live progress, then its board, with the way on into the studio above it.
+	import { at } from '#lib/at.ts';
 	import RunView from '#lib/components/capture/RunView.svelte';
 	import type { PageProps } from './$types';
 
@@ -21,7 +22,7 @@
 						? ', but reading it failed: read it again there.'
 						: ', being read now.'}
 			</p>
-			<a href="/studio" class="flex h-7 shrink-0 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+			<a href={at('/studio')} class="flex h-7 shrink-0 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
 				Open the studio
 			</a>
 		{:else}

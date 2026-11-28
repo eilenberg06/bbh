@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import {
@@ -6,6 +7,7 @@
 		ROLE_NAMES,
 		fileName,
 		fontFaceRules,
+		onServer,
 		googleLink,
 		googleSpecimen,
 		loadsFrom,
@@ -27,7 +29,7 @@
 	const source = $derived(sourceOf(face));
 	// The face is set through the theme's variable, so the page shows exactly what the theme sets.
 	const family = $derived(`font-family:${FAMILY_VAR[entry.roles[0]]}`);
-	const rules = $derived(source === 'files' ? fontFaceRules(face, origin) : '');
+	const rules = $derived(source === 'files' ? fontFaceRules(face, origin, at) : '');
 
 	type Status = 'checking' | 'loaded' | 'fallback' | 'system';
 	let status = $state<Status>('checking');
@@ -137,7 +139,7 @@
 								<span class="min-w-0 break-all">{fileName(file.url)}</span>
 								<span class="flex items-center gap-3">
 									<span class="font-mono text-xs text-muted-foreground">{file.weight} {file.style}</span>
-									<a class="no-print font-medium underline underline-offset-4 transition-colors hover:text-primary" href={file.url} download={fileName(file.url)}
+									<a class="no-print font-medium underline underline-offset-4 transition-colors hover:text-primary" href={onServer(file.url, at)} download={fileName(file.url)}
 										>Download</a
 									>
 								</span>

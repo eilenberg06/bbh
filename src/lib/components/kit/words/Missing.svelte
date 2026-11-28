@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { at } from '#lib/at.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { VIEW_NAMES, type View } from '#lib/studio.ts';
 
 	/**
@@ -24,20 +26,22 @@
 		children?: Snippet;
 	} = $props();
 
-	const href = $derived(view === 'start' ? '/start' : `/studio?view=${view}`);
+	const href = $derived(at(view === 'start' ? '/start' : `/studio?view=${view}`));
+	// The public cannot open the studio: it reads only what is missing.
+	const team = useTeam();
 	const where = $derived(view === 'start' ? 'Start a brand' : `Open ${VIEW_NAMES[view]} in the studio`);
 </script>
 
 {#if compact}
 	<p class="text-base/7 text-muted-foreground">
 		<span class="italic">{title}</span>
-		<a class="no-print ms-1 font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground" {href}>{where}</a>
+		{#if team()}<a class="no-print ms-1 font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground" {href}>{where}</a>{/if}
 	</p>
 {:else}
 	<div class="rounded-lg border border-dashed border-border px-5 py-6 @2xl:px-8 @2xl:py-8">
 		<p class="heading text-xl/7">{title}</p>
 		{#if children}<div class="mt-2 max-w-[62ch] text-base/7 text-pretty text-muted-foreground">{@render children()}</div>{/if}
-		<p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+		{#if team()}<p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
 			<a
 				class="no-print inline-flex h-9 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 				{href}>{where}</a
@@ -45,6 +49,6 @@
 			{#if tool}
 				<span class="text-muted-foreground">or ask Claude, connected to this server, to call <code class="font-mono text-[0.8125rem] text-foreground">{tool}</code></span>
 			{/if}
-		</p>
+		</p>{/if}
 	</div>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -9,6 +10,7 @@
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
 	import { onDarkLogo } from '#lib/components/kit/shell/nav.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { SINK_SECTIONS, type SinkLogo } from '#lib/components/kit/sink/index.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
 	import { lookOf, styleOf, themeVars, type Look } from '#lib/theme.ts';
@@ -28,6 +30,7 @@
 	const darkLogo = $derived(onDarkLogo(data.exports));
 	const sinkLogo = $derived<SinkLogo | null>(data.logo ? { light: data.logo, dark: darkLogo && at(darkLogo) } : null);
 	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
+	const team = useTeam();
 
 	// ---------- light and dark side by side ----------
 
@@ -135,7 +138,7 @@
 		return () => cancelAnimationFrame(frame);
 	});
 
-	const absolute = (entry: ExportEntry) => `${origin}${entry.href}`;
+	const absolute = (entry: ExportEntry) => `${origin}${at(entry.href)}`;
 	const installOf = (entry: ExportEntry) => entry.install?.replaceAll('{url}', absolute(entry));
 
 	const theme = $derived(data.exports.find((entry) => entry.file === 'theme.json'));
@@ -228,6 +231,10 @@
 
 <svelte:window onscroll={onScroll} onresize={onScroll} />
 
+{#if !data.draft}
+	<PageHeader eyebrow="Build" title="Components" lead="Every interface component in the brand’s look: the kitchen sink." />
+	<Missing title="No brand has been started yet." view="start" tool="start_brand">This page fills in as the brand is decided.</Missing>
+{:else}
 {#snippet command(text: string, what: string)}
 	<div class="flex max-w-full items-center gap-1 rounded-md border border-border bg-card py-1 ps-3 pe-1 text-card-foreground">
 		<code class="min-w-0 flex-1 overflow-x-auto py-1 font-mono text-xs whitespace-nowrap">{text}</code>
@@ -263,7 +270,7 @@
 		{list(undecided.map((step, i) => (i ? STEP_NAMES[step].toLowerCase() : STEP_NAMES[step])))}
 		{undecided.length === 1 ? 'is' : 'are'} not decided yet, so {undecided.length === 1 ? 'that part' : 'those parts'} of the look
 		{undecided.length === 1 ? 'is' : 'are'} still shadcn's neutral default.
-		<a class="font-medium text-foreground underline underline-offset-4" href={at('/studio')}>Decide in the studio</a>
+		{#if team()}<a class="font-medium text-foreground underline underline-offset-4" href={at('/studio')}>Decide in the studio</a>{/if}
 	</p>
 {/if}
 
@@ -390,3 +397,4 @@
 		</Section>
 	</div>
 </div>
+{/if}

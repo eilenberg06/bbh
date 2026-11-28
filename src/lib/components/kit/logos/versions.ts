@@ -71,16 +71,17 @@ export const availableFile = (exports: ExportEntry[], file: string) => exports.f
  * The tags that put the icons and the share picture into a website's `<head>`, for the versions
  * that exist. Empty when there is none. The icons are addressed at the site's root, where they are
  * meant to be copied. The share picture must be an absolute address, so it points at this server
- * (`origin`) until someone copies it too.
+ * until someone copies it too: `absolute` turns an export's address into one (the origin and the
+ * brand's prefix).
  */
-export function headTags(exports: ExportEntry[], origin: string): string {
+export function headTags(exports: ExportEntry[], absolute: (href: string) => string): string {
 	const has = (file: string) => Boolean(availableFile(exports, file));
 	const lines = [
 		has('favicon.ico') && '<link rel="icon" href="/favicon.ico" sizes="32x32">',
 		has('favicon.svg') && '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
 		!has('favicon.svg') && !has('favicon.ico') && has('favicon-32.png') && '<link rel="icon" href="/favicon-32.png" type="image/png">',
 		has('apple-touch-icon.png') && '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-		has('og-image.png') && `<meta property="og:image" content="${origin}${availableFile(exports, 'og-image.png')!.href}">`,
+		has('og-image.png') && `<meta property="og:image" content="${absolute(availableFile(exports, 'og-image.png')!.href)}">`,
 		has('og-image.png') && '<meta name="twitter:card" content="summary_large_image">'
 	];
 	return lines.filter(Boolean).join('\n');

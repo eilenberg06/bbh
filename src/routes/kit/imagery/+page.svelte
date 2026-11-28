@@ -1,5 +1,7 @@
 <script lang="ts">
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
+	import { at } from '#lib/at.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
 	import BriefCard from '#lib/components/kit/media/BriefCard.svelte';
@@ -25,7 +27,8 @@
 		[pictures && count(pictures, 'picture', 'pictures'), films && count(films, 'film', 'films')].filter(Boolean).join(' and ')
 	);
 	const generated = $derived(media.filter((item) => item.generated).length);
-	const studio = '/studio';
+	const studio = $derived(at('/studio?view=imagery'));
+	const team = useTeam();
 </script>
 
 {#if data.draft}
@@ -47,7 +50,7 @@
 					Once it is decided in the studio, it is described here in a sentence and its attributes, with a prompt for an image model and a brief
 					for a photographer made from it.
 				</p>
-				<div><Button href={studio} variant="outline">Decide it in the studio</Button></div>
+				{#if team()}<div><Button href={studio} variant="outline">Decide it in the studio</Button></div>{/if}
 			</div>
 		{/if}
 	</Section>
@@ -84,7 +87,7 @@
 				<p class="min-w-0 flex-1 basis-64 text-sm/6 text-muted-foreground">
 					Photos and films added as sources show up here, each to download, and so do the pictures found on the brand’s website or in its PDFs.
 				</p>
-				<Button href={studio} variant="outline" class="no-print">Add pictures in the studio</Button>
+				{#if team()}<Button href={studio} variant="outline" class="no-print">Add pictures in the studio</Button>{/if}
 			</div>
 		</Section>
 	{/if}

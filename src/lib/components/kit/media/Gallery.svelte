@@ -4,6 +4,7 @@
 	import Download from '@lucide/svelte/icons/download';
 	import Play from '@lucide/svelte/icons/play';
 	import X from '@lucide/svelte/icons/x';
+	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { sizeOf, type MediaItem } from './media.ts';
 
@@ -91,7 +92,7 @@
 				>
 					{#if item.kind === 'image'}
 						<img
-							src={item.src}
+							src={at(item.src)}
 							alt={item.alt}
 							width={item.width}
 							height={item.height}
@@ -101,9 +102,9 @@
 						/>
 					{:else}
 						{#if item.poster}
-							<img src={item.poster} alt={item.alt} width={item.width} height={item.height} loading="lazy" class="block h-auto w-full" />
+							<img src={at(item.poster)} alt={item.alt} width={item.width} height={item.height} loading="lazy" class="block h-auto w-full" />
 						{:else}
-							<video src={item.src} preload="metadata" muted playsinline class="block aspect-video h-auto w-full object-cover" aria-hidden="true"></video>
+							<video src={at(item.src)} preload="metadata" muted playsinline class="block aspect-video h-auto w-full object-cover" aria-hidden="true"></video>
 						{/if}
 						<span class="absolute inset-0 grid place-items-center">
 							<span class="grid size-12 place-items-center rounded-full bg-background/90 text-foreground shadow-md transition-[scale] group-hover:scale-110">
@@ -119,7 +120,7 @@
 					</div>
 					<a
 						class="no-print inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-						href={item.src}
+						href={at(item.src)}
 						download={item.download}
 						title={`Download ${item.download}`}
 						aria-label={`Download ${item.download}`}><Download class="size-4" /></a
@@ -161,18 +162,18 @@
 					</p>
 				</div>
 				<span class="hidden text-sm text-muted-foreground sm:inline">{open + 1} of {shown.length}</span>
-				<Button variant="outline" size="sm" href={current.src} download={current.download}><Download /> Download</Button>
+				<Button variant="outline" size="sm" href={at(current.src)} download={current.download}><Download /> Download</Button>
 				<Button variant="ghost" size="icon-sm" aria-label="Close" onclick={() => dialog?.close()}><X /></Button>
 			</div>
 			<div class="relative grid min-h-0 flex-1 place-items-center bg-muted">
 				{#key current.key}
 					{#if current.kind === 'image'}
-						<img src={current.src} alt={current.alt} class="max-h-[calc(100dvh-8rem)] w-auto max-w-full object-contain" />
+						<img src={at(current.src)} alt={current.alt} class="max-h-[calc(100dvh-8rem)] w-auto max-w-full object-contain" />
 					{:else}
 						<!-- svelte-ignore a11y_media_has_caption: a brand film comes without captions; its name is the dialog's label -->
 						<video
-							src={current.src}
-							poster={current.poster}
+							src={at(current.src)}
+							poster={current.poster && at(current.poster)}
 							controls
 							autoplay
 							playsinline

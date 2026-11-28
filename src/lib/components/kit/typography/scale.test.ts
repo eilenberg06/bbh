@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FontSystem } from '#lib/brand.ts';
 import { FONT_SYSTEMS } from '#lib/presets.ts';
 import { declarations, fontSize, nearestWeight, ratioFor, scaleCss, scaleTailwind, stepCss, typeScale } from './scale.ts';
-import { absolute, facesOf, fileName, fontFaceRules, formatOf, googleHref, weightName } from './faces.ts';
+import { absolute, facesOf, fileName, fontFaceRules, formatOf, googleHref, onServer, weightName } from './faces.ts';
 import { typeRules } from './rules.ts';
 
 const preset = (id: string) => FONT_SYSTEMS.find((system) => system.id === id)!;
@@ -115,9 +115,10 @@ describe('faces', () => {
 					{ url: '/sources/abc/LumenGrotesk-Bold.ttf?v=2', weight: '700', style: 'italic', format: 'truetype' }
 				]
 			},
-			'https://brand.example'
+			'https://brand.example',
+			(path) => `/b/halde${path}`
 		);
-		expect(rules).toContain('src: url("https://brand.example/sources/abc/LumenGrotesk-Regular.woff2") format("woff2");');
+		expect(rules).toContain('src: url("https://brand.example/b/halde/sources/abc/LumenGrotesk-Regular.woff2") format("woff2");');
 		expect(rules).toContain('font-style: italic;');
 		expect(rules.match(/@font-face/g)).toHaveLength(2);
 	});
@@ -127,6 +128,8 @@ describe('faces', () => {
 		expect(formatOf('/a/b')).toBeUndefined();
 		expect(fileName('/sources/x/My%20Font.woff2?x=1')).toBe('My Font.woff2');
 		expect(absolute('https://cdn.example/f.woff2', 'http://localhost')).toBe('https://cdn.example/f.woff2');
+		expect(onServer('https://cdn.example/f.woff2', (path) => `/b/x${path}`)).toBe('https://cdn.example/f.woff2');
+		expect(onServer('/sources/a/f.woff2', (path) => `/b/x${path}`)).toBe('/b/x/sources/a/f.woff2');
 		expect(weightName(600)).toBe('Semibold');
 		expect(weightName(450)).toBe('Weight 450');
 		expect(googleHref(preset('fraunces').heading)).toBe('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&display=swap');

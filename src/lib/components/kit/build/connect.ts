@@ -1,27 +1,18 @@
 import type { Draft } from '#lib/brand.ts';
 
 /**
- * What the Build with AI page works out before it draws anything: whether the page is open on
- * this machine, the addresses and commands to connect an MCP client, what each build tool does
- * (taken from the tools' own descriptions), and prompts to start with in the brand's own terms.
- * Kept apart from the components so it can be tested.
+ * What the Build with AI page works out before it draws anything: the commands and configuration
+ * to connect an MCP client, what each build tool does (taken from the tools' own descriptions),
+ * and prompts to start with in the brand's own terms. Kept apart from the components so it can be
+ * tested.
  *
- * The server's key is never known here. Where an address needs it, it holds `KEY_PLACEHOLDER`,
- * which the reader replaces with the key they were given.
+ * The brand's build address is never known here: it holds the brand's secret key, and the kit can
+ * be public. The brand's people copy it on the team page; the commands hold `ADDRESS_PLACEHOLDER`
+ * where it goes.
  */
 
-/** Stands for the server's key in an address. Safe in a shell (no `<` or `>`) and easy to spot. */
-export const KEY_PLACEHOLDER = 'YOUR-KEY';
-
-/** True for an address on this machine, where `/mcp/build` answers without a key. */
-export function isLocal(origin: string): boolean {
-	try {
-		const host = new URL(origin).hostname;
-		return host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]' || host === '::1';
-	} catch {
-		return false;
-	}
-}
+/** Stands for the brand's build address in a command. Safe in a shell (no `<` or `>`) and easy to spot. */
+export const ADDRESS_PLACEHOLDER = 'YOUR-BUILD-ADDRESS';
 
 /** The name the server is added under in a client: the brand's name in lower case with dashes. */
 export function serverName(draft: Pick<Draft, 'name'> | null): string {

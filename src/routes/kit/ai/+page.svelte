@@ -3,23 +3,24 @@
 	import { at } from '#lib/at.ts';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
-	import CommandBox from '#lib/components/kit/build/CommandBox.svelte';
 	import ConnectTabs from '#lib/components/kit/build/ConnectTabs.svelte';
 	import ExportRow from '#lib/components/kit/build/ExportRow.svelte';
 	import StarterPrompts from '#lib/components/kit/build/StarterPrompts.svelte';
 	import ToolList from '#lib/components/kit/build/ToolList.svelte';
-	import { AGENT_FILE_USE, KEY_PLACEHOLDER, isLocal, ordered, serverName, starters, summarise } from '#lib/components/kit/build/connect.ts';
-	import { absolute, savedName } from '#lib/components/kit/build/downloads.ts';
+	import { AGENT_FILE_USE, ADDRESS_PLACEHOLDER, ordered, serverName, starters, summarise } from '#lib/components/kit/build/connect.ts';
+	import { savedName } from '#lib/components/kit/build/downloads.ts';
 	import { pageHref } from '#lib/components/kit/shell/nav.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 
 	/**
 	 * The kit's Build with AI page: for someone who wants Claude to build on brand in five minutes.
-	 * How to connect Claude Code, claude.ai and other MCP clients to the build server, with this
-	 * server's real address; which address needs the server's key, and where to get it (the page is
-	 * public, so it never shows the key); what the tools do, from their own descriptions; three
-	 * prompts in the brand's own terms; and the files for agents that cannot connect.
+	 * How to connect Claude Code, claude.ai and other MCP clients to the brand's build server; where
+	 * its address is (it holds the brand's secret key and the kit can be public, so the page never
+	 * shows it: the public is told the team has it, the team gets a link to the team page, where it
+	 * is copied); what the tools do, from their own descriptions; three prompts in the brand's own
+	 * terms; and the files for agents that cannot connect.
 	 */
 	let { data }: PageProps = $props();
 
@@ -33,9 +34,7 @@
 	const draft = $derived(data.draft);
 	const name = $derived(draft?.name ?? '');
 	const server = $derived(serverName(draft));
-	const local = $derived(isLocal(origin));
-	const localUrl = $derived(absolute(origin, at('/mcp/build')));
-	const keyedUrl = $derived(absolute(origin, at(`/mcp/${KEY_PLACEHOLDER}/build`)));
+	const team = useTeam();
 
 	const tools = $derived(ordered(data.tools).map(summarise));
 	const has = (tool: string) => data.tools.some((entry) => entry.name === tool);
@@ -53,7 +52,7 @@
 	<div class="max-w-xl rounded-lg border border-dashed border-border bg-card p-6 text-card-foreground">
 		<p class="heading text-xl">No brand has been started yet</p>
 		<p class="mt-2 text-muted-foreground">Claude builds with the brand’s decisions: its colours, type, logo and voice. Start a brand, and this page says how to connect.</p>
-		<div class="mt-4"><Button href="/start">Start a brand</Button></div>
+		<div class="mt-4"><Button href={at('/start')}>Start a brand</Button></div>
 	</div>
 {:else}
 	<PageHeader
@@ -73,33 +72,26 @@
 		</p>
 	{/if}
 
-	<Section id="connect" title="1. Connect" note="Pick your client. Every address below is this server’s own.">
-		<ConnectTabs brand={name} {server} {local} {localUrl} {keyedUrl} prompt={data.prompt} />
+	<Section id="connect" title="1. Connect" note="Pick your client. Put {name}’s build address where the commands say {ADDRESS_PLACEHOLDER}.">
+		<ConnectTabs brand={name} {server} prompt={data.prompt} />
 	</Section>
 
-	<Section id="key" title="The key" note="Which address needs it, and where to get it.">
-		<div class="grid gap-4 lg:grid-cols-2">
-			<div class="grid content-start gap-3 rounded-lg border border-border p-4">
-				<div class="grid gap-1.5">
-					<p class="text-sm"><span class="font-medium">On the machine the server runs on:</span> <span class="text-muted-foreground">no key.</span></p>
-					<CommandBox text={localUrl} label="the address on the server's own machine" />
-				</div>
-				<div class="grid gap-1.5">
-					<p class="text-sm"><span class="font-medium">From anywhere else:</span> <span class="text-muted-foreground">the key goes into the address.</span></p>
-					<CommandBox text={keyedUrl} label="the address with the key" placeholder={KEY_PLACEHOLDER} />
-				</div>
-			</div>
-			<div class="grid content-start gap-3 text-sm/relaxed">
+	<Section id="address" title="The address" note="Where to get it, and how to keep it.">
+		<div class="grid max-w-3xl gap-3 rounded-lg border border-border p-4 text-sm/relaxed">
+			{#if team()}
 				<p>
-					This page is part of the brand kit, which anyone with its link can read, so it never shows the key. The key is the server’s
-					<span class="font-mono">MCP_KEY</span> setting, chosen by whoever runs the server and kept where it is hosted (for a server on Railway, in the
-					service’s variables). Ask them for the full address.
+					{name}’s build address is on the team page, ready to copy, together with the address that can change the brand. Anyone who has
+					it can read the brand through it, so share it only with the people and tools that build for {name}; it can be renewed there,
+					which stops the old one.
 				</p>
-				<p class="text-muted-foreground">
-					Keep it like a password: the same key also opens the server’s main MCP endpoint, where the brand can be changed. The build address
-					only reads. A server without a key answers on its own machine only.
+				<p><Button href={at('/team')} variant="outline" size="sm">Copy it on the team page</Button></p>
+			{:else}
+				<p>
+					{name}’s team has the address. It holds a key of the brand’s own, so it is not on this page: ask the team for it, and keep it
+					like a password.
 				</p>
-			</div>
+			{/if}
+			<p class="text-muted-foreground">The build address only reads: nothing a client does through it changes {name}.</p>
 		</div>
 	</Section>
 

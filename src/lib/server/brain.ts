@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { MODEL, client, fallback, textOf } from './claude.ts';
+import { MODEL, cached, client, fallback, logUsage, textOf } from './claude.ts';
 
 const SYSTEM = `You are a logo designer talking with someone by voice. Everything you write is spoken aloud.
 
@@ -145,12 +145,17 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 		const response = await client().beta.messages.create({
 			model: MODEL,
 			max_tokens: 16000,
-			system: SYSTEM,
+			// Caching: a fixed point after tools + system (identical on every request), and automatic
+			// caching that moves to the end of the conversation, so each turn reads all earlier ones.
+			// Keep tools, system, model and effort unchanged between turns, or the cache misses.
+			system: [{ type: 'text', text: SYSTEM, ...cached }],
 			tools,
 			output_config: { effort: 'low' },
+			...cached,
 			...fallback,
 			messages
 		});
+		logUsage('chat', response);
 		if (response.stop_reason === 'refusal') {
 			spoken.push('Sorry, I cannot help with that.');
 			break;

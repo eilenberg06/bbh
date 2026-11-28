@@ -11,6 +11,20 @@ export const fallback = {
 	fallbacks: 'default' as const
 };
 
+/** One cache point (5-minute lifetime; a read renews it). */
+export const cached = { cache_control: { type: 'ephemeral' as const } };
+
+/**
+ * Logs token use, so caching can be checked in the server console: on a second chat turn,
+ * `cache read` should cover the earlier conversation and `uncached` stay small.
+ */
+export function logUsage(label: string, message: Anthropic.Beta.BetaMessage) {
+	const u = message.usage;
+	console.log(
+		`[claude] ${label}: cache read ${u.cache_read_input_tokens ?? 0}, cache written ${u.cache_creation_input_tokens ?? 0}, uncached ${u.input_tokens}, output ${u.output_tokens}`
+	);
+}
+
 /** All text blocks of a response, joined. Thinking blocks are skipped. */
 export function textOf(message: Anthropic.Beta.BetaMessage): string {
 	return message.content

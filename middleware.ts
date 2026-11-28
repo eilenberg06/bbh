@@ -16,4 +16,4 @@ export function middleware(req: NextRequest) {
   return new NextResponse("Password required", { status: 401, headers: { "www-authenticate": 'Basic realm="Brand Onboarding"' } });
 }
 
-export const config = { matcher: ["/((?!api/mcp|_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/mcp|api/health|_next/static|_next/image|favicon.ico).*)"] };

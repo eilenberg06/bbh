@@ -61,44 +61,51 @@ Claude Code picks it up from `.mcp.json` in this folder. Any other MCP client ca
 
 There is also a prompt, `onboard_brand`, that walks through the whole flow, and a resource, `brand://runs/{id}/brand.json`.
 
-### Deploy on Vercel
+### Deploy on Railway
 
-Both the web board and the MCP endpoint (`/api/mcp`) run on Vercel:
+The `Dockerfile` builds one container with the web board and the MCP endpoint (`/api/mcp`). It's based on Playwright's image, so the Chromium build matches the app. `railway.json` tells Railway to use the Dockerfile and to check `/api/health`. Runs are written to `/data/runs`, so a volume at `/data` keeps them across redeploys.
 
-- **Captures** run in a Chromium build made for serverless (`@sparticuz/chromium`), with up to 300 s per function; a capture takes about 30–90 s.
-- **Runs** are copied to a private **Vercel Blob** store, so any instance can serve them. A function's `/tmp` doesn't last between requests.
-- **Progress** from the board's capture is copied to Blob every few seconds, so the progress stream can follow it from any instance.
-- **Exports** come back as download links (`/api/mcp/files/...`), which need the key. The agent fetches the files into its own folder, then publishes them with the Artifact tool.
-
-Steps:
-
-1. In Vercel, New Project → import this repository. Pick the branch to deploy, or merge it first. Framework: Next.js; no build settings needed.
-2. Storage → create a **Blob** store and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`.
-3. Settings → Environment Variables (see `.env.example`):
-   - `MCP_AUTH_TOKEN` (required): a long random secret, e.g. from `openssl rand -hex 24`.
+1. In Railway, New Project → **Deploy from GitHub repo** → pick this repository and branch. It builds from the Dockerfile.
+2. On the service, **add a volume** with mount path `/data`.
+3. **Variables** (see `.env.example`; Railway sets `PORT` itself):
+   - `MCP_AUTH_TOKEN` (required): a long random secret, e.g. from `openssl rand -hex 24`. Every MCP request and file download must carry it.
    - `BOARD_PASSWORD` (recommended): otherwise anyone with the URL can start captures from the board.
    - `ANTHROPIC_API_KEY` (optional): adds tone of voice, imagery description and signature moves.
-4. Deploy. `vercel.json` gives `/api/mcp` 2 GB of memory; the capture routes allow 300 s. On the Hobby plan, 300 s is the maximum.
+4. Settings → Networking → **Generate Domain**.
 
-Check it locally the way Vercel builds it (after linking the project with `vercel link`):
+Give the service at least 1 GB of memory, since a capture runs a full Chromium. Captures continue in the background: `capture_brand` returns after about a minute, and `get_capture_status` follows the rest.
+
+From the command line instead:
 
 ```bash
-npx vercel build
+railway up
+```
+
+Run the same container locally:
+
+```bash
+docker build -t brand-onboarding .
+```
+
+```bash
+docker run -p 3000:3000 -v brand-data:/data -e MCP_AUTH_TOKEN=<secret> brand-onboarding
 ```
 
 Connect a client:
 
-- **claude.ai** (Settings → Connectors → Add custom connector) takes a URL only, so put the key in it: `https://<your-app>.vercel.app/api/mcp?key=<MCP_AUTH_TOKEN>`
+- **claude.ai** (Settings → Connectors → Add custom connector) takes a URL only, so put the key in it: `https://<your-app>.up.railway.app/api/mcp?key=<MCP_AUTH_TOKEN>`
 - **Claude Code**:
   ```bash
-  claude mcp add --transport http brand-onboarding https://<your-app>.vercel.app/api/mcp --header "Authorization: Bearer <MCP_AUTH_TOKEN>"
+  claude mcp add --transport http brand-onboarding https://<your-app>.up.railway.app/api/mcp --header "Authorization: Bearer <MCP_AUTH_TOKEN>"
   ```
 
-Notes:
+Exported design systems come back as download links (`/api/mcp/files/...`) that need the key. The agent fetches the files into its own folder, then publishes them with the Artifact tool. Treat the key like a password: anyone with it can make the deployment crawl sites.
 
-- Treat the key like a password: anyone with it can make the deployment crawl sites.
-- Captured font files stay in the private Blob store and are served only with the key or the board password.
-- Without `BLOB_READ_WRITE_TOKEN` (local use), runs stay in `data/runs/` as before.
+<details><summary>Vercel works too</summary>
+
+On Vercel, captures run in `@sparticuz/chromium` inside a function that stops at 300 s. Runs are copied to a private Vercel Blob store (connect one; it sets `BLOB_READ_WRITE_TOKEN`), and the board's progress log is copied there too, so any instance can serve it. `vercel.json` sets the function limits. Set the same variables as above.
+
+</details>
 
 What the export maps:
 

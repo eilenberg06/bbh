@@ -175,11 +175,15 @@ export function createServer(opts: { remote?: RemoteOptions } = {}) {
       const id = createRun(input);
       const p = runBrand(id, input).finally(() => running.delete(id));
       running.set(id, p);
-      if (remote) {
+      if (process.env.VERCEL) {
         // Serverless: the function ends with the request, so the capture runs to completion here.
         await p;
         await pushRun(id);
-      } else await waitFor(id, waitSeconds);
+      } else {
+        // A long-running server (local, Railway, Docker): the capture carries on in the background.
+        void p.then(() => pushRun(id)).catch(() => {});
+        await waitFor(id, waitSeconds);
+      }
       const finished = fs.existsSync(path.join(runDir(id), "brand.json"));
       return text(`${statusText(id)}\n\n${finished ? `Next: get_brand {runId: "${id}"} to review, then curate_brand / export_design_system.` : `Still running — call get_capture_status {runId: "${id}"}.`}`);
     },

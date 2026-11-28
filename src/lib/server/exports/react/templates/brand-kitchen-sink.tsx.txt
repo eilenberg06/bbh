@@ -1,0 +1,281 @@
+"use client"
+
+import * as React from "react"
+
+import { BrandFeatureGrid } from "@/components/brand/brand-feature-grid"
+import { BrandFooter } from "@/components/brand/brand-footer"
+import { BrandHero } from "@/components/brand/brand-hero"
+import { BrandLogo } from "@/components/brand/brand-logo"
+import { BrandPricingCard } from "@/components/brand/brand-pricing-card"
+import { BrandSignIn } from "@/components/brand/brand-sign-in"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * Every component of the brand on one page, in every variant and state, set in the brand's own
+ * words: the colour roles, the type, the logo, buttons, badges, fields, a card, and the brand's
+ * blocks. Render it on a page of its own to see the theme at work, light and dark.
+ */
+
+const ROLES = [
+  ["background", "bg-background text-foreground"],
+  ["foreground", "bg-foreground text-background"],
+  ["primary", "bg-primary text-primary-foreground"],
+  ["secondary", "bg-secondary text-secondary-foreground"],
+  ["muted", "bg-muted text-muted-foreground"],
+  ["accent", "bg-accent text-accent-foreground"],
+  ["card", "bg-card text-card-foreground"],
+  ["destructive", "bg-destructive text-white"],
+] as const
+
+const CHARTS = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const
+
+const VARIANTS = ["default", "secondary", "outline", "ghost", "link", "destructive"] as const
+const SIZES = ["sm", "default", "lg"] as const
+
+function Section({
+  id,
+  title,
+  children,
+  className,
+}: {
+  id: string
+  title: string
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="flex flex-col gap-5">
+      <h2
+        id={`${id}-title`}
+        className="text-muted-foreground font-mono text-xs font-medium tracking-widest uppercase"
+      >
+        {title}
+      </h2>
+      <div className={cn("flex flex-col gap-4", className)}>{children}</div>
+    </section>
+  )
+}
+
+function ModeSwitch() {
+  const [dark, setDark] = React.useState(false)
+  // A theme provider of the app may set the class too, and after this mounts: follow the class.
+  React.useEffect(() => {
+    const root = document.documentElement
+    const read = () => setDark(root.classList.contains("dark"))
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] })
+    return () => observer.disconnect()
+  }, [])
+  const toggle = () => {
+    const root = document.documentElement
+    const next = !root.classList.contains("dark")
+    root.classList.toggle("dark", next)
+    root.classList.toggle("light", !next)
+  }
+  return (
+    <Button variant="outline" size="sm" onClick={toggle} aria-pressed={dark}>
+      {dark ? "Light mode" : "Dark mode"}
+    </Button>
+  )
+}
+
+export function BrandKitchenSink({ className, ...props }: React.ComponentProps<"div">) {
+  const words = brand.values.length ? brand.values.map((v) => v.value) : brand.personality
+  return (
+    <div
+      data-slot="brand-kitchen-sink"
+      className={cn("bg-background text-foreground min-h-svh", className)}
+      {...props}
+    >
+      <header className="bg-background/90 sticky top-0 z-10 border-b backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+          <BrandLogo showName className="h-7 text-lg" />
+          <ModeSwitch />
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-5xl flex-col gap-14 px-6 py-12">
+        <div className="flex flex-col gap-3">
+          <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+            {brand.name} components
+          </p>
+          <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+            {brand.headline}
+          </h1>
+          {brand.body ? (
+            <p className="text-muted-foreground max-w-2xl text-lg text-pretty">{brand.body}</p>
+          ) : null}
+        </div>
+
+        <Section id="colors" title="Colours" className="gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {ROLES.map(([role, classes]) => (
+              <div
+                key={role}
+                className={cn("flex h-20 items-end rounded-lg border p-3 text-sm font-medium", classes)}
+              >
+                {role}
+              </div>
+            ))}
+          </div>
+          <div className="flex h-8 overflow-hidden rounded-lg border" aria-label="Chart colours">
+            {CHARTS.map((chart) => (
+              <div key={chart} className={cn("flex-1", chart)} />
+            ))}
+          </div>
+        </Section>
+
+        <Section id="type" title="Type">
+          <p className="font-heading text-5xl font-semibold tracking-tight text-balance">
+            {brand.headline}
+          </p>
+          <p className="font-heading text-2xl font-semibold tracking-tight text-balance">
+            {brand.purpose || brand.headline}
+          </p>
+          <p className="max-w-2xl text-base text-pretty">{brand.body}</p>
+          <p className="text-muted-foreground text-sm">{brand.mission}</p>
+          <code className="bg-muted w-fit rounded-sm px-2 py-1 font-mono text-sm">
+            {`<BrandHero headline="${brand.headline}" />`}
+          </code>
+        </Section>
+
+        <Section id="logo" title="Logo">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="bg-background flex h-32 items-center justify-center rounded-lg border p-4">
+              <BrandLogo showName className="h-12" />
+            </div>
+            <div className="bg-card flex h-32 items-center justify-center rounded-lg border p-4">
+              <BrandLogo variant="color" className="h-14" />
+            </div>
+            <div className="bg-muted text-foreground flex h-32 items-center justify-center rounded-lg border p-4">
+              <BrandLogo variant="mono" className="h-14" />
+            </div>
+            <div className="bg-primary text-primary-foreground flex h-32 items-center justify-center rounded-lg p-4">
+              <BrandLogo variant="mono" showName className="h-12" />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="buttons" title="Buttons">
+          {SIZES.map((size) => (
+            <div key={size} className="flex flex-wrap items-center gap-3">
+              {VARIANTS.map((variant) => (
+                <Button key={variant} variant={variant} size={size}>
+                  {brand.action}
+                </Button>
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button disabled>{brand.action}</Button>
+            <Button variant="outline" disabled>
+              {brand.action}
+            </Button>
+          </div>
+        </Section>
+
+        {words.length ? (
+          <Section id="badges" title="Badges">
+            <div className="flex flex-wrap gap-2">
+              {words.map((word, i) => (
+                <Badge
+                  key={word}
+                  variant={(["default", "secondary", "outline"] as const)[i % 3]}
+                >
+                  {word}
+                </Badge>
+              ))}
+            </div>
+          </Section>
+        ) : null}
+
+        <Section id="fields" title="Fields">
+          <div className="grid max-w-2xl gap-6 sm:grid-cols-3">
+            <div className="grid gap-2">
+              <Label htmlFor="sink-email">Email</Label>
+              <Input id="sink-email" type="email" autoComplete="off" />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sink-disabled">Disabled</Label>
+              <Input id="sink-disabled" disabled defaultValue={brand.name} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sink-invalid">Invalid</Label>
+              <Input
+                id="sink-invalid"
+                aria-invalid
+                defaultValue={brand.name.toLowerCase()}
+              />
+            </div>
+          </div>
+        </Section>
+
+        <Section id="card" title="Card">
+          <Card className="max-w-md">
+            <CardHeader>
+              <CardTitle className="font-heading text-xl">{brand.headline}</CardTitle>
+              <CardDescription>{brand.mission || brand.body}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-pretty">{brand.body}</p>
+            </CardContent>
+            <CardFooter className="gap-3">
+              <Button>{brand.action}</Button>
+            </CardFooter>
+          </Card>
+        </Section>
+
+        <Separator />
+
+        <Section id="hero" title="Hero">
+          <div className="overflow-hidden rounded-xl border">
+            <BrandHero />
+          </div>
+        </Section>
+
+        <Section id="features" title="Feature grid">
+          <div className="overflow-hidden rounded-xl border">
+            <BrandFeatureGrid />
+          </div>
+        </Section>
+
+        <Section id="pricing" title="Pricing card">
+          <div className="flex flex-wrap items-stretch gap-6">
+            <BrandPricingCard />
+            <BrandPricingCard highlighted />
+          </div>
+        </Section>
+
+        <Section id="sign-in" title="Sign in">
+          <div className="flex flex-wrap items-start gap-6">
+            <BrandSignIn />
+            <BrandSignIn error="That email and password do not match." />
+          </div>
+        </Section>
+
+        <Section id="footer" title="Footer">
+          <div className="overflow-hidden rounded-xl border">
+            <BrandFooter />
+          </div>
+        </Section>
+      </main>
+    </div>
+  )
+}
+
+export default BrandKitchenSink

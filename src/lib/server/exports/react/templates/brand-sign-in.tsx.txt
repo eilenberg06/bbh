@@ -1,0 +1,106 @@
+import * as React from "react"
+
+import { BrandLogo } from "@/components/brand/brand-logo"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
+import { brand } from "@/lib/brand-content"
+
+/**
+ * A sign-in form on a card, with the logo and a line in the brand's voice. It only collects the
+ * email and password and hands them to `onSignIn`; where they go is up to the app.
+ */
+
+export type BrandSignInProps = Omit<React.ComponentProps<"div">, "title" | "onSubmit"> & {
+  title?: string
+  description?: string
+  action?: string
+  onSignIn?: (values: { email: string; password: string }) => void
+  /** A message under the form, for example why the last attempt failed. Marks the fields as invalid. */
+  error?: string
+  /** A link under the form, such as "Forgot your password?". */
+  footer?: React.ReactNode
+  disabled?: boolean
+}
+
+export function BrandSignIn({
+  title = `Sign in to ${brand.name}`,
+  description = brand.headline,
+  action = "Sign in",
+  onSignIn,
+  error,
+  footer,
+  disabled = false,
+  className,
+  ...props
+}: BrandSignInProps) {
+  const id = React.useId()
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    onSignIn?.({
+      email: String(form.get("email") ?? ""),
+      password: String(form.get("password") ?? ""),
+    })
+  }
+  return (
+    <Card data-slot="brand-sign-in" className={cn("w-full max-w-sm", className)} {...props}>
+      <CardHeader className="gap-3">
+        <BrandLogo className="h-9" />
+        <CardTitle className="font-heading text-2xl">{title}</CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+      </CardHeader>
+      <form onSubmit={submit} className="flex flex-col gap-6">
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-email`}>Email</Label>
+            <Input
+              id={`${id}-email`}
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              disabled={disabled}
+              aria-invalid={error ? true : undefined}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-password`}>Password</Label>
+            <Input
+              id={`${id}-password`}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              disabled={disabled}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+            />
+          </div>
+          {error ? (
+            <p id={`${id}-error`} role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          ) : null}
+        </CardContent>
+        <CardFooter className="flex flex-col items-stretch gap-3">
+          <Button type="submit" disabled={disabled}>
+            {action}
+          </Button>
+          {footer ? (
+            <div className="text-muted-foreground text-center text-sm">{footer}</div>
+          ) : null}
+        </CardFooter>
+      </form>
+    </Card>
+  )
+}

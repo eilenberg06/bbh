@@ -1,0 +1,67 @@
+import * as React from "react"
+
+import { BrandLogo } from "@/components/brand/brand-logo"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * The foot of a page: the logo with the name, the brand's purpose in a sentence, your links, and
+ * the copyright line. Links are yours to pass; without them none are shown.
+ */
+
+export type BrandFooterLink = { label: string; href: string }
+
+export type BrandFooterProps = React.ComponentProps<"footer"> & {
+  tagline?: string
+  links?: readonly BrandFooterLink[]
+  /** The year in the copyright line; this year by default. */
+  year?: number
+}
+
+export function BrandFooter({
+  tagline = brand.purpose,
+  links = [],
+  year = new Date().getFullYear(),
+  className,
+  ...props
+}: BrandFooterProps) {
+  return (
+    <footer
+      data-slot="brand-footer"
+      className={cn("bg-muted/40 text-foreground border-t", className)}
+      {...props}
+    >
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+        <div className="flex flex-col justify-between gap-8 md:flex-row">
+          <div className="flex max-w-md flex-col gap-3">
+            <BrandLogo showName className="h-8 text-xl" />
+            {tagline ? (
+              <p className="text-muted-foreground text-sm text-pretty">{tagline}</p>
+            ) : null}
+          </div>
+          {links.length ? (
+            <nav aria-label={`${brand.name} links`}>
+              <ul className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
+                {links.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm transition-colors outline-none focus-visible:ring-[3px]"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+        </div>
+        <Separator />
+        <p className="text-muted-foreground text-xs">
+          © {year} {brand.name}
+        </p>
+      </div>
+    </footer>
+  )
+}

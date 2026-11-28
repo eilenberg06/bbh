@@ -1,0 +1,90 @@
+import * as React from "react"
+
+import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * A grid of what the brand stands for: by default its values, each with what it means and its
+ * keywords, under the brand's purpose and mission. Pass `items` to show features of your own in
+ * the same form. With nothing to show it renders nothing.
+ */
+
+export type BrandFeature = {
+  title: string
+  text: string
+  keywords?: readonly string[]
+}
+
+export type BrandFeatureGridProps = Omit<React.ComponentProps<"section">, "title"> & {
+  title?: string
+  intro?: string
+  items?: readonly BrandFeature[]
+}
+
+const VALUES: BrandFeature[] = brand.values.map((v) => ({
+  title: v.value,
+  text: v.meaning,
+  keywords: v.keywords,
+}))
+
+export function BrandFeatureGrid({
+  title = brand.purpose,
+  intro = brand.mission,
+  items = VALUES,
+  className,
+  ...props
+}: BrandFeatureGridProps) {
+  if (!items.length) return null
+  return (
+    <section
+      data-slot="brand-feature-grid"
+      className={cn("bg-background text-foreground", className)}
+      {...props}
+    >
+      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-16">
+        {title || intro ? (
+          <div className="flex max-w-3xl flex-col gap-3">
+            {title ? (
+              <h2 className="font-heading text-3xl font-semibold tracking-tight text-balance">
+                {title}
+              </h2>
+            ) : null}
+            {intro ? (
+              <p className="text-muted-foreground text-lg text-pretty">{intro}</p>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item, i) => (
+            <Card key={item.title} className="h-full">
+              <CardHeader>
+                <span className="text-primary font-mono text-sm">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <CardTitle className="font-heading text-xl">{item.title}</CardTitle>
+                <CardDescription className="text-pretty">{item.text}</CardDescription>
+              </CardHeader>
+              {item.keywords?.length ? (
+                <CardContent className="mt-auto flex flex-wrap gap-1.5">
+                  {item.keywords.map((word) => (
+                    <Badge key={word} variant="outline">
+                      {word}
+                    </Badge>
+                  ))}
+                </CardContent>
+              ) : null}
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

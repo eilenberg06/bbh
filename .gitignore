@@ -29,3 +29,5 @@ vite.config.ts.timestamp-*
 # Checkouts that agents work in, and their caches
 /.claude/worktrees
 /.vite-cache
+
+/.tsconfig.check.json

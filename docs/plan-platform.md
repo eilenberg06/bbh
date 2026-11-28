@@ -99,8 +99,10 @@ and Gradium work through the sandbox's proxy; each F13 drawing takes seconds, so
 never leave a server or a browser running:
 
 ```bash
-scripts/slot npm run check
+scripts/slot scripts/check
 ```
+
+(`scripts/check` is the type check for a checkout that shares `node_modules` through a symlink; plain `npm run check` reports every `./$types` import as missing there.)
 
 ```bash
 scripts/slot npx vitest run src/lib/your-file.test.ts
@@ -121,7 +123,7 @@ before you call a page done. Scratch scripts and screenshots stay in `/tmp`, nev
 repository. Do not run `npm install`. You may fetch public pages for reference (shadcn registries,
 documentation); never commit material captured from a real company.
 
-**Done means.** `scripts/slot npm run check` ends with 0 errors and 0 warnings; your unit tests
+**Done means.** `scripts/slot scripts/check` ends with 0 errors and 0 warnings; your unit tests
 pass; you have run your part against a server and seen it work, with what you saw in the report.
 Then commit only your files (look at `git status` first) on your branch `wp/<id>`, with a message
 that says what was built and ends with these two lines, and do not push:

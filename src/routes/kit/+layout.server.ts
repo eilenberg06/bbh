@@ -4,13 +4,14 @@ import { file } from '#lib/server/board.ts';
 import { loadDraft } from '#lib/server/draft.ts';
 import { listExports } from '#lib/server/export.ts';
 import { listSources } from '#lib/server/intake/sources.ts';
+import { open } from '#lib/audit.ts';
 import { gateStates, isComplete } from '#lib/gates.ts';
 import type { LayoutServerLoad } from './$types';
 
 /**
  * What every page of the kit gets (a page reads it from its own `data`): the brand, its logo, its
- * sources, the exports, and whether the design system is complete. Light unless the address says
- * `?mode=dark`.
+ * sources, the exports, whether the design system is complete and what is still open on the way.
+ * Light unless the address says `?mode=dark`.
  */
 export const load: LayoutServerLoad = async ({ url, fetch }) => {
 	const draft = (await loadDraft()) ?? null;
@@ -22,6 +23,7 @@ export const load: LayoutServerLoad = async ({ url, fetch }) => {
 		logo = svg ? `data:image/svg+xml,${encodeURIComponent(svg)}` : null;
 	}
 	const findings = draft ? await audit(draft) : [];
+	const gates = draft ? gateStates(draft, findings, sources) : [];
 	return {
 		draft,
 		mode,
@@ -31,7 +33,13 @@ export const load: LayoutServerLoad = async ({ url, fetch }) => {
 		sources,
 		exports: draft ? await listExports(draft, url.origin, fetch) : [],
 		/** True when every gate is passed. Until then the kit says it is a draft. */
-		complete: draft ? isComplete(gateStates(draft, findings, sources)) : false,
-		published: draft?.published ?? null
+		complete: draft ? isComplete(gates) : false,
+		published: draft?.published ?? null,
+		/** The findings nobody has accepted yet, of every severity, most severe first. The draft banner counts them. */
+		findings: open(findings, 'nice'),
+		/** Every gate in order, with what it still needs. */
+		gates: gates.map(({ gate, passed, missing }) => ({ id: gate.id, title: gate.title, passed, missing })),
+		/** When this was loaded, for the footer's date while the kit is a draft. */
+		asOf: new Date().toISOString()
 	};
 };

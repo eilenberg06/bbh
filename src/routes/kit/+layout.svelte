@@ -2,47 +2,96 @@
 	// Tailwind and the shadcn variables, as under /brand. The voice page at / stays unstyled.
 	import '../../app.css';
 	import { page } from '$app/state';
+	import { at } from '#lib/at.ts';
+	import { copyOf } from '#lib/components/brand/kit.ts';
 	import Theme from '#lib/components/brand/Theme.svelte';
-	import { KIT_GROUPS, KIT_PAGES } from '#lib/kit.ts';
-	import { fontsHref, lookOf } from '#lib/theme.ts';
+	import BodyTheme from '#lib/components/kit/shell/BodyTheme.svelte';
+	import DraftBanner from '#lib/components/kit/shell/DraftBanner.svelte';
+	import Footer from '#lib/components/kit/shell/Footer.svelte';
+	import PhoneBar from '#lib/components/kit/shell/PhoneBar.svelte';
+	import Sidebar from '#lib/components/kit/shell/Sidebar.svelte';
+	import { googleFontsHref, isBare, onDarkLogo, pageHref } from '#lib/components/kit/shell/nav.ts';
+	import { lookOf, themeVars } from '#lib/theme.ts';
 	import type { LayoutProps } from './$types';
 
 	/**
-	 * Placeholder shell of the kit: the navigation from `KIT_PAGES` and the page, in the brand's
-	 * look. Work package "kit-shell" replaces the body; the pages do not depend on what is in here.
+	 * The brand kit as a site of the brand's own: its sign and name, the pages from `KIT_PAGES` as a
+	 * sidebar on wide screens and a sheet on phones, light and dark, a line for the team while the
+	 * design system is a draft, and a footer with the date. All of it in the brand's look; nothing
+	 * in it speaks of the tool the kit was made with, since partners and agencies read it.
+	 *
+	 * Every page renders, with or without a brand: each says for itself what is not there yet.
+	 * The printed kit and single pieces rendered for a picture (`?only=`) get the look, not the site.
 	 */
 	let { data, children }: LayoutProps = $props();
+
 	const look = $derived(lookOf(data.draft));
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
+	const name = $derived(data.draft?.name ?? null);
+	const fonts = $derived(googleFontsHref(look));
+	const bare = $derived(isBare(page.url, at('/kit/print')));
+	const home = $derived(pageHref(at('/kit'), data.mode));
+	// A logo drawn for dark backgrounds, where the logo pack has one.
+	const logo = $derived((data.mode === 'dark' && data.logo && onDarkLogo(data.exports)) || data.logo);
+	const description = $derived(data.draft ? copyOf(data.draft).body : '');
+	const background = $derived(themeVars(look, data.mode)['--background']);
 </script>
 
 <svelte:head>
-	<title>{data.draft ? `${data.draft.name} brand` : 'Brand kit'}</title>
-	<link rel="stylesheet" href={fontsHref([look])} />
+	<title>{name ? `${name} brand guidelines` : 'Brand guidelines'}</title>
+	{#if fonts}<link rel="stylesheet" href={fonts} />{/if}
+	{#if data.logo}<link rel="icon" href={data.logo} />{/if}
+	{#if description}<meta name="description" content={description} />{/if}
+	<meta name="theme-color" content={background} />
+	{#if data.draft && !data.published}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
-<Theme {look} mode={data.mode} class="min-h-screen">
-	<div class="mx-auto grid max-w-[84rem] gap-8 px-4 py-6 md:grid-cols-[13rem_1fr]">
-		<nav class="grid content-start gap-4 text-sm">
-			<a class="heading text-lg" href="/kit{query}">{data.draft?.name ?? 'Brand kit'}</a>
-			{#each KIT_GROUPS as group (group)}
-				<div class="grid gap-1">
-					<p class="eyebrow text-muted-foreground">{group}</p>
-					{#each KIT_PAGES.filter((entry) => entry.group === group) as entry (entry.id)}
-						<a
-							class={['rounded-md px-2 py-1', page.url.pathname === entry.path ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60']}
-							href="{entry.path}{query}">{entry.title}</a
-						>
-					{/each}
-				</div>
-			{/each}
-		</nav>
-		<main class="min-w-0">
-			{#if !data.draft}
-				<p class="text-muted-foreground">No brand has been started yet. <a class="underline" href="/start">Start one.</a></p>
-			{:else}
-				{@render children()}
-			{/if}
-		</main>
-	</div>
-</Theme>
+<BodyTheme {look} mode={data.mode} />
+
+{#if bare}
+	<Theme {look} mode={data.mode} class="min-h-screen">
+		{@render children()}
+	</Theme>
+{:else}
+	<!--
+		The phone bar is exactly 3.5rem high and sticks to the top; the wide layout has no bar. Pages
+		put their own sticky parts below it through --kit-sticky-top.
+	-->
+	<Theme {look} mode={data.mode} class="min-h-screen [--kit-sticky-top:3.5rem] lg:[--kit-sticky-top:0px]">
+		<a
+			href="#content"
+			class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+			>Skip to the content</a
+		>
+		<div id="top" class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+			<Sidebar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
+			<PhoneBar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
+			<div class="flex min-h-dvh min-w-0 flex-col">
+				{#if data.draft}
+					<DraftBanner findings={data.findings} gates={data.gates} complete={data.complete} published={data.published} />
+				{/if}
+				<main id="content" tabindex="-1" class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-8 pb-16 outline-none sm:px-8 sm:pt-12 lg:px-12 lg:pt-14">
+					<!-- A page that cannot draw itself (one that has no empty state yet) leaves the site around it standing. -->
+					<svelte:boundary onerror={(error) => console.error('[kit] a page failed to render:', error)}>
+						{@render children()}
+						{#snippet failed()}
+							<div class="max-w-2xl rounded-lg border border-dashed border-border px-5 py-8 sm:px-8">
+								{#if data.draft}
+									<p class="heading text-xl/7">This page cannot be shown right now.</p>
+									<p class="mt-2 text-muted-foreground">The rest of the guidelines are in the navigation.</p>
+								{:else}
+									<p class="heading text-xl/7">No brand has been started yet.</p>
+									<p class="mt-2 text-muted-foreground">This page fills in as the brand is decided.</p>
+									<a
+										class="no-print mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+										href="/start">Start a brand</a
+									>
+								{/if}
+							</div>
+						{/snippet}
+					</svelte:boundary>
+				</main>
+				<Footer {name} published={data.published} asOf={data.asOf} mode={data.mode} />
+			</div>
+		</div>
+	</Theme>
+{/if}

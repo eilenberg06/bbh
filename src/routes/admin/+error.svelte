@@ -21,6 +21,6 @@
 	</section>
 	<div class="flex flex-wrap gap-3">
 		<Button href={withParams(page.url, '/account', { next: null })}>Your account</Button>
-		<Button variant="ghost" href={withParams(page.url, '/start', { next: null })}>Back to the start</Button>
+		<Button variant="ghost" href={withParams(page.url, '/', { next: null })}>Back to your brands</Button>
 	</div>
 </Shell>

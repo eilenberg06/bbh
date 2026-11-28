@@ -32,7 +32,7 @@ const AUTH_PAGES = /^\/(signin|signup|signout)(\/|$)/;
  * fallback. Full addresses, `//other.site`, backslashes and control characters all fall back, so no
  * value from a link can send a person somewhere else.
  */
-export function safeNext(value: string | null | undefined, fallback = '/start'): string {
+export function safeNext(value: string | null | undefined, fallback = '/'): string {
 	if (!value || value.length > 2000) return fallback;
 	if (!value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(value)) return fallback;
 	try {
@@ -60,6 +60,15 @@ type Event = { locals: App.Locals; url: URL };
 export function requireUser(event: Event): User {
 	if (event.locals.user) return event.locals.user;
 	redirect(303, signInAddress(hereOf(event.url)));
+}
+
+/**
+ * The signed-in person, for an endpoint a page calls with `fetch`: someone not signed in gets 401
+ * (a redirect to the sign-in page would only confuse the script that called).
+ */
+export function requireSignedIn(event: { locals: App.Locals }): User {
+	if (event.locals.user) return event.locals.user;
+	error(401, 'Sign in first.');
 }
 
 /**

@@ -35,7 +35,8 @@ describe('global routes', () => {
 	it('ignores route groups and says who may open one', () => {
 		expect(isGlobalRoute('/(front)/signin')).toBe(true);
 		expect(isGlobalRoute('/(brand)/kit')).toBe(false);
-		expect(globalRoute('/api/chat')).toBe('open');
+		expect(globalRoute('/api/chat')).toBe('user');
+		expect(globalRoute('/voice')).toBe('open');
 		expect(globalRoute('/kit')).toBeUndefined();
 	});
 });

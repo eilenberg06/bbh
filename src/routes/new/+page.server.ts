@@ -1,0 +1,43 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { slugify } from '#lib/brands.ts';
+import { requireUser } from '#lib/server/accounts/guard.ts';
+import { inMode } from '#lib/server/accounts/pages.ts';
+import { createBrand, slugProblem } from '#lib/server/brands/registry.ts';
+import { slugFormProblem, tidySlug } from '#lib/components/front/slug.ts';
+import { modeOf } from '../account/forms.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+/**
+ * A new brand: its name, and its address (the slug), which is made from the name and may be
+ * changed here. The person who makes it is its first member. Then on to the brand's own start
+ * page, which offers the two ways in (the brand that exists, or the idea).
+ */
+
+export const load: PageServerLoad = (event) => {
+	const user = requireUser(event);
+	return { user: { email: user.email, admin: user.admin }, mode: modeOf(event.url) };
+};
+
+const text = (form: FormData, name: string, max: number) => {
+	const value = form.get(name);
+	return typeof value === 'string' ? value.slice(0, max) : '';
+};
+
+export const actions: Actions = {
+	create: async (event) => {
+		const user = requireUser(event);
+		const form = await event.request.formData();
+		const name = text(form, 'name', 200).trim();
+		const typed = tidySlug(text(form, 'slug', 200));
+		if (!name) return fail(400, { field: 'name' as const, message: 'Give the brand a name. A working name is fine.', name, slug: typed });
+		if (name.length > 80) return fail(400, { field: 'name' as const, message: 'Keep the name under 80 characters.', name, slug: typed });
+		const slug = typed || slugify(name);
+		const problem = slugFormProblem(slug) ?? (await slugProblem('', slug));
+		if (problem) return fail(400, { field: 'slug' as const, message: problem, name, slug });
+		// The registry makes the slug from what it is given; a checked slug comes back as it is
+		// (or with -2 if another request took it a moment ago).
+		const brand = await createBrand({ name: slug, createdBy: user.id });
+		console.log(`[front] ${user.email} made the brand ${brand.slug} ("${name}").`);
+		redirect(303, inMode(event.url, `/b/${brand.slug}/start`));
+	}
+};

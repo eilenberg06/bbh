@@ -5,17 +5,19 @@ import { requireAdmin } from '#lib/server/accounts/guard.ts';
 import { createInvite, inviteLink, listInvites, revokeInvite, stateOf } from '#lib/server/accounts/invites.ts';
 import { ago, inMode } from '#lib/server/accounts/pages.ts';
 import { clearSessionCookie, endSessionsOf, sessionsOf } from '#lib/server/accounts/sessions.ts';
+import { listBrands } from '#lib/server/brands/registry.ts';
+import { memberEmails, summarizeAll } from '#lib/components/front/summary.server.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
  * For our team only: invites (accounts are by invite only), every account, when each last signed
  * in, and ending an account's sessions. Also whether the team's own sign-in works (the admin list
- * and the code service). The brands will be listed here too, by the package that brings them.
+ * and the code service), and every brand with its people, its state and when it last changed.
  */
 
 export const load: PageServerLoad = async (event) => {
 	const me = requireAdmin(event);
-	const [accounts, invites] = await Promise.all([listAccounts(), listInvites()]);
+	const [accounts, invites, brands] = await Promise.all([listAccounts(), listInvites(), listBrands()]);
 	const emailOf = new Map(accounts.map((account) => [account.id, account.email]));
 	const rows = await Promise.all(
 		accounts.map(async (account) => ({
@@ -34,7 +36,21 @@ export const load: PageServerLoad = async (event) => {
 	const list = adminList();
 	const vonage = vonageSettings();
 	const known = new Set(accounts.map((account) => account.email));
+	const summaries = await summarizeAll(brands, { origin: event.url.origin, fetch: event.fetch, access: 'admin' });
+	const brandRows = await Promise.all(
+		summaries.map(async (brand) => ({
+			id: brand.id,
+			slug: brand.slug,
+			name: brand.name,
+			state: brand.signedOff ? ('signed off' as const) : brand.started ? ('draft' as const) : ('not started' as const),
+			progress: brand.started ? `${brand.passed} of ${brand.total} steps` : '',
+			changed: ago(brand.changedAt, now),
+			members: (await memberEmails(brand.id)).map((member) => member.email)
+		}))
+	);
+	const slugOf = new Map(brands.map((brand) => [brand.id, brand.slug]));
 	return {
+		brands: brandRows,
 		accounts: rows,
 		invites: invites.slice(0, 100).map((invite) => {
 			const state = stateOf(invite, now);
@@ -42,7 +58,7 @@ export const load: PageServerLoad = async (event) => {
 				id: invite.id,
 				state,
 				email: invite.email ?? null,
-				brand: invite.brand ?? null,
+				brand: invite.brand ? (slugOf.get(invite.brand) ?? 'a brand that is gone') : null,
 				by: emailOf.get(invite.createdBy) ?? 'an account that is gone',
 				created: ago(invite.createdAt, now),
 				detail:

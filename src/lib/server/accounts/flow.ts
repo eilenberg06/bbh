@@ -1,3 +1,4 @@
+import { joinInvitedBrand } from './brand-invite.ts';
 import { accountById, checkPassword, createAccount, findAccount, newAccountProblem, newId, noteSignIn, setPassword } from './accounts.ts';
 import { adminFor, normalizeEmail, vonageSettings, type Admin } from './config.ts';
 import { INVITE_REFUSED, readInvite, releaseInvite, useInvite } from './invites.ts';
@@ -166,7 +167,9 @@ export async function signUp(email: string, password: string, next: string, who:
 		await releaseInvite(inviteToken!, id);
 		return refused(created.field, created.message);
 	}
-	return afterPassword(created.account.email, created.account.id, next, who);
+	// An invite from a brand's people makes the new account one of them, and it lands in that brand.
+	const brand = await joinInvitedBrand(used.invite, created.account.id);
+	return afterPassword(created.account.email, created.account.id, brand ? `/b/${brand.slug}` : next, who);
 }
 
 /** Checks the code a waiting admin session was sent. */

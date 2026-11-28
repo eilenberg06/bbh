@@ -10,13 +10,13 @@ export type GlobalAccess = 'open' | 'user';
 
 /**
  * The first segment of every route that belongs to no brand, and who may open it. `''` is `/`
- * itself. The voice page's `/api/*` spends model and speech credit; it moves to `'user'` together
- * with the front door (sign-up is by invite, so that closes it to strangers).
+ * itself. The voice page's `/api/*` spends model and speech credit, so it needs someone signed in
+ * (sign-up is by invite, so that closes it to strangers); the pages ask for sign-in themselves.
  */
 export const GLOBAL_ROOTS: Readonly<Record<string, GlobalAccess>> = {
 	'': 'open',
 	voice: 'open',
-	api: 'open',
+	api: 'user',
 	health: 'open',
 	signin: 'open',
 	signup: 'open',

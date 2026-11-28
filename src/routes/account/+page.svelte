@@ -7,7 +7,7 @@
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
 	import Shell from './Shell.svelte';
-	import { actionOf } from './forms.ts';
+	import { actionOf, withParams } from './forms.ts';
 	import type { PageProps } from './$types';
 
 	/** One's own account: the password, and the sessions that are open on other devices. */
@@ -40,6 +40,37 @@
 			{#if data.admin}<Badge variant="secondary">Team</Badge>{/if}
 		</h1>
 		<p class="text-muted-foreground">Account made {data.since}.</p>
+	</section>
+
+	<section
+		class="grid gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6"
+		aria-labelledby="brands-title"
+	>
+		<div class="flex flex-wrap items-center gap-3">
+			<div class="grid gap-1">
+				<h2 id="brands-title" class="heading text-xl">Your brands</h2>
+				<p class="text-sm text-muted-foreground">
+					{data.brands.length
+						? `You belong to ${data.brands.length} brand${data.brands.length === 1 ? '' : 's'}.`
+						: 'You belong to no brand yet. Start one, or ask a colleague for an invite to theirs.'}
+				</p>
+			</div>
+			<Button variant="outline" size="sm" href={withParams(page.url, '/new')} class="ms-auto">Start a new brand</Button>
+		</div>
+		{#if data.brands.length}
+			<ul class="grid divide-y divide-border rounded-lg border-(length:--border-width) border-border">
+				{#each data.brands as brand (brand.id)}
+					<li class="flex flex-wrap items-center gap-3 p-3">
+						<div class="grid min-w-0 flex-1 gap-0.5">
+							<p class="truncate text-sm font-medium">{brand.name}</p>
+							<p class="truncate font-mono text-xs text-muted-foreground">/b/{brand.slug}</p>
+						</div>
+						<Button variant="outline" size="sm" href={withParams(page.url, `/b/${brand.slug}`)}>Open<span class="sr-only"> {brand.name}</span></Button>
+						<Button variant="ghost" size="sm" href={withParams(page.url, `/b/${brand.slug}/team`)}>Team<span class="sr-only"> of {brand.name}</span></Button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</section>
 
 	<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">

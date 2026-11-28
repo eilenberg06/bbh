@@ -87,10 +87,25 @@ The user has run the first version locally with all three keys (voice, Claude br
 
 The ideas / review / animation-options flow was tested in the cloud sandbox with live F13 and a scripted stand-in for the Claude API (no Anthropic key there), including streamed animation replies, a failed review, a failed redraw, a failed chat request and approving an option that is not built. Not yet run against the real Claude API: whether real reviews and animations are good, the strict array-of-objects tool schemas, structured output together with `fallbacks`, and the `[screen]` timing in voice mode.
 
-## Next steps, in order
+## Local test checklist (next session)
 
-1. Run the new flow locally end to end and fix what the real Claude API turns up.
-2. Tune end-of-turn feel by ear: `VAD_HORIZON_S`, `VAD_THRESHOLD`, `VAD_STEPS` at the top of `src/lib/voice.ts`.
-3. Tune the reviewer's bar (`review` in `logo.ts`) if it redraws too often or too rarely, and the `subject` wording if F13 marks look too illustrative.
-4. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.
-5. Later, only if asked: barge-in, Node adapter for deployment, a password.
+First real end-to-end run of this version. Work through it in order with the user at the microphone; fix what breaks, and run `npm run check` after each fix. Before starting: `git pull`, `npm install` (adds `@resvg/resvg-js`), and all three keys in `.env`.
+
+Cost: each logo is 1 to 3 F13 drawings plus 1 to 3 reviews; each animation option is one long Claude reply. Ask the user before running anything in a loop.
+
+1. **Server calls with the real API (no microphone).** With `npm run dev` running, POST to `/api/chat` with curl: `{"text":"Hello"}`, then a second turn sending back the `history` it returned. Expect a short question and the history accepted unchanged. A 400 here most likely means a tool schema the API rejects (strict arrays of objects in `show_ideas`, `show_animation_ideas`, `animate_logo`) or `fallbacks` with this model; the error message names the field.
+2. **Review.** POST `/api/logo` with `{"subject":"a red fox, sitting, side view"}`. Expect `svg`, `attempts` with real verdicts, and `shown`. If every attempt says `not reviewed (...)`, the structured-output request is failing: read the message (suspect `output_config.format` together with `fallbacks`; try without `fallback` in `review`).
+3. **Animation.** Take that `svg` and POST `/api/animate` with `{"svg": ..., "motion": "the fox's tail sways"}`. Open the returned SVG in Chrome: it should move, look like the same drawing, and loop smoothly. Then POST again with `previous` set to the result and `motion` "slower": only the speed should change.
+4. **Typed conversation in the page.** Without voice: interview, three ideas appear, nothing is drawn before you pick, the logo appears with review lines in the caption, the agent asks "like it?" on its own, animation options A-C appear, building two plus your own gives three options, "make B slower" changes only B, approving one outlines it.
+5. **Spoken conversation.** Same flow by voice. Check: replies are one short sentence; the agent never reads lists aloud; the Gradium WebSockets connect (browser console); the turn ends about a second after you stop; a logo finishing while you talk does not cut you off (the `[screen]` message waits for your next turn).
+6. **Judge by eye and tune.** Reviewer too strict or too lax: the prompt in `review()` in `logo.ts`. Marks too illustrative: the `SUBJECT` description in `brain.ts`. Speech still too long: the "How to talk" lines in `SYSTEM`. End of turn too eager or too slow: `VAD_*` constants in `voice.ts`.
+
+Report back per step: passed, fixed (what), or failed (with the error).
+
+## Pending from the cloud session
+
+- Research on reliably producing *stylised* logo marks (F13 style words vs Claude restyling the F13 SVG vs Claude drawing it) is running in the cloud session. If it finds a reliable method, one of the three logo ideas becomes a stylised option every time. Not in the code yet.
+
+## Later, only if asked
+
+Barge-in, Node adapter for deployment, a password. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.

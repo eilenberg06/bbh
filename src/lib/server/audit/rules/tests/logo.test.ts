@@ -8,13 +8,14 @@ import type { Draft } from '#lib/brand.ts';
 import type { Extract, Source } from '#lib/intake.ts';
 import type { AuditContext } from '../../index.ts';
 import { inspect, materialLogos, pathBounds, rules } from '../logo.ts';
+import { CAPTURE_DIR, LOGO_ID } from '#lib/existing-fixture.ts';
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 const existing = (): Draft => ({ ...fresh(), name: 'Lumen & Rye', path: 'existing' });
 const halde = readFileSync('fixtures/fresh/logo-1.svg', 'utf8');
 const bakery = readFileSync('fixtures/site/logo.svg', 'utf8');
 const captured = (): Brand =>
-	JSON.parse(readFileSync('fixtures/existing/captures/127-0-0-1-36465-mx0w01jl/brand.json', 'utf8')) as Brand;
+	JSON.parse(readFileSync(`${CAPTURE_DIR}/brand.json`, 'utf8')) as Brand;
 
 const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==';
 
@@ -162,7 +163,7 @@ describe('no vector logo', () => {
 	it('points at the vector in the material when none is chosen, without blocking', async () => {
 		const draft = existing();
 		delete draft.chosen.logo;
-		const failedUpload = source('logo-66d98519', {
+		const failedUpload = source(LOGO_ID, {
 			status: 'failed',
 			name: 'lumen-and-rye-logo.svg',
 			file: { name: 'lumen-and-rye-logo.svg', type: 'image/svg+xml', size: 451, path: 'lumen-and-rye-logo.svg' }

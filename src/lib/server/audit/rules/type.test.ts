@@ -96,7 +96,7 @@ describe('type rules', () => {
 		const scale = findings[0];
 		expect(scale.severity).toBe('nice');
 		expect(scale.detail).toContain('16 and 17 px');
-		expect(scale.evidence?.[0]).toContain('127.0.0.1:36465/index.html');
+		expect(scale.evidence?.[0]).toContain('lumenandrye.example');
 	});
 
 	it('blocks a licensed face without files and offers the closest presets', async () => {

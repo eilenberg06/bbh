@@ -6,6 +6,7 @@ import { artworkMask, background, colorWord, dominantColors, shareLightOnWhite, 
 import { gifFrames, openPicture, renderSvg, sniff } from './decode.ts';
 import { logoLayout } from './layout.ts';
 import { cleanSvg, svgColors, svgSize, svgText, svgTitle } from './svg.ts';
+import { LOGO_FILE } from '#lib/existing-fixture.ts';
 
 /** A picture drawn for the test, as pixels and as encoded bytes. */
 function drawn(width: number, height: number, paint: (context: ReturnType<ReturnType<typeof createCanvas>['getContext']>) => void) {
@@ -16,7 +17,7 @@ function drawn(width: number, height: number, paint: (context: ReturnType<Return
 	return { canvas, pixels };
 }
 
-const FIXTURE_LOGO = readFileSync('fixtures/existing/sources/logo-66d98519/lumen-and-rye-logo.svg', 'utf8');
+const FIXTURE_LOGO = readFileSync(LOGO_FILE, 'utf8');
 
 describe('colours', () => {
 	it('finds flat colours with their shares, exactly as drawn', () => {

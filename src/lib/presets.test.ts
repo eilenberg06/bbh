@@ -7,10 +7,11 @@ import type { Source } from '#lib/intake.ts';
 import { MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
 import type { Evidence } from '#lib/server/adopt/index.ts';
 import { curveOf, describeCurve, fitRadius, parseShadow, readMotion, readRoundness, readSurface, shadowKind, toRem, writeShadow } from '#lib/server/adopt/adopters/shape.ts';
+import { CAPTURE_DIR } from '#lib/existing-fixture.ts';
 
 /** The made-up bakery's capture (fixtures/existing) and helpers to bend it. */
 
-const CAPTURE = 'fixtures/existing/captures/127-0-0-1-36465-mx0w01jl';
+const CAPTURE = CAPTURE_DIR;
 const fixture = () => JSON.parse(readFileSync(`${CAPTURE}/brand.json`, 'utf8')) as Brand;
 const site: Source = { id: 'website-fixture1', kind: 'website', name: 'lumenandrye.example', addedAt: '', status: 'read', captureId: 'x' };
 const draft = { name: 'Lumen & Rye' } as Draft;

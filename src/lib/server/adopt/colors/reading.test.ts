@@ -8,8 +8,9 @@ import type { Extract, SeenColor, Source, SourceKind } from '#lib/intake.ts';
 import type { Evidence } from '../index.ts';
 import { harmonyOf, mapColors, neutralOf, readColors } from './reading.ts';
 import { collect, type Seen } from './seen.ts';
+import { CAPTURE_DIR, LOGO_ID, TEXT_ID, WEBSITE_ID } from '#lib/existing-fixture.ts';
 
-const RUN = 'fixtures/existing/captures/127-0-0-1-36465-mx0w01jl';
+const RUN = CAPTURE_DIR;
 const fixtureBrand = () => JSON.parse(readFileSync(`${RUN}/brand.json`, 'utf8')) as Brand;
 const fixtureSources = () => (JSON.parse(readFileSync('fixtures/existing/sources.json', 'utf8')) as Source[]).filter((source) => source.status === 'read');
 
@@ -100,7 +101,7 @@ describe('reading the fixture bakery', () => {
 		expect(reading.alternatives).toBeUndefined();
 		expect(reading.origin.from).toBe('captured');
 		expect(reading.origin.confidence).toBeGreaterThanOrEqual(0.7);
-		expect(reading.origin.sources).toEqual(expect.arrayContaining(['website-fixture1', 'text-92922b50']));
+		expect(reading.origin.sources).toEqual(expect.arrayContaining([WEBSITE_ID, TEXT_ID]));
 		expect(reading.title).toBe('As on lumenandrye.example');
 	});
 });
@@ -114,7 +115,8 @@ describe('collecting colours', () => {
 		expect(rust.buttons).toBeGreaterThan(0);
 		expect(rust.buttonText).toBe('#FFFFFF');
 		expect(rust.names).toContain('rust');
-		expect(rust.sources.sort()).toEqual(['text-92922b50', 'website-fixture1']);
+		// The uploaded logo is drawn in it too.
+		expect(rust.sources.sort()).toEqual([LOGO_ID, TEXT_ID, WEBSITE_ID].sort());
 		expect(seen.find((entry) => entry.hex === '#E7DAC5')?.names).toEqual(['oat']);
 	});
 

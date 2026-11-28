@@ -8,18 +8,27 @@ import type { Draft } from '#lib/brand.ts';
 import type { Extract, Source } from '#lib/intake.ts';
 import type { AuditContext } from '../../index.ts';
 import { rules } from '../assets.ts';
+import { CAPTURE_DIR, LOGO_ID, TEXT_ID, WEBSITE_ID } from '#lib/existing-fixture.ts';
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 const bakerySources = () => JSON.parse(readFileSync('fixtures/existing/sources.json', 'utf8')) as Source[];
-const captured = () => JSON.parse(readFileSync('fixtures/existing/captures/127-0-0-1-36465-mx0w01jl/brand.json', 'utf8')) as Brand;
+const captured = () => JSON.parse(readFileSync(`${CAPTURE_DIR}/brand.json`, 'utf8')) as Brand;
 
-/** The bakery after adoption: what the fixture's sources would give, decided from the site and the leaflet. */
+/** The bakery after adoption: what the fixture's sources would give, decided from the site and the leaflet, the logo from its upload. */
 function adopted(): Draft {
 	const draft: Draft = { ...fresh(), name: 'Lumen & Rye', path: 'existing' };
-	const origin = { from: 'captured' as const, sources: ['website-fixture1', 'text-92922b50'], confidence: 0.9 };
-	draft.origins = { colors: origin, fonts: origin, imagery: origin };
+	const origin = { from: 'captured' as const, sources: [WEBSITE_ID, TEXT_ID], confidence: 0.9 };
+	draft.origins = { colors: origin, fonts: origin, imagery: origin, logo: { from: 'captured', sources: [LOGO_ID], confidence: 0.9 } };
 	return draft;
 }
+
+/** The bakery's sources with the logo upload as it was before logos could be read: failed. */
+const withFailedLogo = () =>
+	bakerySources().map((source): Source => {
+		if (source.id !== LOGO_ID) return source;
+		const { extract: _extract, ...rest } = source;
+		return { ...rest, status: 'failed', error: 'This server cannot read a logo source yet.' };
+	});
 
 function contextOf(draft: Draft, sources: Source[], captured?: Brand): AuditContext {
 	const read = sources.filter((source) => source.status === 'read' && source.extract);
@@ -67,14 +76,14 @@ describe('the Halde brand (fresh, no sources)', () => {
 
 describe('the bakery (existing brand)', () => {
 	it('reports the logo upload that failed, with ways to read it again or remove it', async () => {
-		const findings = await run(contextOf(adopted(), bakerySources(), captured()));
-		const failed = findings.find((finding) => finding.id === 'source-failed:logo-66d98519')!;
+		const findings = await run(contextOf(adopted(), withFailedLogo(), captured()));
+		const failed = findings.find((finding) => finding.id === `source-failed:${LOGO_ID}`)!;
 		expect(failed.severity).toBe('should');
 		expect(failed.detail).toContain('This server cannot read a logo source yet.');
 		expect(failed.detail).toContain('logo file');
 		expect(failed.alternatives?.map((alternative) => alternative.action)).toEqual([
-			{ tool: 'read_source_again', input: { id: 'logo-66d98519' } },
-			{ tool: 'remove_source', input: { id: 'logo-66d98519' } }
+			{ tool: 'read_source_again', input: { id: LOGO_ID } },
+			{ tool: 'remove_source', input: { id: LOGO_ID } }
 		]);
 		expectCallable(findings);
 	});
@@ -171,7 +180,10 @@ describe('uploads no decision uses', () => {
 	});
 
 	it('leaves texts, websites and failed uploads to the other rules', async () => {
-		const findings = await run(contextOf(adopted(), bakerySources()));
+		const findings = await run(contextOf(adopted(), withFailedLogo()));
 		expect(findings.filter((finding) => finding.rule === 'upload-unused')).toEqual([]);
+		// The logo upload read and taken into the logo is no unused upload either.
+		const read = await run(contextOf(adopted(), bakerySources()));
+		expect(read.filter((finding) => finding.rule === 'upload-unused')).toEqual([]);
 	});
 });

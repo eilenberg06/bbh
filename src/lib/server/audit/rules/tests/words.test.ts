@@ -6,6 +6,7 @@ import type { Brand } from '#lib/brand-json.ts';
 import type { Source } from '#lib/intake.ts';
 import type { AuditContext } from '../../index.ts';
 import { languageOf, looksLikeTagline, rules, specificMeaning, uses, wordRules } from '../words.ts';
+import { CAPTURE_DIR, CAPTURE_ID } from '#lib/existing-fixture.ts';
 
 /**
  * The word rules against the two fixtures: the finished Halde brand (fresh) and the bakery Lumen &
@@ -20,7 +21,7 @@ const read = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
 
 const halde = () => read<Draft>('fixtures/fresh/draft.json');
 
-const CAPTURE = 'fixtures/existing/captures/127-0-0-1-36465-mx0w01jl/brand.json';
+const CAPTURE = `${CAPTURE_DIR}/brand.json`;
 
 /** The guideline page's voice paragraph, as a reader of the website (or of a PDF of it) gives it. */
 const GUIDELINE_VOICE = 'We write like we talk across the counter: warm, short, a little dry. We never say artisanal.';
@@ -100,13 +101,16 @@ describe('the finished Halde brand', () => {
 
 describe('the bakery after adoption', () => {
 	it("notices that the capture calls it by its tagline, and offers to fix the capture's name", async () => {
-		const findings = await run(bakeryContext());
+		// As captures named it before they wrote site.json: by the tagline of its home page.
+		const old = read<Brand>(CAPTURE);
+		old.meta.name = 'slow bread, baked before sunrise';
+		const findings = await run({ ...bakeryContext(), captured: old });
 		const name = findings.find((finding) => finding.id === 'brand-name:slow-bread-baked-before-sunrise');
 		expect(name?.severity).toBe('should');
 		expect(name?.title).toContain('reads like a tagline');
 		expect(name?.alternatives?.[0].action).toEqual({
 			tool: 'curate_capture',
-			input: { id: '127-0-0-1-36465-mx0w01jl', title: 'Lumen & Rye' }
+			input: { id: CAPTURE_ID, title: 'Lumen & Rye' }
 		});
 		// The logo's label and the page titles agree with the brand's name: nothing to say about them.
 		expect(findings.filter((finding) => finding.rule === 'brand-name')).toHaveLength(1);
@@ -340,8 +344,8 @@ describe('the capture', () => {
 		expect(conflicts.map((finding) => finding.id)).toEqual(['capture-conflicts:q2']);
 		expect(conflicts[0].area).toBe('logo');
 		expect(conflicts[0].alternatives?.map((alternative) => alternative.action)).toEqual([
-			{ tool: 'curate_capture', input: { id: '127-0-0-1-36465-mx0w01jl', answers: { q2: 'Follow the guidelines: mark and wordmark' } } },
-			{ tool: 'curate_capture', input: { id: '127-0-0-1-36465-mx0w01jl', answers: { q2: 'Follow the site: wordmark alone' } } }
+			{ tool: 'curate_capture', input: { id: CAPTURE_ID, answers: { q2: 'Follow the guidelines: mark and wordmark' } } },
+			{ tool: 'curate_capture', input: { id: CAPTURE_ID, answers: { q2: 'Follow the site: wordmark alone' } } }
 		]);
 	});
 });

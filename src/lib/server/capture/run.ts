@@ -1,0 +1,571 @@
+// Orchestrates one brand capture: crawl -> measure -> read guidelines -> Claude -> brand.json
+import fs from "fs";
+import path from "path";
+import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
+import { launchBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
+import {
+  aggregateColors,
+  colorEntries,
+  familySummary,
+  mapFontFiles,
+  familyEntries,
+  textStyleEntries,
+  scaleEntry,
+  shapeEntries,
+  motionEntries,
+  buttonEntries,
+  cardEntry,
+  copyEntries,
+  nid,
+  shortUrl,
+} from "./analyze/observed";
+import { parseDeclared, type Declared } from "./analyze/declared";
+import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
+import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
+import { emit, runDir } from "./runs";
+import { isChromatic, parseColor, plural, hexDelta, toOklch } from "./color";
+
+const MAX_SITE_PAGES = 5;
+const MAX_GUIDE_PAGES = 10;
+
+export async function runBrand(id: string, input: RunInput) {
+  const t0 = Date.now();
+  const dir = runDir(id);
+  const send = (ev: DistributiveOmit<RunEvent, "t">) => emit(id, { ...ev, t: Date.now() - t0 } as RunEvent);
+  const step = (sid: string, label: string, status: "active" | "done" | "skipped" = "active") => send({ type: "step", id: sid, label, status });
+  const find = (s: string, text: string, extra: Partial<Extract<RunEvent, { type: "finding" }>> = {}) => send({ type: "finding", step: s, text, ...extra });
+  const host = shortUrl(input.url);
+
+  const browser = await launchBrowser();
+  const session = new Session(browser, dir);
+  await session.init();
+  const pageEvent = (p: RawPage) => send({ type: "page", url: p.url, title: p.title, kind: p.kind, thumb: p.thumb });
+
+  try {
+    // 1. Homepage
+    step("open", `Opening ${host}`);
+    const home = await capturePage(session, input.url, "site", dir, 0);
+    pageEvent(home);
+    find("open", `Rendered “${clip(home.title, 60)}”, ${home.docH.toLocaleString("en")}px tall`);
+    step("open", `Opened ${host}`, "done");
+
+    // 2. Pick internal pages + start guideline crawl in parallel
+    step("explore", "Choosing which pages to read");
+    const picks = pickSitePages(home, input.url);
+    find("explore", picks.length ? `Picked ${plural(picks.length, "page")}: ${picks.map((u) => new URL(u).pathname).join(", ")}` : "No internal pages found, working from the homepage");
+    step("explore", `Reading ${plural(picks.length + 1, "page")}`, "done");
+
+    const guidePromise = input.guidelineUrl ? crawlGuidelines(input.guidelineUrl) : Promise.resolve([] as RawPage[]);
+
+    step("pages", `Reading ${plural(picks.length, "page")} on ${host}`);
+    const sitePages: RawPage[] = [home];
+    await pool(picks, 3, async (u, i) => {
+      try {
+        const p = await capturePage(session, u, "site", dir, i + 1);
+        sitePages.push(p);
+        pageEvent(p);
+        find("pages", `Read ${new URL(p.url).pathname}: ${p.textStyles.length} text styles, ${Object.keys(p.colors).length} colour values`);
+      } catch (e) {
+        find("pages", `Skipped ${new URL(u).pathname} (${(e as Error).message.split("\n")[0].slice(0, 60)})`);
+      }
+    });
+    sitePages.sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
+    step("pages", `Read ${plural(sitePages.length, "page")} on ${host}`, "done");
+
+    // 3. Colours
+    step("colour", "Measuring colour by screen area");
+    const { clusters, rawCount } = aggregateColors(sitePages);
+    let colors = colorEntries(clusters);
+    find("colour", `${rawCount} distinct colour values, merged into ${colors.length}`, { swatches: colors.slice(0, 10).map((c) => c.value.hex) });
+    const fam = familySummary(colors);
+    if (fam) find("colour", cap(fam), { swatches: colors.filter((c) => isChromatic(parseColor(c.value.hex)!)).map((c) => c.value.hex).slice(0, 8) });
+    const bg = colors.find((c) => c.role === "background");
+    const tx = colors.find((c) => c.role === "text");
+    const pr = colors.find((c) => c.role === "primary");
+    if (bg) find("colour", `Canvas ${bg.value.hex} covers ${pct(bg.value.share)}${tx ? `, text is ${tx.value.hex}` : ""}${pr ? `, actions in ${pr.value.hex}` : ""}`, { swatches: [bg, tx, pr].filter(Boolean).map((c) => c!.value.hex) });
+    step("colour", "Colour measured", "done");
+
+    // 4. Type
+    step("type", "Identifying typefaces");
+    await session.settle();
+    const fontFiles = mapFontFiles(sitePages, session.cssTexts, session.fonts);
+    let families = familyEntries(sitePages, fontFiles);
+    const fontUrl = (f: Entry<FontFamilyValue>) => (f.value.files[0] ? `/api/runs/${id}/files/${f.value.files[0].file}` : undefined);
+    find("type", `Found ${plural(families.length, "typeface")}: ${families.map((f) => f.value.family).join(", ")}`);
+    for (const f of families) find("type", `${f.value.family} · ${f.value.usage} · weights ${f.value.weights.join(", ")}`, { font: { family: f.value.family, css: fontUrl(f) } });
+    let styles = textStyleEntries(sitePages, families);
+    const h1 = styles.find((s) => s.role === "Heading 1");
+    const body = styles.find((s) => s.role === "Body");
+    if (h1 && body) find("type", `Headlines ${h1.value.family} ${h1.value.size}px/${h1.value.weight}${h1.value.letterSpacing ? ` at ${h1.value.letterSpacing}em` : ""}, body ${body.value.family} ${body.value.size}px`);
+    const scale = scaleEntry(styles, sitePages);
+    if (scale) find("type", `Scale of ${scale.value.sizes.length} sizes from ${scale.value.sizes[0]} to ${scale.value.sizes.at(-1)}px, ratio ≈ ${scale.value.ratio} (${scale.value.ratioName.toLowerCase()})`);
+    step("type", "Type system captured", "done");
+
+    // 5. Shape, space, motion
+    step("shape", "Measuring shape, space and motion");
+    const shape = shapeEntries(sitePages);
+    const motion = motionEntries(sitePages);
+    if (shape.radii.length) find("shape", `Corners: ${shape.radii.map((r) => (r.value.px >= 9999 ? "pill" : `${r.value.px}px`)).join(", ")}${shape.shadows.length ? ` · ${plural(shape.shadows.length, "shadow style")}` : ""}`);
+    if (shape.baseUnit) find("shape", `Spacing sits on a ${shape.baseUnit}px grid (${shape.spacing.slice(0, 6).map((s) => s.value.px).join(", ")}…)`);
+    if (motion.durations.length) find("shape", `Motion: ${motion.durations.map((d) => `${d.value.value} ${d.value.name}`).slice(0, 3).join(", ")}${motion.easings[0] ? ` · ${motion.easings[0].value.name}` : ""}`);
+    const buttons = buttonEntries(sitePages, families);
+    const card = cardEntry(sitePages);
+    if (buttons[0]) {
+      const b = buttons[0].value;
+      const after = styles.findIndex((s) => s.role === "Link");
+      const btnStyle: Entry<TextStyleValue> = { id: nid("type"), value: { family: b.family, cssFamily: b.cssFamily, size: Math.round(b.size), weight: b.weight, lineHeight: null, letterSpacing: b.letterSpacing, transform: b.transform, color: b.color, sample: b.text }, role: "Button", source: "observed", confidence: buttons[0].confidence, evidence: buttons[0].evidence };
+      styles.splice(after >= 0 ? after : styles.length, 0, btnStyle);
+    }
+    if (buttons[0]) find("shape", `Primary button: ${buttons[0].value.background || "outline"}, ${buttons[0].value.radius >= 9999 ? "pill" : buttons[0].value.radius + "px corners"}, “${buttons[0].value.text}”`, { swatches: [buttons[0].value.background, buttons[0].value.color].filter(Boolean) as string[] });
+    step("shape", "Shape, space and motion measured", "done");
+
+    // 6. Assets
+    step("assets", "Collecting logo, favicon and key imagery");
+    const [observedLogo, favicon, images] = await Promise.all([grabObservedLogo(home), grabFavicon(home), grabImages(sitePages)]);
+    if (observedLogo) find("assets", `Found the logo in the header (${observedLogo.value.svg ? "inline SVG" : "image"})`);
+    if (favicon) find("assets", "Saved the favicon");
+    if (images.length) find("assets", `Saved ${plural(images.length, "key image")}`, { image: `/api/runs/${id}/files/${images[0].value.file}` });
+    step("assets", "Assets collected", "done");
+
+    // 7. Guidelines
+    let declared: Declared | null = null;
+    let guidePages: RawPage[] = [];
+    let guideFamilies: Entry<FontFamilyValue>[] = [];
+    const conflicts: Conflict[] = [];
+    let claudeDeclared: Promise<Declared> | null = null;
+    if (input.guidelineUrl) {
+      step("guide", `Reading the guidelines at ${shortUrl(input.guidelineUrl)}`);
+      guidePages = await guidePromise;
+      await session.settle();
+      const gFiles = mapFontFiles(guidePages, session.cssTexts, session.fonts);
+      guideFamilies = familyEntries(guidePages, gFiles);
+      declared = parseDeclared(guidePages);
+      if (claudeAvailable() && guidePages.length) {
+        claudeDeclared = readGuidelines(guidePages.map((p) => ({ url: p.url, text: p.text })), declared).catch((e) => {
+          find("guide", `Claude couldn't read the guidelines (${errMsg(e)}); using the built-in parser`);
+          return declared!;
+        });
+      }
+      find("guide", `Read ${plural(guidePages.length, "guideline page")}: ${guidePages.map((p) => new URL(p.url).pathname).join(", ")}`);
+    }
+
+    // 8. Claude brand analysis (runs while we compare)
+    const copy = copyEntries(sitePages);
+    let analysisP: Promise<Analysis | null> = Promise.resolve(null);
+    if (claudeAvailable()) {
+      step("voice", "Asking Claude to read tone of voice, imagery and signature moves");
+      analysisP = analyseBrand({
+        url: input.url,
+        runDir: dir,
+        screenshots: sitePages.slice(0, 4).map((p) => ({ file: p.viewport, page: p.url })),
+        images: images.slice(0, 3).map((i) => ({ file: i.value.file, alt: i.value.alt })),
+        copyByPage: sitePages.map((p) => ({
+          page: p.url,
+          headlines: dedupe(p.copy.headlines.map((h) => h.text)).slice(0, 12),
+          buttons: dedupe(p.copy.buttons).slice(0, 8),
+          body: dedupe(p.copy.body).slice(0, 8).map((b) => b.slice(0, 320)),
+        })),
+        tokenSummary: tokenSummary(colors, families, styles, buttons, shape.radii.map((r) => r.value.px), motion.durations.map((d) => d.value.value)),
+      }).catch((e) => {
+        find("voice", `Claude analysis failed (${errMsg(e)}); falling back to measured heuristics`);
+        return null;
+      });
+    }
+
+    let declaredStyles: Entry<TextStyleValue>[] = [];
+    if (declared) {
+      if (claudeDeclared) declared = await claudeDeclared;
+      find("guide", `Guidelines declare ${plural(declared.colors.length, "colour")}, ${plural(declared.typefaces.length, "typeface")} and ${plural(declared.scale.length, "text style")}`, { swatches: declared.colors.map((c) => c.hex).slice(0, 12) });
+      step("guide", "Guidelines read", "done");
+
+      step("compare", "Comparing the guidelines with the live site");
+      const mc = mergeColors(colors, declared);
+      colors = mc.colors;
+      const mf = mergeFamilies(families, declared, guideFamilies);
+      families = mf.families;
+      const ms = mergeStyles(styles, declared, families);
+      styles = ms.styles;
+      declaredStyles = ms.declaredStyles;
+      conflicts.push(...mc.conflicts, ...mf.conflicts, ...ms.conflicts);
+      const matched = colors.filter((c) => c.source === "both").length;
+      find("compare", `${matched} of ${declared.colors.length} declared colours appear on the live site`, { swatches: colors.filter((c) => c.source === "both").map((c) => c.value.hex) });
+      const fm = families.filter((f) => f.source === "both").length;
+      find("compare", `${fm} of ${declared.typefaces.length} declared typefaces in use`);
+      if (conflicts.length) find("compare", `${plural(conflicts.length, "open question")} for the brand team`);
+      step("compare", "Compared", "done");
+    }
+
+    // Logo: prefer the guideline's own file
+    const logos: Entry<LogoValue>[] = [];
+    if (declared?.logos.length) {
+      const pickL = [...declared.logos].sort((a, b) => logoRank(b.name) - logoRank(a.name));
+      for (const l of pickL.slice(0, 2)) {
+        const svg = await fetchText(session, l.url);
+        if (svg && svg.includes("<svg")) {
+          logos.push({ id: nid("logo"), value: { svg: sanitizeSvg(svg), src: l.url, kind: /mark/i.test(l.name) && !/word/i.test(l.name) ? "mark" : "wordmark", onDark: /light|white|negative/i.test(l.name) }, role: /mark/i.test(l.name) && !/word/i.test(l.name) ? "logomark" : "primary logo", label: l.name, source: "declared", confidence: 0.95, evidence: [{ page: l.page, where: `download link “${l.name}”` }] });
+        }
+      }
+    }
+    if (observedLogo) {
+      if (logos[0]) {
+        logos[0].source = "both";
+        logos[0].evidence.push(...observedLogo.evidence);
+      } else logos.push(observedLogo);
+    }
+
+    // Final Claude result
+    const voice: Entry<VoiceTrait>[] = [];
+    let imagery: Entry<ImageryValue> | null = null;
+    let moves: Entry<SignatureMove>[] = [];
+    let name = home.meta.siteName || guessName(home.title, input.url);
+    const analysis = await analysisP;
+    const corpus = sitePages.map((p) => ({ url: p.url, norm: normText(p.text + "\n" + p.copy.headlines.map((h) => h.text).join("\n")) }));
+    if (analysis) {
+      name = analysis.brand_name || name;
+      let dropped = 0;
+      for (const v of analysis.voice.slice(0, 5)) {
+        const quotes = v.quotes
+          .map((q) => {
+            const n = normText(q.text);
+            const hit = corpus.find((c) => c.url === q.page && c.norm.includes(n)) || corpus.find((c) => c.norm.includes(n));
+            if (!hit || n.length < 4) {
+              dropped++;
+              return null;
+            }
+            return { text: q.text.trim(), page: hit.url };
+          })
+          .filter(Boolean) as { text: string; page: string }[];
+        if (!quotes.length) continue;
+        voice.push({ id: nid("voice"), value: { trait: v.trait, description: v.description, quotes }, role: "voice trait", source: "observed", confidence: 0.75, evidence: quotes.map((q) => ({ page: q.page, where: `quote: “${clip(q.text, 80)}”` })) });
+      }
+      find("voice", `Tone of voice: ${voice.map((v) => v.value.trait.toLowerCase()).join(", ")}${dropped ? ` (${dropped} unverifiable quote${dropped > 1 ? "s" : ""} discarded)` : ""}`);
+      imagery = { id: nid("imagery"), value: analysis.imagery, role: "imagery style", source: "observed", confidence: 0.7, evidence: sitePages.slice(0, 4).map((p) => ({ page: p.url, where: "screenshot + key images" })) };
+      find("voice", `Imagery: ${analysis.imagery.attributes.slice(0, 4).join(", ")}`);
+      moves = analysis.signature_moves.slice(0, 5).map((m) => ({ id: nid("move"), value: m, role: "signature move", source: "observed", confidence: 0.7, evidence: sitePages.slice(0, 3).map((p) => ({ page: p.url, where: "screenshots and measured tokens" })) }));
+      find("voice", `Signature moves: ${moves.map((m) => m.value.title).join(" · ")}`);
+      step("voice", "Voice, imagery and signature moves described", "done");
+    } else {
+      if (!claudeAvailable()) step("voice", "Voice and imagery need Claude (ANTHROPIC_API_KEY not set)", "skipped");
+      else step("voice", "Claude analysis unavailable", "skipped");
+      moves = heuristicMoves(colors, families, styles, buttons, shape.radii.map((r) => r.value.px), motion, sitePages);
+      if (moves.length) find("voice", `Derived ${plural(moves.length, "signature move")} from the measurements`);
+    }
+
+    const brand: Brand = {
+      meta: {
+        id,
+        name: cleanName(name),
+        url: input.url,
+        guidelineUrl: input.guidelineUrl,
+        createdAt: new Date().toISOString(),
+        durationMs: Date.now() - t0,
+        pages: [...sitePages, ...guidePages].map((p) => ({ url: p.url, title: p.title, kind: p.kind, screenshot: p.screenshot, thumb: p.thumb })),
+        analysis: analysis ? { by: "claude", model: MODEL } : { by: "heuristics", note: claudeAvailable() ? "Claude call failed" : "ANTHROPIC_API_KEY not set" },
+      },
+      logos,
+      colors: sortColors(colors),
+      cssVariables: collectVars(sitePages),
+      typography: { families, styles: declaredStyles.length ? mergeStyleLists(styles, declaredStyles) : styles, scale },
+      shape,
+      motion,
+      components: { buttons, card },
+      assets: { favicon, images },
+      copy,
+      voice,
+      imagery,
+      signatureMoves: moves,
+      guidelineRules: (declared?.rules || []).slice(0, 60),
+      conflicts: [...conflicts, ...consistencyQuestions(colors, shape.radii.map((r) => r.value.px), buttons, families, styles)].slice(0, 7),
+    };
+    fs.writeFileSync(path.join(dir, "brand.json"), JSON.stringify(brand, null, 2));
+    send({ type: "done", durationMs: Date.now() - t0 });
+  } catch (e) {
+    console.error(e);
+    send({ type: "error", message: errMsg(e) });
+  } finally {
+    await session.close();
+    await browser.close().catch(() => {});
+  }
+
+  // ---- helpers bound to this run ----
+  async function crawlGuidelines(start: string): Promise<RawPage[]> {
+    const out: RawPage[] = [];
+    let first: RawPage;
+    try {
+      first = await capturePage(session, start, "guideline", dir, 0);
+    } catch (e) {
+      find("guide", `Couldn't open the guideline site (${errMsg(e)})`);
+      return out;
+    }
+    out.push(first);
+    pageEvent(first);
+    const prefix = new URL(start).pathname.replace(/\/[^/]*\.[a-z]+$/, "").replace(/\/$/, "");
+    const seen = new Set([norm(first.url), norm(start)]);
+    const subs: string[] = [];
+    for (const l of first.links) {
+      try {
+        const u = new URL(l.href);
+        if (u.host !== new URL(start).host) continue;
+        if (prefix && !u.pathname.startsWith(prefix)) continue;
+        if (/\.(zip|svg|png|jpe?g|pdf|webp|mp4|woff2?)$/i.test(u.pathname)) continue;
+        u.hash = "";
+        const k = norm(u.href);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        subs.push(u.href);
+      } catch {}
+    }
+    await pool(subs.slice(0, MAX_GUIDE_PAGES - 1), 3, async (u, i) => {
+      try {
+        const p = await capturePage(session, u, "guideline", dir, i + 1);
+        out.push(p);
+        pageEvent(p);
+      } catch {}
+    });
+    return out;
+  }
+
+  async function grabObservedLogo(p: RawPage): Promise<Entry<LogoValue> | null> {
+    const l = p.logos[0];
+    if (!l) return null;
+    let svg = l.svg ? sanitizeSvg(l.svg) : undefined;
+    let file: string | undefined;
+    if (!svg && l.src) {
+      if (/\.svg(\?|$)/i.test(l.src)) {
+        const t = await fetchText(session, l.src);
+        if (t && t.includes("<svg")) svg = sanitizeSvg(t);
+      }
+      if (!svg) file = (await download(session, l.src, dir, "assets")) || undefined;
+    }
+    if (!svg && !file) return null;
+    const bgc = l.bg.split(",").map(Number);
+    const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
+    return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo (${Math.round(l.w)}×${Math.round(l.h)}px)` }] };
+  }
+
+  async function grabFavicon(p: RawPage): Promise<string | null> {
+    const score = (f: RawPage["favicons"][number]) => (/svg/.test(f.type) || /\.svg/.test(f.href) ? 1000 : 0) + (parseInt(f.sizes) || (/apple/.test(f.rel) ? 180 : 16));
+    const sorted = [...p.favicons].sort((a, b) => score(b) - score(a));
+    if (!sorted.length) sorted.push({ href: new URL("/favicon.ico", p.url).href, sizes: "", type: "", rel: "icon" });
+    for (const f of sorted.slice(0, 3)) {
+      const file = await download(session, f.href, dir, "assets");
+      if (file) return file;
+    }
+    return null;
+  }
+
+  async function grabImages(pages: RawPage[]): Promise<Entry<ImageValue>[]> {
+    const seen = new Set<string>();
+    const cands: { im: RawPage["images"][number]; page: string }[] = [];
+    pages.forEach((p) => {
+      for (const im of p.images) {
+        const k = im.src.split("?")[0];
+        if (seen.has(k)) continue;
+        seen.add(k);
+        cands.push({ im, page: p.url });
+      }
+    });
+    const chosen = cands.sort((a, b) => b.im.area - a.im.area).slice(0, 8);
+    const out: Entry<ImageValue>[] = [];
+    await Promise.all(
+      chosen.map(async ({ im, page }) => {
+        const file = await download(session, im.src, dir, "images");
+        if (!file || file.endsWith(".svg") || file.endsWith(".ico")) return;
+        out.push({ id: nid("img"), value: { file, src: im.src, alt: im.alt, width: im.w, height: im.h }, role: "key image", source: "observed", confidence: 0.8, evidence: [{ page, where: `${im.css ? "background image" : "image"} shown at ${im.w}×${im.h}px` }] });
+      })
+    );
+    const order = new Map(chosen.map((c, i) => [c.im.src, i]));
+    return out.sort((a, b) => (order.get(a.value.src) ?? 0) - (order.get(b.value.src) ?? 0)).slice(0, 6);
+  }
+}
+
+// ---------------- helpers ----------------
+type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
+
+async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<void>) {
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        await fn(items[idx], idx);
+      }
+    })
+  );
+}
+
+const norm = (u: string) => u.replace(/#.*$/, "").replace(/\/$/, "").replace(/^https?:\/\/(www\.)?/, "");
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const dedupe = (a: string[]) => [...new Set(a)];
+const errMsg = (e: unknown) => (e instanceof Error ? e.message.split("\n")[0].slice(0, 140) : String(e));
+const normText = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[‘’‚′]/g, "'")
+    .replace(/[“”„″]/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/ /g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+function pickSitePages(home: RawPage, start: string): string[] {
+  const base = new URL(home.url);
+  const hostOf = (h: string) => h.replace(/^www\./, "");
+  const scored = new Map<string, { score: number; seg: string }>();
+  for (const l of home.links) {
+    let u: URL;
+    try {
+      u = new URL(l.href);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(u.protocol) || hostOf(u.host) !== hostOf(base.host)) continue;
+    u.hash = "";
+    u.search = "";
+    const p = u.pathname.replace(/\/$/, "");
+    if (!p || p === base.pathname.replace(/\/$/, "") || /^\/[a-z]{2}$/.test(p)) continue;
+    if (/\.(pdf|zip|png|jpe?g|svg|xml|json)$/i.test(p)) continue;
+    if (/(login|log-in|signin|sign-in|signup|sign-up|register|imprint|impressum|privacy|datenschutz|terms|legal|cookie|agb|careers?\/.+|jobs\/.+|cdn-cgi)/i.test(p)) continue;
+    const startPrefix = new URL(start).pathname.match(/^\/[a-z]{2}(\/|$)/)?.[0]?.replace(/\/$/, "");
+    if (startPrefix && !p.startsWith(startPrefix)) continue; // stay in the same language
+    const segs = p.split("/").filter(Boolean);
+    const rel = startPrefix ? segs.slice(1) : segs;
+    const depth = rel.length;
+    let score = (l.nav ? 3 : 0) + (depth === 1 ? 3 : depth === 2 ? 1 : -2);
+    if (/^(product|platform|features?|about|company|pricing|customers?|solutions?|why|how)/i.test(rel[0] || "")) score += 2;
+    if (/^(blog|news|press|resources)$/i.test(rel[0] || "") && depth === 1) score += 1;
+    const key = u.origin + p;
+    const prev = scored.get(key);
+    if (!prev || prev.score < score) scored.set(key, { score, seg: rel[0] || "" });
+  }
+  const bySeg = new Map<string, number>();
+  const out: string[] = [];
+  for (const [u, v] of [...scored.entries()].sort((a, b) => b[1].score - a[1].score)) {
+    if ((bySeg.get(v.seg) || 0) >= 1) continue;
+    bySeg.set(v.seg, (bySeg.get(v.seg) || 0) + 1);
+    out.push(u);
+    if (out.length >= MAX_SITE_PAGES) break;
+  }
+  return out;
+}
+
+function logoRank(name: string) {
+  const n = name.toLowerCase();
+  return (/logo|wordmark/.test(n) ? 3 : 0) + (/dark|black|positive|primary/.test(n) ? 2 : 0) - (/mark/.test(n) && !/word/.test(n) ? 2 : 0) - (/light|white|negative|mono/.test(n) ? 1 : 0);
+}
+
+function sanitizeSvg(svg: string) {
+  return svg
+    .replace(/<\?xml[^>]*>/g, "")
+    .replace(/<!DOCTYPE[^>]*>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/\son\w+="[^"]*"/gi, "")
+    .replace(/(href|xlink:href)="javascript:[^"]*"/gi, "")
+    .trim();
+}
+
+function guessName(title: string, url: string) {
+  const parts = title.split(/\s[|–—-]\s|:\s/).map((s) => s.trim()).filter(Boolean);
+  const host = new URL(url).host.replace(/^www\./, "").split(".")[0];
+  const withHost = parts.filter((p) => p.toLowerCase().includes(host.toLowerCase())).sort((a, b) => a.length - b.length);
+  return withHost[0] || (parts.length > 1 ? parts[parts.length - 1] : parts[0]) || host;
+}
+function cleanName(n: string) {
+  return n.length > 40 ? n.slice(0, 40) : n;
+}
+
+function tokenSummary(colors: Entry<ColorValue>[], families: Entry<FontFamilyValue>[], styles: Entry<TextStyleValue>[], buttons: { value: { background: string | null; radius: number; color: string } }[], radii: number[], durations: string[]) {
+  return [
+    `Colours (role, share of screen): ${colors.slice(0, 10).map((c) => `${c.value.hex} ${c.role} ${pct(c.value.share)}`).join("; ")}`,
+    `Typefaces: ${families.map((f) => `${f.value.family} (${f.value.usage}, weights ${f.value.weights.join("/")})`).join("; ")}`,
+    `Text styles: ${styles.map((s) => `${s.role}: ${s.value.family} ${s.value.size}px/${s.value.weight}, tracking ${s.value.letterSpacing}em`).join("; ")}`,
+    `Buttons: ${buttons.map((b) => `bg ${b.value.background ?? "none"}, text ${b.value.color}, radius ${b.value.radius >= 9999 ? "pill" : b.value.radius + "px"}`).join("; ")}`,
+    `Corner radii: ${radii.map((r) => (r >= 9999 ? "pill" : r + "px")).join(", ")}; durations: ${durations.join(", ")}`,
+  ].join("\n");
+}
+
+function heuristicMoves(colors: Entry<ColorValue>[], families: Entry<FontFamilyValue>[], styles: Entry<TextStyleValue>[], buttons: { value: { radius: number; background: string | null } }[], radii: number[], motion: ReturnType<typeof motionEntries>, pages: RawPage[]): Entry<SignatureMove>[] {
+  const moves: SignatureMove[] = [];
+  const h1 = styles.find((s) => s.role === "Heading 1");
+  const body = styles.find((s) => s.role === "Body");
+  if (h1 && body && h1.value.family !== body.value.family) moves.push({ title: `${h1.value.family} over ${body.value.family}`, description: `Headlines are set in ${h1.value.family} (${h1.value.size}px, weight ${h1.value.weight}) against ${body.value.family} for running text, a deliberate two-family contrast.` });
+  if (h1 && h1.value.letterSpacing <= -0.015) moves.push({ title: "Tight headline tracking", description: `Large headlines are tracked in to ${h1.value.letterSpacing}em, giving them a dense, edited feel.` });
+  const bg = colors.find((c) => c.role === "background");
+  if (bg && bg.value.hex !== "#FFFFFF" && !isChromatic(parseColor(bg.value.hex)!)) moves.push({ title: `${bg.value.hex} canvas, not white`, description: `Pages sit on ${bg.value.hex}${bg.value.name ? ` (${bg.value.name})` : ""} which covers ${pct(bg.value.share)} of the screen, so the whole site reads slightly warm or tinted rather than clinical white.` });
+  if (buttons[0]?.value.radius >= 9999) moves.push({ title: "Pill-shaped actions", description: `Buttons are fully rounded${buttons[0].value.background ? ` and filled ${buttons[0].value.background}` : ""}; ${radii.includes(9999) ? "the pill shape repeats across tags and controls." : ""}` });
+  const pr = colors.find((c) => c.role === "primary");
+  if (pr && pr.value.share < 0.05) moves.push({ title: `${pr.value.hex} used sparingly`, description: `The one strong colour, ${pr.value.hex}, covers only ${pct(pr.value.share)} of the screen and is saved for actions and emphasis.` });
+  if (h1 && h1.value.weight <= 300 && h1.value.size >= 48) moves.push({ title: "Light, oversized headlines", description: `The hero headline runs at ${h1.value.size}px in weight ${h1.value.weight}: large but thin, so scale carries the emphasis instead of boldness.` });
+  else if (h1 && body && h1.value.size / body.value.size >= 3.5) moves.push({ title: "Oversized hero type", description: `Hero headlines are ${(h1.value.size / body.value.size).toFixed(1)}× the body size (${h1.value.size}px vs ${body.value.size}px).` });
+  const btnStyle = styles.find((s) => s.role === "Button");
+  if (btnStyle && btnStyle.value.transform === "uppercase") moves.push({ title: `Uppercase ${/mono/i.test(btnStyle.value.family) ? "mono " : ""}labels`, description: `Actions are set in ${btnStyle.value.family} capitals${btnStyle.value.letterSpacing > 0 ? `, tracked out to ${btnStyle.value.letterSpacing}em` : ""}, which reads technical and deliberate.` });
+  if (buttons[0] && buttons[0].value.radius <= 4) moves.push({ title: "Hard-edged buttons", description: `Buttons keep ${buttons[0].value.radius}px corners, almost square, where most sites round them off.` });
+  const loud = colors.find((c) => c.value.share > 0 && toOklchSafe(c.value.hex).C > 0.17);
+  if (loud) moves.push({ title: `Electric ${loud.value.family}`, description: `${loud.value.hex} is unusually saturated and stands out against the otherwise ${bg && !isChromatic(parseColor(bg.value.hex)!) ? "neutral" : "calm"} palette.` });
+  const ease = motion.easings[0];
+  if (ease && /expressive|quint|expo/.test(ease.value.name || "")) moves.push({ title: "Soft, long entrances", description: `Elements ease in with ${ease.value.value} over ${motion.durations.at(-1)?.value.value}, slow to settle rather than snappy.` });
+  // Most distinctive first: generic observations (tracking, sparing colour) only fill gaps.
+  const rank = (t: string) => ([/ over /, /oversized|Light,/, /Uppercase/, /Electric/, /canvas/, /Hard-edged|Pill/, /entrances/, /tracking/, /sparingly/].findIndex((r) => r.test(t)) + 1 || 99);
+  moves.sort((a, b) => rank(a.title) - rank(b.title));
+  return moves.slice(0, 5).map((m) => ({ id: nid("move"), value: m, role: "signature move", source: "observed" as const, confidence: 0.5, label: "derived from measurements", evidence: pages.slice(0, 2).map((p) => ({ page: p.url, where: "measured tokens" })) }));
+}
+
+/** Questions the live site raises about itself, guidelines or not. */
+function consistencyQuestions(colors: Entry<ColorValue>[], radii: number[], buttons: { id: string; value: { background: string | null; radius: number }; evidence: Evidence[] }[], families: Entry<FontFamilyValue>[], styles: Entry<TextStyleValue>[]): Conflict[] {
+  const out: Conflict[] = [];
+  const seen = colors.filter((c) => c.value.share > 0);
+  const darks = seen.filter((c) => {
+    const rgb = parseColor(c.value.hex)!;
+    return !isChromatic(rgb) && luminanceOf(rgb) < 0.08;
+  });
+  if (darks.length >= 3)
+    out.push({ id: nid("q"), topic: "colour", question: `${darks.length} near-black values (${darks.map((d) => d.value.hex).join(", ")}) are in use. Is one of them the intended black, and the rest drift?`, observed: darks.map((d) => d.value.hex).join(" "), related: darks.map((d) => d.id), evidence: darks.flatMap((d) => d.evidence.slice(0, 1)) });
+  const greys = seen.filter((c) => {
+    const rgb = parseColor(c.value.hex)!;
+    const l = luminanceOf(rgb);
+    return !isChromatic(rgb) && l >= 0.08 && l < 0.6;
+  });
+  if (greys.length >= 3)
+    out.push({ id: nid("q"), topic: "colour", question: `${greys.length} mid greys (${greys.map((d) => d.value.hex).join(", ")}) appear across text and borders. Is there a defined grey ramp?`, observed: greys.map((d) => d.value.hex).join(" "), related: greys.map((d) => d.id), evidence: greys.flatMap((d) => d.evidence.slice(0, 1)) });
+  const corners = radii.filter((r) => r < 9999);
+  if (corners.length >= 4) out.push({ id: nid("q"), topic: "shape", question: `Corners come in ${corners.length} sizes (${corners.join(", ")}px${radii.includes(9999) ? " plus pills" : ""}). Which radius is the rule for cards and inputs?`, related: [], evidence: [] });
+  const pr = colors.find((c) => c.role === "primary");
+  const b = buttons[0];
+  if (pr && b?.value.background && hexDeltaSafe(b.value.background, pr.value.hex) > 0.05 && isChromatic(parseColor(b.value.background)!))
+    out.push({ id: nid("q"), topic: "colour", question: `Main buttons are filled ${b.value.background}, while the most-used brand colour is ${pr.value.hex}. Which one signals “act here”?`, observed: `${b.value.background} ${pr.value.hex}`, related: [b.id, pr.id], evidence: [...b.evidence.slice(0, 1), ...pr.evidence.slice(0, 1)] });
+  const h1 = styles.find((s) => s.role === "Heading 1");
+  if (families.filter((f) => f.value.share > 0.03).length >= 3)
+    out.push({ id: nid("q"), topic: "type", question: `${families.length} typefaces render on the site (${families.map((f) => f.value.family).join(", ")}). Are all of them part of the brand, or are some product or embed fonts?`, related: families.map((f) => f.id), evidence: families.flatMap((f) => f.evidence.slice(0, 1)) });
+  void h1;
+  return out;
+}
+const luminanceOf = (c: { r: number; g: number; b: number }) => {
+  const f = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+};
+const hexDeltaSafe = (a: string, b: string) => hexDelta(a, b);
+const toOklchSafe = (hex: string) => toOklch(parseColor(hex)!);
+
+const ROLE_ORDER = ["background", "surface", "text", "primary", "primary tint", "accent", "muted text", "neutral", "border", "brand", "gradient", "declared"];
+function sortColors(c: Entry<ColorValue>[]) {
+  const r = (e: Entry<ColorValue>) => (ROLE_ORDER.indexOf(e.role) + 1 || 99);
+  return [...c].sort((a, b) => (b.value.share > 0 ? 1 : 0) - (a.value.share > 0 ? 1 : 0) || r(a) - r(b) || b.value.share - a.value.share);
+}
+
+function collectVars(pages: RawPage[]) {
+  const out: Brand["cssVariables"] = [];
+  const seen = new Set<string>();
+  for (const p of pages)
+    for (const v of p.cssVars) {
+      if (seen.has(v.name)) continue;
+      seen.add(v.name);
+      out.push({ name: v.name, value: v.value, page: p.url });
+    }
+  return out.slice(0, 400);
+}
+
+/** Observed roles first (H1…Body…), then declared-only styles the site didn't match. */
+function mergeStyleLists(observed: Entry<TextStyleValue>[], declared: Entry<TextStyleValue>[]) {
+  return [...observed, ...declared.map((d) => ({ ...d, role: d.role.startsWith("guide: ") ? d.role : `guide: ${d.role}` }))];
+}

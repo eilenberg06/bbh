@@ -81,7 +81,8 @@ export const INSTRUCTIONS = [
 	'You do the thinking and propose three options at every step; the person decides; the server checks, stores, computes and renders. Talk to the person in their language.',
 	`Start with the prompt "${START}". The method for each step is in this server's skills: ${names.join(', ')}.`,
 	`If your client does not offer the prompt or the skills, call get_guide with the same name instead, first get_guide("${START}").`,
-	'Every tool reply ends with a "Next:" line that names the following step.'
+	'Every tool reply ends with a "Next:" line that names the following step.',
+	'For an EXISTING company that already has clear branding, do not build from scratch: capture it instead with capture_brand (its website and, ideally, its brand-guideline site), review it with get_captured_brand, record decisions with curate_capture, and turn it into a Claude Design design system with export_claude_design. Those replies carry their own next steps.'
 ].join(' ');
 
 let catalog: Promise<SkillCatalog> | undefined;

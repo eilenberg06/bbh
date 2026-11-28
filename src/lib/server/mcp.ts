@@ -42,8 +42,10 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
 	if (tool.run) {
 		try {
 			const reply = await tool.run(input, { origin });
+			if (tool.standalone) return { content: [text(reply.text)], isError: reply.isError };
 			return { content: [text(reply.text), text(await next())], isError: reply.isError };
 		} catch (e) {
+			if (tool.standalone) return { content: [text(describeError(e))], isError: true };
 			return { content: [text(describeError(e)), text(await next())], isError: true };
 		}
 	}

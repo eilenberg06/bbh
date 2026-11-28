@@ -34,4 +34,9 @@ export type Tool = {
 	apply?(input: any, screen: Screen): Outcome;
 	/** May throw; the message goes back to the caller as an error. */
 	run?(input: any, context: Context): Promise<Reply>;
+	/**
+	 * Its replies name their own next step, so the brand builder's "Next:" line is not added.
+	 * The tools for an existing brand (capture, Claude Design export) are such tools.
+	 */
+	standalone?: true;
 };

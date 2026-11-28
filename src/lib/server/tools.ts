@@ -1,4 +1,5 @@
 import { brandTools } from './brand-tools/index.ts';
+import { captureTools } from './capture/tools.ts';
 import { object, type Outcome, type Tool } from './tool.ts';
 
 export type { Outcome, Tool };
@@ -139,7 +140,7 @@ const logoTools: Tool[] = [
 	}
 ];
 
-export const tools: Tool[] = [...logoTools, ...brandTools];
+export const tools: Tool[] = [...logoTools, ...brandTools, ...captureTools];
 
 /** A tool's description for one of the two callers. */
 export const describe = (tool: Tool, caller: 'agent' | 'mcp') =>

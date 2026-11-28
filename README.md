@@ -61,21 +61,30 @@ Claude Code picks it up from `.mcp.json` in this folder. Any other MCP client ca
 
 There is also a prompt, `onboard_brand`, that walks through the whole flow, and a resource, `brand://runs/{id}/brand.json`.
 
-### Deploy the MCP server on Vercel
+### Deploy on Vercel
 
-The MCP server is also an HTTP endpoint of this Next.js app: `POST /api/mcp`. On Vercel:
+Both the web board and the MCP endpoint (`/api/mcp`) run on Vercel:
 
-- **Captures** run in a Chromium build made for serverless (`@sparticuz/chromium`). They run inside the tool call, which is allowed up to 300 s; a capture takes about 30–90 s.
-- **Runs** are stored in a private **Vercel Blob** store, because a function's `/tmp` doesn't last between calls.
-- **Exports** come back as download links (`/api/mcp/files/...`). The agent fetches the files into its own folder, then publishes them with the Artifact tool.
+- **Captures** run in a Chromium build made for serverless (`@sparticuz/chromium`), with up to 300 s per function; a capture takes about 30–90 s.
+- **Runs** are copied to a private **Vercel Blob** store, so any instance can serve them. A function's `/tmp` doesn't last between requests.
+- **Progress** from the board's capture is copied to Blob every few seconds, so the progress stream can follow it from any instance.
+- **Exports** come back as download links (`/api/mcp/files/...`), which need the key. The agent fetches the files into its own folder, then publishes them with the Artifact tool.
 
-1. Import the repository in Vercel (New Project). Framework: Next.js; no build settings needed.
+Steps:
+
+1. In Vercel, New Project → import this repository. Pick the branch to deploy, or merge it first. Framework: Next.js; no build settings needed.
 2. Storage → create a **Blob** store and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`.
-3. Settings → Environment Variables:
-   - `MCP_AUTH_TOKEN`: a long random secret (16+ characters). Every MCP request and file download must carry it.
-   - `ANTHROPIC_API_KEY` (optional): enables tone of voice, imagery description and signature moves.
-   - `PUBLIC_BASE_URL` (optional): your production URL, if download links should use it rather than the host of the request.
-4. Deploy. `vercel.json` gives `/api/mcp` 2 GB of memory and 300 s.
+3. Settings → Environment Variables (see `.env.example`):
+   - `MCP_AUTH_TOKEN` (required): a long random secret, e.g. from `openssl rand -hex 24`.
+   - `BOARD_PASSWORD` (recommended): otherwise anyone with the URL can start captures from the board.
+   - `ANTHROPIC_API_KEY` (optional): adds tone of voice, imagery description and signature moves.
+4. Deploy. `vercel.json` gives `/api/mcp` 2 GB of memory; the capture routes allow 300 s. On the Hobby plan, 300 s is the maximum.
+
+Check it locally the way Vercel builds it (after linking the project with `vercel link`):
+
+```bash
+npx vercel build
+```
 
 Connect a client:
 
@@ -87,9 +96,9 @@ Connect a client:
 
 Notes:
 
-- Anyone with the key can make the deployment crawl sites, so treat it like a password.
-- Captured font files stay in the private Blob store and are served only with the key.
-- The web board (`/`) is built for a long-running server, where a capture keeps going after the request returns. On Vercel, use the MCP endpoint, or run the board locally.
+- Treat the key like a password: anyone with it can make the deployment crawl sites.
+- Captured font files stay in the private Blob store and are served only with the key or the board password.
+- Without `BLOB_READ_WRITE_TOKEN` (local use), runs stay in `data/runs/` as before.
 
 What the export maps:
 

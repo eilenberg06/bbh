@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { listRuns } from "@/lib/runs";
+import { pullIndex } from "@/mcp/store";
 import StartForm from "@/components/StartForm";
 import Mark from "@/components/Mark";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
+export default async function Home() {
+  await pullIndex().catch(() => {});
   const runs = listRuns().filter((r) => r.done).slice(0, 6);
   return (
     <main className="min-h-screen flex flex-col">

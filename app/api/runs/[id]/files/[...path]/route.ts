@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { runDir } from "@/lib/runs";
+import { pullFile } from "@/mcp/store";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const base = runDir(id);
     const file = path.resolve(base, ...parts);
+    if (file.startsWith(base + path.sep)) await pullFile(id, path.relative(base, file).split(path.sep).join("/"));
     if (!file.startsWith(base + path.sep) || !fs.existsSync(file)) return new Response("not found", { status: 404 });
     const ext = file.split(".").pop()!.toLowerCase();
     const headers: Record<string, string> = { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": "public, max-age=31536000, immutable" };

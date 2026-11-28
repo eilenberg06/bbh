@@ -447,7 +447,7 @@ export function exportDesignSystem(opts: { brand: Brand; runDir: string; outDir:
         assetGroups,
         blobs: {},
         docs: { readme: "project/README.md", sections: [] },
-        lastChange: lastChange(curation, now, `onboarded from ${brand.meta.url.replace(/^https?:\/\//, "")}${brand.meta.guidelineUrl ? ` and ${brand.meta.guidelineUrl.replace(/^https?:\/\//, "")}` : ""}`),
+        lastChange: lastChange(curation, now, `onboarded from ${brand.meta.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}${brand.meta.guidelineUrl ? ` and ${brand.meta.guidelineUrl.replace(/^https?:\/\//, "")}` : ""}`),
       };
   write("design-system.json", JSON.stringify(index, null, 2) + "\n");
 
@@ -607,7 +607,7 @@ function readme(x: {
   // Opening: what the brand is, in its own words where we have them.
   const intro = brand.voice.length
     ? `${x.title} speaks ${brand.voice.slice(0, 3).map((v) => v.value.trait.toLowerCase()).join(", ")}. ${brand.voice[0].value.description}`
-    : `${x.title}'s system as published at ${brand.meta.url.replace(/^https?:\/\//, "")}${brand.meta.guidelineUrl ? ` and specified in its guidelines` : ""}.`;
+    : `${x.title}'s system as published at ${brand.meta.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}${brand.meta.guidelineUrl ? ` and specified in its guidelines` : ""}.`;
   out.push(intro);
   out.push(`Start from the semantic tokens — ${["text", "background", "surface", "primary", "on-primary", "border"].map(t).filter(Boolean).join(", ")} — and reach for the named palette only for brand moments. ${groups.length ? `Set type with the styles below, never ad-hoc sizes.` : ""}`);
 

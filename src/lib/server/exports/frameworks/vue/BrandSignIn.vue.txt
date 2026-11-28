@@ -1,0 +1,97 @@
+<script setup lang="ts">
+/**
+ * A sign-in form on a card, with the logo and a line in the brand's voice. It only collects the
+ * email and password and emits them as `sign-in`; where they go is up to the app. A line under
+ * the form, such as a "Forgot your password?" link, goes into the `footer` slot.
+ */
+import type { HTMLAttributes } from "vue"
+import { useId } from "vue"
+import BrandLogo from "@/components/brand/BrandLogo.vue"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    description?: string
+    action?: string
+    /** A message under the form, for example why the last attempt failed. Marks the fields as invalid. */
+    error?: string
+    disabled?: boolean
+    class?: HTMLAttributes["class"]
+  }>(),
+  {
+    title: () => `Sign in to ${brand.name}`,
+    description: () => brand.headline,
+    action: "Sign in",
+    disabled: false,
+  },
+)
+
+const emit = defineEmits<{ signIn: [values: { email: string; password: string }] }>()
+
+const id = useId() ?? "sign-in"
+
+function submit(event: Event) {
+  const form = new FormData(event.currentTarget as HTMLFormElement)
+  emit("signIn", { email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") })
+}
+</script>
+
+<template>
+  <Card data-slot="brand-sign-in" :class="cn('w-full max-w-sm', props.class)">
+    <CardHeader class="gap-3">
+      <BrandLogo class="h-9" />
+      <CardTitle class="font-heading text-2xl">
+        {{ props.title }}
+      </CardTitle>
+      <CardDescription v-if="props.description">
+        {{ props.description }}
+      </CardDescription>
+    </CardHeader>
+    <form class="flex flex-col gap-6" @submit.prevent="submit">
+      <CardContent class="flex flex-col gap-4">
+        <div class="grid gap-2">
+          <Label :for="`${id}-email`">Email</Label>
+          <Input
+            :id="`${id}-email`"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            :disabled="props.disabled"
+            :aria-invalid="props.error ? true : undefined"
+          />
+        </div>
+        <div class="grid gap-2">
+          <Label :for="`${id}-password`">Password</Label>
+          <Input
+            :id="`${id}-password`"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            :disabled="props.disabled"
+            :aria-invalid="props.error ? true : undefined"
+            :aria-describedby="props.error ? `${id}-error` : undefined"
+          />
+        </div>
+        <p v-if="props.error" :id="`${id}-error`" role="alert" class="text-destructive text-sm">
+          {{ props.error }}
+        </p>
+      </CardContent>
+      <CardFooter class="flex flex-col items-stretch gap-3">
+        <Button type="submit" :disabled="props.disabled">
+          {{ props.action }}
+        </Button>
+        <div v-if="$slots.footer" class="text-muted-foreground text-center text-sm">
+          <slot name="footer" />
+        </div>
+      </CardFooter>
+    </form>
+  </Card>
+</template>

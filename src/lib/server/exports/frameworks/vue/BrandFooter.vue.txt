@@ -1,0 +1,59 @@
+<script lang="ts">
+export type BrandFooterLink = { label: string; href: string }
+</script>
+
+<script setup lang="ts">
+/**
+ * The foot of a page: the logo with the name, the brand's purpose in a sentence, your links, and
+ * the copyright line. Links are yours to pass; without them none are shown.
+ */
+import type { HTMLAttributes } from "vue"
+import BrandLogo from "@/components/brand/BrandLogo.vue"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = withDefaults(
+  defineProps<{
+    tagline?: string
+    links?: readonly BrandFooterLink[]
+    /** The year in the copyright line; this year by default. */
+    year?: number
+    class?: HTMLAttributes["class"]
+  }>(),
+  {
+    tagline: () => brand.purpose,
+    links: () => [],
+    year: () => new Date().getFullYear(),
+  },
+)
+</script>
+
+<template>
+  <footer data-slot="brand-footer" :class="cn('bg-muted/40 text-foreground border-t', props.class)">
+    <div class="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+      <div class="flex flex-col justify-between gap-8 md:flex-row">
+        <div class="flex max-w-md flex-col gap-3">
+          <BrandLogo show-name class="h-8 text-xl" />
+          <p v-if="props.tagline" class="text-muted-foreground text-sm text-pretty">
+            {{ props.tagline }}
+          </p>
+        </div>
+        <nav v-if="props.links.length" :aria-label="`${brand.name} links`">
+          <ul class="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
+            <li v-for="link in props.links" :key="link.href">
+              <a
+                :href="link.href"
+                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm transition-colors outline-none focus-visible:ring-[3px]"
+              >{{ link.label }}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <Separator />
+      <p class="text-muted-foreground text-xs">
+        © {{ props.year }} {{ brand.name }}
+      </p>
+    </div>
+  </footer>
+</template>

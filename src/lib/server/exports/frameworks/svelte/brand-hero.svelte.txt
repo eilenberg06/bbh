@@ -1,0 +1,62 @@
+<!--
+	The opening of a landing page in the brand's own words: logo, a line of its values, the
+	headline, a paragraph and the call to action. Every text can be passed in; left out, it is the
+	brand's.
+-->
+<script lang="ts">
+	import type { HTMLAttributes } from "svelte/elements";
+	import BrandLogo from "$COMPONENTS$/brand/brand-logo.svelte";
+	import { Badge } from "$UI$/badge/index.js";
+	import { Button } from "$UI$/button/index.js";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	type Props = Omit<HTMLAttributes<HTMLElement>, "title" | "children"> & {
+		eyebrow?: string;
+		headline?: string;
+		body?: string;
+		action?: string;
+		onaction?: () => void;
+		/** A second, quieter action beside the first. Left out unless given. */
+		secondaryAction?: string;
+		onsecondaryaction?: () => void;
+		/** Shows the logo above the text. */
+		showLogo?: boolean;
+	};
+
+	let {
+		eyebrow = brand.eyebrow,
+		headline = brand.headline,
+		body = brand.body,
+		action = brand.action,
+		onaction,
+		secondaryAction,
+		onsecondaryaction,
+		showLogo = true,
+		class: className,
+		...rest
+	}: Props = $props();
+</script>
+
+<section data-slot="brand-hero" class={cn("bg-background text-foreground", className)} {...rest}>
+	<div class="mx-auto flex max-w-5xl flex-col items-start gap-6 px-6 py-16 md:py-24">
+		{#if showLogo}
+			<BrandLogo showName class="h-10" />
+		{/if}
+		{#if eyebrow}
+			<Badge variant="secondary">{eyebrow}</Badge>
+		{/if}
+		<h1 class="font-heading max-w-3xl text-4xl font-semibold tracking-tight text-balance md:text-6xl">
+			{headline}
+		</h1>
+		{#if body}
+			<p class="text-muted-foreground max-w-2xl text-lg text-pretty md:text-xl">{body}</p>
+		{/if}
+		<div class="flex flex-wrap gap-3 pt-2">
+			<Button size="lg" onclick={onaction}>{action}</Button>
+			{#if secondaryAction}
+				<Button size="lg" variant="outline" onclick={onsecondaryaction}>{secondaryAction}</Button>
+			{/if}
+		</div>
+	</div>
+</section>

@@ -1,0 +1,224 @@
+<!--
+	Every component of the brand on one page, in every variant and state, set in the brand's own
+	words: the colour roles, the type, the logo, buttons, badges, fields, a card, and the brand's
+	blocks. Render it on a page of its own to see the theme at work, light and dark.
+-->
+<script lang="ts">
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import BrandFeatureGrid from "$COMPONENTS$/brand/brand-feature-grid.svelte";
+	import BrandFooter from "$COMPONENTS$/brand/brand-footer.svelte";
+	import BrandHero from "$COMPONENTS$/brand/brand-hero.svelte";
+	import BrandLogo from "$COMPONENTS$/brand/brand-logo.svelte";
+	import BrandPricingCard from "$COMPONENTS$/brand/brand-pricing-card.svelte";
+	import BrandSignIn from "$COMPONENTS$/brand/brand-sign-in.svelte";
+	import { Badge } from "$UI$/badge/index.js";
+	import { Button } from "$UI$/button/index.js";
+	import * as Card from "$UI$/card/index.js";
+	import { Input } from "$UI$/input/index.js";
+	import { Label } from "$UI$/label/index.js";
+	import { Separator } from "$UI$/separator/index.js";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	let { class: className, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, "children"> = $props();
+
+	const ROLES = [
+		["background", "bg-background text-foreground"],
+		["foreground", "bg-foreground text-background"],
+		["primary", "bg-primary text-primary-foreground"],
+		["secondary", "bg-secondary text-secondary-foreground"],
+		["muted", "bg-muted text-muted-foreground"],
+		["accent", "bg-accent text-accent-foreground"],
+		["card", "bg-card text-card-foreground"],
+		["destructive", "bg-destructive text-white"],
+	] as const;
+	const CHARTS = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
+	const VARIANTS = ["default", "secondary", "outline", "ghost", "link", "destructive"] as const;
+	const SIZES = ["sm", "default", "lg"] as const;
+	const BADGES = ["default", "secondary", "outline"] as const;
+
+	const words = brand.values.length ? brand.values.map((v) => v.value) : [...brand.personality];
+
+	// A theme switcher of the app (mode-watcher, for example) may set the class too: follow the class.
+	let dark = $state(false);
+	$effect(() => {
+		const root = document.documentElement;
+		const read = () => (dark = root.classList.contains("dark"));
+		read();
+		const observer = new MutationObserver(read);
+		observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+		return () => observer.disconnect();
+	});
+
+	function toggle() {
+		const root = document.documentElement;
+		const next = !root.classList.contains("dark");
+		root.classList.toggle("dark", next);
+		root.classList.toggle("light", !next);
+	}
+</script>
+
+{#snippet section(id: string, title: string, body: Snippet, classes = "")}
+	<section {id} aria-labelledby="{id}-title" class="flex flex-col gap-5">
+		<h2 id="{id}-title" class="text-muted-foreground font-mono text-xs font-medium tracking-widest uppercase">
+			{title}
+		</h2>
+		<div class={cn("flex flex-col gap-4", classes)}>{@render body()}</div>
+	</section>
+{/snippet}
+
+{#snippet colours()}
+	<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+		{#each ROLES as [role, classes] (role)}
+			<div class={cn("flex h-20 items-end rounded-lg border p-3 text-sm font-medium", classes)}>{role}</div>
+		{/each}
+	</div>
+	<div class="flex h-8 overflow-hidden rounded-lg border" role="img" aria-label="Chart colours">
+		{#each CHARTS as chart (chart)}
+			<div class={cn("flex-1", chart)}></div>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet type()}
+	<p class="font-heading text-5xl font-semibold tracking-tight text-balance">{brand.headline}</p>
+	<p class="font-heading text-2xl font-semibold tracking-tight text-balance">{brand.purpose || brand.headline}</p>
+	<p class="max-w-2xl text-base text-pretty">{brand.body}</p>
+	<p class="text-muted-foreground text-sm">{brand.mission}</p>
+	<code class="bg-muted w-fit rounded-sm px-2 py-1 font-mono text-sm">{`<BrandHero headline="${brand.headline}" />`}</code>
+{/snippet}
+
+{#snippet logos()}
+	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="bg-background flex h-32 items-center justify-center rounded-lg border p-4">
+			<BrandLogo showName class="h-12" />
+		</div>
+		<div class="bg-card flex h-32 items-center justify-center rounded-lg border p-4">
+			<BrandLogo variant="color" class="h-14" />
+		</div>
+		<div class="bg-muted text-foreground flex h-32 items-center justify-center rounded-lg border p-4">
+			<BrandLogo variant="mono" class="h-14" />
+		</div>
+		<div class="bg-primary text-primary-foreground flex h-32 items-center justify-center rounded-lg p-4">
+			<BrandLogo variant="mono" showName class="h-12" />
+		</div>
+	</div>
+{/snippet}
+
+{#snippet buttons()}
+	{#each SIZES as size (size)}
+		<div class="flex flex-wrap items-center gap-3">
+			{#each VARIANTS as variant (variant)}
+				<Button {variant} {size}>{brand.action}</Button>
+			{/each}
+		</div>
+	{/each}
+	<div class="flex flex-wrap items-center gap-3">
+		<Button disabled>{brand.action}</Button>
+		<Button variant="outline" disabled>{brand.action}</Button>
+	</div>
+{/snippet}
+
+{#snippet badges()}
+	<div class="flex flex-wrap gap-2">
+		{#each words as word, i (word)}
+			<Badge variant={BADGES[i % 3]}>{word}</Badge>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet fields()}
+	<div class="grid max-w-2xl gap-6 sm:grid-cols-3">
+		<div class="grid gap-2">
+			<Label for="sink-email">Email</Label>
+			<Input id="sink-email" type="email" autocomplete="off" />
+		</div>
+		<div class="grid gap-2">
+			<Label for="sink-disabled">Disabled</Label>
+			<Input id="sink-disabled" disabled value={brand.name} />
+		</div>
+		<div class="grid gap-2">
+			<Label for="sink-invalid">Invalid</Label>
+			<Input id="sink-invalid" aria-invalid="true" value={brand.name.toLowerCase()} />
+		</div>
+	</div>
+{/snippet}
+
+{#snippet card()}
+	<Card.Root class="max-w-md">
+		<Card.Header>
+			<Card.Title class="font-heading text-xl">{brand.headline}</Card.Title>
+			<Card.Description>{brand.mission || brand.body}</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			<p class="text-sm text-pretty">{brand.body}</p>
+		</Card.Content>
+		<Card.Footer class="gap-3">
+			<Button>{brand.action}</Button>
+		</Card.Footer>
+	</Card.Root>
+{/snippet}
+
+{#snippet hero()}
+	<div class="overflow-hidden rounded-xl border"><BrandHero /></div>
+{/snippet}
+
+{#snippet features()}
+	<div class="overflow-hidden rounded-xl border"><BrandFeatureGrid /></div>
+{/snippet}
+
+{#snippet pricing()}
+	<div class="flex flex-wrap items-stretch gap-6">
+		<BrandPricingCard />
+		<BrandPricingCard highlighted />
+	</div>
+{/snippet}
+
+{#snippet signIn()}
+	<div class="flex flex-wrap items-start gap-6">
+		<BrandSignIn />
+		<BrandSignIn error="That email and password do not match." />
+	</div>
+{/snippet}
+
+{#snippet footer()}
+	<div class="overflow-hidden rounded-xl border"><BrandFooter /></div>
+{/snippet}
+
+<div data-slot="brand-kitchen-sink" class={cn("bg-background text-foreground min-h-svh", className)} {...rest}>
+	<header class="bg-background/90 sticky top-0 z-10 border-b backdrop-blur">
+		<div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+			<BrandLogo showName class="h-7 text-lg" />
+			<Button variant="outline" size="sm" onclick={toggle} aria-pressed={dark}>
+				{dark ? "Light mode" : "Dark mode"}
+			</Button>
+		</div>
+	</header>
+
+	<main class="mx-auto flex max-w-5xl flex-col gap-14 px-6 py-12">
+		<div class="flex flex-col gap-3">
+			<p class="text-muted-foreground font-mono text-xs tracking-widest uppercase">{brand.name} components</p>
+			<h1 class="font-heading text-4xl font-semibold tracking-tight text-balance md:text-5xl">{brand.headline}</h1>
+			{#if brand.body}
+				<p class="text-muted-foreground max-w-2xl text-lg text-pretty">{brand.body}</p>
+			{/if}
+		</div>
+
+		{@render section("colors", "Colours", colours, "gap-3")}
+		{@render section("type", "Type", type)}
+		{@render section("logo", "Logo", logos)}
+		{@render section("buttons", "Buttons", buttons)}
+		{#if words.length}
+			{@render section("badges", "Badges", badges)}
+		{/if}
+		{@render section("fields", "Fields", fields)}
+		{@render section("card", "Card", card)}
+		<Separator />
+		{@render section("hero", "Hero", hero)}
+		{@render section("features", "Feature grid", features)}
+		{@render section("pricing", "Pricing card", pricing)}
+		{@render section("sign-in", "Sign in", signIn)}
+		{@render section("footer", "Footer", footer)}
+	</main>
+</div>

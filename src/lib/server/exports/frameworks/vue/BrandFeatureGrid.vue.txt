@@ -1,0 +1,71 @@
+<script lang="ts">
+export type BrandFeature = {
+  title: string
+  text: string
+  keywords?: readonly string[]
+}
+</script>
+
+<script setup lang="ts">
+/**
+ * A grid of what the brand stands for: by default its values, each with what it means and its
+ * keywords, under the brand's purpose and mission. Pass `items` to show features of your own in
+ * the same form. With nothing to show it renders nothing.
+ */
+import type { HTMLAttributes } from "vue"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    intro?: string
+    items?: readonly BrandFeature[]
+    class?: HTMLAttributes["class"]
+  }>(),
+  {
+    title: () => brand.purpose,
+    intro: () => brand.mission,
+    items: () => brand.values.map((v) => ({ title: v.value, text: v.meaning, keywords: v.keywords })),
+  },
+)
+</script>
+
+<template>
+  <section
+    v-if="props.items.length"
+    data-slot="brand-feature-grid"
+    :class="cn('bg-background text-foreground', props.class)"
+  >
+    <div class="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-16">
+      <div v-if="props.title || props.intro" class="flex max-w-3xl flex-col gap-3">
+        <h2 v-if="props.title" class="font-heading text-3xl font-semibold tracking-tight text-balance">
+          {{ props.title }}
+        </h2>
+        <p v-if="props.intro" class="text-muted-foreground text-lg text-pretty">
+          {{ props.intro }}
+        </p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card v-for="(item, i) in props.items" :key="item.title" class="h-full">
+          <CardHeader>
+            <span class="text-primary font-mono text-sm">{{ String(i + 1).padStart(2, "0") }}</span>
+            <CardTitle class="font-heading text-xl">
+              {{ item.title }}
+            </CardTitle>
+            <CardDescription class="text-pretty">
+              {{ item.text }}
+            </CardDescription>
+          </CardHeader>
+          <CardContent v-if="item.keywords?.length" class="mt-auto flex flex-wrap gap-1.5">
+            <Badge v-for="word in item.keywords" :key="word" variant="outline">
+              {{ word }}
+            </Badge>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  </section>
+</template>

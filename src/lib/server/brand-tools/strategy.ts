@@ -1,6 +1,11 @@
-import { STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, type Draft, type Step, type Value } from '#lib/brand.ts';
+import { tally } from '#lib/audit.ts';
+import { STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, type DecisionArea, type Draft, type Step, type Value } from '#lib/brand.ts';
+import type { Source } from '#lib/intake.ts';
 import { FONT_SYSTEMS, MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
+import { audit } from '../audit/index.ts';
 import { reset } from '../board.ts';
+import { describeError } from '../claude.ts';
+import { listSources, resetSources } from '../intake/sources.ts';
 import { assertReady, loadDraft, newDraft, requireDraft, saveDraft, setValues } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 import { summary } from './steps.ts';
@@ -61,6 +66,38 @@ function section(draft: Draft, field: (typeof STRATEGY_FIELDS)[number]): string 
 	return strategy[field] || undefined;
 }
 
+/** Where a decision came from, in a few words, or nothing for a decision proposed and picked here. */
+function originOf(draft: Draft, area: DecisionArea): string | undefined {
+	const origin = draft.origins?.[area];
+	if (!origin || origin.from === 'generated') return undefined;
+	if (origin.from === 'person') return `stated by the person${origin.note ? `: ${origin.note}` : ''}`;
+	const from = origin.sources.length ? ` from ${origin.sources.join(', ')}` : '';
+	return `captured${from}, ${Math.round(origin.confidence * 100)}% sure${origin.note ? `: ${origin.note}` : ''}`;
+}
+
+/** The sources in a line: how many, and how far reading is. */
+function sourcesLine(sources: Source[]): string {
+	if (!sources.length) return 'Sources: none';
+	const counts = (['read', 'reading', 'queued', 'failed'] as const)
+		.map((status) => [sources.filter((source) => source.status === status).length, status] as const)
+		.filter(([n]) => n)
+		.map(([n, status]) => `${n} ${status}`);
+	return `Sources: ${sources.length} (${counts.join(', ')}); list_sources shows them`;
+}
+
+/** The open findings of the audit in a line. A broken audit must not break get_brand. */
+async function findingsLine(draft: Draft): Promise<string> {
+	try {
+		const count = tally(await audit(draft));
+		const total = count.blocker + count.should + count.nice;
+		if (!total) return 'Audit: nothing open.';
+		const parts = (['blocker', 'should', 'nice'] as const).filter((severity) => count[severity]).map((severity) => `${count[severity]} ${severity}`);
+		return `Audit: ${total} open finding${total === 1 ? '' : 's'} (${parts.join(', ')}); review_brand lists them.`;
+	} catch (e) {
+		return `Audit: could not be worked out (${describeError(e)}).`;
+	}
+}
+
 /** The state of one step in a line: the decision, what is on the table, and whether it is stale. */
 function stepLine(draft: Draft, step: Step): string {
 	const parts: string[] = [];
@@ -76,6 +113,8 @@ function stepLine(draft: Draft, step: Step): string {
 		if (open?.length)
 			parts.push(`options on the table: ${open.map((option) => `${option.label} ${option.title}`).join(', ')}`);
 	}
+	const origin = originOf(draft, step);
+	if (origin && draft.chosen[step] !== undefined) parts.push(origin);
 	if (draft.stale.includes(step)) parts.push('decided before an earlier step changed');
 	return `- ${step}: ${parts.join(' | ')}`;
 }
@@ -84,7 +123,7 @@ export const strategyTools: Tool[] = [
 	{
 		name: 'start_brand',
 		description:
-			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it.',
+			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. For a brand that already exists (a website, guidelines, a logo, documents), do not call this: add the material with add_source and call adopt_brand, which starts the brand from it with its own colours, fonts and words. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it.',
 		input_schema: object(
 			{
 				name: {
@@ -105,7 +144,7 @@ export const strategyTools: Tool[] = [
 				replace: {
 					type: 'boolean',
 					description:
-						'True discards the brand in progress, with its strategy and every decision, and starts over. Pass it only after the person has confirmed, by name, that the existing brand may be discarded.'
+						'True discards the brand in progress, with its strategy, every decision, its logos and every source collected for it, and starts over. Pass it only after the person has confirmed, by name, that the existing brand may be discarded.'
 				}
 			},
 			['replace']
@@ -120,13 +159,22 @@ export const strategyTools: Tool[] = [
 				throw new Error(
 					`A brand is already in progress: "${existing.name}". Nothing was changed. Ask the person whether to continue with it or to discard it; only if they confirm discarding "${existing.name}", call start_brand again with replace set to true.`
 				);
-			// A new brand starts without the logos of the one before it.
-			if (existing) await reset();
+			// A new brand starts without the logos and the material of the one before it.
+			const discarded = existing ? (await listSources()).length : 0;
+			if (existing) await Promise.all([reset(), resetSources()]);
 			await saveDraft(newDraft(name, idea, trimmed(material)));
+			// Sources collected before any brand was started belong to no one yet, so they stay.
+			const kept = existing ? 0 : (await listSources()).length;
+			const sources = discarded ? `, its logos and its ${discarded} source${discarded === 1 ? '' : 's'}` : ' and its logos';
 			return {
-				text: existing
-					? `Started "${name}". The earlier brand "${existing.name}" and its logos were discarded.`
-					: `Started "${name}".`
+				text: [
+					existing ? `Started "${name}". The earlier brand "${existing.name}"${sources} were discarded.` : `Started "${name}".`,
+					kept
+						? `${kept} source${kept === 1 ? ' is' : 's are'} already collected and kept. If this brand should be built from that material, adopt_brand reads it in; list_sources shows it.`
+						: ''
+				]
+					.filter(Boolean)
+					.join(' ')
 			};
 		}
 	},
@@ -264,23 +312,35 @@ export const strategyTools: Tool[] = [
 	{
 		name: 'get_brand',
 		description:
-			'Read the state of the brand: name, idea, the strategy with its gaps, the decision of every step, what is on the table, and which steps are worth a second look. Changes nothing. Call it when you join a conversation or are unsure where things stand, and before proposing options if you no longer have the values and earlier decisions in view.',
+			"Read the state of the brand: name, idea, whether it was built from existing material or from an idea, the strategy with its gaps, the decision of every step and where it came from (captured from a source, or proposed here), what is on the table, which steps are worth a second look, the sources, and how many audit findings are open. Changes nothing. Call it when you join a conversation or are unsure where things stand, and before proposing options if you no longer have the values and earlier decisions in view.",
 		input_schema: object({}),
 		async run(_input, { origin }) {
-			const draft = await loadDraft();
-			if (!draft) return { text: 'No brand has been started yet.' };
+			const [draft, sources] = await Promise.all([loadDraft(), listSources()]);
+			if (!draft)
+				return {
+					text: sources.length
+						? `No brand has been started yet. ${sourcesLine(sources)}. adopt_brand starts the brand from them once they are read; start_brand starts a fresh one from an idea instead.`
+						: 'No brand has been started yet.'
+				};
 			const missing = missingStrategy(draft);
+			const strategyOrigin = originOf(draft, 'strategy');
+			const logoOrigin = draft.chosen.logo === undefined ? undefined : originOf(draft, 'logo');
 			return {
 				text: [
 					`Brand: ${draft.name}`,
 					`Idea: ${draft.idea}`,
+					`Path: ${draft.path === 'existing' ? "existing (built from the brand's own material)" : 'fresh (built from an idea)'}`,
 					`Material: ${draft.material || 'none'}`,
-					missing.length ? `Strategy (missing: ${missing.join(', ')}):` : 'Strategy (complete):',
+					sourcesLine(sources),
+					(missing.length ? `Strategy (missing: ${missing.join(', ')})` : 'Strategy (complete)') + (strategyOrigin ? `, ${strategyOrigin}:` : ':'),
 					...STRATEGY_FIELDS.map((field) => `- ${field}: ${section(draft, field) ?? 'missing'}`),
 					'Steps:',
 					...STEPS.map((step) => stepLine(draft, step)),
-					`- logo: ${draft.chosen.logo === undefined ? 'not decided' : `logo ${draft.chosen.logo}`}`,
+					`- logo: ${draft.chosen.logo === undefined ? 'not decided' : `logo ${draft.chosen.logo}${logoOrigin ? ` | ${logoOrigin}` : ''}`}`,
 					draft.stale.length ? `Worth a second look: ${draft.stale.join(', ')}` : '',
+					await findingsLine(draft),
+					draft.accepted?.length ? `Accepted as they are: ${draft.accepted.length} finding${draft.accepted.length === 1 ? '' : 's'}` : '',
+					draft.published ? `Published: ${draft.published.at}` : 'Published: not yet',
 					`Page: ${origin}/brand`
 				]
 					.filter(Boolean)

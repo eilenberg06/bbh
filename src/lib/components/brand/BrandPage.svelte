@@ -67,7 +67,7 @@
 	{:else if step === 'logo'}
 		Not drawn yet. The logo comes last, in the colours decided before it.
 	{:else}
-		Not decided yet. Comes after {STEP_NAMES[STEPS[STEPS.indexOf(step) - 1]].toLowerCase()}.
+		Not decided yet. Comes after {step === 'values' ? 'the strategy' : STEP_NAMES[STEPS[STEPS.indexOf(step) - 1]].toLowerCase()}.
 	{/if}
 {/snippet}
 

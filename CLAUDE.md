@@ -20,6 +20,8 @@ mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (
                                                           |-> animate_logo         -> POST /api/animate per chosen option, in parallel: Claude adds CSS animation
                                                           '-> approve_animation    -> marks one option as final
 finished drawings/animations -> "[screen] ..." message back to Claude, so it can ask "like it?"
+
+MCP client -> POST /mcp -> the same 5 tools (from tools.ts) -> board.ts draws or animates and the call waits -> text, PNG preview, link to /mcp/files/logo-N.svg
 ```
 
 The conversation flow (set in the system prompt in `brain.ts`): existing or fresh, then name, what it does, look; three ideas on screen; draw only the idea the person approves; when a logo is ready ask if they like it. Once approved, the same pattern for animation: options A-C on screen, the person picks some or adds their own (next letter), all chosen options are built at once, then they improve specific options or approve one.
@@ -28,11 +30,15 @@ The conversation flow (set in the system prompt in `brain.ts`): existing or fres
 |---|---|
 | `src/lib/voice.ts` | Mic capture, speech-to-text socket, end-of-turn detection, speech playback |
 | `src/routes/+page.svelte` | The one page. Holds the conversation history and the logo rows |
-| `src/lib/server/brain.ts` | System prompt, the three tools, the conversation call |
+| `src/lib/server/tools.ts` | The tools, defined once: name, description, input schema, and `apply` (checks the call, returns the reply text and the action). The agent and the MCP server both read this list |
+| `src/lib/server/brain.ts` | System prompt and the conversation call |
+| `src/lib/server/mcp.ts` | MCP server built from the tool list (`@modelcontextprotocol/server` v2) |
+| `src/lib/server/board.ts` | For MCP, what the page is for the agent: remembers ideas, logos and animations in memory and does the slow work |
 | `src/lib/server/logo.ts` | Draw-review-redraw loop, the reviewer, the animator, SVG to PNG |
 | `src/lib/server/claude.ts` | Shared client, model, fallback options, error text |
 | `src/lib/server/providers/f13.ts` | F13 Espresso call (returns the SVG source) |
 | `src/routes/api/{chat,logo,animate,gradium-token}/+server.ts` | Endpoints |
+| `src/routes/mcp/+server.ts`, `src/routes/mcp/files/[name]/+server.ts` | MCP endpoint (Streamable HTTP) and the SVG files it links to |
 | `src/env.ts` | Declares the env vars |
 
 Design decisions already made with the user:
@@ -52,7 +58,9 @@ Design decisions already made with the user:
 - Improving an animation option sends its current animated SVG plus the change (`previous` in `/api/animate`), so the parts the person liked survive. Building several options reports back once, when all are done.
 - If the review fails or a redraw cannot be drawn, the drawing that exists is kept and the caption says why; `/api/logo` returns `shown`, the attempt whose drawing is displayed.
 - One chat turn at a time (`inFlight` on the page). App events are kept if a chat request fails and go with the next turn; no automatic retry.
-- The server keeps no state. The page sends the full history each turn.
+- For the voice agent the server keeps no state. The page sends the full history each turn.
+- A new design function is added once, in `tools.ts`; it then appears in the agent and in MCP. If it does slow work, the page (`act` in `+page.svelte`) and `board.ts` (`perform`) each need to handle its action. What the design system contains is deliberately not decided yet.
+- MCP (proof of concept): same tool names and input schemas as the agent; only the sentence about waiting differs (`agent` / `mcp` in `tools.ts`). There is no page, so an MCP call waits until the drawing or animation is done. State is one in-memory board per server process, shared by all MCP clients and not by the web page; a restart empties it. `/mcp` only answers on localhost (Host and Origin check) and has no login. `/mcp/files/` sends headers that forbid scripts, because F13 drawings are unchecked and are opened directly there.
 
 ## SvelteKit 3 specifics (differ from older versions)
 
@@ -109,6 +117,10 @@ Report back per step: passed, fixed (what), or failed (with the error).
 
 Compared on 5+ subjects with 40 F13 calls: style words to F13 0/10; naming an already-stylised real object ("a round blue road sign showing a white mountain") 9/12 but always a round badge and fails on detailed animals; recolouring F13's SVG 5/8 but outlines stay illustrative; SVG written from scratch by Claude 8/8 after one fix (white-on-white snow cap). The from-scratch marks were hand-written by Claude in the session as a stand-in, so the real API model's hit rate is not measured yet: that is checklist step 3.
 
+## MCP: what was tested (cloud session)
+
+With an MCP SDK client against `npm run dev`: the five tools list with schemas identical to the agent's; a real F13 drawing came back through `draw_logo` (3 s, PNG preview and file link); wrong arguments, a logo that does not exist and an option that is not built are refused; the file route serves the SVG with the headers. With a scripted stand-in for the Claude API: stylised drawing, review, two animation options at once, improving one option (the other stays unchanged), approving. `/api/chat` gave the same reply, tool results and actions before and after moving the tools to `tools.ts`. Not yet run: any of it against the real Claude API, and a real MCP host (Claude Code, Claude Desktop), including whether it waits long enough for a real animation.
+
 ## Later, only if asked
 
-Barge-in, Node adapter for deployment, a password. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.
+MCP: progress messages during long calls (if a client times out), a board per session or shared with the page, a token and a host list for use beyond localhost. Barge-in, Node adapter for deployment, a password. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.

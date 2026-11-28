@@ -13,7 +13,7 @@ const MAX_ANIMATE_CHARS = 120_000;
 export type Attempt = { subject: string; drawn: boolean; clean: boolean; problems: string };
 
 /** Claude cannot read SVG as an image, so the reviewer and the animator get a PNG render. */
-function png(svg: string, width = 512): string {
+export function png(svg: string, width = 512): string {
 	const image = new Resvg(svg, { fitTo: { mode: 'width', value: width }, background: 'white' });
 	return Buffer.from(image.render().asPng()).toString('base64');
 }

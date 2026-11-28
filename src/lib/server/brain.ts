@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { MODEL, client, fallback, textOf } from './claude.ts';
+import { describe, tools as registry, type Action, type Screen } from './tools.ts';
 
 const SYSTEM = `You are a logo designer talking with someone by voice. Everything you write is spoken aloud.
 
@@ -23,115 +24,23 @@ The animation, once they approve a logo:
 9. When the [screen] message says they are ready, ask which one they like.
 10. To improve one option, call animate_logo with just that letter and the change; it is applied on top of that version. When they pick one as final, call approve_animation.`;
 
-const SUBJECT =
-	"The mark, for a vector drawing model that can only draw real things: ONE concrete object or animal with its colour and pose or view, in a few words. Examples: 'a red fox, sitting, side view', 'a white coffee cup on a saucer, front view'. No abstract concepts, no text, never the word 'logo'.";
-
-const STYLISED =
-	'True for a flat geometric mark drawn by a designer (Claude); false for a drawing of the real thing (F13). Keep the value of the idea being drawn.';
-
-const LOGO = { type: 'integer', description: 'Number of the logo on screen.' };
-const LABEL = { type: 'string', description: 'Option letter: A, B, C, then D and on for their own ideas.' };
-const MOTION =
-	"The motion in a few words, e.g. 'steam rises from the cup'. Subtle suits a logo.";
-
-const object = (properties: Record<string, unknown>) => ({
-	type: 'object' as const,
-	properties,
-	required: Object.keys(properties),
-	additionalProperties: false
-});
-
-const tools: Anthropic.Beta.BetaTool[] = [
-	{
-		name: 'show_ideas',
-		description:
-			'Show logo ideas on screen as a numbered list, replacing any earlier ideas. Nothing is drawn yet.',
-		strict: true,
-		input_schema: object({
-			ideas: {
-				type: 'array',
-				description: 'Three clearly different ideas, exactly one of them stylised.',
-				items: object({
-					subject: { type: 'string', description: SUBJECT },
-					pitch: { type: 'string', description: 'Why it fits the company, under ten words.' },
-					stylised: { type: 'boolean', description: STYLISED }
-				})
-			}
-		})
-	},
-	{
-		name: 'draw_logo',
-		description:
-			'Draw an approved idea. Returns at once; a reviewer checks the drawing and redraws it if needed, and a [screen] message says when it is ready.',
-		strict: true,
-		input_schema: object({
-			name: { type: 'string', description: 'Company name exactly as it should be written.' },
-			subject: { type: 'string', description: SUBJECT },
-			stylised: { type: 'boolean', description: STYLISED }
-		})
-	},
-	{
-		name: 'show_animation_ideas',
-		description:
-			'Show animation options for a logo on screen, labelled by letter, replacing earlier options for that logo. Nothing is built yet.',
-		strict: true,
-		input_schema: object({
-			logo: LOGO,
-			ideas: {
-				type: 'array',
-				description: 'Three clearly different motions, A to C.',
-				items: object({
-					label: LABEL,
-					motion: { type: 'string', description: MOTION },
-					pitch: { type: 'string', description: 'Why it suits the logo, under ten words.' }
-				})
-			}
-		})
-	},
-	{
-		name: 'animate_logo',
-		description:
-			'Build the chosen animation options of a logo, all at once. For a letter that is already built, motion is a change applied on top of that version. Returns at once; a [screen] message says when they are ready.',
-		strict: true,
-		input_schema: object({
-			logo: LOGO,
-			options: {
-				type: 'array',
-				description: 'Only the options the person chose.',
-				items: object({
-					label: LABEL,
-					motion: { type: 'string', description: `${MOTION} For an option that is already built: the change to make.` }
-				})
-			}
-		})
-	},
-	{
-		name: 'approve_animation',
-		description: 'Mark the animation option the person picked as final.',
-		strict: true,
-		input_schema: object({ logo: LOGO, label: LABEL })
-	}
-];
+// The tools come from the shared list; the agent's copies say that the work happens later.
+const tools: Anthropic.Beta.BetaTool[] = registry.map((tool) => ({
+	name: tool.name,
+	description: describe(tool, 'agent'),
+	strict: true,
+	input_schema: tool.input_schema
+}));
 
 export type History = Anthropic.Beta.BetaMessageParam[];
-export type Idea = { subject: string; pitch: string; stylised: boolean };
-export type Option = { label: string; motion: string };
-export type Action =
-	| { type: 'ideas'; ideas: Idea[] }
-	| { type: 'draw'; logo: number; name: string; subject: string; stylised: boolean }
-	| { type: 'animation_ideas'; logo: number; ideas: (Option & { pitch: string })[] }
-	| { type: 'animate'; logo: number; options: Option[] }
-	| { type: 'approve'; logo: number; label: string };
-
-/** What is on the page: how many logos, which are drawn, which animation options are built ("1B"). */
-export type Screen = { count: number; ready: number[]; built: string[] };
 
 /**
  * One user turn. The page keeps the history and sends it back unchanged each time (it holds the
  * model's thinking blocks). Tools only record what to do; the page does the slow work itself.
  */
 export async function chat(text: string, history: History = [], screen: Screen) {
-	let count = screen.count;
+	// A copy, because draw_logo counts the logos it starts within this turn.
+	const live = { ...screen };
 	const messages: History = [...history, { role: 'user', content: text }];
 	const actions: Action[] = [];
 	// Text from every round: the model often speaks alongside a tool call and says nothing after it.
@@ -159,35 +68,11 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 		const calls = response.content.filter((block) => block.type === 'tool_use');
 		if (response.stop_reason !== 'tool_use' || !calls.length) break;
 		const results = calls.map((call): Anthropic.Beta.BetaToolResultBlockParam => {
-			const input = call.input as Record<string, any>;
-			if (call.name === 'show_ideas') {
-				actions.push({ type: 'ideas', ideas: input.ideas });
-				return result(call.id, `Shown on screen as ideas 1 to ${input.ideas.length}.`);
-			}
-			if (call.name === 'draw_logo') {
-				const logo = ++count;
-				actions.push({ type: 'draw', logo, name: input.name, subject: input.subject, stylised: input.stylised });
-				return result(call.id, `Drawing started as logo ${logo}.`);
-			}
-			const logo: number = input.logo;
-			if (!screen.ready.includes(logo)) return result(call.id, `Logo ${logo} is not on screen yet.`, true);
-			if (call.name === 'show_animation_ideas') {
-				actions.push({ type: 'animation_ideas', logo, ideas: input.ideas });
-				const labels = input.ideas.map((idea: Option) => idea.label).join(', ');
-				return result(call.id, `Shown on screen as options ${labels} for logo ${logo}.`);
-			}
-			if (call.name === 'animate_logo') {
-				actions.push({ type: 'animate', logo, options: input.options });
-				const labels = input.options.map((option: Option) => option.label).join(', ');
-				return result(call.id, `Building ${labels} for logo ${logo}.`);
-			}
-			if (call.name === 'approve_animation') {
-				if (!screen.built.includes(`${logo}${input.label}`))
-					return result(call.id, `Option ${input.label} of logo ${logo} is not built yet.`, true);
-				actions.push({ type: 'approve', logo, label: input.label });
-				return result(call.id, `Option ${input.label} of logo ${logo} is marked as final.`);
-			}
-			return result(call.id, `Unknown tool ${call.name}.`, true);
+			const tool = registry.find((t) => t.name === call.name);
+			if (!tool) return result(call.id, `Unknown tool ${call.name}.`, true);
+			const outcome = tool.apply(call.input, live);
+			if (outcome.action) actions.push(outcome.action);
+			return result(call.id, outcome.text, outcome.isError);
 		});
 		messages.push({ role: 'user', content: results });
 	}

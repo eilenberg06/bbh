@@ -39,11 +39,27 @@ Open the page in Chrome, press **Start talking** and allow the microphone. Typin
 - If a safety classifier declines a request, the Anthropic API retries it on a fallback model (`fallbacks: "default"` in `src/lib/server/claude.ts`).
 - `/api/gradium-token` hands a speech token to anyone who can reach the server, and `/api/chat` spends your Anthropic credit. Fine locally; add auth before deploying.
 
+### MCP server (proof of concept)
+
+The agent's five tools are also offered over MCP, at `http://localhost:5173/mcp` while the app runs. To add it to Claude Code:
+
+```bash
+claude mcp add --transport http bbh-logo http://localhost:5173/mcp
+```
+
+- Same tools and inputs as the voice agent. They are defined once in `src/lib/server/tools.ts`.
+- `draw_logo` and `animate_logo` wait until the result is ready, then return a preview image and a link to the SVG file. Both can take a minute or more (not yet measured with the real Claude API); if your MCP client gives up earlier, raise its tool timeout.
+- What was drawn is kept in memory only, shared by everyone connected, and gone after a restart. It is separate from the web page.
+- No login, and it spends your Anthropic and F13 credit. It only answers on `localhost`.
+
 ### Where things are
 
 | File | What it does |
 |---|---|
-| `src/lib/server/brain.ts` | Agent prompt and its tools: `show_ideas`, `draw_logo`, `show_animation_ideas`, `animate_logo`, `approve_animation` |
+| `src/lib/server/tools.ts` | The tools, shared by the agent and MCP: `show_ideas`, `draw_logo`, `show_animation_ideas`, `animate_logo`, `approve_animation` |
+| `src/lib/server/brain.ts` | Agent prompt and the conversation |
+| `src/lib/server/mcp.ts`, `src/lib/server/board.ts` | MCP server, and the state and work behind it |
+| `src/routes/mcp/` | MCP endpoint and the SVG files it links to |
 | `src/lib/server/logo.ts` | Draw, review and redraw loop; the animator |
 | `src/lib/server/providers/f13.ts` | F13 Espresso call |
 | `src/routes/api/` | `chat`, `logo`, `animate`, `gradium-token` endpoints |

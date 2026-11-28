@@ -34,7 +34,7 @@
 		children: Snippet;
 	} = $props();
 
-	const ICONS = { passed: CircleCheck, current: CircleDot, reached: CircleDot, later: CircleDashed };
+	const ICONS = { passed: CircleCheck, current: CircleDot, reached: CircleDot, waiting: CircleCheck, later: CircleDashed };
 	const Icon = $derived(ICONS[status]);
 </script>
 

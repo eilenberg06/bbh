@@ -2,8 +2,19 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '#lib/audit.ts';
 import type { Draft } from '#lib/brand.ts';
-import { gateStates } from '#lib/gates.ts';
-import { changes, findAlternative, findFinding, findingText, gateNeeds, gateOf, gatesText, reviewText, type Standing } from './apply.ts';
+import { SIGN_OFF_MISSING, gateStates } from '#lib/gates.ts';
+import {
+	changes,
+	findAlternative,
+	findFinding,
+	findingText,
+	gateNeeds,
+	gateOf,
+	gatesText,
+	reviewText,
+	signOffAnswer,
+	type Standing
+} from './apply.ts';
 
 // The parts of the audit tools that work on what is given: no store, no server.
 
@@ -45,14 +56,15 @@ const standingOf = (draft: Draft, findings: Finding[]): Standing => ({
 
 describe('gateOf', () => {
 	it('puts a finding in the first gate whose audit looks at its area', () => {
-		expect(gateOf('colors')).toBe('look');
-		expect(gateOf('strategy')).toBe('foundation');
-		expect(gateOf('logo')).toBe('expression');
-		expect(gateOf('assets')).toBe('expression');
+		expect(gateOf('colors')).toBe('colors');
+		expect(gateOf('strategy')).toBe('strategy');
+		expect(gateOf('values')).toBe('values');
+		expect(gateOf('logo')).toBe('logo');
+		expect(gateOf('assets')).toBe('assets');
 	});
 
-	it('puts the sources with collecting', () => {
-		expect(gateOf('sources')).toBe('collect');
+	it('puts the sources with the assets, whose gate asks for the material to be in order', () => {
+		expect(gateOf('sources')).toBe('assets');
 	});
 });
 
@@ -97,24 +109,33 @@ describe('findingText', () => {
 describe('reviewText', () => {
 	it('lists findings under their gate and says the gate is held up', () => {
 		const text = reviewText(standingOf(fresh(), [contrast, remark]));
-		const look = text.indexOf('## Look');
-		expect(look).toBeGreaterThan(-1);
-		expect(text.indexOf('contrast:primary')).toBeGreaterThan(look);
-		expect(text).toContain('## Expression: not reached yet (Look comes first). Nothing else is missing for it.');
+		const colour = text.indexOf('## Colour');
+		expect(colour).toBeGreaterThan(-1);
+		expect(text.indexOf('contrast:primary')).toBeGreaterThan(colour);
+		expect(text).toContain('## Roundness: not reached yet (Colour comes first). Nothing else is missing for it.');
 		expect(text).toContain('apply_fix');
 	});
 
-	it('says plainly when nothing is open and every gate is passed', () => {
+	it('says plainly when nothing is open and only the sign-off is left', () => {
 		const text = reviewText(standingOf(fresh(), []));
 		expect(text).toContain('nothing open');
-		expect(text).toContain('publish_brand');
+		expect(text).toContain('Everything is ready: what is left is the sign-off.');
+		expect(text).toContain('publish_brand signs it off');
+		expect(text).not.toContain('can be published');
+	});
+
+	it('says when the design system is signed off', () => {
+		const draft = { ...fresh(), published: { at: '2026-11-01T10:00:00.000Z' } };
+		const text = reviewText(standingOf(draft, []));
+		expect(text).toContain('Signed off on 2026-11-01: the design system is released.');
+		expect(text).toContain('Nothing is open, every gate is passed, and the design system is signed off.');
 	});
 
 	it('filters by area and by severity, leaving out gates with nothing to show', () => {
 		const byArea = reviewText(standingOf(fresh(), [contrast, remark]), { area: 'voice' });
 		expect(byArea).toContain('voice-long');
 		expect(byArea).not.toContain('contrast:primary');
-		expect(byArea).not.toContain('## Look');
+		expect(byArea).not.toContain('## Colour');
 		const bySeverity = reviewText(standingOf(fresh(), [contrast, remark]), { severity: 'should' });
 		expect(bySeverity).not.toContain('voice-long');
 		expect(reviewText(standingOf(fresh(), [remark]), { area: 'colors' })).toContain('Nothing open matches (area colors)');
@@ -131,7 +152,7 @@ describe('reviewText', () => {
 
 	it('warns when a published brand no longer passes', () => {
 		const draft = { ...fresh(), published: { at: '2026-11-01T10:00:00.000Z' } };
-		expect(reviewText(standingOf(draft, [contrast]))).toContain('no longer all pass');
+		expect(reviewText(standingOf(draft, [contrast]))).toContain('Signed off on 2026-11-01, but since then something was changed or found that holds a gate.');
 	});
 });
 
@@ -139,26 +160,64 @@ describe('gatesText', () => {
 	it('names every gate, what it needs and the gate being worked on', () => {
 		const text = gatesText(standingOf(fresh(), [contrast]));
 		expect(text).toContain('Collect (collect): passed');
-		expect(text).toContain('Look (look): being worked on');
+		expect(text).toContain('Colour (colors): being worked on');
 		expect(text).toContain('- resolve or accept contrast:primary');
-		expect(text).toContain('Being worked on: Look.');
+		expect(text).toContain('Being worked on: Colour.');
 	});
 
 	it('names a finding once: under its gate, and only counted by the gate that looks at everything', () => {
 		const states = gateStates(fresh(), [contrast], []);
-		const complete = states.find((state) => state.gate.id === 'complete')!;
-		expect(gateNeeds(complete, [contrast])).toEqual(['resolve or accept the 1 blocking finding of the gates before it']);
+		const signoff = states.find((state) => state.gate.id === 'signoff')!;
+		expect(gateNeeds(signoff, [contrast])).toEqual([SIGN_OFF_MISSING, 'resolve or accept the 1 blocking finding of the gates before it']);
 	});
 
 	it('keeps what a gate needs besides findings in its own words', () => {
 		const draft = fresh();
 		delete draft.chosen.logo;
-		const expression = gateStates(draft, [], []).find((state) => state.gate.id === 'expression')!;
-		expect(gateNeeds(expression, [])).toEqual(['no final logo is chosen']);
+		const logo = gateStates(draft, [], []).find((state) => state.gate.id === 'logo')!;
+		expect(gateNeeds(logo, [])).toEqual(['no final logo is chosen']);
 	});
 
-	it('offers publishing when every gate is passed', () => {
-		expect(gatesText(standingOf(fresh(), []))).toContain('can be published with publish_brand');
+	it('offers the sign-off when nothing else is left, and says when it is given', () => {
+		const ready = gatesText(standingOf(fresh(), []));
+		expect(ready).toContain('Sign-off (signoff): being worked on');
+		expect(ready).toContain('publish_brand signs it off');
+		const signed = gatesText(standingOf({ ...fresh(), published: { at: '2026-11-01T10:00:00.000Z' } }, []));
+		expect(signed).toContain('Sign-off (signoff): passed');
+		expect(signed).toContain('Signed off on 2026-11-01');
+	});
+
+	it('says a later gate whose own work is done only waits', () => {
+		const draft = { ...fresh(), strategy: {} };
+		expect(gatesText(standingOf(draft, []))).toContain('Typography (fonts): not reached yet, but nothing of its own is missing');
+	});
+});
+
+describe('signOffAnswer', () => {
+	const origin = 'http://studio.test';
+
+	it('lets a ready brand be signed off', () => {
+		expect(signOffAnswer(standingOf(fresh(), []), origin)).toBeUndefined();
+	});
+
+	it('refuses with what is missing, never naming the sign-off itself', () => {
+		const answer = signOffAnswer(standingOf(fresh(), [contrast]), origin)!;
+		expect(answer.isError).toBe(true);
+		expect(answer.text).toContain('cannot be signed off yet');
+		expect(answer.text).toContain('Colour:\n  - resolve or accept contrast:primary');
+		expect(answer.text).not.toContain(SIGN_OFF_MISSING);
+	});
+
+	it('says when it is signed off already, and when something broke since', () => {
+		const draft = { ...fresh(), published: { at: '2026-11-01T10:00:00.000Z' } };
+		const done = signOffAnswer(standingOf(draft, []), origin)!;
+		expect(done).toMatchObject({ isError: false });
+		expect(done.text).toContain('already signed off, since 2026-11-01');
+		expect(done.text).toContain(`${origin}/kit`);
+		const broken = signOffAnswer(standingOf(draft, [contrast]), origin)!;
+		expect(broken.isError).toBe(true);
+		expect(broken.text).toContain('was signed off on 2026-11-01, but since then');
+		expect(broken.text).toContain('contrast:primary');
 	});
 });
 
@@ -167,7 +226,9 @@ describe('changes', () => {
 		const lines = changes(standingOf(fresh(), [contrast]), standingOf(fresh(), [remark]), contrast.id).join('\n');
 		expect(lines).toContain('"contrast:primary" is resolved.');
 		expect(lines).toContain('New since: voice-long');
-		expect(lines).toContain('Gate Look is now passed.');
+		// Resolving it lets every gate through that only waited for Colour, in one line.
+		expect(lines).toContain('Gates now passed: Colour, Roundness, Surface, Motion, Voice, Imagery, Logo, Assets.');
+		expect(lines).toContain('Everything is ready: what is left is the sign-off.');
 	});
 
 	it('says the finding is still open', () => {

@@ -1,16 +1,16 @@
 import { open, type Area, type Finding, type Severity } from './audit.ts';
-import { STEPS, missingStrategy, type Draft, type Step } from './brand.ts';
+import { missingStrategy, type Draft, type Step } from './brand.ts';
 import type { Source } from './intake.ts';
 
 /**
- * The gated onboarding: the way from "we have something" to "the design system is complete" is cut
- * into gates, and a gate only opens when the one before it is passed. A gate is passed when all it
- * needs is there. Pure functions over the brand, its sources and the audit; nothing is stored.
+ * The gated onboarding: the way from "we have something" to "the design system is signed off" is
+ * cut into gates, and a gate only opens when the one before it is passed. A gate is passed when all
+ * it needs is there. Pure functions over the brand, its sources and the audit; nothing is stored.
  *
- * TODO(gates): `GATES` below is a PLACEHOLDER. The real gate definitions exist with the product
- * owner and have not been handed over yet. To change them, edit only `GATES`: the evaluator, the
- * tools (`get_gates`, `publish_brand`), the studio's stepper and the kit read this list and nothing
- * else.
+ * The list in `GATES` came from the product owner: collecting first, then one gate per decision in
+ * the order of the work, the brand's own pictures and material, and a person's sign-off at the
+ * end. It may grow. To change it, edit only `GATES`: the evaluator, the tools (`get_gates`,
+ * `publish_brand`), the studio's stepper and review, and the kit read this list and nothing else.
  */
 
 export type Requirement =
@@ -23,7 +23,9 @@ export type Requirement =
 	/** A final logo is chosen. */
 	| { kind: 'logo' }
 	/** No open finding of this severity (or worse) in these areas. Without `areas`: anywhere. */
-	| { kind: 'audit'; areas?: Area[]; atLeast: Severity };
+	| { kind: 'audit'; areas?: Area[]; atLeast: Severity }
+	/** A person has confirmed the whole design system (`publish_brand`, kept as `draft.published`). */
+	| { kind: 'signoff' };
 
 export type Gate = {
 	id: string;
@@ -33,49 +35,66 @@ export type Gate = {
 	needs: Requirement[];
 };
 
+/** A gate for one decision: it is made, not marked for a second look, and nothing blocks in its area. */
+const decision = (id: Step, title: string, note: string): Gate => ({
+	id,
+	title,
+	note,
+	needs: [
+		{ kind: 'steps', steps: [id] },
+		{ kind: 'audit', areas: [id], atLeast: 'blocker' }
+	]
+});
+
 export const GATES: Gate[] = [
 	{
 		id: 'collect',
 		title: 'Collect',
-		note: 'Everything the brand already has is on the table: website, documents, profiles, files. Or it is settled that there is nothing yet.',
+		note: 'Everything the brand already has is on the table and read: website, documents, profiles, files. Or it is settled that the brand starts from an idea alone.',
 		needs: [{ kind: 'material' }]
 	},
 	{
-		id: 'foundation',
-		title: 'Foundation',
-		note: 'Why the brand exists, for whom, against whom, and the values everything else follows from.',
+		id: 'strategy',
+		title: 'Strategy',
+		note: 'Why the brand exists, for whom, against whom, and what it promises: all seven sections.',
 		needs: [
 			{ kind: 'strategy' },
-			{ kind: 'steps', steps: ['values'] },
-			{ kind: 'audit', areas: ['strategy', 'values'], atLeast: 'blocker' }
+			{ kind: 'audit', areas: ['strategy'], atLeast: 'blocker' }
 		]
 	},
+	decision('values', 'Values', 'Five or six values that everything else follows from, each with what it means for this brand.'),
+	decision('fonts', 'Typography', 'The faces for headings, text and code, and how they are used.'),
+	decision('colors', 'Colour', 'The palette for light and dark, with every text readable on its background.'),
+	decision('roundness', 'Roundness', 'How round the corners are, from buttons to cards.'),
+	decision('surface', 'Surface', 'How surfaces are set apart: borders, shadows, depth.'),
+	decision('motion', 'Motion', 'How things move: how fast, on which curve, and when not at all.'),
+	decision('voice', 'Voice', 'How the brand speaks, with lines that show it.'),
+	decision('imagery', 'Imagery', 'What the pictures of the brand look like.'),
 	{
-		id: 'look',
-		title: 'Look',
-		note: 'Typography, colour, roundness, surface and motion are decided and work: readable, consistent, in light and dark.',
+		id: 'logo',
+		title: 'Logo',
+		note: 'The final logo, readable small and on a dark background.',
 		needs: [
-			{ kind: 'steps', steps: ['fonts', 'colors', 'roundness', 'surface', 'motion'] },
-			{ kind: 'audit', areas: ['fonts', 'colors', 'roundness', 'surface', 'motion'], atLeast: 'blocker' }
-		]
-	},
-	{
-		id: 'expression',
-		title: 'Expression',
-		note: 'How the brand speaks, what its pictures look like, and its logo.',
-		needs: [
-			{ kind: 'steps', steps: ['voice', 'imagery'] },
 			{ kind: 'logo' },
-			{ kind: 'audit', areas: ['voice', 'imagery', 'logo', 'assets'], atLeast: 'blocker' }
+			{ kind: 'audit', areas: ['logo'], atLeast: 'blocker' }
 		]
 	},
 	{
-		id: 'complete',
-		title: 'Complete',
-		note: 'Nothing that blocks is left open. The design system can be released: brand kit, exports, and the MCP server for building with it.',
-		needs: [{ kind: 'audit', atLeast: 'blocker' }]
+		id: 'assets',
+		title: 'Assets',
+		note: 'The brand has real pictures and its material is in order, not only a description of them.',
+		needs: [{ kind: 'audit', areas: ['assets', 'sources'], atLeast: 'should' }]
+	},
+	{
+		id: 'signoff',
+		title: 'Sign-off',
+		note: 'A person looks at the whole design system and confirms it. Only then is the brand kit public and the server for building with it out of draft.',
+		needs: [{ kind: 'audit', atLeast: 'blocker' }, { kind: 'signoff' }]
 	}
 ];
+
+/** What a gate lists while the sign-off is not given. Never counted as work left before signing off. */
+export const SIGN_OFF_MISSING = 'a person signs off the whole design system';
 
 export type GateState = {
 	gate: Gate;
@@ -113,6 +132,8 @@ function unmet(need: Requirement, draft: Draft, findings: Finding[], sources: So
 			const standing = open(findings, need.atLeast).filter((finding) => !need.areas || need.areas.includes(finding.area));
 			return standing.map((finding) => `${finding.area}: ${finding.title}`);
 		}
+		case 'signoff':
+			return draft.published ? [] : [SIGN_OFF_MISSING];
 	}
 }
 
@@ -130,17 +151,29 @@ export function gateStates(draft: Draft, findings: Finding[], sources: Source[])
 /** The gate being worked on: the first that is not passed. `undefined` when all are. */
 export const currentGate = (states: GateState[]) => states.find((state) => !state.passed);
 
-/** True when every gate is passed: the design system is complete. */
-export const isComplete = (states: GateState[]) => states.every((state) => state.passed);
+/** True when every gate is passed, the sign-off included: the design system is complete and released. */
+export const isComplete = (states: GateState[]) => states.length > 0 && states.every((state) => state.passed);
 
-/** 0 to 100: how much of all that the gates need is there. Shown as progress, never used to decide. */
-export function completeness(draft: Draft, findings: Finding[], sources: Source[]): number {
-	const parts = [
-		missingStrategy(draft).length === 0,
-		...STEPS.map((step) => draft.chosen[step] !== undefined && !draft.stale.includes(step)),
-		draft.chosen.logo !== undefined,
-		open(findings, 'blocker').length === 0,
-		unmet({ kind: 'material' }, draft, findings, sources).length === 0
-	];
-	return Math.round((parts.filter(Boolean).length / parts.length) * 100);
-}
+/** What a gate still needs besides the sign-off. */
+export const workLeft = (state: GateState) => state.missing.filter((line) => line !== SIGN_OFF_MISSING);
+
+/**
+ * True when the design system is ready to be signed off: no gate needs anything but the sign-off
+ * itself, and that is still to be given. Signing off before this would release a brand with
+ * something open.
+ */
+export const readyToSignOff = (states: GateState[]) =>
+	states.length > 0 &&
+	states.every((state) => workLeft(state).length === 0) &&
+	states.some((state) => state.missing.includes(SIGN_OFF_MISSING));
+
+/** The share of gates with nothing missing, 0 to 100. Works on what `gateStates` gave, so a page can use it too. */
+export const shareDone = (states: GateState[]) =>
+	states.length ? Math.round((states.filter((state) => state.missing.length === 0).length / states.length) * 100) : 0;
+
+/**
+ * 0 to 100: the share of gates that have nothing missing, whether or not the gates before them are
+ * passed yet (an existing brand may have its look before its strategy). Shown as progress, never
+ * used to decide; it counts the same gates the stepper shows, so the two cannot disagree.
+ */
+export const completeness = (draft: Draft, findings: Finding[], sources: Source[]) => shareDone(gateStates(draft, findings, sources));

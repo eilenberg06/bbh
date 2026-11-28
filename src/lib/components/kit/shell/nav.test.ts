@@ -4,7 +4,7 @@ import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { KIT_PAGES } from '#lib/kit.ts';
 import { DEFAULT_LOOK, type Look } from '#lib/theme.ts';
-import { fileFaces, googleFontsHref, isBare, isCurrent, longDate, modeHref, openThings, pageHref, quickDownloads, things } from './nav.ts';
+import { fileFaces, googleFontsHref, isBare, isCurrent, longDate, modeHref, openThings, pageHref, quickDownloads, signOffReady, things } from './nav.ts';
 import { heroWords, pictures, standing } from './previews.ts';
 
 const finding = (over: Partial<Finding>): Finding => ({
@@ -68,11 +68,22 @@ describe('openThings', () => {
 		const open = openThings(
 			[finding({ id: 'step-open:fonts', rule: 'step-open', area: 'fonts', title: 'fonts is not decided' })],
 			[
-				{ id: 'look', title: 'Look', passed: false, missing: ['not decided: fonts', 'fonts: fonts is not decided'] },
-				{ id: 'complete', title: 'Complete', passed: false, missing: ['fonts: fonts is not decided'] }
+				{ id: 'fonts', title: 'Typography', passed: false, missing: ['not decided: fonts', 'fonts: fonts is not decided'] },
+				{ id: 'signoff', title: 'Sign-off', passed: false, missing: ['fonts: fonts is not decided'] }
 			]
 		);
 		expect(open.count).toBe(1);
+	});
+	it('knows when only the sign-off is left', () => {
+		const gates = [
+			{ id: 'colors', title: 'Colour', passed: true, missing: [] },
+			{ id: 'signoff', title: 'Sign-off', passed: false, missing: [] }
+		];
+		expect(signOffReady(gates, null)).toBe(true);
+		expect(openThings([], gates).count).toBe(0);
+		expect(signOffReady(gates, { at: '2026-11-01T00:00:00.000Z' })).toBe(false);
+		expect(signOffReady([{ ...gates[0], passed: false, missing: ['not decided: colors'] }, gates[1]], null)).toBe(false);
+		expect(signOffReady([], null)).toBe(false);
 	});
 	it('counts what the gates need that no finding says', () => {
 		const open = openThings([], [{ id: 'collect', title: 'Collect', passed: false, missing: ['still reading: acme.com'] }]);

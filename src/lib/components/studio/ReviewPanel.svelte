@@ -10,6 +10,7 @@
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { STEPS, type OptionStep } from '#lib/brand.ts';
+	import { isComplete, readyToSignOff } from '#lib/gates.ts';
 	import { VIEW_NAMES, type View } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { cn } from '#lib/utils.ts';
@@ -53,7 +54,8 @@
 	const open = $derived(findings.filter((finding) => !finding.accepted));
 	const accepted = $derived(findings.length - open.length);
 	const shown = $derived(groups.reduce((sum, group) => sum + group.findings.length, 0));
-	const complete = $derived(gates.length > 0 && gates.every((gate) => gate.passed));
+	const complete = $derived(isComplete(gates));
+	const ready = $derived(readyToSignOff(gates));
 	const blocking = $derived(open.filter((finding) => blocks(finding, gates)).length);
 
 	const KINDS: FindingKind[] = ['missing', 'unclear', 'wrong'];
@@ -172,7 +174,7 @@
 			<p class="text-sm text-muted-foreground">
 				{tallyLine(findings)}{#if accepted}, {accepted} accepted as {accepted === 1 ? 'it is' : 'they are'}{/if}.
 				{#if blocking}{blocking} of them {blocking === 1 ? 'holds' : 'hold'} a gate.{/if}
-				{now.completeness}% complete{#if draft.published}, published{/if}.
+				{now.completeness}% complete{#if draft.published}, signed off{/if}.
 			</p>
 			<div
 				class="h-1.5 overflow-hidden rounded-full bg-muted"
@@ -277,19 +279,20 @@
 			</div>
 		{/if}
 
-		{#if !open.length}
+		{#if !open.length || ((ready || complete) && !narrowed(filter))}
 			<div class="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
 				<CircleCheck class="size-6 text-primary" aria-hidden="true" />
 				{#if complete}
-					<p class="heading text-lg">Nothing is open, and every gate is passed.</p>
+					<p class="heading text-lg">{open.length ? 'Nothing blocks' : 'Nothing is open'}, and the design system is signed off.</p>
+					<p class="max-w-prose text-sm text-muted-foreground">The kit, the downloads and the server for building with it are out.</p>
+					<Button href={at('/studio?view=finish')} onclick={follow('finish')}>See what is out<ArrowRight /></Button>
+				{:else if ready}
+					<p class="heading text-lg">{open.length ? 'Nothing blocks' : 'Nothing is open'}, and everything is ready.</p>
 					<p class="max-w-prose text-sm text-muted-foreground">
-						The design system is complete{draft.published ? ' and published' : ''}. {draft.published
-							? 'The kit, the downloads and the build server are out.'
-							: 'It can be released: the kit, the downloads and the server for building with it.'}
+						What is left is the sign-off: look at the whole design system once more, and confirm it in Finish. Then the kit is
+						public and the build server is out of draft.
 					</p>
-					<Button href={at('/studio?view=finish')} onclick={follow('finish')}>
-						{draft.published ? 'See what is out' : 'Go to Finish'}<ArrowRight />
-					</Button>
+					<Button href={at('/studio?view=finish')} onclick={follow('finish')}>Go to the sign-off<ArrowRight /></Button>
 				{:else}
 					<p class="heading text-lg">No finding is open.</p>
 					<p class="max-w-prose text-sm text-muted-foreground">

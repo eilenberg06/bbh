@@ -1,15 +1,26 @@
 import { KIND_NAMES, SEVERITY_RANK, tally, type Alternative, type Area, type Finding, type Severity } from '#lib/audit.ts';
 import type { Draft } from '#lib/brand.ts';
-import { GATES, completeness, currentGate, gateStates, isComplete, type GateState } from '#lib/gates.ts';
+import {
+	GATES,
+	SIGN_OFF_MISSING,
+	completeness,
+	currentGate,
+	gateStates,
+	isComplete,
+	readyToSignOff,
+	type GateState
+} from '#lib/gates.ts';
 import type { Source } from '#lib/intake.ts';
 import { loadDraft, requireDraft, updateDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
+import { brandUrl } from '../links.ts';
 import { audit } from './index.ts';
 
 /**
  * The work behind the audit tools (`tools.ts`): where the brand stands, the review as text, a
  * finding and its alternative looked up by what the caller named, applying an alternative,
- * accepting a finding, and publishing. The tools only describe themselves and call these.
+ * accepting a finding, and signing off (`publish_brand`). The tools only describe themselves and
+ * call these.
  */
 
 /** The brand with everything worked out from it at one moment. */
@@ -72,7 +83,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * strategy, a logo) in the gate's own words, then its open findings by id. A gate that looks at
  * everything (the last) only counts the findings that belong to the gates before it.
  */
-export function gateNeeds(state: GateState, findings: Finding[]): string[] {
+export function gateNeeds(state: GateState, findings: Finding[], { before = true }: { before?: boolean } = {}): string[] {
 	const line = (finding: Finding) => `${finding.area}: ${finding.title}`;
 	const fromFindings = new Set(findings.map(line));
 	const besides = state.missing.filter((missing) => !fromFindings.has(missing));
@@ -83,7 +94,7 @@ export function gateNeeds(state: GateState, findings: Finding[]): string[] {
 	return [
 		...besides,
 		...(here.length ? [`resolve or accept ${list(here.map((finding) => finding.id))}`] : []),
-		...(elsewhere ? [`resolve or accept the ${plural(elsewhere, 'blocking finding')} of the gates before it`] : [])
+		...(elsewhere && before ? [`resolve or accept the ${plural(elsewhere, 'blocking finding')} of the gates before it`] : [])
 	];
 }
 
@@ -130,6 +141,37 @@ export function tallyText(findings: Finding[]): string {
 	return `${total} open: ${count.blocker} blocking, ${count.should} worth fixing, ${count.nice} remark${count.nice === 1 ? '' : 's'}`;
 }
 
+const day = (draft: Draft) => draft.published?.at.slice(0, 10) ?? '';
+
+/**
+ * Where the sign-off stands, in a sentence, or `undefined` while there is still work before it:
+ * signed off, ready to be signed off, or signed off and something has changed or been found since.
+ */
+export function releaseLine(draft: Draft, states: GateState[]): string | undefined {
+	if (draft.published)
+		return isComplete(states)
+			? `Signed off on ${day(draft)}: the design system is released.`
+			: `Signed off on ${day(draft)}, but since then something was changed or found that holds a gate. Settle what is listed; if the design system should be a draft again, unpublish_brand takes the sign-off back.`;
+	if (readyToSignOff(states))
+		return 'Everything is ready: what is left is the sign-off. Once the person has looked at the whole design system and confirms it, publish_brand signs it off.';
+	return undefined;
+}
+
+/** Where the work is now, in a sentence: the gate being worked on, or the sign-off. */
+function whereNow(draft: Draft, states: GateState[]): string {
+	const release = releaseLine(draft, states);
+	if (release) return release;
+	const current = currentGate(states);
+	return current ? `Being worked on: ${current.gate.title}.` : 'Every gate is passed.';
+}
+
+/**
+ * What a gate needs that a refusal to sign off lists: everything but the sign-off itself, and not
+ * the count of earlier gates' findings, which the refusal lists under those gates already.
+ */
+const workNeeds = (state: GateState, findings: Finding[]) =>
+	gateNeeds(state, findings, { before: false }).filter((line) => line !== SIGN_OFF_MISSING);
+
 const SEVERITY_FILTER: Record<Severity, string> = {
 	blocker: 'blocking findings',
 	should: 'blocking findings and those worth fixing',
@@ -151,12 +193,8 @@ export function reviewText({ draft, findings, states, sources }: Standing, filte
 		`Review of ${draft.name}: ${tallyText(findings)}. ${completeness(draft, findings, sources)}% complete.` +
 			(filtered.length ? ` Showing only ${filtered.join(', ')}.` : '')
 	];
-	if (draft.published)
-		lines.push(
-			isComplete(states)
-				? `Published on ${draft.published.at.slice(0, 10)}.`
-				: `Published on ${draft.published.at.slice(0, 10)}, but the gates no longer all pass: what is listed below was changed or found since.`
-		);
+	const release = releaseLine(draft, states);
+	if (release) lines.push(release);
 
 	for (const state of states) {
 		const here = shown.filter((finding) => gateOf(finding.area) === state.gate.id);
@@ -172,8 +210,10 @@ export function reviewText({ draft, findings, states, sources }: Standing, filte
 			filtered.length
 				? `Nothing open matches (${filtered.join(', ')}).`
 				: isComplete(states)
-					? 'Nothing is open and every gate is passed. The design system can be published with publish_brand.'
-					: 'No finding is open. What the gates above still need is the work left.'
+					? 'Nothing is open, every gate is passed, and the design system is signed off.'
+					: readyToSignOff(states)
+						? 'Nothing is open and everything is ready. What is left is the sign-off: once the person has looked at the whole design system and confirms it, publish_brand signs it off.'
+						: 'No finding is open. What the gates above still need is the work left.'
 		);
 	}
 	if (accepted.length && !filter.include_accepted)
@@ -196,16 +236,22 @@ export function gatesText({ draft, findings, states, sources }: Standing): strin
 		`Gates of ${draft.name}: ${states.filter((state) => state.passed).length} of ${states.length} passed, ${completeness(draft, findings, sources)}% complete, ${tallyText(findings)}.`
 	];
 	for (const state of states) {
-		lines.push('', `${state.gate.title} (${state.gate.id}): ${state.passed ? 'passed' : state.reached ? 'being worked on' : 'not reached yet'}`);
+		// An existing brand may have a later gate's work done before an earlier one: say so, it only waits.
+		const where = state.passed
+			? 'passed'
+			: state.reached
+				? 'being worked on'
+				: state.missing.length
+					? 'not reached yet'
+					: 'not reached yet, but nothing of its own is missing';
+		lines.push('', `${state.gate.title} (${state.gate.id}): ${where}`);
 		lines.push(`  ${state.gate.note}`);
 		if (!state.passed) for (const line of gateNeeds(state, findings)) lines.push(`  - ${line}`);
 	}
 	lines.push('');
-	if (current) lines.push(`Being worked on: ${current.gate.title}. review_brand lists its findings with the ways out.`);
-	else if (draft.published) lines.push(`Every gate is passed; published on ${draft.published.at.slice(0, 10)}.`);
-	else lines.push('Every gate is passed. The design system can be published with publish_brand.');
-	if (current && draft.published)
-		lines.push(`Published on ${draft.published.at.slice(0, 10)}, though the gates no longer all pass.`);
+	const release = releaseLine(draft, states);
+	if (release) lines.push(release);
+	else if (current) lines.push(`Being worked on: ${current.gate.title}. review_brand lists its findings with the ways out.`);
 	return lines.join('\n');
 }
 
@@ -255,18 +301,20 @@ export function changes(before: Standing, after: Standing, id: string): string[]
 	if (fresh.length) lines.push(`New since: ${fresh.map((finding) => `${finding.id} (${finding.severity}): ${finding.title}`).join('; ')}.`);
 	const gone = before.findings.filter((finding) => finding.id !== id && !after.findings.some((other) => other.id === finding.id));
 	if (gone.length) lines.push(`Also resolved by it: ${list(gone.map((finding) => finding.id))}.`);
-	for (const [index, state] of after.states.entries()) {
-		const was = before.states[index];
-		if (!was || was.gate.id !== state.gate.id || was.passed === state.passed) continue;
-		lines.push(state.passed ? `Gate ${state.gate.title} is now passed.` : `Gate ${state.gate.title} is no longer passed.`);
-	}
+	const moved = (passed: boolean) =>
+		after.states
+			.filter((state, index) => {
+				const was = before.states[index];
+				return was?.gate.id === state.gate.id && was.passed !== passed && state.passed === passed;
+			})
+			.map((state) => state.gate.title);
+	// One change can let a row of gates through (all of them waited for the one it fixed): one line each way.
+	const passed = moved(true);
+	const lost = moved(false);
+	if (passed.length) lines.push(`${passed.length === 1 ? 'Gate' : 'Gates'} now passed: ${list(passed)}.`);
+	if (lost.length) lines.push(`${lost.length === 1 ? 'Gate' : 'Gates'} no longer passed: ${list(lost)}.`);
 	lines.push(`The audit now: ${tallyText(after.findings)}.`);
-	const current = currentGate(after.states);
-	lines.push(
-		current
-			? `Being worked on: ${current.gate.title}.`
-			: 'Every gate is passed; the design system can be published with publish_brand.'
-	);
+	lines.push(whereNow(after.draft, after.states));
 	return lines;
 }
 
@@ -310,9 +358,7 @@ export async function acceptFinding(id: string): Promise<string> {
 		`Accepted as it is: ${finding.id} (${finding.title}). It no longer blocks anything; reopen_finding takes that back.`,
 		...(moved.length ? [`Now passed: ${list(moved)}.`] : []),
 		`The audit now: ${tallyText(after.findings)}.`,
-		currentGate(after.states)
-			? `Being worked on: ${currentGate(after.states)!.gate.title}.`
-			: 'Every gate is passed; the design system can be published with publish_brand.'
+		whereNow(after.draft, after.states)
 	].join('\n');
 }
 
@@ -344,42 +390,84 @@ export async function reopenFinding(id: string): Promise<string> {
 }
 
 const ways = (origin: string) =>
-	[`The brand kit: ${origin}/kit`, `The downloads: ${origin}/kit/downloads (or export_brand)`, `For building with it: ${origin}/mcp/build`].join('\n');
+	[
+		`The brand kit: ${brandUrl(origin, '/kit')}`,
+		`The downloads: ${brandUrl(origin, '/kit/downloads')} (or export_brand)`,
+		`For building with it: ${brandUrl(origin, '/mcp/build')}`
+	].join('\n');
 
-/** Releases the design system, unless a gate is not passed. */
+/** Everything that stands before the sign-off, gate by gate, without the sign-off itself. */
+function workLeftLines({ states, findings }: Standing): string[] {
+	const lines: string[] = [];
+	for (const state of states.filter((state) => !state.passed)) {
+		const needs = workNeeds(state, findings);
+		// A gate held up only by the one before it (or only by the sign-off) has nothing of its own to list.
+		if (!needs.length) continue;
+		lines.push(`${state.gate.title}${state.reached ? '' : ' (not reached yet)'}:`);
+		for (const line of needs) lines.push(`  - ${line}`);
+	}
+	return lines;
+}
+
+/**
+ * Signs the design system off: a person has looked at the whole of it and confirms it, and it is
+ * released. Only when it is ready, that is when nothing but the sign-off is left.
+ */
 export async function publishBrand(origin: string): Promise<Applied> {
 	const now = await standing();
-	if (!isComplete(now.states)) {
-		const lines = [`${now.draft.name} cannot be published yet: the design system is not complete. Still missing:`];
-		for (const state of now.states.filter((state) => !state.passed)) {
-			const needs = gateNeeds(state, now.findings);
-			// A gate held up only by the one before it has nothing of its own to list.
-			if (!needs.length) continue;
-			lines.push(`${state.gate.title}${state.reached ? '' : ' (not reached yet)'}:`);
-			for (const line of needs) lines.push(`  - ${line}`);
-		}
-		lines.push('', 'review_brand lists the findings with their ways out.');
-		return { text: lines.join('\n'), isError: true };
-	}
-	if (now.draft.published)
-		return { text: `${now.draft.name} is already published, since ${now.draft.published.at.slice(0, 10)}.\n${ways(origin)}`, isError: false };
+	const answer = signOffAnswer(now, origin);
+	if (answer) return answer;
 	const at = new Date().toISOString();
-	await updateDraft((draft) => {
-		draft.published = { at };
+	await updateDraft((current) => {
+		current.published = { at };
 	});
 	return {
-		text: `${now.draft.name} is published: every gate is passed and the design system is released. The kit and the build server no longer call it a draft.\n${ways(origin)}`,
+		text: `${now.draft.name} is signed off: the whole design system is confirmed and released. The brand kit is public, and the kit and the build server no longer call it a draft.\n${ways(origin)}`,
 		isError: false
 	};
 }
 
-/** Takes the release back; the brand is a draft again. */
+/**
+ * What `publish_brand` answers without signing off: already signed off, signed off and changed
+ * since, or not ready (with everything that is missing, never the sign-off itself). `undefined`
+ * when it may sign off.
+ */
+export function signOffAnswer(now: Standing, origin: string): Applied | undefined {
+	const { draft, states } = now;
+	if (draft.published) {
+		if (isComplete(states))
+			return { text: `${draft.name} is already signed off, since ${day(draft)}.\n${ways(origin)}`, isError: false };
+		return {
+			text: [
+				`${draft.name} was signed off on ${day(draft)}, but since then something was changed or found that holds a gate:`,
+				...workLeftLines(now),
+				'',
+				'The sign-off stands; settle these (review_brand lists the findings with their ways out), or unpublish_brand takes it back.'
+			].join('\n'),
+			isError: true
+		};
+	}
+	if (!readyToSignOff(states)) {
+		return {
+			text: [
+				`${draft.name} cannot be signed off yet: the design system is not ready. Still missing:`,
+				...workLeftLines(now),
+				'',
+				'review_brand lists the findings with their ways out.'
+			].join('\n'),
+			isError: true
+		};
+	}
+	return undefined;
+}
+
+/** Takes the sign-off back; the brand is a draft again. */
 export async function unpublishBrand(): Promise<string> {
 	const draft = await requireDraft();
-	if (!draft.published) return `${draft.name} is not published, so there is nothing to take back.`;
-	const since = draft.published.at.slice(0, 10);
+	if (!draft.published) return `${draft.name} is not signed off, so there is nothing to take back.`;
+	const since = day(draft);
 	await updateDraft((current) => {
 		delete current.published;
 	});
-	return `${draft.name} is no longer published (it was since ${since}). It is a draft again; publish_brand releases it once every gate is passed.`;
+	return `The sign-off of ${draft.name} is taken back (it was signed off on ${since}). It is a draft again, and the kit and the build server say so; publish_brand signs it off again once everything is ready and the person confirms it.`;
 }

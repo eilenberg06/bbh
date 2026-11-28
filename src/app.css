@@ -8,7 +8,8 @@
  * page chrome uses them and never takes the brand's look.
  */
 
-@import 'tailwindcss';
+/* Class names are looked for in src/ only, not in docs or other folders of the repository. */
+@import 'tailwindcss' source('.');
 @import 'tw-animate-css';
 
 /*
@@ -18,7 +19,8 @@
 @custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
 
 :root {
-	--background: oklch(0.985 0 0);
+	/* A touch darker than paper, so the brand's sheets stand out on it. */
+	--background: oklch(0.97 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
 	--card-foreground: oklch(0.145 0 0);
@@ -30,11 +32,11 @@
 	--secondary-foreground: oklch(0.205 0 0);
 	--muted: oklch(0.97 0 0);
 	--muted-foreground: oklch(0.5 0 0);
-	--accent: oklch(0.955 0 0);
+	--accent: oklch(0.925 0 0);
 	--accent-foreground: oklch(0.205 0 0);
 	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.91 0 0);
-	--input: oklch(0.91 0 0);
+	--border: oklch(0.89 0 0);
+	--input: oklch(0.89 0 0);
 	--ring: oklch(0.708 0 0);
 	--chart-1: oklch(0.646 0.222 41.116);
 	--chart-2: oklch(0.6 0.118 184.704);
@@ -57,7 +59,7 @@
 /* The chrome in dark. The page says which mode it is in on its outermost element. */
 :root:has(.chrome.dark) {
 	color-scheme: dark;
-	--background: oklch(0.145 0 0);
+	--background: oklch(0.12 0 0);
 	--foreground: oklch(0.985 0 0);
 	--card: oklch(0.185 0 0);
 	--card-foreground: oklch(0.985 0 0);
@@ -151,75 +153,80 @@
 	}
 }
 
-/* Widths that follow the surface style, for borders and rules drawn by the brand's components. */
-@utility border-brand {
-	border-style: var(--tw-border-style);
-	border-width: var(--border-width);
-}
-@utility border-t-brand {
-	border-top-style: var(--tw-border-style);
-	border-top-width: var(--border-width);
-}
-@utility border-b-brand {
-	border-bottom-style: var(--tw-border-style);
-	border-bottom-width: var(--border-width);
+/* Headings: the brand's heading face at the weight that face has. */
+@utility heading {
+	font-family: var(--font-heading);
+	font-weight: var(--heading-weight, 600);
+	/* Not the `text-wrap` shorthand: that would switch wrapping back on where `truncate` turned it off. */
+	text-wrap-style: balance;
 }
 
-/* Small uppercase label, used by the chrome and inside specimens. */
+/*
+ * Small uppercase label for the page chrome: tile names, column heads, captions. Deliberately not
+ * in the brand's type, so it reads as the page talking and not the brand.
+ */
 @utility eyebrow {
-	font-family: var(--font-mono);
+	font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	font-size: 0.6875rem;
+	font-weight: 500;
 	line-height: 1rem;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 }
 
-/* The motion specimen: a dot that travels a track at the brand's duration and easing, forever. */
-@keyframes travel {
+/*
+ * The motion specimens loop without JavaScript. An animation flips --at between 0 and 1 on a fixed
+ * beat (a custom property cannot be interpolated, so it jumps); the things inside follow it with
+ * a transition. They therefore move at the brand's duration and easing and rest in between, the
+ * way an interface does, instead of the whole loop speeding up with a shorter duration.
+ */
+@keyframes beat {
 	0%,
-	12% {
-		left: 0;
-		translate: 0 0;
+	49.9% {
+		--at: 1;
 	}
 	50%,
-	62% {
-		left: 100%;
-		translate: -100% 0;
-	}
 	100% {
-		left: 0;
-		translate: 0 0;
+		--at: 0;
 	}
 }
-@utility animate-travel {
-	/* Four legs: wait, go, wait, come back; each as long as one transition. */
-	animation: travel calc(var(--duration) * 5) var(--easing) infinite;
+@utility motion-beat {
+	/* Starts in the "on" state, so a still picture of the page shows everything. */
+	--at: 1;
+	animation: beat 3.2s infinite;
 }
-
-@keyframes pulse-in {
-	0%,
-	15% {
-		opacity: 0;
-		transform: translateY(0.5rem) scale(0.96);
-	}
-	45%,
-	85% {
-		opacity: 1;
-		transform: none;
-	}
-	100% {
-		opacity: 0;
-		transform: translateY(0.5rem) scale(0.96);
-	}
+/* A dot that crosses its track. */
+@utility motion-dot {
+	left: calc(var(--at) * 100%);
+	translate: calc(var(--at) * -100%) 0;
+	transition:
+		left var(--duration) var(--easing),
+		translate var(--duration) var(--easing);
 }
-@utility animate-pulse-in {
-	animation: pulse-in calc(var(--duration) * 8 + 1200ms) var(--easing) infinite;
+/* Something that enters: fades in, rises and grows a little. */
+@utility motion-rise {
+	opacity: var(--at);
+	translate: 0 calc((1 - var(--at)) * 0.75rem);
+	scale: calc(0.94 + var(--at) * 0.06);
+	transition:
+		opacity var(--duration) var(--easing),
+		translate var(--duration) var(--easing),
+		scale var(--duration) var(--easing);
+}
+/* A switch: the thumb slides, the track takes the brand colour. */
+@utility motion-thumb {
+	translate: calc(var(--at) * 0.875rem) 0;
+	transition: translate var(--duration) var(--easing);
+}
+@utility motion-track {
+	background-color: color-mix(in oklab, var(--primary) calc(var(--at) * 100%), var(--input));
+	transition: background-color var(--duration) var(--easing);
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.animate-travel,
-	.animate-pulse-in {
+	.motion-beat {
 		animation: none;
+		--at: 1;
 	}
 }
 

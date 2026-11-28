@@ -9,11 +9,11 @@ A design decision is made by looking, so every proposal has to reach the person 
 
 ## By surface
 
-**Claude Code** (you have a shell and can read files). The app is a web server on the person's machine. Each propose tool replies with a preview address for the step, and `get_brand` gives the address of the brand page. Give the person the address as a link and open it in their browser if you can (`open` on macOS, `xdg-open` on Linux, `start` on Windows, or a browser tool if you have one). The page shows the three options side by side on the brand as decided so far.
+**Claude Code** (you have a shell and can read files). The app is a web server on the person's machine. Each propose tool replies with a preview address for the step (`/brand/options/<step>`), and `get_brand` gives the address of the brand page. Give the person the address as a link and open it in their browser if you can (`open` on macOS, `xdg-open` on Linux, `start` on Windows, or a browser tool if you have one). The page shows the three options side by side, each on top of everything decided so far, and can be switched between light and dark.
 
-**Claude** (claude.ai and the apps; you can create artifacts). The person cannot reach the server's pages from the chat. Call `get_preview` and show the HTML it returns as an HTML artifact, unchanged: it is self-contained, with its styles inside. Keep one artifact for the brand and update it at each step instead of creating a new one each time.
+**Claude** (claude.ai and the apps; you can create artifacts). The person cannot reach the server's pages from the chat. Call `get_preview` with the step and show the HTML it returns as an HTML artifact, unchanged: it is one self-contained page with its styles inside and no scripts. The reply is large, so call it once per page, when you are about to show it. Keep one artifact for the brand and update it at each step instead of creating a new one each time.
 
-**Claude Design** (you have a canvas). Call `get_preview` and place the returned HTML on the canvas. When a step is decided, replace that frame instead of adding another.
+**Claude Design** (you have a canvas). Call `get_preview` with the step and place the returned HTML on the canvas. When a step is decided, replace that frame instead of adding another.
 
 If none of this is possible, describe the options in the chat as well as you can and say that a preview exists at the address in the tool reply.
 
@@ -29,7 +29,7 @@ Do not paste the preview's HTML or long token lists into the chat. If the tool r
 
 ## One step, three options, their decision
 
-Show one step at a time and wait. Three options, never one "recommendation" with two fillers, and never a choice recorded because the person said "looks good" about the whole page: ask which letter. If they want something that is not on the table, propose three again with it included; the new proposal replaces the open one. If they choose with a small change, pass the change along with the pick in `choose` where the tool accepts it.
+Show one step at a time and wait. Three options, never one "recommendation" with two fillers, and never a choice recorded because the person said "looks good" about the whole page: ask which letter. If they want something that is not on the table, including a variation of an option ("B, but calmer"), propose three again with it among them; the new proposal replaces the open one. `choose` only records an option that is on the table.
 
 ## After a decision
 
@@ -43,4 +43,4 @@ Then confirm in one sentence what was decided and move to the step in the "Next:
 
 ## At the end
 
-When the logo is chosen, call `export_brand`. Show the finished brand page the same way as the previews (address in Claude Code, artifact in Claude, canvas in Claude Design) and give the person the exports the reply lists: the shadcn/ui theme and the fonts for their project, `brand.json`, the logo files, the page as a standalone file. Say in a sentence what each is for. From the brand page, a PDF is made with the browser's print dialog.
+When the logo is chosen, call `export_brand`. Show the finished brand page the same way as the previews (its address in Claude Code; `get_preview` with page `brand` as an artifact in Claude or on the canvas in Claude Design). Then give the person what the reply lists, with the addresses and the command exactly as given: the command that installs the theme into a shadcn/ui project, the theme as a registry item and as CSS, `brand.json`, the logo as SVG and PNG and its animated version, and the page as a single HTML file, which prints to a PDF. Say in a few words what each is for. If the reply names exports that are not available yet, say what is missing.

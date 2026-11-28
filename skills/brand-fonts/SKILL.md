@@ -23,7 +23,7 @@ Name the values it serves and what in the typeface does that, then say what it g
 Things worth knowing when you argue:
 
 - The heading face carries the character; the body face carries the reading. For a product with a lot of interface or long text, weigh the body face more.
-- Some heading faces come in one weight only (the reply lists the weights), so they cannot be made bolder or lighter for emphasis.
+- Two heading faces, Instrument Serif and Anton, come in one weight only, so headings cannot be made bolder or lighter for emphasis.
 - The mono face appears in numbers, code and labels. It matters to technical brands and hardly at all to others.
 
 ## Showing and deciding

@@ -16,7 +16,7 @@ Two different things draw, and the idea decides which:
 
 So the `subject` is always one concrete thing with its colour and its pose or view, in a few words: "a dark green heron, standing, side view", "a terracotta coffee cup on a saucer, front view". No concepts ("growth", "connection"), no text, no scenes with several things, never the word "logo".
 
-Name the colours from the chosen palette in the subject, in plain colour words that match the primary or the accent (`get_brand` shows the palette). The drawing model follows colour words; without them the mark comes out in the colours of the real thing.
+The palette reaches the two in different ways. A stylised mark is drawn in the brand's colours by the server, whatever the subject says. The drawing model knows nothing about the brand; the colour words in the subject are all it gets. So always name the colour there, in plain words that match the chosen primary or its second colour (`get_brand` shows the palette), such as "dark green".
 
 ## Ideas first
 
@@ -41,6 +41,6 @@ Offer it once the person is happy with a logo; it can be skipped.
 
 ## Recording it
 
-When the person has said which logo is the one, call `choose_logo` with its number. That completes the brand; the "Next:" line then points to the exports.
+When the person has said which logo is the one, call `choose_logo` with its number. The brand page and the logo exports then show that logo, and the animation approved for it is exported with it. That completes the brand; the "Next:" line then points to the exports.
 
 Avoid: drawing all three ideas "to compare"; style words in a subject for the drawing model; putting the name or letters into the subject; calling `choose_logo` because a drawing came back clean rather than because the person chose it.

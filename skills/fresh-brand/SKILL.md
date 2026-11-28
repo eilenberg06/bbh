@@ -26,13 +26,13 @@ The method for each step is in a skill of this server. If your client has not lo
 1. **Start and strategy** (`brand-strategy`). Call `get_brand` to see whether a brand is already in progress. Ask for the idea and existing material (notes, a pitch, a strategy paper, a moodboard, screenshots of brands they like, PDFs, decks) and read it. `start_brand` with the name, the idea and your summary of the material. Then fill the strategy with `set_strategy`: purpose, mission, vision, audience, positioning, the closest competitors with their colours, personality. Fill what the material answers; ask for the gaps one at a time.
 2. **Values** (`brand-strategy`). `propose_values` with eight to ten candidates as value, meaning, keywords. The person picks and adjusts five or six. After their explicit approval, `set_values`. A value must be specific enough to exclude something. The keywords steer every later step.
 3. **Fonts** (`brand-fonts`). `get_presets`, then `propose_fonts` with three clearly different systems from the fixed set, matched to the values' keywords through the systems' mood words.
-4. **Colours** (`brand-colors`). `propose_colors` with three palettes: one close to the category's colours, one apart from them, one between. For each you choose an anchor colour, a harmony and a neutral temperature; the server computes the tokens for light and dark, checks contrast and reports what it adjusted. Reason from hue, chroma and lightness and from the competitors' colours, not from "blue means trust".
-5. **Roundness, surface, motion** (`brand-form`). `propose_roundness`, then `propose_surface`, then `propose_motion`, each with presets from `get_presets`, each its own decision.
-6. **Tone of voice, imagery** (`brand-voice-imagery`). `propose_voice`: three voices, each with three to five described traits and a sample headline, body sentence and button label written for this brand. `propose_imagery`: three styles, each a two-sentence summary and three to six attributes.
+4. **Colours** (`brand-colors`). `propose_colors` with three palettes: one close to the category's colours, one apart from them, one between. For each you choose an anchor colour, a harmony and a temperature for the greys (warm, neutral, cool); the server computes the tokens for light and dark, checks contrast and reports what it adjusted. Reason from hue, chroma and lightness and from the competitors' colours, not from "blue means trust".
+5. **Roundness, surface, motion** (`brand-form`). `propose_roundness` (three of the five steps), then `propose_surface`, then `propose_motion` (three presets each, so all three are offered), with ids from `get_presets`. Each is its own decision.
+6. **Tone of voice, imagery** (`brand-voice-imagery`). `propose_voice`: three voices, each with three to five described traits and a sample headline, body text and button label written for this brand. `propose_imagery`: three styles, each a two-sentence summary and three to six attributes.
 7. **Logo** (`brand-logo`). `show_ideas` with three ideas, exactly one stylised; `draw_logo` only for the idea the person picks; if they want, animation with `show_animation_ideas`, `animate_logo`, `approve_animation`; record the final logo with `choose_logo`.
 8. **Finish.** `export_brand`. Give the person the brand page and the export addresses.
 
-For steps 3 to 6 the pick is recorded with `choose` (step, option letter, and the change if the person wants one).
+For steps 3 to 6 the pick is recorded with `choose` (the step and the option letter). If the person wants a variation of an option, propose three again with the variation among them; `choose` only records what is on the table.
 
 ## Where you run
 
@@ -44,4 +44,4 @@ How to show options and results depends on the surface; `brand-presenting` has t
 
 ## Going back
 
-An earlier step can be reopened at any time: propose again for that step and record the new choice. The server then marks the later decisions as worth a second look and names them in the "Next:" line. Go through those with the person one by one: keep, or choose again.
+An earlier step can be reopened at any time: propose again for that step and record the new choice. The server then marks the later decisions as worth a second look and names them in the "Next:" line. Go through those with the person one by one: keep, or propose and choose again. Keeping needs no call; the mark on a step goes away only when it is chosen again.

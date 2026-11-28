@@ -9,13 +9,13 @@ Here you write the options yourself instead of picking from presets, so they are
 
 ## Tone of voice
 
-An option is three to five traits, each with a description, and three sample lines: a headline, a sentence of body text and a button label.
+An option is three to five traits, each with a description, and three samples: the headline of the brand's landing page, the two or three sentences of body text that follow it, and the label of the main button.
 
 **Traits.** Derive them from the values and the personality, turned into how the brand speaks. Say where each stops: "Direct: says the thing in the first sentence. Never curt; there is always a reason given." A trait without that limit ("friendly", "professional", "authentic") is claimed by everyone and guides no one.
 
-**Samples.** Write them for this brand: its product, its audience, a situation that will really occur, such as the first line of the landing page, the sentence explaining the main feature, the button that starts the sign-up. No placeholder copy, and nothing that would work for another company if the name were swapped. Write them in the language the brand will speak to its customers, which may differ from the language of this conversation.
+**Samples.** Write them for this brand: its product, its audience, what it actually offers on that landing page. No placeholder copy, and nothing that would work for another company if the name were swapped. Write them in the language the brand will speak to its customers, which may differ from the language of this conversation.
 
-**Three options.** Make them differ in kind. It helps to place each on a few scales: formal to casual, serious to funny, matter-of-fact to enthusiastic, respectful to irreverent. Three voices that are all "warm and clear" with different adjectives are one option. Use the same three moments for the samples in all options, so the person compares the voice and not the content. Each option should lead with a different value, as with fonts.
+**Three options.** Make them differ in kind. It helps to place each on a few scales: formal to casual, serious to funny, matter-of-fact to enthusiastic, respectful to irreverent. Three voices that are all "warm and clear" with different adjectives are one option. Say the same thing in all three options (the same offer, the same action behind the button), so the person compares the voice and not the content. Each option should lead with a different value, as with fonts.
 
 Call `propose_voice` with the three, each with a title and a reason from the values. Show the preview (see `brand-presenting`): the samples are set in the chosen fonts and colours. Record the pick with `choose`. People often want a mix ("A, but less formal"): write that as a new option, samples included, and propose again.
 

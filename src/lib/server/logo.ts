@@ -1,4 +1,7 @@
 import { Resvg } from '@resvg/resvg-js';
+import { converter, differenceEuclidean } from 'culori';
+import { hex } from '#lib/brand-json.ts';
+import type { Palette, Token } from '#lib/brand.ts';
 import { MODEL, cached, client, describeError, fallback, logUsage, textOf } from './claude.ts';
 import { f13Svg } from './providers/f13.ts';
 
@@ -40,12 +43,45 @@ function checkedSvg(reply: string, what: string): string {
 	return svg;
 }
 
+/** The colours a stylised mark is drawn in when the brand has a palette, as hex values. */
+export type MarkColours = { primary: string; accent: string; foreground: string };
+
+const oklch = converter('oklch');
+const distance = differenceEuclidean('oklab');
+
+/**
+ * The three colours of a palette that a mark is drawn in: the primary, a second colour and the
+ * text colour. shadcn's `accent` and `secondary` are often faint tints made for hover states, so
+ * the second colour is the first of these that has colour of its own and stands apart from the
+ * primary; the chart colours come after them. If none does, the accent is used as it is.
+ */
+export function markColours({ light }: Palette): MarkColours {
+	const order: Token[] = ['accent', 'secondary', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-1'];
+	const carries = (css: string) => {
+		const color = oklch(css);
+		return !!color && color.c >= 0.05 && color.l >= 0.35 && color.l <= 0.9 && distance(css, light.primary) >= 0.1;
+	};
+	const second = order.map((token) => light[token]).find(carries) ?? light.accent;
+	return { primary: hex(light.primary), accent: hex(second), foreground: hex(light.foreground) };
+}
+
+const isLight = (colour: string) => (oklch(colour)?.l ?? 0) > 0.85;
+
 /**
  * A stylised mark: Claude designs it as SVG from simple geometry. F13 ignores style words, so it
  * cannot do this; rules from the research in the cloud session (8 of 8 hand-made test marks passed).
- * `fix` carries the reviewer's problems on a redraw.
+ * `fix` carries the reviewer's problems on a redraw. With `colours` the mark may use only those;
+ * without them (the voice agent) the designer picks, and the request is the same as it always was.
  */
-async function designSvg(name: string, subject: string, fix?: string): Promise<string> {
+async function designSvg(name: string, subject: string, fix?: string, colours?: MarkColours): Promise<string> {
+	const colourRule = colours
+		? `Only these colours, flat: ${colours.primary} (dominant), ${colours.accent} (accent), ${colours.foreground} (dark details). They are the brand's palette: no other colour, not even white or black.`
+		: 'At most 3 flat colours (one dominant, one accent, optionally one light).';
+	const silhouetteRule = !colours
+		? ' White only inside a coloured shape, never touching the page.'
+		: isLight(colours.accent)
+			? ` ${colours.accent} is light: use it only inside a darker shape, never touching the page.`
+			: '';
 	const response = await client().beta.messages.create({
 		model: MODEL,
 		max_tokens: 16000,
@@ -59,11 +95,11 @@ ${fix ? `\nA previous version had these problems; avoid them: ${fix}.\n` : ''}
 Reply with one SVG document only. Rules:
 - viewBox="0 0 64 64", coordinates on a whole or half grid, mark fills about 52 of 64 units, centred.
 - Built from simple geometry: circle, rect, straight-edged or single-arc paths. At most 10 shapes.
-- At most 3 flat colours (one dominant, one accent, optionally one light). No gradients, opacity, filters, text, outlines around fills.
+- ${colourRule} No gradients, opacity, filters, text, outlines around fills.
 - Reduce the subject to its 2-4 defining features, front or side view; drop everything else.
 - If strokes are used: one width, at least 4 units, round caps.
 - No part thinner than 3 units, no gap narrower than 2: it must read at 32 px.
-- It must read as a single-colour silhouette. White only inside a coloured shape, never touching the page.`
+- It must read as a single-colour silhouette.${silhouetteRule}`
 			}
 		]
 	});
@@ -77,16 +113,17 @@ Reply with one SVG document only. Rules:
  * until the reviewer calls it clean (at most MAX_DRAWINGS drawings). An F13 redraw uses the
  * reviewer's rewritten request; a stylised redraw keeps the subject and gets the problems to fix.
  * Returns the latest drawing and the index of its attempt in `shown`. A failed review or a failed
- * redraw keeps the drawing there is.
+ * redraw keeps the drawing there is. `colours` only reaches a stylised mark: F13 cannot take them.
  */
-export async function drawReviewed(subject: string, name: string, stylised: boolean) {
+export async function drawReviewed(subject: string, name: string, stylised: boolean, colours?: MarkColours) {
+	if (!stylised) colours = undefined;
 	let fix: string | undefined;
 	const attempts: Attempt[] = [];
 	let svg = '';
 	let shown = -1;
 	for (let i = 0; i < MAX_DRAWINGS; i++) {
 		try {
-			svg = stylised ? await designSvg(name, subject, fix) : await f13Svg(subject);
+			svg = stylised ? await designSvg(name, subject, fix, colours) : await f13Svg(subject);
 			shown = i;
 		} catch (e) {
 			if (!svg) throw e; // the first drawing failed: nothing to show
@@ -97,7 +134,7 @@ export async function drawReviewed(subject: string, name: string, stylised: bool
 		let verdict: Verdict | null = null;
 		let unreviewed = 'not reviewed';
 		try {
-			verdict = await review(svg, subject, stylised);
+			verdict = await review(svg, subject, stylised, colours);
 		} catch (e) {
 			unreviewed = `not reviewed (${describeError(e)})`;
 		}
@@ -120,7 +157,16 @@ type Verdict = { clean: boolean; problems: string; better_request: string };
  * Returns null when Claude declines to review. Throws on API errors or a malformed verdict.
  * No cache point here or in designSvg: their fixed text is under the 512-token minimum.
  */
-async function review(svg: string, subject: string, stylised: boolean): Promise<Verdict | null> {
+async function review(
+	svg: string,
+	subject: string,
+	stylised: boolean,
+	colours?: MarkColours
+): Promise<Verdict | null> {
+	// Without this the reviewer may fault a mark for colours it was told to use (a blue fox).
+	const colourNote = colours
+		? `\n\nIt is drawn in the brand's colours (${Object.values(colours).join(', ')}) on purpose. Do not count the colours against it, also where they are not the natural colours of the subject.`
+		: '';
 	const response = await client().beta.messages.create({
 		model: MODEL,
 		max_tokens: 16000,
@@ -152,7 +198,7 @@ async function review(svg: string, subject: string, stylised: boolean): Promise<
 								type: 'text',
 								text: `A designer drew this stylised logo mark of "${subject}", shown large and then at 32 px. The company name is set beside it as text.
 
-Is it clean enough to use as it is? Clean means: recognisable at both sizes, flat and geometric, at most three colours, nothing misaligned, floating or cut off, no text, and no white shape touching the white page.
+Is it clean enough to use as it is? Clean means: recognisable at both sizes, flat and geometric, at most three colours, nothing misaligned, floating or cut off, no text, and no white shape touching the white page.${colourNote}
 
 Set clean to true or false and name the problems in a few words ("none" if clean); the designer gets them to fix. Repeat the original request as better_request.`
 							}

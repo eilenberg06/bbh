@@ -250,9 +250,6 @@ const intoSrgb = toGamut('rgb', 'oklch');
  * lightness and loses chroma. Anything that is not a colour comes back as black.
  */
 export function hex(css: string): string {
-	try {
-		return formatHex(intoSrgb(css)) ?? '#000000';
-	} catch {
-		return '#000000';
-	}
+	const color = intoSrgb(css) as ReturnType<typeof intoSrgb> | undefined; // undefined if it does not parse
+	return color ? formatHex(color) : '#000000';
 }

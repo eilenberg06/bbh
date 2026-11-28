@@ -19,11 +19,11 @@ Five steps, from square to very round. Offer three.
 | round | Approachable, soft |
 | very-round | Friendly, playful, informal |
 
-Choose three that span the range the values leave open, not three neighbours by default. If the values clearly point to one end ("exacting, understated"), offer that end and one step of contrast (square, slight, round), so the person sees what they are deciding against. Look at the chosen heading typeface: round letterforms with square corners, or a sharp serif with very round corners, is a clash. It can be deliberate, and then say so.
+Choose three that span the range the values leave open. Steps next to each other look alike, so do not offer three neighbours in a row. If the values clearly point to one end ("exacting, understated"), offer that end and one step of contrast (square, slight, round), so the person sees what they are deciding against. Look at the chosen heading typeface: round letterforms with square corners, or a sharp serif with very round corners, is a clash. It can be deliberate, and then say so.
 
 ## Surface
 
-Three styles, and all three are the options.
+Three styles, and all three are the options. Put the one you lean to as A and say that it is your leaning.
 
 | Preset | Signals |
 |---|---|
@@ -33,7 +33,7 @@ Three styles, and all three are the options.
 
 ## Motion
 
-Three presets, and all three are the options.
+Three presets, and all three are the options, with the one you lean to as A.
 
 | Preset | Signals |
 |---|---|

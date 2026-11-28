@@ -35,8 +35,19 @@ for (const [file, source] of Object.entries(files)) {
 	});
 }
 
-/** The entry point first, then the rest in alphabetical order. */
-const names = [...guides.keys()].sort((a, b) => Number(b === START) - Number(a === START) || a.localeCompare(b));
+/** The order the guides are needed in. A skill that is not listed here comes last. */
+const ORDER = [
+	START,
+	'brand-strategy',
+	'brand-fonts',
+	'brand-colors',
+	'brand-form',
+	'brand-voice-imagery',
+	'brand-logo',
+	'brand-presenting'
+];
+const rank = (name: string) => (ORDER.indexOf(name) + 1 || ORDER.length + 1);
+const names = [...guides.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
 /** Which guide covers which step, so a caller can ask with the word a "Next:" line used. */
 const BY_STEP: Record<string, string> = {
@@ -58,6 +69,7 @@ const BY_STEP: Record<string, string> = {
 
 function find(name: string): Guide | undefined {
 	const key = name.trim().toLowerCase();
+	if (!key) return undefined;
 	return guides.get(key) ?? guides.get(`brand-${key}`) ?? guides.get(BY_STEP[key] ?? '');
 }
 
@@ -107,18 +119,20 @@ export async function attachMethod(server: McpServer): Promise<void> {
 	server.registerTool(
 		'get_guide',
 		{
-			description: `Read the method for a step of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them. Read the guide before you start its step. Guides: ${names.join(', ')}. A step name (strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export) is accepted too. An unknown name returns the list.`,
+			description: `Read the method for a step of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them. Read the guide before you start its step. Guides: ${names.join(', ')}. A step name (strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export) is accepted too. Without a name, or with an unknown one, it returns the list.`,
 			inputSchema: fromJsonSchema(
-				object({
-					name: { type: 'string', description: `Name of the guide, for example "${START}" or "brand-colors".` }
-				}) as JsonSchemaType
+				object(
+					{ name: { type: 'string', description: `Name of the guide, for example "${START}" or "brand-colors".` } },
+					['name']
+				) as JsonSchemaType
 			)
 		},
 		(input) => {
-			const { name } = input as { name: string };
+			const name = (input as { name?: string }).name ?? '';
 			const guide = find(name);
 			// An unknown name is answered with the list, not an error: the caller is finding its way.
-			return { content: [text(guide ? guide.text : `There is no guide "${name}". The guides are:\n${listing()}`)] };
+			const unknown = name.trim() ? `There is no guide "${name}". ` : '';
+			return { content: [text(guide ? guide.text : `${unknown}The guides are:\n${listing()}`)] };
 		}
 	);
 }

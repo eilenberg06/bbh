@@ -10,7 +10,7 @@ import {
 	type Voice
 } from '#lib/brand.ts';
 import { PRESETS } from '#lib/presets.ts';
-import { assertReady, assertThree, choose, propose, requireDraft, saveDraft } from '../draft.ts';
+import { assertReady, assertThree, choose, keep, propose, requireDraft, saveDraft } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 
 /**
@@ -33,7 +33,7 @@ const trimmed = (value: unknown) => (typeof value === 'string' ? value.trim() : 
 
 const DISTANCE = {
 	close: 'close to the category',
-	between: 'between close to the category and apart from it',
+	between: 'related to the category but its own',
 	apart: 'apart from the category'
 };
 
@@ -41,7 +41,7 @@ const DISTANCE = {
 const SUMMARY: { [S in OptionStep]: (value: StepValue[S]) => string } = {
 	fonts: (fonts) => [fonts.heading, fonts.body, fonts.mono].map((face) => face.family).join(' / '),
 	colors: ({ recipe, adjusted }) =>
-		`anchor ${recipe.anchor}, ${recipe.harmony}, ${recipe.neutral} greys, ${DISTANCE[recipe.distance]}${adjusted.length ? ', adjusted for contrast' : ''}`,
+		`anchor ${recipe.anchor}, ${recipe.harmony}, ${recipe.neutral} greys, ${DISTANCE[recipe.distance]}${adjusted.length ? ', changed by the server' : ''}`,
 	roundness: (roundness) => `${roundness.title} (${roundness.radius})`,
 	surface: (surface) => surface.title,
 	motion: (motion) => `${motion.title} (${motion.duration})`,
@@ -308,6 +308,20 @@ export const stepsTools: Tool[] = [
 			return {
 				text: `Recorded for ${step}: option ${picked.label}, ${named(step, picked)}. The other options for ${step} were deleted.`
 			};
+		}
+	},
+	{
+		name: 'keep',
+		description:
+			'Confirm a decision that is marked for a second look. A step gets that mark when a step before it was decided again, because the earlier change may have made it a poor fit. Show the person the decision next to what changed; if they want to keep it as it is, call this and the mark is removed. If they want something else, propose three options for the step again instead.',
+		input_schema: object({
+			step: { type: 'string', enum: STEPS, description: 'The decided step the person wants to keep as it is.' }
+		}),
+		async run({ step }: { step: Step }) {
+			const draft = await requireDraft();
+			keep(draft, step);
+			await saveDraft(draft);
+			return { text: `Kept ${step} as it is.` };
 		}
 	},
 	{

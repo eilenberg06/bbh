@@ -38,6 +38,7 @@ export const newDraft = (name: string, idea: string, material: string): Draft =>
 	candidates: [],
 	options: {},
 	chosen: {},
+	reasons: {},
 	stale: []
 });
 
@@ -83,8 +84,15 @@ export function choose(draft: Draft, step: OptionStep, label: Label): Option {
 	}
 	settle(draft, step);
 	(draft.chosen as Record<string, unknown>)[step] = picked.value;
+	draft.reasons = { ...draft.reasons, [step]: { title: picked.title, reason: picked.reason } };
 	delete draft.options[step];
 	return picked;
+}
+
+/** Takes a decision off the second-look list: the person looked and keeps it as it is. */
+export function keep(draft: Draft, step: Step): void {
+	if (draft.chosen[step] === undefined) throw new Error(`${step} is not decided yet, so there is nothing to keep.`);
+	draft.stale = draft.stale.filter((s) => s !== step);
 }
 
 /** Records the approved values and clears the candidates. */
@@ -116,9 +124,13 @@ const HOW: Record<Step, string> = {
 export function guide(draft: Draft | undefined): string {
 	if (!draft) return 'Next: ask about the idea and any existing material, then call start_brand.';
 	const next = nextStep(draft);
-	const stale = draft.stale.length
-		? ` Decided before an earlier step changed, so worth a second look: ${draft.stale.join(', ')}.`
-		: '';
+	// A decided step that was opened again has options on the table although it is not the next one.
+	const reopened = STEPS.filter((step) => step !== 'values' && step !== next && draft.options[step]?.length);
+	const stale =
+		(reopened.length ? ` Also on the table again: ${reopened.join(', ')}. Record the pick with choose.` : '') +
+		(draft.stale.length
+			? ` Decided before an earlier step changed, so worth a second look: ${draft.stale.join(', ')}. For each, ask the person: keep it as it is (keep) or propose again.`
+			: '');
 	if (next === 'strategy')
 		return `Next: the strategy. Still missing: ${missingStrategy(draft).join(', ')}. Fill what the material answers, ask the person for the rest, and record it with set_strategy.${stale}`;
 	if (next === 'logo')

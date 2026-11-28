@@ -97,10 +97,15 @@ export function lookOf(draft?: Draft | null, step?: OptionStep, option?: Option)
 
 const stack = (face: FontFace) => `"${face.family}", ${face.fallback}`;
 
+/** The weight headings are set in: semibold if the face has it, otherwise its heaviest (some have one weight). */
+export const headingWeight = (face: FontFace) => (face.weights.includes(600) ? 600 : Math.max(...face.weights));
+
 /** The CSS variables of a look for light or dark, keyed with their leading dashes. */
 export function themeVars(look: Look, mode: 'light' | 'dark' = 'light'): Record<string, string> {
 	const vars: Record<string, string> = {};
 	for (const [token, value] of Object.entries(look.colors[mode])) vars[`--${token}`] = value;
+	// An outlined surface draws its borders in the text colour, so the outline is as strong as its shadow.
+	if (look.surface.outline) vars['--border'] = vars['--input'] = look.colors[mode].foreground;
 	return { ...vars, ...sharedVars(look) };
 }
 
@@ -109,6 +114,7 @@ export function sharedVars(look: Look): Record<string, string> {
 	return {
 		'--radius': look.roundness.radius,
 		'--font-heading': stack(look.fonts.heading),
+		'--heading-weight': String(headingWeight(look.fonts.heading)),
 		'--font-sans': stack(look.fonts.body),
 		'--font-mono': stack(look.fonts.mono),
 		'--border-width': look.surface.borderWidth,

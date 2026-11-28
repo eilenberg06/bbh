@@ -81,6 +81,8 @@ function themeVarsOf(look: Look): { light: Vars; dark: Vars; theme: Vars } {
 	const shared = sharedVars(look);
 	const colours = (mode: 'light' | 'dark') => ({
 		...look.colors[mode],
+		// An outlined surface draws its borders in the text colour, as `themeVars` does for the pages.
+		...(look.surface.outline ? { border: look.colors[mode].foreground, input: look.colors[mode].foreground } : {}),
 		...Object.fromEntries(Object.entries(SIDEBAR).map(([name, token]) => [name, look.colors[mode][token]]))
 	});
 	// Tailwind puts every shadow in one list with its rings, and `none` in a list is not valid CSS:
@@ -316,10 +318,20 @@ const weight = (face: FontFace, limit: number) =>
 const SIZES = [12, 14, 16, 18, 20, 24, 30, 36, 48];
 
 /**
- * `choose` in `draft.ts` keeps the value of the picked option and drops its `reason`, so the
- * reason a person picked it for is not known here. What the option itself says stands in.
+ * Why each visual decision was made: the reason the option was proposed with, followed by what
+ * the option itself says. Brands decided before reasons were kept have only the second part.
  */
 function reasons(draft: Draft) {
+	const facts = descriptions(draft);
+	return Object.fromEntries(
+		Object.entries(facts).map(([step, fact]) => {
+			const given = draft.reasons?.[step as keyof typeof facts]?.reason;
+			return [step, fact && [given, fact].filter(Boolean).join(' ')];
+		})
+	) as typeof facts;
+}
+
+function descriptions(draft: Draft) {
 	const { fonts, colors, roundness, surface, motion } = draft.chosen;
 	const where = {
 		close: 'close to what is usual in the category',

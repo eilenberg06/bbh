@@ -50,10 +50,13 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
 	const outcome = tool.apply!(input, await screen());
 	if (!outcome.action) return { content: [text(outcome.text)], isError: outcome.isError };
 	const { note, shown, failed } = await perform(outcome.action);
+	// The logo tools are also the last step of a brand; without a brand there is no next step to name.
+	const draft = await loadDraft().catch(() => undefined);
 	return {
 		content: [
 			text(note),
-			...shown.flatMap(({ file, svg }) => [...preview(svg), text(`${file}: ${origin}/mcp/files/${file}`)])
+			...shown.flatMap(({ file, svg }) => [...preview(svg), text(`${file}: ${origin}/mcp/files/${file}`)]),
+			...(draft ? [text(guide(draft))] : [])
 		],
 		isError: failed
 	};

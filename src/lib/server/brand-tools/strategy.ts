@@ -1,5 +1,6 @@
 import { STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, type Draft, type Step, type Value } from '#lib/brand.ts';
 import { FONT_SYSTEMS, MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
+import { reset } from '../board.ts';
 import { assertReady, loadDraft, newDraft, requireDraft, saveDraft, setValues } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 import { summary } from './steps.ts';
@@ -119,10 +120,12 @@ export const strategyTools: Tool[] = [
 				throw new Error(
 					`A brand is already in progress: "${existing.name}". Nothing was changed. Ask the person whether to continue with it or to discard it; only if they confirm discarding "${existing.name}", call start_brand again with replace set to true.`
 				);
+			// A new brand starts without the logos of the one before it.
+			if (existing) await reset();
 			await saveDraft(newDraft(name, idea, trimmed(material)));
 			return {
 				text: existing
-					? `Started "${name}". The earlier brand "${existing.name}" was discarded.`
+					? `Started "${name}". The earlier brand "${existing.name}" and its logos were discarded.`
 					: `Started "${name}".`
 			};
 		}

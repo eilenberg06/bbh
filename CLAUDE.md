@@ -1,13 +1,17 @@
-# Voice logo generator (Big Berlin Hack)
+# Voice logo generator and brand builder (Big Berlin Hack)
 
-Minimal proof of concept on branch `logo-gen`. The user talks to an agent about an existing startup or a fresh idea; the agent interviews them in short spoken turns and draws a logo. Keep it minimal: challenge any new feature before adding it, and keep the UI to the one unstyled page.
+Two things live in this app:
+
+1. **Voice logo generator** (from branch `logo-gen`). The user talks to an agent about an existing startup or a fresh idea; the agent interviews them in short spoken turns and draws a logo. Keep it minimal: challenge any new feature before adding it, and keep its UI to the one unstyled page at `/`.
+2. **Brand builder for a fresh idea** (branch `fresh-design-onboarding`, MCP only). Over MCP, the calling Claude leads a person from strategy and values through fonts, colours, roundness, surface, motion, voice and imagery to a logo, with options at every step, and ends with a brand page at `/brand` where everything can be exported. The visual system is deliberately opinionated towards shadcn/ui. Plan and decisions: `docs/plan-fresh-design-onboarding.md` (German). See "Brand builder" below.
 
 ## Commands
 
 - `npm run dev`: dev server on http://localhost:5173 (use Chrome; the microphone needs localhost or HTTPS)
 - `npm run check`: type check. Run after every change.
 - `npm run build`: production build
-- Keys go in `.env` (git-ignored), template in `.env.example`: `ANTHROPIC_API_KEY`, `GRADIUM_API_KEY`, `ESPRESSO_API_KEY`
+- Keys go in `.env` (git-ignored), template in `.env.example`: `ANTHROPIC_API_KEY`, `GRADIUM_API_KEY`, `ESPRESSO_API_KEY`. Optional: `DATA_DIR` (where the brand and logos are stored, default `./data`) and `MCP_KEY` (opens `/mcp/<key>` to callers that are not on this machine)
+- After `npm run build`: `ORIGIN=http://localhost:3000 node --env-file=.env build`. Without `ORIGIN` the server believes it is `https://localhost`, and every preview and export address in a tool reply is wrong
 
 ## How it fits together
 
@@ -22,6 +26,7 @@ mic -> Gradium speech-to-text (WebSocket, browser) -> POST /api/chat -> Claude (
 finished drawings/animations -> "[screen] ..." message back to Claude, so it can ask "like it?"
 
 MCP client -> POST /mcp -> the same 5 tools (from tools.ts) -> board.ts draws or animates and the call waits -> text, PNG preview, link to /mcp/files/logo-N.svg
+           -> the brand tools (brand-tools/) -> draft.ts in the store -> pages under /brand, exports under /brand/export/
 ```
 
 The conversation flow (set in the system prompt in `brain.ts`): existing or fresh, then name, what it does, look; three ideas on screen; draw only the idea the person approves; when a logo is ready ask if they like it. Once approved, the same pattern for animation: options A-C on screen, the person picks some or adds their own (next letter), all chosen options are built at once, then they improve specific options or approve one.
@@ -30,10 +35,11 @@ The conversation flow (set in the system prompt in `brain.ts`): existing or fres
 |---|---|
 | `src/lib/voice.ts` | Mic capture, speech-to-text socket, end-of-turn detection, speech playback |
 | `src/routes/+page.svelte` | The one page. Holds the conversation history and the logo rows |
-| `src/lib/server/tools.ts` | The tools, defined once: name, description, input schema, and `apply` (checks the call, returns the reply text and the action). The agent and the MCP server both read this list |
+| `src/lib/server/tools.ts` | The logo tools, defined once: name, description, input schema, and `apply` (checks the call, returns the reply text and the action). The agent and the MCP server both read this list; the brand tools are appended to it |
+| `src/lib/server/tool.ts` | The tool type. A tool has `apply` (checks only, returns at once: voice agent and MCP) or `run` (does its own work: MCP only) |
 | `src/lib/server/brain.ts` | System prompt and the conversation call |
 | `src/lib/server/mcp.ts` | MCP server built from the tool list (`@modelcontextprotocol/server` v2) |
-| `src/lib/server/board.ts` | For MCP, what the page is for the agent: remembers ideas, logos and animations in memory and does the slow work |
+| `src/lib/server/board.ts` | For MCP, what the page is for the agent: remembers ideas, logos and animations in the store and does the slow work |
 | `src/lib/server/logo.ts` | Draw-review-redraw loop, the reviewer, the animator, SVG to PNG |
 | `src/lib/server/claude.ts` | Shared client, model, fallback options, error text |
 | `src/lib/server/providers/f13.ts` | F13 Espresso call (returns the SVG source) |
@@ -60,14 +66,90 @@ Design decisions already made with the user:
 - If the review fails or a redraw cannot be drawn, the drawing that exists is kept and the caption says why; `/api/logo` returns `shown`, the attempt whose drawing is displayed.
 - One chat turn at a time (`inFlight` on the page). App events are kept if a chat request fails and go with the next turn; no automatic retry.
 - For the voice agent the server keeps no state. The page sends the full history each turn.
-- A new design function is added once, in `tools.ts`; it then appears in the agent and in MCP. If it does slow work, the page (`act` in `+page.svelte`) and `board.ts` (`perform`) each need to handle its action. What the design system contains is deliberately not decided yet.
-- MCP (proof of concept): same tool names and input schemas as the agent; only the sentence about waiting differs (`agent` / `mcp` in `tools.ts`). There is no page, so an MCP call waits until the drawing or animation is done. State is one in-memory board per server process, shared by all MCP clients and not by the web page; a restart empties it. `/mcp` only answers on localhost (Host and Origin check) and has no login. `/mcp/files/` sends headers that forbid scripts, because F13 drawings are unchecked and are opened directly there.
+- A logo function is added once, in `tools.ts`; it then appears in the agent and in MCP. If it does slow work, the page (`act` in `+page.svelte`) and `board.ts` (`perform`) each need to handle its action.
+- MCP: the logo tools have the same names and input schemas as in the agent; only the sentence about waiting differs (`agent` / `mcp` in `tools.ts`). There is no page, so an MCP call waits until the drawing or animation is done. The board (ideas, logos, animations) is kept in the store, shared by all MCP clients and not by the voice page, and survives a restart. `/mcp` only answers on localhost (Host and Origin check) and has no login; `/mcp/<MCP_KEY>` answers anyone who knows the key. `/mcp/files/` sends headers that forbid scripts, because F13 drawings are unchecked and are opened directly there.
+- The voice agent's tool list must stay byte-identical (prompt cache). Only tools with `apply` are offered to it; every brand tool uses `run`.
+
+## Brand builder (branch `fresh-design-onboarding`)
+
+Who does what: the calling Claude does the thinking, guided by a master prompt and skills that this MCP server hands out. The server checks, computes, stores and renders. It calls Claude itself only in the logo pipeline.
+
+Order, enforced by the tools: strategy (seven sections) -> values (8 to 10 candidates, the person approves 5 or 6) -> fonts -> colours -> roundness -> surface -> motion -> voice -> imagery -> logo -> export. Each of the seven option steps: `propose_<step>` puts three options A, B, C on the table, the person looks at `/brand/options/<step>`, `choose` records the pick and deletes the other two. Deciding an earlier step again marks the later decisions for a second look; `keep` clears that mark. Every tool reply ends with a "Next: ..." line (`guide()` in `draft.ts`), so a client that does not load the skills still finds its way.
+
+| File | Role |
+|---|---|
+| `src/lib/brand.ts` | The draft: strategy, candidates, open options, decisions, reasons, stale steps. `STEPS`, `nextStep` |
+| `src/lib/presets.ts` | The 13 font systems chosen with the user (from Fonttrio, all Google Fonts), and the roundness, surface and motion steps |
+| `src/lib/theme.ts` | A look (fonts, colours, roundness, surface, motion) as shadcn CSS variables. Pages and exports both use it |
+| `src/lib/server/store.ts` | File store in `DATA_DIR` |
+| `src/lib/server/draft.ts` | Load and save the draft, propose, choose, keep, the order checks, the next-step line |
+| `src/lib/server/brand-tools/` | `strategy.ts` (start, strategy, values, `get_brand`, `get_presets`), `steps.ts` (propose and choose, `keep`, `get_preview`), `colors.ts`, `export.ts` (`choose_logo`, `export_brand`) |
+| `src/lib/server/palette.ts` | `derivePalette`: anchor colour, harmony and grey temperature -> every shadcn colour role for light and dark, in OKLCH, with all text pairs at WCAG AA |
+| `src/lib/server/method.ts`, `skills/` | The master prompt `fresh-brand`, eight skills (bundled at build time), the `get_guide` tool as fallback, the connect instructions. A new folder in `skills/` appears in all three by itself. A skill description is YAML: one line, no colon followed by a space |
+| `src/lib/server/export.ts`, `src/lib/brand-json.ts`, `src/routes/brand/export/[file]/` | `brand.json` (the sister app's format plus `strategy`), `theme.json` and `font-*.json` (shadcn registry items), `theme.css`, `logo.svg`, `logo.png`, `logo-animated.svg`, `brand.html` |
+| `src/routes/brand/`, `src/lib/components/` | The pages (Tailwind 4, shadcn-svelte components, loaded under `/brand` only): `/brand`, `/brand/options/[step]`, and `/brand/standalone...` as one HTML document without scripts |
+
+Decisions made with the user:
+
+- MCP only for now; the voice agent does not get these tools.
+- Same data format as the brand onboarding app on `claude/funny-gauss-2ukhyn`, extended by the strategy.
+- Full strategy; existing material (texts, images, PDFs) is read by the calling Claude and passed in as text. Nothing is uploaded to this server.
+- Always three options, one step at a time, in the fixed order above.
+- Fonts come from the fixed set; colours are computed by the server from a short recipe, and the three colour options must differ in their distance to the category (close, between, apart).
+- The logo uses the existing flow; a stylised mark is designed in the palette's colours, an F13 drawing gets colour only through the words in its subject.
+- One shared brand for the whole server. `start_brand` with `replace` discards the brand and its logos.
+- Hosting: Railway (a long-running Node server with a disk), access by the key in the address. Not deployed yet.
+- Showing options: in Claude Code the local page; in Claude an artifact; in Claude Design the canvas. Only the first is built and tried.
+
+What `derivePalette` does that a reader might not expect: it prefers white text on the brand colour and darkens the anchor slightly to get it (reported in `adjusted`; `NUDGE` in `palette.ts` turns that off); links in a light brand colour and white text on the error red are not contrast-checked.
+
+Tested in the cloud session: each part by its own script, then one pass over MCP with an SDK client from `start_brand` to `export_brand` with a real F13 drawing as the logo, re-opening fonts, `keep`, and screenshots of the pages. The theme was installed with the shadcn CLI into a fresh Vite and a fresh Next.js project. The colour maths ran over about 25,000 palettes.
+
+Not tested: anything in a real MCP host (Claude Code, Claude, Claude Design), including whether they load MCP-served skills at all (the SDK marks that extension experimental); the method with a real model; Claude's part of the logo pipeline (stand-in only); the Railway deployment.
+
+Known gaps:
+
+- `get_preview` returns the standalone page as text for clients that cannot open the local page. It is 90 to 180 KB, too much for a model to write out again as an artifact. Showing options in Claude needs a much smaller page first.
+- Logo ideas and animation ideas are only noted over MCP; no page shows them.
+- The draft is read, changed and written per tool call without a lock; two calls at the same moment can lose one change.
+- The soft surface's shadows are black, so in dark mode it looks like the flat one.
+
+### Local test of the brand builder (next session: test only)
+
+The user asked for this hand-off to **test only**. Do not change code in that session. Write down what fails or looks wrong, with the exact error text or what you saw, and report at the end; ask before fixing anything.
+
+Setup on the user's machine: `git fetch`, `git checkout fresh-design-onboarding`, `npm install`, keys in `.env` (`ANTHROPIC_API_KEY` and `ESPRESSO_API_KEY`; `GRADIUM_API_KEY` only for the voice page), `npm run dev`. Then connect Claude Code to the server and start a new Claude Code session so it loads the tools:
+
+```bash
+claude mcp add --transport http bbh-brand http://localhost:5173/mcp
+```
+
+Cost: each logo is 1 to 3 F13 drawings plus 1 to 3 Claude reviews, an animation option is one long Claude reply. Ask the user before repeating any of them.
+
+Work through this with the user, who plays the person with the idea:
+
+1. **Connection.** The server's tools are listed (24, as `mcp__bbh-brand__...`). The prompt `fresh-brand` is offered as a slash command. Check whether the server's skills show up in the session at all: this is the first real evidence of whether Claude Code loads MCP-served skills. If they do not, confirm `get_guide` returns the method.
+2. **Voice page untouched.** `http://localhost:5173/` looks and works as before (type "Hello").
+3. **Start.** Run the `fresh-brand` prompt. The user gives an idea and, if they have some, material: try a text file, an image and a PDF. Expect the material to be read before any question, and then one question at a time, only for what is missing.
+4. **Strategy and values.** Seven strategy sections get recorded; eight to ten value candidates appear on `/brand/options/values` as a table; the user picks five or six. Are the values specific to this idea, or would they fit any company?
+5. **Each option step** (fonts, colours, roundness, surface, motion, voice, imagery). Three options on `/brand/options/<step>` that differ visibly, each with a reason that refers to the values. For colours: one close to the category, one between, one apart, and the reasons mention the competitors. After the pick, reload the page: it shows the decision, the other two are gone.
+6. **Order.** Ask for something out of order (for example colours before fonts are decided on a fresh brand): the tool refuses and says what comes first.
+7. **Changing your mind.** Decide fonts again after later steps are decided: the later steps are marked for a second look on `/brand` and in `get_brand`; `keep` clears one.
+8. **Logo, with the real Claude API.** Three ideas, one stylised. Draw the stylised one: does the mark use the palette's colours (compare with `/brand`)? Draw an F13 one: are the review verdicts real, not "not reviewed"? Time each call and note whether Claude Code waits for it or gives up. Animation only if the user wants it.
+9. **The brand page.** After `choose_logo`: `/brand` in light and dark and at phone width. Does it read as this brand?
+10. **Exports.** Open every address `export_brand` lists. Install the theme into a fresh shadcn/ui project with the command it gives and look at that project in a browser: colours, radius, fonts.
+11. **Restart.** Stop and start `npm run dev`: the brand, its logos and `/brand` are still there.
+12. **Starting over.** Ask for a new brand: Claude must ask before discarding, and afterwards the old logos are gone.
+
+Also judge the method itself, since no real model has run it yet: are the proposals good and clearly different, are the questions short, does Claude ever decide for the user or skip a step? Note which skill in `skills/` the weak spot belongs to.
+
+Report per step: passed, or failed with the error or what looked wrong.
 
 ## SvelteKit 3 specifics (differ from older versions)
 
 - Secrets: declare in `src/env.ts` with `defineEnvVars`, import from `$app/env/private`. `$env/dynamic/private` does not exist.
 - Library imports use `#lib/...` with the `.ts` extension (`#lib/server/brain.ts`), not `$lib`.
-- The adapter is configured in `vite.config.ts`. It is `adapter-auto`; for a Node server deploy switch to `@sveltejs/adapter-node`, then `npm run build` and `node --env-file=.env build` (tried in a scratch copy, not committed).
+- The adapter is configured in `vite.config.ts`. It is `@sveltejs/adapter-node`: `npm run build`, then `node --env-file=.env build` (set `ORIGIN`).
 
 ## Provider facts (verified unless marked)
 
@@ -120,10 +202,10 @@ Report back per step: passed, fixed (what), or failed (with the error).
 
 Compared on 5+ subjects with 40 F13 calls: style words to F13 0/10; naming an already-stylised real object ("a round blue road sign showing a white mountain") 9/12 but always a round badge and fails on detailed animals; recolouring F13's SVG 5/8 but outlines stay illustrative; SVG written from scratch by Claude 8/8 after one fix (white-on-white snow cap). The from-scratch marks were hand-written by Claude in the session as a stand-in, so the real API model's hit rate is not measured yet: that is checklist step 3.
 
-## MCP: what was tested (cloud session)
+## MCP logo tools: what was tested (cloud session, before the brand builder)
 
 With an MCP SDK client against `npm run dev`: the five tools list with schemas identical to the agent's; a real F13 drawing came back through `draw_logo` (3 s, PNG preview and file link); wrong arguments, a logo that does not exist and an option that is not built are refused; the file route serves the SVG with the headers. With a scripted stand-in for the Claude API: stylised drawing, review, two animation options at once, improving one option (the other stays unchanged), approving. `/api/chat` gave the same reply, tool results and actions before and after moving the tools to `tools.ts`. Not yet run: any of it against the real Claude API, and a real MCP host (Claude Code, Claude Desktop), including whether it waits long enough for a real animation.
 
 ## Later, only if asked
 
-MCP: progress messages during long calls (if a client times out), a board per session or shared with the page, a token and a host list for use beyond localhost. Barge-in, Node adapter for deployment, a password. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.
+MCP: progress messages during long calls (if a client times out), a board per session or shared with the page. Barge-in, a password. Known rough edges: speech-to-text mishears names ("Brewly" became "Browley"); no auth on any endpoint, so do not expose a public URL as is.

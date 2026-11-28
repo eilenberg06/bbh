@@ -1,7 +1,16 @@
 # Plan: Design-System für eine frische Idee
 
 Branch `fresh-design-onboarding`, abgezweigt von `logo-gen` (Sprach-Agent, Logo-Ablauf, MCP-Server).
-Stand: Plan, noch nichts gebaut.
+
+Stand: Phasen 1 bis 3 sind gebaut und lokal mit einem MCP-SDK-Client durchgelaufen, Phase 4 ist im Code vorbereitet (Node-Adapter, `/mcp/<Schlüssel>`), aber nicht deployt. Phase 5 ist offen. In einem echten MCP-Client ist noch nichts gelaufen. Was gebaut ist, was geprüft wurde und was fehlt, steht in `CLAUDE.md` unter "Brand builder".
+
+Abweichungen vom Plan beim Bauen:
+
+- Die Tool-Antworten enthalten kein Vorschaubild, nur Text und den Link zur Vorschau-Seite.
+- `choose` nimmt keine Änderung entgegen; für eine Variante werden drei neue Optionen vorgeschlagen.
+- Neu: `keep` bestätigt eine Entscheidung, die nach einer früheren Änderung zum erneuten Ansehen markiert ist.
+- Die Schriften stecken im shadcn-Theme als eigene Font-Einträge der Registry, nicht als Google-Fonts-Import.
+- Die eigenständige HTML-Fassung ist mit 90 bis 180 KB zu groß, um sie in Claude als Artefakt auszugeben. Phase 5 braucht dafür eine deutlich kleinere Fassung.
 
 ## Ziel
 

@@ -52,6 +52,24 @@ claude mcp add --transport http bbh-logo http://localhost:5173/mcp
 - What was drawn is kept in memory only, shared by everyone connected, and gone after a restart. It is separate from the web page.
 - No login, and it spends your Anthropic and F13 credit. It only answers on `localhost`.
 
+### Brand builder for a fresh idea (branch `fresh-design-onboarding`)
+
+Over the same MCP endpoint, Claude can lead you from an idea to a design system: strategy, values, fonts, colours, roundness, surface, motion, tone of voice, imagery, logo. You get three options at every step and pick; the result is a page at `/brand` with exports.
+
+1. Connect the MCP server (see above) and start with the prompt `fresh-brand`. In Claude Code it appears as a slash command of the server.
+2. Bring what you have: notes, a pitch, images, PDFs. Claude reads them first and only asks for what is missing.
+3. Each step puts three options on a page such as `http://localhost:5173/brand/options/colors`. Tell Claude which one you want.
+4. At the end, `http://localhost:5173/brand` shows the brand. From there: `brand.json`, the logo as SVG and PNG, the page as one HTML file, and a shadcn/ui theme you install with
+
+```bash
+npx shadcn@latest add http://localhost:5173/brand/export/theme.json
+```
+
+- The visual system follows shadcn/ui: its colour roles for light and dark, radius, fonts, shadows.
+- Fonts come from a fixed set of 13 systems. Colours are computed from a brand colour, a harmony and a grey temperature, and checked for contrast.
+- There is one brand at a time, kept in `./data` (or `DATA_DIR`). Starting a new one discards the old one and its logos.
+- Not tried yet in a real MCP client, and not deployed. To run it on a host: a Node server with a disk, `DATA_DIR` on that disk, `ORIGIN` set to the public address, and `MCP_KEY` to open `https://<host>/mcp/<key>`.
+
 ### Where things are
 
 | File | What it does |

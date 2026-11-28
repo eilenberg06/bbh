@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR } from '$app/env/private';
@@ -27,7 +28,7 @@ export async function read(key: string): Promise<string | undefined> {
 export async function write(key: string, text: string): Promise<void> {
 	await mkdir(folder(), { recursive: true });
 	const target = file(key);
-	const partial = `${target}.${process.pid}.tmp`;
+	const partial = `${target}.${randomUUID()}.tmp`;
 	await writeFile(partial, text);
 	await rename(partial, target);
 }

@@ -152,7 +152,9 @@ export const SURFACES: Surface[] = [
 		title: 'Flat with lines',
 		note: 'Hairline borders, no shadows. Calm and precise.',
 		borderWidth: '1px',
-		shadow: { sm: 'none', md: 'none', lg: 'none' }
+		// A shadow of no size, not `none`: Tailwind lists shadows together with focus rings, and
+		// `none` in that list makes the browser drop the ring as well.
+		shadow: { sm: '0 0 #0000', md: '0 0 #0000', lg: '0 0 #0000' }
 	},
 	{
 		id: 'soft',
@@ -170,6 +172,7 @@ export const SURFACES: Surface[] = [
 		title: 'Bold',
 		note: 'Thick outlines and hard offset shadows. Loud and graphic.',
 		borderWidth: '2px',
+		outline: true,
 		shadow: {
 			sm: '2px 2px 0 0 var(--foreground)',
 			md: '4px 4px 0 0 var(--foreground)',

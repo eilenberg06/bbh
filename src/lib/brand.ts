@@ -97,7 +97,9 @@ export type Surface = {
 	title: string;
 	note: string;
 	borderWidth: string;
-	/** Box shadows for small, medium and large elevation. `none` for a flat surface. */
+	/** Borders take the text colour instead of the quiet border grey. */
+	outline?: boolean;
+	/** Box shadows for small, medium and large elevation. */
 	shadow: { sm: string; md: string; lg: string };
 };
 
@@ -142,6 +144,8 @@ export type Draft = {
 	/** Open proposals. A step's options are deleted when one of them is chosen. */
 	options: { [S in OptionStep]?: Option<S>[] };
 	chosen: { values?: Value[]; logo?: number } & { [S in OptionStep]?: StepValue[S] };
+	/** What each chosen option was called and why it was proposed. */
+	reasons: { [S in OptionStep]?: { title: string; reason: string } };
 	/** Steps decided before an earlier step was changed; worth a second look. */
 	stale: Step[];
 };

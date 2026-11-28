@@ -303,7 +303,9 @@ export function guide(draft: Draft | undefined, seen: Seen = {}): string {
 		const review = !findings
 			? ' Then review_brand: go through what it finds with the person, one finding at a time; once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.'
 			: open(findings, 'nice').length
-				? ` review_brand has ${openPhrase(findings)}: go through them with the person one at a time before the sign-off.`
+				? draft.published
+					? ` The brand is signed off; review_brand still has ${openPhrase(findings)}, to take up with the person when they want.`
+					: ` review_brand has ${openPhrase(findings)}: go through them with the person one at a time before the sign-off.`
 				: draft.published
 					? ' Nothing is open in review_brand, and the brand is signed off.'
 					: ' Nothing is open in review_brand: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.';

@@ -15,8 +15,8 @@
 	const restShare = $derived(rest.reduce((sum, share) => sum + share.share, 0));
 </script>
 
-<div class="grid gap-5">
-	<div class="grid gap-2">
+<div class="grid min-w-0 grid-cols-1 gap-5">
+	<div class="grid min-w-0 grid-cols-1 gap-2">
 		{#each MODES as mode (mode)}
 			<!-- minmax(0, 1fr): the bar is as wide as there is room, never as wide as its slivers would like. -->
 			<div class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3">
@@ -35,7 +35,7 @@
 		{/each}
 	</div>
 
-	<ul class="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+	<ul class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
 		{#each listed as share (share.tokens.join())}
 			<li class="flex items-start gap-3">
 				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border" aria-hidden="true">

@@ -19,7 +19,7 @@ import { findGuide } from '../method.ts';
  * - the capture tools (`capture_brand` and the rest): the older way from a website straight to a
  *   Claude Design export; `add_source` with a website runs the same capture as a source.
  * - the tools for building with a finished brand (`get_design_system`, `get_tokens`, ...): they
- *   are for a coding agent on `/mcp/build`, and only read what the panels already show.
+ *   are for a coding agent on the build address (`/mcp/<build key>/build`), and only read what the panels already show.
  * `get_guide` is not in the shared list at all (it is registered on the MCP server); the guides
  * are in this prompt instead.
  * Anything else, including tools that other parts of the app add later, is offered.

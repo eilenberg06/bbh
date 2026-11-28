@@ -6,7 +6,6 @@ import { designSystemId, exportBrandDesignSystem } from '../../claude-design/fro
 import { runDir } from '../../capture/runs.ts';
 import { signedFileUrl } from '../../capture/files.ts';
 import { requireDraft } from '../../draft.ts';
-import { brandUrl } from '../../links.ts';
 import { object, type Tool } from '../../tool.ts';
 
 /**
@@ -18,7 +17,7 @@ import { object, type Tool } from '../../tool.ts';
 const json = (o: unknown) => JSON.stringify(o, null, 2);
 
 /** A signed, expiring link to one exported file, under the brand's address. */
-const link = (origin: string, id: string, file: string) => signedFileUrl(brandUrl(origin, ''), id, `design-system/${file}`);
+const link = (origin: string, id: string, file: string) => signedFileUrl(origin, id, `design-system/${file}`);
 
 /** The Artifact tool calls that publish the export, as the capture's export gives them. */
 function publishSteps(r: ExportResult, id: string, origin: string, systemUrl?: string): string[] {

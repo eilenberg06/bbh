@@ -1,6 +1,7 @@
 import type { ChatEvent, ChatMessage, ChatTool } from '#lib/studio.ts';
 import { callTool } from '../call.ts';
 import { converse, describeError, llmAvailable, type ConverseEvent, type History, type Part, type ToolCall, type ToolResult } from '../llm/index.ts';
+import { perBrand } from '../brands/context.ts';
 import { whatNext } from '../method.ts';
 import { loadConversation, saveConversation, type Conversation, type Unreported } from './history.ts';
 import { SPOKEN_NOTE, SYSTEM, TOOLS, offered, standing } from './prompt.ts';
@@ -10,7 +11,8 @@ import { SPOKEN_NOTE, SYSTEM, TOOLS, offered, standing } from './prompt.ts';
  * The model (Gemini, or Claude when only its key is set; `llm/`) gets the method as its system
  * prompt and the shared tools; every tool it calls runs through `callTool`, as a click in a panel
  * does, so the panels update while it works. A turn streams `ChatEvent`s and is stored as it goes,
- * so a reload in the middle shows what happened so far. One turn runs at a time.
+ * so a reload in the middle shows what happened so far. One turn runs at a time per brand; brands
+ * do not wait for each other.
  */
 
 /** The same on every turn, like the system prompt and the tools, or Claude's cache misses. */
@@ -27,10 +29,12 @@ const SHOWN_LIMIT = 1_500;
 
 export const agentAvailable = llmAvailable;
 
-let running = false;
+/** Whether this brand's turn is running. On `globalThis`, so a module reload in dev does not forget a turn that runs. */
+const shared = globalThis as { __bbhStudioTurn?: () => { running: boolean } };
+const turnOf = (shared.__bbhStudioTurn ??= perBrand(() => ({ running: false })));
 
-/** Whether a turn is being answered right now. */
-export const answering = () => running;
+/** Whether a turn of this brand is being answered right now. */
+export const answering = () => turnOf().running;
 
 const cut = (text: string, limit: number, note: string) =>
 	text.length <= limit ? text : `${text.slice(0, limit)}\n\n[${note}: ${text.length - limit} more characters left out]`;
@@ -78,12 +82,13 @@ export type TurnRequest = { text: string; spoken?: boolean; origin: string };
  * brand never part ways; read it to the end.
  */
 export function startTurn(request: TurnRequest): AsyncGenerator<ChatEvent> | null {
-	if (running) return null;
-	running = true;
-	return turn(request);
+	const state = turnOf();
+	if (state.running) return null;
+	state.running = true;
+	return turn(request, state);
 }
 
-async function* turn({ text, spoken = false, origin }: TurnRequest): AsyncGenerator<ChatEvent> {
+async function* turn({ text, spoken = false, origin }: TurnRequest, state: { running: boolean }): AsyncGenerator<ChatEvent> {
 	try {
 		const conversation = await loadConversation();
 		const at = () => new Date().toISOString();
@@ -177,6 +182,6 @@ async function* turn({ text, spoken = false, origin }: TurnRequest): AsyncGenera
 	} catch (e) {
 		yield { type: 'error', message: `The conversation could not be saved: ${describeError(e)}.` };
 	} finally {
-		running = false;
+		state.running = false;
 	}
 }

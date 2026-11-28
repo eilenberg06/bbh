@@ -393,7 +393,7 @@ const ways = (origin: string) =>
 	[
 		`The brand kit: ${brandUrl(origin, '/kit')}`,
 		`The downloads: ${brandUrl(origin, '/kit/downloads')} (or export_brand)`,
-		`For building with it: ${brandUrl(origin, '/mcp/build')}`
+		`For building with it: the MCP address for building, which the brand's people copy on the team page: ${brandUrl(origin, '/team')}`
 	].join('\n');
 
 /** Everything that stands before the sign-off, gate by gate, without the sign-off itself. */

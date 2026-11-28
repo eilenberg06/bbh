@@ -3,7 +3,7 @@ import type { Tool } from '../tool.ts';
 /**
  * The tools for building WITH a finished brand: reading its design system, components, assets and
  * rules, and checking work against it. They only read. They are offered on the main MCP endpoint
- * and, alone, on `/mcp/build` for a coding agent that should see nothing else.
+ * and, alone, on the build address (`/b/<slug>/mcp/<build key>/build`) for a coding agent that should see nothing else.
  *
  * Each tool is a file in `tools/` that exports `tools: Tool[]`; a file there is found by itself.
  */

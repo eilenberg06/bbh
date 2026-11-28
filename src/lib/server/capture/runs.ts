@@ -14,7 +14,11 @@ interface Live {
   finished: boolean;
   /** The run's folder, kept from the start: events come from browser callbacks, which do not carry the brand. */
   dir: string;
+  /** The brand the run belongs to: its live events are served under that brand's address only. */
+  brand: string;
 }
+// Keyed by the run's id, which is unique across brands (`createRun` makes sure), because `emit`
+// is called from browser callbacks that do not know the brand; every read checks the brand.
 const g = globalThis as unknown as { __boRuns?: Map<string, Live> };
 const live = (g.__boRuns ||= new Map());
 
@@ -25,13 +29,16 @@ export function runDir(id: string) {
 
 export function createRun(input: RunInput): string {
   const host = new URL(input.url).host.replace(/^www\./, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  const id = `${host}-${Date.now().toString(36)}`;
+  let at = Date.now();
+  // Two brands capturing the same site in the same millisecond would share an id in `live`.
+  while (live.has(`${host}-${at.toString(36)}`)) at++;
+  const id = `${host}-${at.toString(36)}`;
   const dir = runDir(id);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "input.json"), JSON.stringify({ ...input, createdAt: new Date().toISOString() }, null, 2));
   const em = new EventEmitter();
   em.setMaxListeners(50);
-  live.set(id, { events: [], emitter: em, finished: false, dir });
+  live.set(id, { events: [], emitter: em, finished: false, dir, brand: currentBrand().brand.id });
   return id;
 }
 
@@ -44,10 +51,11 @@ export function emit(id: string, ev: RunEvent) {
   l.emitter.emit("event", ev);
 }
 
+/** A run of the current brand: its events so far, and the live run while it goes on. Another brand's run is not found. */
 export function readEvents(id: string): { events: RunEvent[]; live: Live | undefined } {
-  const l = live.get(id);
-  if (l) return { events: [...l.events], live: l };
   const f = path.join(runDir(id), "events.jsonl");
+  const l = live.get(id);
+  if (l && l.brand === currentBrand().brand.id) return { events: [...l.events], live: l };
   if (!fs.existsSync(f)) return { events: [], live: undefined };
   const events = fs
     .readFileSync(f, "utf8")

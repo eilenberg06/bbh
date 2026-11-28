@@ -1,3 +1,4 @@
+import { perBrand } from './brands/context.ts';
 import { describeError } from './claude.ts';
 import { announceChange, loadDraft } from './draft.ts';
 import { animate, drawReviewed, markColours, type Attempt, type MarkColours } from './logo.ts';
@@ -43,7 +44,8 @@ const svgKey = (logo: number, label?: string) =>
 		? `logo-${logo}.svg`
 		: `logo-${logo}-${/^[A-Z0-9]+$/.test(label) ? label : `_${Buffer.from(label).toString('hex')}`}.svg`;
 
-let last: Promise<unknown> = Promise.resolve();
+/** The end of each brand's queue of changes: brands do not wait for each other. */
+const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
 
 /**
  * Changes the stored board: reads it, lets `change` edit it, writes it back. Changes run one after
@@ -53,14 +55,15 @@ let last: Promise<unknown> = Promise.resolve();
  * so open pages show a logo as soon as it is started, drawn or animated, whoever asked for it.
  */
 function update<T>(change: (board: Board) => T): Promise<T> {
-	const run = last.then(async () => {
+	const mine = queue();
+	const run = mine.last.then(async () => {
 		const board = await load();
 		const result = change(board);
 		await writeJson(KEY, board);
 		announceChange();
 		return result;
 	});
-	last = run.catch(() => {});
+	mine.last = run.catch(() => {});
 	return run;
 }
 

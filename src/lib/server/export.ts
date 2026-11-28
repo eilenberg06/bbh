@@ -23,8 +23,9 @@ import { SVG_HEADERS, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
 import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
 import type { ExportEntry } from '#lib/exports.ts';
-import { listSources, sourcePath } from './intake/sources.ts';
-import { brandUrl } from './links.ts';
+import { sourcePath } from './intake/sources.ts';
+import { brandUrl, selfFetch } from './links.ts';
+import { visibleSources } from './public-view.ts';
 import { png } from './logo.ts';
 
 /**
@@ -1152,8 +1153,9 @@ export class NotAvailable extends Error {}
 const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
 
 /**
- * One export, ready to send. `fetch` must be the request's own (SvelteKit's), so `brand.html` can
- * ask this server for the page without going out to the network.
+ * One export, ready to send, of the current brand. `brand.html` asks this server for its page
+ * in-process (`selfFetch`), as the visitor who asked; `fetch` is handed on to the exporters.
+ * `brand.json` lists the sources as whoever asks may see them (`public-view.ts`).
  */
 export async function exportFile(name: string, origin: string, fetch: typeof globalThis.fetch): Promise<Response> {
 	if (name.startsWith('fonts/')) {
@@ -1194,7 +1196,7 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 
 	switch (name as ExportName) {
 		case 'brand.json':
-			return json(brandJson(draft, origin, logo, await listSources()));
+			return json(brandJson(draft, origin, logo, await visibleSources()));
 		case 'theme.json':
 			return json(themeItem(draft, origin, await embeddedFonts(draft, origin)));
 		case 'theme.css':
@@ -1209,7 +1211,7 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 			});
 		case 'brand.html': {
 			// The page without scripts and with its styles inline, built by the /brand/standalone route.
-			const page = await fetch('/brand/standalone');
+			const page = await selfFetch('/brand/standalone');
 			if (!page.ok)
 				throw new NotAvailable(
 					`The brand page as one file could not be made: /brand/standalone answered ${page.status}.`

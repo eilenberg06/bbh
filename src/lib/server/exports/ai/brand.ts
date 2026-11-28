@@ -40,7 +40,8 @@ export type AiBrand = {
 	/** Whether the MCP server for building can check work against the brand (`check_on_brand`, `check_copy`). */
 	checks: { code: boolean; copy: boolean };
 	/** Absolute addresses a file needs to point at. */
-	urls: { origin: string; kit: string; mcp: string; exportBase: string };
+	/** `team`: the team page, where the brand's people copy the secret MCP address for building (these files are public on a published kit, so they never carry it). */
+	urls: { origin: string; kit: string; team: string; exportBase: string };
 };
 
 /** The absolute address of an export. */
@@ -107,7 +108,7 @@ export async function gatherBrand(context: ExportContext): Promise<AiBrand> {
 		urls: {
 			origin,
 			kit: brandUrl(origin, '/kit'),
-			mcp: brandUrl(origin, '/mcp/build'),
+			team: brandUrl(origin, '/team'),
 			exportBase: brandUrl(origin, '/brand/export/')
 		}
 	};

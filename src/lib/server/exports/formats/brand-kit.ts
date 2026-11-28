@@ -6,6 +6,7 @@ import { board } from '../../board.ts';
 import { listExports } from '../../export.ts';
 import { listSources } from '../../intake/sources.ts';
 import { brandPrefix } from '../../links.ts';
+import { viewer, visibleSources } from '../../public-view.ts';
 import { keep } from '../kit/cache.ts';
 import { guidelinesMarkdown, type GuidelineLogo } from '../kit/guidelines.ts';
 import { browserAvailable, renderGuidelines } from '../kit/pdf.ts';
@@ -48,8 +49,11 @@ async function complete(context: ExportContext, sources: Awaited<ReturnType<type
 	return isComplete(gateStates(context.draft, findings, sources));
 }
 
-/** Kept per brand and per address the files are made for (the links inside them name it). */
-const keyOf = (context: ExportContext, file: string) => `${brandPrefix()}|${context.origin}|${file}`;
+/**
+ * Kept per brand (`cache.ts`), per address the files are made for (the links inside them name
+ * it), and apart for the public, who get the public kit printed.
+ */
+const keyOf = (context: ExportContext, file: string) => `${viewer() === 'public' ? 'public' : 'team'}|${brandPrefix()}|${context.origin}|${file}`;
 
 const markdown: Exporter = {
 	file: 'brand-guidelines.md',
@@ -57,10 +61,11 @@ const markdown: Exporter = {
 	what: 'The whole brand as a written guideline in Markdown: story, logo, colours with every value, type, voice, imagery, motion and the files.',
 	group: 'kit',
 	async build(context) {
+		// The whole sources decide whether the gates are passed; the text lists what the viewer may see.
 		const sources = await listSources();
 		const text = guidelinesMarkdown({
 			draft: context.draft,
-			sources,
+			sources: await visibleSources(),
 			exports: await listExports(context.draft, context.origin, context.fetch),
 			origin: context.origin,
 			logo: await logoOf(context),
@@ -81,7 +86,7 @@ const pdf: Exporter = {
 	unavailable: () =>
 		browserAvailable() ? undefined : 'Chromium is not installed on this server, so the guidelines cannot be printed; brand-guidelines.md has the same text',
 	async build(context) {
-		const bytes = await keep(keyOf(context, 'brand-guidelines.pdf'), () => renderGuidelines(context.origin));
+		const bytes = await keep(keyOf(context, 'brand-guidelines.pdf'), () => renderGuidelines());
 		// A copy each time: a body that is sent may not be the kept one.
 		return new Response(bytes.slice() as BodyInit, {
 			headers: {

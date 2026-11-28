@@ -29,7 +29,7 @@ export async function brandFor(origin: string): Promise<Draft> {
 	throw new NoBrand(
 		[
 			'There is no brand on this server yet, so there is no design system to build with.',
-			`A brand is made first: in the studio (${brandUrl(origin, '/start')}) or over the main MCP endpoint (${brandUrl(origin, '/mcp')}).`,
+			`A brand is made first: in the studio (${brandUrl(origin, '/start')}) or over the brand's MCP address for changing it, which its people copy on the team page (${brandUrl(origin, '/team')}).`,
 			'Until then, do not make up brand colours, fonts or a logo: build with neutral defaults and tell the person the brand is still to come.'
 		].join(' ')
 	);
@@ -70,11 +70,9 @@ export type Fetched = { text: string; body: Buffer; type: string; bytes: number 
 /** Asks the export registry for a file, the way `/brand/export/<file>` does. */
 export async function fetchExport(name: string, origin: string): Promise<Fetched> {
 	if (!(EXPORTS as readonly string[]).includes(name) && !exporterFor(name)) return { missing: true };
-	// The exporters may ask this server for a page by its path; make such a path absolute.
-	const local: typeof fetch = (input, init) =>
-		globalThis.fetch(typeof input === 'string' && input.startsWith('/') ? `${origin}${input}` : input, init);
 	try {
-		const response = await exportFile(name, origin, local);
+		// A page the export needs (`brand.html`) is asked for in-process by the export itself (`selfFetch`).
+		const response = await exportFile(name, origin, globalThis.fetch);
 		const body = Buffer.from(await response.arrayBuffer());
 		return { text: body.toString('utf8'), body, type: response.headers.get('content-type') ?? '', bytes: body.length };
 	} catch (e) {

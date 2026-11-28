@@ -1,77 +1,56 @@
-import type { Browser } from 'playwright';
 import { APPLICATIONS, parsePngFile, pixels, pngFile, slug, type Application } from '#lib/components/kit/applications/applications.ts';
 import { fontFaceCss } from '#lib/theme.ts';
-import { launchBrowser } from '../../capture/crawl/crawl.ts';
-import { onDraftChange } from '../../draft.ts';
-import { brandPrefix, brandUrl } from '../../links.ts';
+import { currentBrand } from '../../brands/context.ts';
+import { onAnyChange } from '../../draft.ts';
+import { brandUrl } from '../../links.ts';
+import { withBrandPage } from '../../render.ts';
 import type { ExportContext, Exporter } from '../index.ts';
 
 /**
  * The kit's Applications as pictures: each piece (`/kit/applications?only=<name>`) opened in
  * Chromium at its real size and taken as a PNG, `applications/<name>.png` (and `-dark.png` for the
  * dark version). A render takes seconds, so they run one at a time and each picture is kept until
- * the brand changes.
+ * its brand changes.
  *
- * The browser never goes to the network for this server's pages: every request for them is
- * answered through the request's own fetch (SvelteKit's), so the picture is of exactly what this
- * server would show and works behind any proxy. Google's font files are fetched by the server
- * itself. Scripts are not run: the page is whole without them, and a still picture needs none.
+ * The browser never goes to the network for this server's pages: `render.ts` answers every
+ * request for the brand's pages through the request's own fetch, so the picture is of exactly
+ * what this server would show, also for a brand that is not public, and works behind any proxy.
  */
 
-/** Pictures made since the brand last changed, by file name. */
-const shared = globalThis as { __bbhApplicationPngs?: Map<string, Promise<Uint8Array>>; __bbhApplicationWatch?: () => void };
-const made = (shared.__bbhApplicationPngs ??= new Map());
-// One listener for the life of the server, even when this module is loaded again in dev.
-shared.__bbhApplicationWatch ??= onDraftChange(() => made.clear());
+/**
+ * Pictures made since a brand last changed, per brand, by whom they were made for (the public
+ * sees the public kit, so its pictures are kept apart from the team's), address and file name.
+ */
+const shared = globalThis as { __bbhApplicationPngs?: Map<string, Map<string, Promise<Uint8Array>>>; __bbhApplicationWatch?: () => void };
+const pictures = (shared.__bbhApplicationPngs ??= new Map());
+// One listener for the life of the server, even when this module is loaded again in dev: a
+// change of one brand drops that brand's pictures only.
+shared.__bbhApplicationWatch ??= onAnyChange((brand) => pictures.delete(brand));
 
-/** The render running now: the next one waits for it. */
+/** The current brand's pictures. */
+function madeHere(): Map<string, Promise<Uint8Array>> {
+	const brand = currentBrand().brand.id;
+	let mine = pictures.get(brand);
+	if (!mine) pictures.set(brand, (mine = new Map()));
+	return mine;
+}
+
+/** The render running now, of any brand: Chromium is heavy, so the next one waits for it. */
 let queue: Promise<unknown> = Promise.resolve();
 
-const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
-/** Paths of this app that SvelteKit's own fetch answers: pages, exports, sources' files. Anything else is a built asset. */
-const ROUTED = /^\/(kit|brand|sources)(\/|$)/;
 const TIMEOUT = 45_000;
 
 /** Opens the piece in Chromium at its real size and takes it as a PNG. */
-async function render(context: ExportContext, app: Application, mode: 'light' | 'dark'): Promise<Uint8Array> {
-	const origin = context.origin;
-	let browser: Browser | undefined;
-	try {
-		browser = await launchBrowser();
-		const page = await browser.newPage({
-			viewport: { width: Math.ceil(app.width), height: Math.ceil(app.height) },
-			deviceScaleFactor: app.scale
-		});
+function render(context: ExportContext, app: Application, mode: 'light' | 'dark'): Promise<Uint8Array> {
+	const viewport = { width: Math.ceil(app.width), height: Math.ceil(app.height) };
+	return withBrandPage({ viewport, deviceScaleFactor: app.scale }, async (page, address) => {
 		page.setDefaultTimeout(TIMEOUT);
-		await page.route('**/*', async (route) => {
-			const request = route.request();
-			if (request.resourceType() === 'script') return route.abort();
-			const url = new URL(request.url());
-			try {
-				let response: Response | undefined;
-				if (url.origin === origin) {
-					const path = `${url.pathname}${url.search}`;
-					// The page and what it links to through SvelteKit; built assets (stylesheets) from the server's address.
-					response = ROUTED.test(url.pathname.slice(brandPrefix().length)) ? await context.fetch(path) : await fetch(url);
-				} else if (FONT_HOSTS.has(url.hostname)) {
-					response = await fetch(url, { headers: { 'user-agent': request.headers()['user-agent'] ?? 'Mozilla/5.0' } });
-				}
-				if (!response) return route.abort();
-				const body = Buffer.from(await response.arrayBuffer());
-				return route.fulfill({
-					status: response.status,
-					body,
-					headers: { 'content-type': response.headers.get('content-type') ?? 'application/octet-stream', 'access-control-allow-origin': '*' }
-				});
-			} catch {
-				return route.abort();
-			}
+		const response = await page.goto(address(`/kit/applications?only=${encodeURIComponent(app.name)}${mode === 'dark' ? '&mode=dark' : ''}`), {
+			waitUntil: 'load'
 		});
-		const address = brandUrl(origin, `/kit/applications?only=${encodeURIComponent(app.name)}${mode === 'dark' ? '&mode=dark' : ''}`);
-		const response = await page.goto(address, { waitUntil: 'load' });
 		if (!response?.ok()) throw new Error(`the page of the piece answered ${response?.status() ?? 'nothing'}`);
-		// The brand's own font files: written as CSS here because the page loads them with a script.
-		const faces = fontFaceCss([context.look], (url) => brandUrl(origin, url));
+		// The brand's own font files once more, should the page's own rules not have loaded them.
+		const faces = fontFaceCss([context.look], (url) => brandUrl(context.origin, url));
 		if (faces) await page.addStyleTag({ content: faces });
 		const piece = page.locator('[data-application]');
 		await piece.waitFor({ state: 'attached' });
@@ -89,14 +68,13 @@ async function render(context: ExportContext, app: Application, mode: 'light' | 
 			clip: { x: 0, y: 0, width: app.width, height: app.height }
 		});
 		return new Uint8Array(png);
-	} finally {
-		await browser?.close().catch(() => undefined);
-	}
+	});
 }
 
 /** The picture of a piece: the one made since the brand last changed, or a new one when the renders before it are done. */
 function pictureOf(context: ExportContext, app: Application, mode: 'light' | 'dark'): Promise<Uint8Array> {
-	const file = pngFile(app.name, mode);
+	const made = madeHere();
+	const file = `${currentBrand().access === 'public' ? 'public' : 'team'}|${context.origin}|${pngFile(app.name, mode)}`;
 	const known = made.get(file);
 	if (known) return known;
 	const next = queue.then(() => render(context, app, mode));

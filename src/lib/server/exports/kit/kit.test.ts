@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { enterBrand } from '#lib/server/brands/test-support.ts';
+import { TEST_BRAND, enterBrand, inBrand } from '#lib/server/brands/test-support.ts';
+import { announceChange } from '../../draft.ts';
 import type { Draft } from '#lib/brand.ts';
 import { CHAPTERS, pagesFrom, pagesParam, scaleFrom } from '../../../../routes/kit/print/chapters.ts';
 import type { ExportContext } from '../index.ts';
 import { forget, keep } from './cache.ts';
-import { localAddress } from './pdf.ts';
+import { assetBase } from '../../render.ts';
 import { FOLDERS, readme, type Left, type Packed } from './zip.ts';
 
 enterBrand();
@@ -72,16 +73,14 @@ describe('keep', () => {
 	});
 });
 
-describe('localAddress', () => {
+describe('assetBase', () => {
 	it('uses the address itself on this machine', () => {
-		expect(localAddress('http://localhost:5173')).toEqual({ base: 'http://localhost:5173', headers: {} });
-		expect(localAddress('http://127.0.0.1:4000')).toEqual({ base: 'http://127.0.0.1:4000', headers: {} });
+		expect(assetBase('http://localhost:5173')).toBe('http://localhost:5173');
+		expect(assetBase('http://127.0.0.1:4000')).toBe('http://127.0.0.1:4000');
 	});
 
-	it('goes to the server on this machine behind a proxy, and passes the public address on', () => {
-		const { base, headers } = localAddress('https://brand.up.railway.app');
-		expect(base).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-		expect(headers).toEqual({ 'x-forwarded-host': 'brand.up.railway.app', 'x-forwarded-proto': 'https' });
+	it('goes to the server on this machine behind a proxy', () => {
+		expect(assetBase('https://brand.up.railway.app')).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
 	});
 });
 
@@ -104,5 +103,21 @@ describe('the zip README', () => {
 		expect(text).toContain('- `logo.svg` (400 B): The logo.');
 		expect(text).toContain('- `logo-animated.svg`: no animation is approved yet.');
 		expect(text).not.toContain('..');
+	});
+});
+
+describe('keep, per brand', () => {
+	const other = { ...TEST_BRAND, id: 'other', slug: 'other' };
+	it("keeps each brand's files apart, and a change drops only that brand's", async () => {
+		forget();
+		const made: string[] = [];
+		const make = (name: string) => async () => (made.push(name), name);
+		expect(await keep('same-key', make('test'))).toBe('test');
+		expect(await inBrand('', () => keep('same-key', make('other')), { brand: other })).toBe('other');
+		// The other brand changes: this brand keeps its file, the other makes its anew.
+		inBrand('', () => announceChange(), { brand: other });
+		expect(await keep('same-key', make('test again'))).toBe('test');
+		expect(await inBrand('', () => keep('same-key', make('other again')), { brand: other })).toBe('other again');
+		expect(made).toEqual(['test', 'other', 'other again']);
 	});
 });

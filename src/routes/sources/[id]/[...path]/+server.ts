@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { currentBrand } from '#lib/server/brands/context.ts';
 import { sourcePath } from '#lib/server/intake/sources.ts';
+import { isPublicFile } from '#lib/server/public-view.ts';
 import type { RequestHandler } from './$types';
 import { wantedRange } from './range.ts';
 
@@ -11,6 +13,10 @@ import { wantedRange } from './range.ts';
  * may be loaded from any page (browsers fetch fonts cross-origin, and a kit or a project built
  * from the export may live elsewhere); nothing else is opened that way. Ranges are answered, so a
  * film can be sought.
+ *
+ * The brand's people see every file. On a published brand anyone else sees only the pictures,
+ * films, logos and fonts the public kit shows (`public-view.ts`): never a document, and nothing
+ * that was cut out of one.
  */
 
 const TYPES: Record<string, string> = {
@@ -43,6 +49,7 @@ export const GET: RequestHandler = async ({ params, request }) => {
 	} catch {
 		return new Response('not found', { status: 404 });
 	}
+	if (currentBrand().access === 'public' && !(await isPublicFile(params.id, params.path))) return new Response('not found', { status: 404 });
 	let body: Buffer;
 	try {
 		body = await readFile(file);

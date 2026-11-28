@@ -18,7 +18,7 @@ export const GET: RequestHandler = ({ params }) => {
 		const file = path.resolve(base, params.path);
 		const ext = path.extname(file).slice(1).toLowerCase();
 		if (!file.startsWith(base + path.sep) || params.path.startsWith('design-system') || !TYPES[ext] || !fs.existsSync(file)) return new Response('not found', { status: 404 });
-		const headers: Record<string, string> = { 'content-type': TYPES[ext], 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' };
+		const headers: Record<string, string> = { 'content-type': TYPES[ext], 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' };
 		if (ext === 'svg') headers['content-security-policy'] = "default-src 'none'; style-src 'unsafe-inline'";
 		return new Response(fs.readFileSync(file), { headers });
 	} catch {

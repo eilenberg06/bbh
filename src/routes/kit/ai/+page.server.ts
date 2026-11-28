@@ -25,6 +25,6 @@ function skill(): { name: string; description: string } | null {
 export const load: PageServerLoad = () => ({
 	tools: buildTools.map(({ name, description }) => ({ name, description })),
 	skill: skill(),
-	/** The prompt `/mcp/build` offers (registered in `build/mcp.ts`). */
+	/** The prompt the build address (`/mcp/<build key>/build`) offers (registered in `build/mcp.ts`). */
 	prompt: 'build-on-brand'
 });

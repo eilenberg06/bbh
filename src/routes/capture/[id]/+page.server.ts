@@ -4,6 +4,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { runDir } from '#lib/server/capture/runs.ts';
 import { captureState } from '#lib/server/capture/tools.ts';
 import { describeError } from '#lib/server/claude.ts';
+import { brandPath } from '#lib/server/links.ts';
 import { isReading, readSource } from '#lib/server/intake/extract.ts';
 import { addSource, listSources, patchSource } from '#lib/server/intake/sources.ts';
 import type { Brand } from '#lib/brand-json.ts';
@@ -65,6 +66,6 @@ export const actions: Actions = {
 				return fail(400, { message: describeError(e) });
 			}
 		}
-		redirect(303, '/studio');
+		redirect(303, brandPath('/studio'));
 	}
 };

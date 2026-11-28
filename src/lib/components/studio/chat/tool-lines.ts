@@ -204,6 +204,11 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 	get_source: ({ id }, known) => say('Reading', 'Read', 'read', sourceName(id, known)),
 	remove_source: ({ id }, known) => say('Removing', 'Removed', 'remove', sourceName(id, known)),
 	read_source_again: ({ id }, known) => say('Reading', 'Read', 'read', `${sourceName(id, known)} again`),
+	generate_pictures: ({ count, subjects }) => {
+		const n = list(subjects).length || num(count) || 3;
+		return say('Generating', 'Generated', 'generate', `${n} picture${n === 1 ? '' : 's'} in the imagery style`);
+	},
+	redo_picture: ({ id }, known) => say('Making', 'Made', 'make', `${sourceName(id, known)} again`),
 	get_upload_link: () => say('Making', 'Made', 'make', 'a link to upload files'),
 
 	// Adopting (adopt/tools.ts).

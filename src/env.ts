@@ -20,6 +20,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: "Where Gemini is reached, for a stand-in in tests. Defaults to Google's OpenAI-compatible endpoint"
 	},
+	GEMINI_IMAGE_MODEL: {
+		schema: optional,
+		description: 'Gemini image model for the first pictures of a brand from an idea. Defaults to gemini-3-pro-image-preview'
+	},
 	GRADIUM_API_KEY: {
 		schema: optional,
 		description: 'Gradium key: speech-to-text and text-to-speech'

@@ -34,6 +34,8 @@ export type MediaItem = {
 	sourceKind: SourceKind;
 	/** True for a file the person uploaded themselves, not one found inside a website or PDF. */
 	uploaded: boolean;
+	/** True for a picture an image model made in the brand's style (`Source.generated`), not one of the brand's own. */
+	generated?: boolean;
 };
 
 const IMAGE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
@@ -68,6 +70,7 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				sourceId: source.id,
 				sourceName: source.name,
 				sourceKind: source.kind,
+				...(source.generated && { generated: true }),
 				...rest
 			};
 			// The second mention of a file fills in what the first did not know (size, poster), and
@@ -81,9 +84,10 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				file: upload.path,
 				name: upload.name,
 				kind: source.kind,
-				title: readableName(upload.name),
-				alt: readableName(upload.name),
-				uploaded: true
+				// A generated picture is named after its subject; its file name is only a slug of it.
+				title: source.generated ? source.name : readableName(upload.name),
+				alt: source.generated ? source.name : readableName(upload.name),
+				uploaded: !source.generated
 			});
 		}
 		const extract = source.status === 'read' ? source.extract : undefined;
@@ -97,7 +101,8 @@ export function mediaOf(sources: Source[]): MediaItem[] {
 				preview: image.preview ? sourceFileUrl(source.id, image.preview) : undefined,
 				title: image.alt?.trim() || readableName(image.file),
 				alt: image.alt?.trim() || readableName(image.file),
-				where: image.where,
+				// The image reader calls every file it was given "uploaded", which a generated picture was not.
+				where: source.generated ? undefined : image.where,
 				width: positive(image.width),
 				height: positive(image.height),
 				uploaded: upload?.path === image.file
@@ -170,6 +175,14 @@ const listOf = (words: string[]) => {
 	return `${clean.slice(0, -1).join(', ')} and ${clean.at(-1)}`;
 };
 
+/**
+ * True if the imagery style names the ground its pictures sit on ("on a warm-grey ground", "against
+ * black"). Then the style's own ground stands, and the interface's background colour is not given
+ * to the image model as a second, competing one.
+ */
+const ownGround = (imagery: { summary: string; attributes: string[] }) =>
+	/\b(ground|backdrop|background|against|hintergrund|untergrund)\b/i.test(`${imagery.summary} ${imagery.attributes.join(' ')}`);
+
 export const ASPECTS = ['1:1', '4:5', '3:2', '16:9', '9:16'] as const;
 export type Aspect = (typeof ASPECTS)[number];
 
@@ -186,7 +199,9 @@ export function imagePrompt(draft: Draft, aspect?: Aspect): string | undefined {
 	const colors = pictureColors(draft);
 	if (colors)
 		lines.push(
-			`Keep the colours close to the brand: grounds near ${colors.ground}, darks near ${colors.ink}, and ${colors.accent} as the one accent colour, used sparingly.`
+			ownGround(imagery)
+				? `Keep the colours close to the brand: darks near ${colors.ink}, and ${colors.accent} as the one accent colour, used sparingly.`
+				: `Keep the colours close to the brand: grounds near ${colors.ground}, darks near ${colors.ink}, and ${colors.accent} as the one accent colour, used sparingly.`
 		);
 	const mood = draft.strategy.personality?.filter((word) => word.trim()) ?? [];
 	if (mood.length) lines.push(sentence(`The mood is ${listOf(mood)}`));

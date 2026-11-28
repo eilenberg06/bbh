@@ -62,6 +62,25 @@ export const rules: Rule[] = [
 			const described = draft.chosen.imagery ?? draft.options.imagery?.[0]?.value;
 			if (!described || pictures(context).length) return [];
 			const adopted = draft.origins?.imagery?.from === 'captured' || draft.path === 'existing';
+			// A brand from an idea may have its first pictures made in its decided style; a brand
+			// that exists never is (its own photography must not sit next to generated pictures).
+			const generate = !adopted && Boolean(draft.chosen.imagery);
+			const alternatives: Alternative[] | undefined = generate
+				? [
+						{
+							label: 'A',
+							title: 'Generate three pictures in this style',
+							note: 'An image model makes three first pictures from the decided imagery, the colours and the mood; keep them, redo one, or replace them with your own later.',
+							action: { tool: 'generate_pictures', input: { count: 3 } }
+						},
+						{
+							label: 'B',
+							title: 'Upload pictures of your own',
+							note: 'If the brand already has photographs or illustrations that fit the style.',
+							action: { tool: 'get_upload_link', input: { kind: 'image' } }
+						}
+					]
+				: undefined;
 			return [
 				{
 					id: 'imagery-pictures',
@@ -75,7 +94,10 @@ export const rules: Rule[] = [
 						(adopted ? ' For a brand that exists, its own pictures are the best evidence of what its imagery is.' : ''),
 					fix: adopted
 						? 'Ask the person for a few pictures the brand uses (website, campaigns, social posts) and add them with add_source, or hand them get_upload_link to drop the files.'
-						: 'When the brand has its first pictures, add a few with add_source. Until then the description stands on its own; accept this finding if that is fine.'
+						: generate
+							? 'Offer to generate a first few pictures in the decided style with generate_pictures, or add pictures the brand has with add_source. Until then the description stands on its own; accept this finding if that is fine.'
+							: 'When the brand has its first pictures, add a few with add_source. Until then the description stands on its own; accept this finding if that is fine.',
+					...(alternatives && { alternatives })
 				}
 			];
 		}

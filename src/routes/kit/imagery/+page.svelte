@@ -24,6 +24,7 @@
 	const found = $derived(
 		[pictures && count(pictures, 'picture', 'pictures'), films && count(films, 'film', 'films')].filter(Boolean).join(' and ')
 	);
+	const generated = $derived(media.filter((item) => item.generated).length);
 	const studio = '/studio';
 </script>
 
@@ -55,7 +56,7 @@
 		<Section
 			id="pictures"
 			title="Pictures and films"
-			note={`${found[0].toUpperCase()}${found.slice(1)} from the brand’s sources. Open one to see it large; each downloads as the file it is.`}
+			note={`${found[0].toUpperCase()}${found.slice(1)} from the brand’s sources${generated ? `; ${generated === media.length ? (generated === 1 ? 'it was' : 'all were') : `${generated} of them were`} generated in the imagery style, as a first set until the brand has photographs of its own` : ''}. Open one to see it large; each downloads as the file it is.`}
 		>
 			<Gallery items={media} />
 		</Section>

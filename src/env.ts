@@ -60,6 +60,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'The WhatsApp sender number Vonage sends from, needed when VONAGE_CHANNEL is whatsapp'
 	},
+	TEST_SESSION: {
+		schema: optional,
+		description: 'Tests only, never on a host: a request with the cookie bbh_test=<this value> counts as an admin. Set by scripts/with-server.mjs'
+	},
 	VONAGE_BASE_URL: {
 		schema: optional,
 		description: 'Address of the Vonage Verify v2 API. Defaults to https://api.nexmo.com/v2/verify; set only to try a stand-in'

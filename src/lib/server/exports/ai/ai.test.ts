@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { lookOf } from '#lib/theme.ts';
@@ -10,6 +11,8 @@ import { brandTokens } from '../tokens/model.ts';
 import { tidy, type AiBrand } from './brand.ts';
 import { SKILL_FILES, skillName, skillZip } from './skill.ts';
 import { brandRulesMd, cursorRulesMdc, llmsFullTxt, llmsTxt, yamlLine } from './write.ts';
+
+enterBrand();
 
 const ORIGIN = 'http://localhost:5173';
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;

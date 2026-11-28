@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { guidelinesMarkdown, type GuidelineInput } from './guidelines.ts';
+
+enterBrand();
 
 /** The written guideline for the finished fixture brand (Halde), and for a brand with nothing decided. */
 
@@ -61,10 +64,10 @@ describe('guidelinesMarkdown', () => {
 	});
 
 	it('links files by absolute address and says why one is not there', () => {
-		expect(text).toContain(`![Halde logo](${origin}/brand/export/logo.svg)`);
-		expect(text).toContain(`[logo-mono-black.svg](${origin}/brand/export/logo-mono-black.svg)`);
+		expect(text).toContain(`![Halde logo](${origin}/b/test/brand/export/logo.svg)`);
+		expect(text).toContain(`[logo-mono-black.svg](${origin}/b/test/brand/export/logo-mono-black.svg)`);
 		expect(text).toContain('- logo-animated.svg: not available yet (no animation is approved yet)');
-		expect(text).toContain(`Install: \`npx shadcn@latest add ${origin}/brand/export/theme.json\``);
+		expect(text).toContain(`Install: \`npx shadcn@latest add ${origin}/b/test/brand/export/theme.json\``);
 		expect(text).toContain('**The tool everyone knows.** A drawing of a green cordless drill');
 	});
 

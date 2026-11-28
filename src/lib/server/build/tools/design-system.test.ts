@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { designSystemText, fileAnswer, hex, measured, statusLine, voiceText } from './design-system.ts';
+
+enterBrand();
 
 // The parts of the build tools that work on what is given: no store, no server.
 
@@ -18,7 +21,7 @@ describe('get_design_system', () => {
 	});
 
 	it('carries real values a coding agent can use as they are', () => {
-		expect(text).toContain(`npx shadcn@latest add ${ORIGIN}/brand/export/theme.json`);
+		expect(text).toContain(`npx shadcn@latest add ${ORIGIN}/b/test/brand/export/theme.json`);
 		expect(text).toContain('primary: #1f6f54 / ');
 		expect(text).toContain('Bricolage Grotesque 600');
 		expect(text).toContain('Radius 0.3rem');
@@ -88,7 +91,7 @@ describe('files', () => {
 	it('gives a small file inline and a large one as an address', () => {
 		expect(fileAnswer('tokens.css', ORIGIN, ':root {}', 8)).toContain('```css\n:root {}\n```');
 		const large = fileAnswer('tokens.json', ORIGIN, 'x'.repeat(30_000), 30_000);
-		expect(large).toContain(`curl -fsSL ${ORIGIN}/brand/export/tokens.json -o tokens.json`);
+		expect(large).toContain(`curl -fsSL ${ORIGIN}/b/test/brand/export/tokens.json -o tokens.json`);
 		expect(large).not.toContain('xxxx');
 	});
 

@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StudioState } from '../studio.ts';
 
-vi.mock('$app/state', () => ({ page: { params: { brand: 'lumen' } } }));
+vi.mock('$app/state', () => ({ page: { url: new URL('http://brand.test/b/lumen/studio') } }));
 
 const { Studio } = await import('./client.svelte.ts');
 

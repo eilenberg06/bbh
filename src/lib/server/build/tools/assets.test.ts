@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import type { Source } from '#lib/intake.ts';
 import { assetsText, sourceAssets } from './assets.ts';
+
+enterBrand();
 
 const ORIGIN = 'http://localhost:5173';
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
@@ -46,7 +49,7 @@ describe('sourceAssets', () => {
 			['website-1/images/hero image.jpg', 'picture'],
 			['image-2/team.png', 'picture']
 		]);
-		expect(found[1].url).toBe(`${ORIGIN}/sources/website-1/images/hero%20image.jpg`);
+		expect(found[1].url).toBe(`${ORIGIN}/b/test/sources/website-1/images/hero%20image.jpg`);
 		expect(found[1].note).toContain('"Bread on a board"');
 		expect(found[2].note).toContain('could not be read');
 	});
@@ -55,7 +58,7 @@ describe('sourceAssets', () => {
 describe('assetsText', () => {
 	it('gives each logo with its address and what is missing', () => {
 		const text = assetsText(fresh(), [logo('logo.svg'), logo('logo-on-dark.svg'), logo('logo-animated.svg', 'no animation')], [], ORIGIN);
-		expect(text).toContain(`- logo.svg: ${ORIGIN}/brand/export/logo.svg`);
+		expect(text).toContain(`- logo.svg: ${ORIGIN}/b/test/brand/export/logo.svg`);
 		expect(text).toContain('Not available yet: logo-animated.svg (no animation).');
 		expect(text).toContain('class="hidden dark:block"');
 		expect(text).toContain('leave a marked placeholder in this style: Studio photographs');

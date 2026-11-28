@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 
 const data = vi.hoisted(() => ({ dir: '' }));
 vi.mock('$app/env/private', () => {
@@ -11,6 +12,8 @@ vi.mock('$app/env/private', () => {
 });
 
 const { checkUploadLink, claimUploadLink, fileSource, newUploadLink, settleUploadLink, typeOfName } = await import('./upload-links.ts');
+
+enterBrand(data.dir);
 
 afterAll(() => rmSync(data.dir, { recursive: true, force: true }));
 

@@ -1,19 +1,21 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { DATA_DIR } from '$app/env/private';
+import { currentBrand } from './brands/context.ts';
 
 /**
- * Folders under the data folder, for everything that is not one small text file (those go through
- * `store.ts`): uploaded sources, generated packs. `data/` unless DATA_DIR says otherwise.
+ * Folders in the brand's own folder, for everything that is not one small text file (those go
+ * through `store.ts`): uploaded sources, generated packs. The folder is the one of the request
+ * being answered (`brands/context.ts`); without a brand every function here throws.
  */
 
-export const dataRoot = () => path.resolve(DATA_DIR || 'data');
+/** The folder of the brand being worked on, `<DATA_DIR>/brands/<id>/`. */
+export const dataRoot = () => currentBrand().dir;
 
 /** One path segment that cannot leave its folder: letters, digits, dot, dash, underscore; no leading dot. */
 export const SAFE_SEGMENT = /^[a-z0-9_][a-z0-9._-]*$/i;
 
 /**
- * A path under the data folder. Every segment must be a plain name (`SAFE_SEGMENT`), so nothing a
+ * A path in the brand's folder. Every segment must be a plain name (`SAFE_SEGMENT`), so nothing a
  * caller passes can point outside it.
  */
 export function dataPath(...segments: string[]): string {

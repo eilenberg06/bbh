@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { componentsOf, itemText } from './components.ts';
+
+enterBrand();
 
 const ORIGIN = 'http://localhost:5173';
 const entry = (file: string, group: ExportEntry['group'] = 'components'): ExportEntry => ({
@@ -46,7 +49,7 @@ describe('itemText', () => {
 
 	it('gives the install command, what it needs and the code', () => {
 		const text = itemText('react', 'r/brand-hero.json', item, ORIGIN);
-		expect(text).toContain(`npx shadcn@latest add ${ORIGIN}/brand/export/r/brand-hero.json`);
+		expect(text).toContain(`npx shadcn@latest add ${ORIGIN}/b/test/brand/export/r/brand-hero.json`);
 		expect(text).toContain('copy by hand: button.');
 		expect(text).toContain('Needs these packages: lucide-react.');
 		expect(text).toContain('```tsx\nexport const Hero = () => null;\n```');

@@ -14,29 +14,50 @@ import {
 } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { EventEmitter } from 'node:events';
+import { currentBrand, maybeBrand, perBrand } from './brands/context.ts';
 import { readJson, remove, writeJson } from './store.ts';
 
 /**
- * The one brand being worked on. Every tool reads it, changes it and writes it back; there is one
- * for the whole server, shared by everyone connected.
+ * The brand being worked on: the one of the request (`brands/context.ts`). Every tool reads it,
+ * changes it and writes it back, in that brand's folder.
  */
 
 const KEY = 'draft.json';
 
-/** Told after every change of the brand, so an open page can show it without being asked to. */
+/**
+ * Told after every change of a brand, so an open page can show it without being asked to. One
+ * event per brand (`change:<id>`), and `any` with the brand's id for listeners that serve all.
+ */
 // Kept on `globalThis`: in dev a module is loaded again when it is edited, and the pages that are
 // already listening must go on hearing the changes.
 const shared = globalThis as { __bbhChanges?: EventEmitter };
-const changes = (shared.__bbhChanges ??= new EventEmitter().setMaxListeners(200));
+const changes = (shared.__bbhChanges ??= new EventEmitter().setMaxListeners(0));
 
-/** Calls `listener` after each change of the brand. Returns the function that stops it. */
+/**
+ * Calls `listener` after each change of the brand being worked on. Outside a brand (a module that
+ * registers when it is loaded) it hears every brand's changes. Returns the function that stops it.
+ * A listener runs in the context of whoever made the change: it must not read the brand from there.
+ */
 export function onDraftChange(listener: () => void): () => void {
-	changes.on('change', listener);
-	return () => changes.off('change', listener);
+	const brand = maybeBrand()?.brand.id;
+	if (brand === undefined) return onAnyChange(() => listener());
+	const event = `change:${brand}`;
+	changes.on(event, listener);
+	return () => changes.off(event, listener);
+}
+
+/** Calls `listener` with the brand's id after each change of any brand. Returns the function that stops it. */
+export function onAnyChange(listener: (brandId: string) => void): () => void {
+	changes.on('any', listener);
+	return () => changes.off('any', listener);
 }
 
 /** Says that something a brand page shows has changed (the brand, a source, a logo). */
-export const announceChange = () => void changes.emit('change');
+export const announceChange = () => {
+	const { id } = currentBrand().brand;
+	changes.emit(`change:${id}`);
+	changes.emit('any', id);
+};
 
 export const loadDraft = () => readJson<Draft>(KEY);
 export async function saveDraft(draft: Draft): Promise<void> {
@@ -48,7 +69,8 @@ export async function deleteDraft(): Promise<void> {
 	announceChange();
 }
 
-let last: Promise<unknown> = Promise.resolve();
+/** The end of each brand's queue of changes: brands do not wait for each other. */
+const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
 
 /**
  * Changes the brand: reads it, lets `change` edit it, writes it back. Changes made this way run
@@ -58,13 +80,14 @@ let last: Promise<unknown> = Promise.resolve();
  * `change`.
  */
 export function updateDraft<T>(change: (draft: Draft) => T | Promise<T>): Promise<T> {
-	const run = last.then(async () => {
+	const mine = queue();
+	const run = mine.last.then(async () => {
 		const draft = await requireDraft();
 		const result = await change(draft);
 		await saveDraft(draft);
 		return result;
 	});
-	last = run.catch(() => {});
+	mine.last = run.catch(() => {});
 	return run;
 }
 

@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { contextOf, exporterFor } from '../index.ts';
 import { ITEMS as REACT_ITEMS } from '../react/registry.ts';
 import { ITEMS, registryIndex, registryOf, standardComponents, type Framework } from './registry.ts';
 import { SVELTE } from './svelte.ts';
 import { VUE } from './vue.ts';
+
+enterBrand();
 
 /** The Svelte and Vue registries for the finished fixture brand (Halde), and for a brand with nothing decided. */
 
@@ -49,16 +52,16 @@ describe.each([
 		const { items } = await registryOf(framework, context);
 		for (const name of ITEMS)
 			for (const dependency of items[name].registryDependencies)
-				expect(dependency.startsWith(`${origin}/brand/export/`) || /^[a-z-]+$/.test(dependency)).toBe(true);
+				expect(dependency.startsWith(`${origin}/b/test/brand/export/`) || /^[a-z-]+$/.test(dependency)).toBe(true);
 		expect(items['brand-hero'].registryDependencies).toEqual([
 			'badge',
 			'button',
-			`${origin}/brand/export/${id}/brand-theme.json`,
-			`${origin}/brand/export/${id}/brand-content.json`,
-			`${origin}/brand/export/${id}/brand-logo.json`
+			`${origin}/b/test/brand/export/${id}/brand-theme.json`,
+			`${origin}/b/test/brand/export/${id}/brand-content.json`,
+			`${origin}/b/test/brand/export/${id}/brand-logo.json`
 		]);
 		// The fonts: the shared registry:font items where the CLI reads them, else in the theme itself.
-		if (framework.fontItems) expect(items['brand-theme'].registryDependencies).toContain(`${origin}/brand/export/font-heading.json`);
+		if (framework.fontItems) expect(items['brand-theme'].registryDependencies).toContain(`${origin}/b/test/brand/export/font-heading.json`);
 		else {
 			expect(items['brand-theme'].registryDependencies).toEqual([]);
 			expect(items['brand-theme'].dependencies).toContain('@fontsource-variable/bricolage-grotesque');
@@ -68,7 +71,7 @@ describe.each([
 		expect(items['brand-theme'].css).toHaveProperty(['@layer base', 'h1, h2, h3, h4, h5, h6']);
 		expect(items['brand-theme'].type).toBe('registry:theme');
 		expect(items['brand-hero'].meta?.install).toBe(
-			`${framework.cli} ${origin}/brand/export/${id}/brand-theme.json ${origin}/brand/export/${id}/brand-hero.json`
+			`${framework.cli} ${origin}/b/test/brand/export/${id}/brand-theme.json ${origin}/b/test/brand/export/${id}/brand-hero.json`
 		);
 	});
 

@@ -12,7 +12,8 @@ The three parts above are being joined into one product: a customer starts with 
 
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`)
 - `scripts/slot <command>`: run a heavy command (type check, dev server, browser) in one of a few machine-wide slots
-- `node scripts/with-server.mjs [--seed fresh|existing] -- <command>`: dev server with seeded data on a free port, at `$BASE_URL` for the command, stopped afterwards
+- `node scripts/with-server.mjs [--seed fresh|existing] [--second <fixture>] [--data <dir>] [--keep] -- <command>`: dev server on a free port, stopped afterwards. The seed goes into the brand `demo` (`$BRAND_URL`, that is `$BASE_URL/b/demo`), `--second` into `other` (`$BRAND2_URL`); brand routes answer only there and only with `$AUTH_COOKIE` (an admin for this run). `scripts/lib/as.mjs` sends it: `brandFetch('/studio/api/state')`, `act(tool, input, { brand })`
+- Brands live under `/b/<slug>/...` (`docs/plan-brands.md`): every route not listed in `GLOBAL_ROOTS` (`src/lib/brands.ts`) answers 404 without the prefix. The store, the files and the links work only inside a brand (`src/lib/server/brands/context.ts`) and throw outside one; a unit test that calls them puts itself in one with `enterBrand(dir)` from `brands/test-support.ts`
 - From Node, requests to F13 and Gradium only go through the cloud sandbox's proxy with `NODE_USE_ENV_PROXY=1` (`with-server.mjs` sets it)
 
 ## Commands

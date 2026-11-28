@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { enterBrand } from '#lib/server/brands/test-support.ts';
 import type { Draft } from '#lib/brand.ts';
 import { contextOf } from '../../index.ts';
 import { brandCss } from './css.ts';
 import { logoScript } from './logo.ts';
 import { componentsPage } from './page.ts';
+
+enterBrand();
 
 /** The framework-free exports for the fixture brand (Halde), for a brand with nothing decided, and for hostile words. */
 

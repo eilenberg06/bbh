@@ -63,10 +63,10 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
  * The MCP endpoint: every tool of the shared list, with the same name and input schema as in the
  * agent. A fresh server object answers each request; the state lives in the store.
  */
-export const handler = createMcpHandler(({ requestInfo }) => {
+export const handler = createMcpHandler(async ({ requestInfo }) => {
 	const origin = requestInfo ? new URL(requestInfo.url).origin : '';
 	const server = new McpServer({ name: 'bbh-brand', version: '0.1.0' }, { instructions: INSTRUCTIONS });
-	attachMethod(server);
+	await attachMethod(server);
 	for (const tool of tools)
 		server.registerTool(
 			tool.name,

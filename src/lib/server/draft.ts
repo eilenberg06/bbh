@@ -41,6 +41,23 @@ export const newDraft = (name: string, idea: string, material: string): Draft =>
 	stale: []
 });
 
+/**
+ * Throws unless everything before `step` is decided: the order is strategy, then the steps in
+ * turn. Proposing again for a step that is already decided is fine.
+ */
+export function assertReady(draft: Draft, step: Step): void {
+	const missing = missingStrategy(draft);
+	if (missing.length) throw new Error(`The strategy comes first. Still missing: ${missing.join(', ')}.`);
+	const open = STEPS.slice(0, STEPS.indexOf(step)).find((s) => draft.chosen[s] === undefined);
+	if (open) throw new Error(`${open} is not decided yet, and it comes before ${step}.`);
+}
+
+/** Throws unless these are exactly three options labelled A, B and C. */
+export function assertThree(options: { label: string }[]): void {
+	const labels = options.map((option) => option.label).sort().join('');
+	if (labels !== 'ABC') throw new Error('Give exactly three options, labelled A, B and C.');
+}
+
 /** Decisions made after `step`, which may no longer fit once `step` changes. */
 function later(draft: Draft, step: Step): Step[] {
 	return STEPS.slice(STEPS.indexOf(step) + 1).filter((s) => draft.chosen[s] !== undefined);

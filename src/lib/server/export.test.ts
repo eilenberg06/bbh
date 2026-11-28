@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { Draft, FontFace } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import type { Source } from '#lib/intake.ts';
-import { fontsHref, lookOf } from '#lib/theme.ts';
+import { fontFaceCss, fontsHref, lookOf, sharedVars } from '#lib/theme.ts';
 
 const data = vi.hoisted(() => ({ dir: '' }));
 vi.mock('$app/env/private', () => {
@@ -158,6 +158,19 @@ describe('faces that are not on Google', () => {
 		fontFile('font-a', 'fraunces.woff2', EMBED_LIMIT + 1);
 		expect((await embeddedFonts(adopted(), ORIGIN)).size).toBe(0);
 		expect(themeItem(adopted(), ORIGIN).docs).toContain('loaded from http://brand.test');
+	});
+
+	it('writes no Google import when no face is on Google, and names each face as the theme asks for it', () => {
+		fontFile('font-a', 'fraunces.woff2');
+		const draft = adopted();
+		const odd = { ...fraunces, family: 'Fraunces+Display (Web)' };
+		draft.chosen.fonts = { ...draft.chosen.fonts!, heading: odd, body: { ...system, family: 'Lumen Text' } };
+		const css = themeCss(draft, ORIGIN);
+		expect(css).not.toContain('@import');
+		expect(css).not.toContain('fonts.googleapis.com');
+		const asked = sharedVars(lookOf(draft))['--font-heading'].match(/^"([^"]+)"/)![1];
+		expect(css).toContain(`font-family: "${asked}";`);
+		expect(fontFaceCss([lookOf(draft)])).toContain(`font-family:"${asked}"`);
 	});
 
 	it('writes theme.css with the Google import for the rest and @font-face with absolute addresses', () => {

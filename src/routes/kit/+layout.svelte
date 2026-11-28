@@ -10,8 +10,8 @@
 	import Footer from '#lib/components/kit/shell/Footer.svelte';
 	import PhoneBar from '#lib/components/kit/shell/PhoneBar.svelte';
 	import Sidebar from '#lib/components/kit/shell/Sidebar.svelte';
-	import { googleFontsHref, isBare, onDarkLogo, pageHref } from '#lib/components/kit/shell/nav.ts';
-	import { lookOf, themeVars } from '#lib/theme.ts';
+	import { isBare, onDarkLogo, pageHref } from '#lib/components/kit/shell/nav.ts';
+	import { fontFaceCss, fontsHref, lookOf, themeVars } from '#lib/theme.ts';
 	import type { LayoutProps } from './$types';
 
 	/**
@@ -27,7 +27,10 @@
 
 	const look = $derived(lookOf(data.draft));
 	const name = $derived(data.draft?.name ?? null);
-	const fonts = $derived(googleFontsHref(look));
+	// As in `Chrome`: Google's stylesheet for the faces it has (empty when none), and `@font-face`
+	// rules for the brand's own files, built by `fontFaceCss` from checked parts only.
+	const fonts = $derived(fontsHref([look]));
+	const faces = $derived(fontFaceCss([look], at));
 	const bare = $derived(isBare(page.url, at('/kit/print')));
 	const home = $derived(pageHref(at('/kit'), data.mode));
 	// A logo drawn for dark backgrounds, where the logo pack has one.
@@ -39,6 +42,7 @@
 <svelte:head>
 	<title>{name ? `${name} brand guidelines` : 'Brand guidelines'}</title>
 	{#if fonts}<link rel="stylesheet" href={fonts} />{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 	{#if data.logo}<link rel="icon" href={data.logo} />{/if}
 	{#if description}<meta name="description" content={description} />{/if}
 	<meta name="theme-color" content={background} />

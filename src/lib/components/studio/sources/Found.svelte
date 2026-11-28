@@ -8,8 +8,10 @@
 
 	/**
 	 * What reading a source found, shown as itself: the colours as swatches, the typefaces set in
-	 * their own files where there are some, logos and pictures as `<img>`, a film as its poster. The
-	 * longer things (the text, notes) fold away. Every part is optional, as in `Extract`.
+	 * their own files where there are some, logos and pictures as `<img>`, a film as its poster, the
+	 * pages of a PDF as small thumbnails apart from the pictures. A picture with a preview copy is
+	 * shown by its preview, and the preview never as a picture of its own. The longer things (the
+	 * text, notes) fold away. Every part is optional, as in `Extract`.
 	 */
 	let { source, extract }: { source: Source; extract: Extract } = $props();
 
@@ -21,7 +23,10 @@
 		})
 	);
 	const shownColors = $derived(colors.slice(0, 12));
-	const images = $derived(extract.images ?? []);
+	const previews = $derived(new Set((extract.images ?? []).flatMap((image) => (image.preview ? [image.preview] : []))));
+	const images = $derived((extract.images ?? []).filter((image) => !previews.has(image.file)));
+	const pages = $derived(extract.pages ?? []);
+	const shownPages = $derived(pages.slice(0, 8));
 	const shownImages = $derived(images.slice(0, 6));
 	const shape = $derived(shapeLabels(extract));
 	const headlines = $derived((extract.copy?.headlines ?? []).slice(0, 2));
@@ -103,7 +108,7 @@
 				<li class="relative">
 					<a href={file(image.file)} target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-md bg-muted">
 						<img
-							src={file(image.file)}
+							src={file(image.preview ?? image.file)}
 							alt={image.alt || `Picture ${i + 1} from ${source.name}`}
 							class="aspect-square w-full object-cover transition-transform hover:scale-105"
 						/>
@@ -115,6 +120,27 @@
 					{/if}
 				</li>
 			{/each}
+		</ul>
+	{/if}
+
+	{#if shownPages.length}
+		<ul class="flex flex-wrap gap-1.5" aria-label="Pages">
+			{#each shownPages as page, i (i)}
+				<li>
+					<a
+						href={file(page.file)}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="block overflow-hidden rounded-sm border-(length:--border-width) border-border bg-background transition-colors hover:border-ring"
+						title={page.where}
+					>
+						<img src={file(page.preview ?? page.file)} alt={page.alt || `Page ${i + 1} of ${source.name}`} class="h-20 w-auto object-contain" loading="lazy" />
+					</a>
+				</li>
+			{/each}
+			{#if pages.length > shownPages.length}
+				<li class="grid h-20 place-items-center px-1 text-xs text-muted-foreground">+{pages.length - shownPages.length}</li>
+			{/if}
 		</ul>
 	{/if}
 

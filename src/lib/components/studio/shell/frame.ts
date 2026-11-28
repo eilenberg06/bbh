@@ -1,4 +1,4 @@
-import { STEPS, missingStrategy, nextStep, type Draft, type FontFace, type Step } from '#lib/brand.ts';
+import { STEPS, missingStrategy, nextStep, type Draft, type Step } from '#lib/brand.ts';
 import { open } from '#lib/audit.ts';
 import { GATES, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEWS, type StudioState, type View } from '#lib/studio.ts';
@@ -6,8 +6,8 @@ import { themeVars, type Look } from '#lib/theme.ts';
 
 /**
  * What the studio's frame works out from the state: which views belong to which gate, where each
- * view stands, and how the brand's look reaches the parts of the page that sit outside the frame
- * (fonts, `<body>`). Pure functions, so the frame stays a thin layer over them and they can be tested.
+ * view stands, and how the brand's look reaches `<body>`, which sits outside the frame (the faces
+ * are loaded the way `Chrome` loads them, with `fontsHref` and `fontFaceCss` from `theme.ts`). Pure functions, so the frame stays a thin layer over them and they can be tested.
  */
 
 /**
@@ -121,53 +121,6 @@ export function noticeLine(text: string): string {
 }
 
 // ---------- the look outside the frame ----------
-
-const facesOf = (look: Look): FontFace[] => [look.fonts.heading, look.fonts.body, look.fonts.mono];
-
-/** True for a face that Google Fonts serves: every preset, and a captured face marked so. */
-const onGoogle = (face: FontFace) => face.source === undefined || face.source === 'google';
-
-/**
- * One Google Fonts stylesheet for the faces of a look that are there, or `null` when none is (a
- * brand set entirely in its own files). Faces from files are loaded by `fileFaces` instead.
- */
-export function googleFontsHref(look: Look): string | null {
-	const weights = new Map<string, Set<number>>();
-	for (const face of facesOf(look).filter(onGoogle)) {
-		const set = weights.get(face.family) ?? new Set<number>();
-		for (const weight of face.weights) set.add(weight);
-		weights.set(face.family, set);
-	}
-	if (!weights.size) return null;
-	const families = [...weights].map(([family, set]) => {
-		const list = [...set].sort((a, b) => a - b);
-		return `family=${encodeURIComponent(family).replaceAll('%20', '+')}${list.length ? `:wght@${list.join(';')}` : ''}`;
-	});
-	return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
-}
-
-export type FileFace = { family: string; url: string; weight: string; style: string };
-
-/**
- * The font files of the faces a brand brought along, to register with the `FontFace` API (never
- * as CSS text built from captured values). Only addresses on this server or over HTTPS.
- */
-export function fileFaces(look: Look): FileFace[] {
-	const seen = new Set<string>();
-	const faces: FileFace[] = [];
-	for (const face of facesOf(look)) {
-		if (face.source !== 'files') continue;
-		for (const file of face.files ?? []) {
-			const url = file.url.trim();
-			if (!(url.startsWith('/') && !url.startsWith('//')) && !url.startsWith('https://')) continue;
-			const key = `${face.family}|${url}|${file.weight}|${file.style}`;
-			if (seen.has(key)) continue;
-			seen.add(key);
-			faces.push({ family: face.family, url, weight: file.weight || '400', style: file.style || 'normal' });
-		}
-	}
-	return faces;
-}
 
 /**
  * The variables `<body>` gets, so menus and dialogs that open at its end wear the brand too. As in

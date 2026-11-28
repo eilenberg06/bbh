@@ -304,6 +304,12 @@ function licenceNote(face: FontInfo): string | undefined {
 	return `Licence${name ? ` (${name})` : ''}: ${[text, face.licenseUrl].filter(Boolean).join(' ')}`;
 }
 
+/** The licence for `SeenFont.license`: its usual name if it is a known one, else its own words, shortened. */
+function licenceOf(face: FontInfo): string | undefined {
+	const words = (face.license ?? '').replace(/\s+/g, ' ').trim();
+	return licenseName(face) ?? (words ? (words.length > 200 ? `${words.slice(0, 200)}…` : words) : face.licenseUrl);
+}
+
 export const extractor: Extractor = {
 	kinds: ['font'],
 	async read(source, context): Promise<Extract> {
@@ -320,7 +326,9 @@ export const extractor: Extractor = {
 			weights: weightsOf(face),
 			where: `font file ${source.name}: ${styleWords(face)}`,
 			file: source.file!.path,
-			...(face.monospace ? { role: 'mono' as const } : {})
+			style: face.italic ? ('italic' as const) : ('normal' as const),
+			...(face.monospace ? { role: 'mono' as const } : {}),
+			...(licenceOf(face) ? { license: licenceOf(face) } : {})
 		}));
 
 		const notes: string[] = [];

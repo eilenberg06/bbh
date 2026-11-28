@@ -22,6 +22,9 @@ import { runDir } from '../capture/runs.ts';
 import { describeError } from '../claude.ts';
 import { loadDraft, newDraft, saveDraft, updateDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
+import { Skipped } from './skipped.ts';
+
+export { Skipped };
 
 /**
  * Adopting a brand from its own material. Reading the sources gives measurements (`Extract`, and
@@ -59,9 +62,11 @@ export type Reading<S extends OptionStep = OptionStep> = {
 	 * Other ways to read the material, or repairs of what is wrong with the reading (a font that is
 	 * not licensed for the web, a colour that fails contrast). With alternatives, or with a
 	 * confidence below `CONFIDENT`, nothing is decided: the reading and the alternatives go on the
-	 * table as A, B, C and the person picks.
+	 * table as A, B, C and the person picks. An alternative that is still the brand's own (the
+	 * captured colours with only the contrast repaired) says so with its own `origin`, which the
+	 * option keeps, so picking it records `from: 'captured'`; without one it is our proposal.
 	 */
-	alternatives?: { title: string; reason: string; value: StepValue[S] }[];
+	alternatives?: { title: string; reason: string; value: StepValue[S]; origin?: Origin }[];
 };
 
 export type StrategyReading = { area: 'strategy'; strategy: Partial<Strategy>; origin: Origin };
@@ -76,7 +81,10 @@ export type AnyReading = Reading | StrategyReading | ValuesReading | LogoReading
 
 export type Adopter = {
 	area: DecisionArea;
-	/** Reads the area from the evidence. `undefined` if the material says nothing about it. May call Claude; may take a while. */
+	/**
+	 * Reads the area from the evidence. `undefined` if the material says nothing about it. May call
+	 * a model; may take a while. Throws `Skipped` (`skipped.ts`) when it cannot run because no model is there.
+	 */
 	read(evidence: Evidence): Promise<AnyReading | undefined>;
 };
 
@@ -105,7 +113,11 @@ export async function gather(draft: Draft): Promise<Evidence> {
 const isDecided = (draft: Draft, area: DecisionArea) =>
 	area === 'strategy' ? missingStrategy(draft).length === 0 : draft.chosen[area] !== undefined;
 
-export type AdoptLine = { area: DecisionArea; outcome: 'adopted' | 'options' | 'candidates' | 'kept' | 'nothing' | 'failed'; text: string };
+export type AdoptLine = {
+	area: DecisionArea;
+	outcome: 'adopted' | 'options' | 'candidates' | 'kept' | 'nothing' | 'skipped' | 'failed';
+	text: string;
+};
 
 const LABELS: Label[] = ['A', 'B', 'C'];
 
@@ -208,6 +220,7 @@ export async function adoptBrand(options: { name?: string; redo?: DecisionArea[]
 			try {
 				return { area, reading: await adopter.read(evidence) };
 			} catch (e) {
+				if (e instanceof Skipped) return { area, skipped: e.message };
 				return { area, error: describeError(e) };
 			}
 		})
@@ -215,8 +228,9 @@ export async function adoptBrand(options: { name?: string; redo?: DecisionArea[]
 
 	const result = await updateDraft(async (current) => {
 		current.path ??= 'existing';
-		for (const { area, reading, error } of readings) {
-			if (error) lines.push({ area, outcome: 'failed', text: `could not be read: ${error}` });
+		for (const { area, reading, error, skipped } of readings) {
+			if (skipped) lines.push({ area, outcome: 'skipped', text: `not read: ${skipped}` });
+			else if (error) lines.push({ area, outcome: 'failed', text: `could not be read: ${error}` });
 			else if (!reading) lines.push({ area, outcome: 'nothing', text: 'the material says nothing about it' });
 			// Someone decided it while the adopters were reading: their decision stands.
 			else if (!redo.has(area) && isDecided(current, area) && area !== 'strategy')

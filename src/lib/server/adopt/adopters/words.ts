@@ -1,4 +1,5 @@
 import type { Adopter } from '../index.ts';
+import { Skipped } from '../skipped.ts';
 import {
 	capturedImageryReading,
 	imageryReading,
@@ -20,13 +21,16 @@ import { NO_KEY, readWords } from '../words/read.ts';
 const instead = (why: string | undefined, tools: string) =>
 	`${why} ${why === NO_KEY ? 'Add the key and run adopt_brand again with redo' : 'Run adopt_brand again with redo later'}, or fill it in with the person (${tools}).`;
 
+/** Without a model the area is skipped, not failed; a model that was there and did not answer is a failure. */
+const cannot = (why: string | undefined, message: string) => (why === NO_KEY ? new Skipped(message) : new Error(message));
+
 export const adopters: Adopter[] = [
 	{
 		area: 'strategy',
 		async read(evidence) {
 			const { corpus, model, why } = await readWords(evidence);
 			if (!corpus.hasWords) return undefined;
-			if (!model) throw new Error(instead(why, 'set_strategy'));
+			if (!model) throw cannot(why, instead(why, 'set_strategy'));
 			return strategyReading(model.strategy, corpus);
 		}
 	},
@@ -35,7 +39,7 @@ export const adopters: Adopter[] = [
 		async read(evidence) {
 			const { corpus, model, why } = await readWords(evidence);
 			if (!corpus.hasWords) return undefined;
-			if (!model) throw new Error(instead(why, 'propose_values, set_values'));
+			if (!model) throw cannot(why, instead(why, 'propose_values, set_values'));
 			return valuesReading(model.values, corpus);
 		}
 	},
@@ -59,7 +63,7 @@ export const adopters: Adopter[] = [
 			);
 			if ('missing' in plain) {
 				if (model) return undefined;
-				throw new Error(`${why} ${plain.missing}`);
+				throw cannot(why, `${why} ${plain.missing}`);
 			}
 			return plain;
 		}
@@ -72,7 +76,7 @@ export const adopters: Adopter[] = [
 			if (model) return imageryReading(model.imagery, corpus, name);
 			const captured = capturedImageryReading(corpus, name, why ?? '');
 			if (captured) return captured;
-			if (corpus.pictures.described.length) throw new Error(instead(why, 'propose_imagery'));
+			if (corpus.pictures.described.length) throw cannot(why, instead(why, 'propose_imagery'));
 			return undefined;
 		}
 	}

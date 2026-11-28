@@ -166,6 +166,7 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 			? say('Starting over with', 'Started over with', 'start over with', called)
 			: say('Starting', 'Started', 'start', called);
 	},
+	rename_brand: ({ name }) => say('Renaming', 'Renamed', 'rename', `the brand to ${str(name) ? quoted(str(name), 40) : 'its name'}`),
 	set_strategy: (input) => {
 		const fields = Object.keys(input).filter((key) => key in STRATEGY_WORDS).map((key) => STRATEGY_WORDS[key]);
 		return say('Writing down', 'Wrote down', 'write down', fields.length ? `the ${joined(fields)}` : 'the strategy');

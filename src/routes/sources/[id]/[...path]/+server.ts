@@ -2,11 +2,15 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { sourcePath } from '#lib/server/intake/sources.ts';
 import type { RequestHandler } from './$types';
+import { wantedRange } from './range.ts';
 
 /**
  * A file of a source: what was uploaded, and what reading it produced (page pictures, cut-out
  * logos, a poster frame). Uploads come from outside, so nothing served here may run: every file
- * goes out with a policy that forbids scripts, and an SVG is only meant for `<img>`.
+ * goes out with a policy that forbids scripts, and an SVG is only meant for `<img>`. Font files
+ * may be loaded from any page (browsers fetch fonts cross-origin, and a kit or a project built
+ * from the export may live elsewhere); nothing else is opened that way. Ranges are answered, so a
+ * film can be sought.
  */
 
 const TYPES: Record<string, string> = {
@@ -30,25 +34,40 @@ const TYPES: Record<string, string> = {
 	txt: 'text/plain; charset=utf-8'
 };
 
-export const GET: RequestHandler = async ({ params }) => {
+const FONTS = new Set(['woff', 'woff2', 'ttf', 'otf']);
+
+export const GET: RequestHandler = async ({ params, request }) => {
 	let file: string;
 	try {
 		file = sourcePath(params.id, ...params.path.split('/'));
 	} catch {
 		return new Response('not found', { status: 404 });
 	}
+	let body: Buffer;
 	try {
-		const body = await readFile(file);
-		const type = TYPES[path.extname(file).slice(1).toLowerCase()] ?? 'application/octet-stream';
-		return new Response(new Uint8Array(body), {
-			headers: {
-				'content-type': type,
-				'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-				'x-content-type-options': 'nosniff',
-				'cache-control': 'private, max-age=300'
-			}
-		});
+		body = await readFile(file);
 	} catch {
 		return new Response('not found', { status: 404 });
 	}
+	const extension = path.extname(file).slice(1).toLowerCase();
+	const headers: Record<string, string> = {
+		'content-type': TYPES[extension] ?? 'application/octet-stream',
+		'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+		'x-content-type-options': 'nosniff',
+		'cache-control': 'private, max-age=300',
+		'accept-ranges': 'bytes'
+	};
+	if (FONTS.has(extension)) headers['access-control-allow-origin'] = '*';
+	const wanted = wantedRange(request.headers.get('range'), body.length);
+	if (wanted.kind === 'none') {
+		return new Response(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${body.length}` } });
+	}
+	if (wanted.kind === 'part') {
+		const part = body.subarray(wanted.start, wanted.end + 1);
+		return new Response(new Uint8Array(part), {
+			status: 206,
+			headers: { ...headers, 'content-range': `bytes ${wanted.start}-${wanted.end}/${body.length}`, 'content-length': String(part.length) }
+		});
+	}
+	return new Response(new Uint8Array(body), { headers: { ...headers, 'content-length': String(body.length) } });
 };

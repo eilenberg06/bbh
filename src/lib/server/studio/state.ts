@@ -1,11 +1,11 @@
 import { nextStep } from '#lib/brand.ts';
 import { completeness, gateStates } from '#lib/gates.ts';
 import type { BoardView, StudioState } from '#lib/studio.ts';
-import { ANTHROPIC_API_KEY } from '$app/env/private';
 import { audit } from '../audit/index.ts';
 import { board, file } from '../board.ts';
 import { guide, loadDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
+import { llmAvailable } from '../llm/index.ts';
 
 /** The state the studio shows, put together from the brand, the sources, the audit and the logo board. */
 
@@ -22,6 +22,7 @@ async function boardView(): Promise<BoardView> {
 			subject: logo.subject,
 			stylised: logo.stylised,
 			drawn: logo.drawn,
+			...(logo.failed && !logo.drawn ? { failed: logo.failed } : {}),
 			url: logo.drawn ? `/mcp/files/${fileName(logo.n)}` : null,
 			attempts: logo.attempts ?? [],
 			animationIdeas: logo.animationIdeas,
@@ -54,9 +55,9 @@ export async function studioState(): Promise<StudioState> {
 		gates: draft ? gateStates(draft, findings, sources) : [],
 		completeness: draft ? completeness(draft, findings, sources) : 0,
 		next: draft ? nextStep(draft) : 'start',
-		guide: guide(draft ?? undefined),
+		guide: guide(draft ?? undefined, { sources, findings }),
 		board: await boardView().catch(() => ({ ideas: [], logos: [] })),
 		logo: await logoData(draft?.chosen.logo),
-		agent: Boolean(ANTHROPIC_API_KEY)
+		agent: llmAvailable()
 	};
 }

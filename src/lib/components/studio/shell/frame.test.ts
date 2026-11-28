@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Draft, FontSystem } from '#lib/brand.ts';
 import { GATES, type Gate } from '#lib/gates.ts';
 import type { StudioState } from '#lib/studio.ts';
-import { DEFAULT_LOOK } from '#lib/theme.ts';
-import { bodyVars, entryView, fileFaces, gateEntries, gateOfView, googleFontsHref, looseViews, monogram, noticeLine, serverName, viewStatus, viewsOf } from './frame.ts';
+import { DEFAULT_LOOK, fontFaceCss, fontsHref } from '#lib/theme.ts';
+import { bodyVars, entryView, gateEntries, gateOfView, looseViews, monogram, noticeLine, serverName, viewStatus, viewsOf } from './frame.ts';
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({
 	name: 'Lumen & Rye',
@@ -131,7 +131,7 @@ describe('fonts', () => {
 	const look = { ...DEFAULT_LOOK, fonts: files };
 
 	it('asks Google only for the faces it serves', () => {
-		const href = googleFontsHref(look)!;
+		const href = fontsHref([look]);
 		expect(href).toContain(`family=${DEFAULT_LOOK.fonts.mono.family.replaceAll(' ', '+')}`);
 		expect(href).not.toContain('Lumen');
 		expect(href).not.toContain('Helvetica');
@@ -139,11 +139,15 @@ describe('fonts', () => {
 
 	it('gives no stylesheet when no face is on Google', () => {
 		const own = { ...look, fonts: { ...files, mono: { ...files.body, family: 'Menlo' } } };
-		expect(googleFontsHref(own)).toBeNull();
+		expect(fontsHref([own])).toBe('');
 	});
 
-	it('registers only files on this server or over HTTPS', () => {
-		expect(fileFaces(look)).toEqual([{ family: 'Lumen Display', url: '/sources/s1/display.woff2', weight: '600', style: 'normal' }]);
+	it('writes rules only for files on this server or over HTTPS', () => {
+		const css = fontFaceCss([look]);
+		expect(css).toContain('url("/sources/s1/display.woff2")');
+		expect(css.match(/@font-face/g)).toHaveLength(1);
+		expect(css).not.toContain('javascript');
+		expect(css).not.toContain('elsewhere');
 	});
 });
 

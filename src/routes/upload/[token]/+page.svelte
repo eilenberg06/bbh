@@ -5,7 +5,8 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { kindOfFile, SOURCE_NAMES, type SourceKind } from '#lib/intake.ts';
-	import { fontsHref, lookOf } from '#lib/theme.ts';
+	import { at } from '#lib/at.ts';
+	import { fontFaceCss, fontsHref, lookOf } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -17,6 +18,9 @@
 	let { data, form }: PageProps = $props();
 
 	const look = $derived(lookOf(data.draft));
+	// As in `Chrome`: Google's stylesheet when a face is there, rules from checked parts for the brand's own files.
+	const href = $derived(fontsHref([look]));
+	const faces = $derived(fontFaceCss([look], at));
 
 	type Picked = { file: File; kind: SourceKind | undefined; key: string };
 
@@ -124,7 +128,8 @@
 <svelte:head>
 	<title>{data.draft ? `Send files for ${data.draft.name}` : 'Send brand files'}</title>
 	<meta name="robots" content="noindex" />
-	<link rel="stylesheet" href={fontsHref([look])} />
+	{#if href}<link rel="stylesheet" {href} />{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 </svelte:head>
 
 <Theme {look} mode={data.mode} class="min-h-screen">

@@ -35,15 +35,12 @@ export const LOGO_FILE = 'logo.svg';
 
 const LAYOUT_WORDS: Record<Layout, string> = { mark: 'a mark', wordmark: 'a wordmark', both: 'a mark with the name' };
 
-/**
- * `SeenLogo.kind` has no word for a mark with the name, so such a logo counts as a wordmark: it is
- * the version that carries the name. The summary says what it really is.
- */
+/** What kind of logo it is: a mark with the name is a lockup. */
 const kindOf = (layout: Layout | undefined, name: string, raster?: { width: number; height: number }): SeenLogo['kind'] => {
 	// An SVG's size is in units of its own, so only a raster's pixels say it is icon-sized.
 	if (/favicon/i.test(name) || (raster && Math.max(raster.width, raster.height) <= 64 && Math.abs(raster.width - raster.height) <= 2)) return 'favicon';
 	if (!layout) return 'unknown';
-	return layout === 'mark' ? 'mark' : 'wordmark';
+	return layout === 'both' ? 'lockup' : layout;
 };
 
 /** Titles design tools write by themselves, which say nothing about the brand. */
@@ -100,7 +97,17 @@ async function readSvg(name: string, bytes: Buffer, dir: string): Promise<Extrac
 		summary: `A vector logo, ${LAYOUT_WORDS[layout]}, ${size.width} × ${size.height}${onDark ? ', drawn for dark backgrounds' : ''}${inColors(colors)}${text.words.length ? '; it sets its text as live text' : ''}.`,
 		...(named ? { facts: { name: named } } : {}),
 		colors: colors.map((color) => ({ hex: color.hex, share: color.share, where: 'logo' })),
-		logos: [{ file: LOGO_FILE, kind: kindOf(layout, name), format: 'svg', width: size.width, height: size.height, onDark }],
+		logos: [
+			{
+				file: LOGO_FILE,
+				kind: kindOf(layout, name),
+				format: 'svg',
+				width: size.width,
+				height: size.height,
+				onDark,
+				...(text.words.length ? { liveText: text.words } : {})
+			}
+		],
 		notes
 	};
 }

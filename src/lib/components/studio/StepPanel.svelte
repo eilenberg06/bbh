@@ -8,7 +8,8 @@
 	import { KIND_NAMES } from '#lib/audit.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
-	import { fontsHref, lookOf } from '#lib/theme.ts';
+	import { at } from '#lib/at.ts';
+	import { fontFaceCss, fontsHref, lookOf } from '#lib/theme.ts';
 	import DecisionCard from './steps/DecisionCard.svelte';
 	import { OPTION_STEPS, STEP_PROMPTS, blockedBy, modeOf, tableLine } from './steps/describe.ts';
 	import OptionCard from './steps/OptionCard.svelte';
@@ -54,6 +55,9 @@
 						? `Waiting for ${VIEW_NAMES[blocked].toLowerCase()}`
 						: 'Not started'
 	);
+	// As in `Chrome`: the faces of every look shown, Google's where it has them, the brand's own files by checked rules.
+	const href = $derived(fontsHref([base, ...looks]));
+	const faces = $derived(fontFaceCss([base, ...looks], at));
 	const COLUMNS = { 1: '', 2: '@3xl/steps:grid-cols-2', 3: '@4xl/steps:grid-cols-3' } as Record<number, string>;
 
 	// A new step, or options arriving, closes the suggestions that were opened for a change.
@@ -65,7 +69,8 @@
 </script>
 
 <svelte:head>
-	<link rel="stylesheet" href={fontsHref([base, ...looks])} />
+	{#if href}<link rel="stylesheet" {href} />{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 </svelte:head>
 
 <div bind:this={root} class="@container/steps grid min-w-0 grid-cols-1 gap-6">

@@ -1,5 +1,5 @@
 import { describeError } from './claude.ts';
-import { loadDraft } from './draft.ts';
+import { announceChange, loadDraft } from './draft.ts';
 import { animate, drawReviewed, markColours, type Attempt, type MarkColours } from './logo.ts';
 import { read, readJson, remove, write, writeJson } from './store.ts';
 import type { Action, Idea, Option, Screen } from './tools.ts';
@@ -19,6 +19,8 @@ export type Logo = {
 	stylised: boolean;
 	/** False while the drawing is being made, and for good if it failed. */
 	drawn: boolean;
+	/** Why the drawing failed. Not set while it is still being made, nor for a logo from before this was recorded. */
+	failed?: string;
 	attempts?: Attempt[];
 	/** Set if the mark was drawn in the brand's palette. */
 	colours?: MarkColours;
@@ -47,13 +49,15 @@ let last: Promise<unknown> = Promise.resolve();
  * Changes the stored board: reads it, lets `change` edit it, writes it back. Changes run one after
  * the other, each on what the one before it wrote. Two calls working at the same time (two
  * drawings, several animation options) each only hold this for their own small change, never
- * during the slow work, so neither overwrites what the other recorded.
+ * during the slow work, so neither overwrites what the other recorded. Every change is announced,
+ * so open pages show a logo as soon as it is started, drawn or animated, whoever asked for it.
  */
 function update<T>(change: (board: Board) => T): Promise<T> {
 	const run = last.then(async () => {
 		const board = await load();
 		const result = change(board);
 		await writeJson(KEY, board);
+		announceChange();
 		return result;
 	});
 	last = run.catch(() => {});
@@ -211,7 +215,12 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 			shown: [{ file: fileName(n), svg }]
 		};
 	} catch (e) {
-		return { note: `Logo ${n} failed: ${describeError(e)}`, shown: [], failed: true };
+		const why = describeError(e);
+		await update((board) => {
+			const logo = board.logos.find((l) => l.n === n);
+			if (logo) logo.failed = why;
+		});
+		return { note: `Logo ${n} failed: ${why}`, shown: [], failed: true };
 	}
 }
 

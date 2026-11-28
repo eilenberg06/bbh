@@ -58,20 +58,41 @@ export type Source = {
 export type SeenColor = { hex: string; share: number; where: string; name?: string };
 
 /** A typeface seen in a source. `file` is set if the source carried the font file itself. */
-export type SeenFont = { family: string; weights: number[]; where: string; file?: string; role?: 'heading' | 'body' | 'mono' };
+export type SeenFont = {
+	family: string;
+	weights: number[];
+	where: string;
+	file?: string;
+	role?: 'heading' | 'body' | 'mono';
+	/** The style of the face in `file`, where the file says. */
+	style?: 'normal' | 'italic';
+	/** The licence the file names: its usual name where it is a known one ("SIL Open Font License"), else its own words, shortened. */
+	license?: string;
+};
 
 /** A logo found in a source, as a file in the source's folder. */
 export type SeenLogo = {
 	file: string;
-	kind: 'wordmark' | 'mark' | 'favicon' | 'unknown';
+	/** `lockup`: a mark with the name beside or below it. */
+	kind: 'wordmark' | 'mark' | 'lockup' | 'favicon' | 'unknown';
 	format: 'svg' | 'raster';
 	width?: number;
 	height?: number;
 	/** True if it is drawn for a dark background (light artwork). */
 	onDark?: boolean;
+	/** Words set as live text in an SVG (`<text>`), not as outlines: they only look right where the font is installed. */
+	liveText?: string[];
 };
 
-export type SeenImage = { file: string; width: number; height: number; alt?: string; where?: string };
+export type SeenImage = {
+	file: string;
+	width: number;
+	height: number;
+	alt?: string;
+	where?: string;
+	/** A smaller copy of the same picture, for lists; not a picture of its own. */
+	preview?: string;
+};
 
 export type SeenVideo = { file: string; poster?: string; seconds?: number; width?: number; height?: number };
 
@@ -91,6 +112,8 @@ export type Extract = {
 	logos?: SeenLogo[];
 	images?: SeenImage[];
 	videos?: SeenVideo[];
+	/** Pictures of the pages of a document (a PDF), in page order. Not pictures of the brand. */
+	pages?: SeenImage[];
 	/** Lines of copy as they stand, sorted by where they were used. */
 	copy?: { headlines: string[]; body: string[]; buttons: string[] };
 	/** Radii in px, by how often they were seen (most frequent first). */

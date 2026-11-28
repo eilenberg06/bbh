@@ -8,9 +8,13 @@
 
 const MARKER = /[ \t]*<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bdisabled\b)[^>]*>\n?/g;
 
+/** Svelte's markers for its client code. No comment in these pages carries meaning. */
+const COMMENTS = /<!--[\s\S]*?-->/g;
+
 export async function standalone(fetch: typeof globalThis.fetch, source: string): Promise<Response> {
 	const page = await fetch(source);
-	const html = (await page.text()).replace(MARKER, '');
+	// Without a script nothing reads the hydration comments either; they only add weight.
+	const html = (await page.text()).replace(MARKER, '').replace(COMMENTS, '');
 	return new Response(html, {
 		status: page.status,
 		// The brand changes with every step: a stored copy would show an old state.

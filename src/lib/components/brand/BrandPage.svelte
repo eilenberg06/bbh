@@ -50,6 +50,8 @@
 		draft ? new Date(draft.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''
 	);
 	const query = $derived(mode === 'dark' ? '?mode=dark' : '');
+	// The logo as a background, printed too (browsers leave backgrounds out of a printout by default).
+	const MARK = 'bg-(image:--logo) bg-contain bg-center bg-no-repeat [print-color-adjust:exact]';
 </script>
 
 <!-- What a section says while its step is not decided. -->
@@ -217,9 +219,17 @@
 
 			{#if logo}
 				<Tile label="Logo" {look} {mode} class="md:col-span-12">
-					<div class="grid gap-8 @3xl:grid-cols-[3fr_2fr] @3xl:items-center">
-						<div class="flex flex-wrap items-center gap-5 rounded-lg p-6 sm:p-10" style:background-color={look.colors.light.background} style:color={look.colors.light.foreground}>
-							<img src={logo} alt="{draft.name} logo" class="size-24 shrink-0 object-contain sm:size-32" />
+					<!--
+						The drawing can be large, and it is already in the page once (the image at the top). The
+						repeats here take it from one variable as a background, which is as inert as an image.
+					-->
+					<div class="grid gap-8 @3xl:grid-cols-[3fr_2fr] @3xl:items-center" style:--logo={`url("${logo}")`}>
+						<div
+							class="flex flex-wrap items-center gap-5 rounded-lg p-6 sm:p-10"
+							style:background-color={look.colors.light.background}
+							style:color={look.colors.light.foreground}
+						>
+							<span class={[MARK, 'size-24 shrink-0 sm:size-32']} role="img" aria-label="{draft.name} logo"></span>
 							<span class="heading min-w-0 text-5xl/none break-words sm:text-7xl/none">{draft.name}</span>
 						</div>
 						<div>
@@ -227,14 +237,13 @@
 							<div class="mt-3 flex items-end gap-5">
 								{#each [64, 32, 16] as size (size)}
 									<div class="text-center">
-										<img
-											src={logo}
-											alt=""
-											width={size}
-											height={size}
-											class="rounded-sm object-contain"
+										<span
+											class={[MARK, 'block rounded-sm']}
+											style:width="{size}px"
+											style:height="{size}px"
 											style:background-color={look.colors.light.background}
-										/>
+											aria-hidden="true"
+										></span>
 										<span class="mt-1.5 block font-mono text-[10px] text-muted-foreground">{size}</span>
 									</div>
 								{/each}

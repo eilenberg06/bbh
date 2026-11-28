@@ -1,13 +1,20 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
+	import { onMount } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { EXPORTS } from './kit.ts';
 
 	/** The exports with what each is for, and the command that installs the theme. */
 	let { origin, hasLogo }: { origin: string; hasLogo: boolean } = $props();
 
-	const command = $derived(`npx shadcn@latest add ${origin}/brand/export/theme.json`);
+	// The server only knows its address as the request reached it; behind a proxy that can be the
+	// wrong scheme. Once the page runs in the browser, the address bar is the better source.
+	let seen = $state<string>();
+	onMount(() => {
+		seen = location.origin;
+	});
+	const command = $derived(`npx shadcn@latest add ${seen ?? origin}/brand/export/theme.json`);
 	let copied = $state(false);
 
 	async function copy() {

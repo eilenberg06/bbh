@@ -1,0 +1,286 @@
+import { formatHex, parse } from 'culori';
+import { STRATEGY_FIELDS, type Draft, type Origin, type Strategy, type Value } from '#lib/brand.ts';
+import type { Source } from '#lib/intake.ts';
+
+/**
+ * What the kit's Story and Voice pages read out of the brand before they show it: a voice rule cut
+ * into what to do and what not to, the words the material says to use or to avoid, a competitor's
+ * colours as swatches, where a decision came from, and the texts a person copies away (the story,
+ * the values, the brief for writers and models). Pure functions, no model: only what is written
+ * down is shown, nothing is made up.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Do and don't
+
+/** A clause that starts with one of these tells the writer what not to do. */
+const NEGATIVE = /^(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none|stop|skip)\b/i;
+
+const sentence = (text: string) => {
+	const trimmed = text.trim().replace(/^[,;:\s]+|[,;:\s]+$/g, '');
+	if (!trimmed) return '';
+	const capital = trimmed[0].toUpperCase() + trimmed.slice(1);
+	return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
+};
+
+/**
+ * A voice trait's rule ("One dry remark per page, never two.") as what to do and what not to do
+ * ("One dry remark per page." / "Never two."). A clause is a don't when it starts with a negation;
+ * a negation inside a clause ("Says what a tool cannot do.") is part of what to do.
+ */
+export function ruleParts(rule: string): { dos: string[]; donts: string[] } {
+	const dos: string[] = [];
+	const donts: string[] = [];
+	for (const part of rule.split(/(?<=[.!?])\s+/)) {
+		// Cut at commas, semicolons and dashes only where a negation follows, so a plain list
+		// ("short, warm and direct") stays one rule.
+		const pieces = part.split(/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)/i);
+		for (const piece of pieces) {
+			const text = piece.replace(/^(?:and|but)\s+/i, '');
+			// "No exclamation marks, no urgency": a list of things not to do is one don't each.
+			if (NEGATIVE.test(text)) {
+				for (const item of text.split(/\s*,\s*(?=(?:no|never|nor)\b)/i)) {
+					const said = sentence(item);
+					if (said) donts.push(said);
+				}
+			} else {
+				const said = sentence(text);
+				if (said) dos.push(said);
+			}
+		}
+	}
+	return { dos, donts };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Words to use and to avoid
+
+/** A word the material says to use or to avoid, with the sentence that says so and where it is. */
+export type Term = { word: string; instead?: string; quote: string; from: string };
+
+export type WordLists = { use: Term[]; avoid: Term[] };
+
+/** A text of the brand's material, and what to call where it came from. */
+export type Material = { text: string; from: string };
+
+/** The texts the material consists of: what the person brought along, and every read source's words. */
+export function materialTexts(draft: Draft | null, sources: Source[]): Material[] {
+	const texts: Material[] = [];
+	if (draft?.material) texts.push({ text: draft.material, from: 'the material brought along' });
+	for (const source of sources) {
+		const text = source.extract?.text ?? source.text;
+		if (text) texts.push({ text, from: source.name });
+	}
+	return texts;
+}
+
+const QUOTES = /^[\s"'“”‘’«»„]+|[\s"'“”‘’«»„.,;:!?)]+$/g;
+
+/** "artisanal", "crafted" or "hand-made" as the three words they are. Longer pieces are sentences, not words. */
+function terms(list: string): string[] {
+	return list
+		// "cheap, not even once": what follows a negation is a remark, not another word.
+		.replace(/\s*,?\s*\b(?:not|never|ever|even|unless|except|because|since)\b.*$/i, '')
+		.split(/\s*(?:,|;|\/|\bor\b|\band\b|\bnor\b)\s*/i)
+		.map((piece) => piece.replace(QUOTES, '').trim())
+		.filter((piece) => piece.length > 1 && piece.split(/\s+/).length <= 3 && !/^(?:it|that|this|them|anything|something|everything|things)\b/i.test(piece));
+}
+
+const VERB = String.raw`(?:say|says|write|writes|use the words?|call (?:it|us|ourselves|our \w+|the \w+))`;
+const PATTERNS: { re: RegExp; kind: 'avoid' | 'use' | 'pair' }[] = [
+	// "Say loaf, not product." / "say neighbours instead of customers"
+	{ re: new RegExp(String.raw`\b${VERB}\s+(.+?)\s*(?:,\s*not|,?\s+instead of|,?\s+rather than|,?\s+never)\s+(.+)$`, 'i'), kind: 'pair' },
+	// "We never say artisanal." / "Don't write 'cheap'." / "Never use the word premium."
+	{ re: new RegExp(String.raw`\b(?:never|don['’]t|do not|we don['’]t|no one should|avoid saying)\s+(?:ever\s+)?${VERB}\s+(.+)$`, 'i'), kind: 'avoid' },
+	// "Avoid the word 'premium'." / "Avoid words like synergy and disrupt."
+	{ re: /\bavoid (?:the words?|words like|terms like|phrases like)\s+(.+)$/i, kind: 'avoid' },
+	// "Banned words: artisanal, crafted."
+	{ re: /\b(?:(?:banned|forbidden)(?: words)?|words to avoid|never use)\s*:\s*(.+)$/i, kind: 'avoid' },
+	// "We always say loaf." / "Call it the counter." / "Words we use: neighbours, regulars."
+	{ re: new RegExp(String.raw`\b(?:we always|always|we prefer to|we like to)\s+${VERB}\s+(.+)$`, 'i'), kind: 'use' },
+	{ re: /\b(?:words (?:we|to) use|our words)\s*:\s*(.+)$/i, kind: 'use' }
+];
+
+/**
+ * The words the material tells writers to use or to avoid, with the sentence it says so in. Only
+ * stated rules count ("We never say artisanal."); the brand's copy itself is not mined for words.
+ */
+export function wordLists(texts: Material[]): WordLists {
+	const use: Term[] = [];
+	const avoid: Term[] = [];
+	const seen = new Set<string>();
+	const add = (list: Term[], term: Term) => {
+		const key = `${list === use ? 'u' : 'a'}:${term.word.toLowerCase()}`;
+		if (seen.has(key)) return;
+		seen.add(key);
+		list.push(term);
+	};
+	for (const { text, from } of texts)
+		for (const raw of text.split(/(?<=[.!?])\s+|\n+/)) {
+			const quote = raw.trim();
+			if (!quote || quote.length > 240) continue;
+			for (const { re, kind } of PATTERNS) {
+				const match = quote.match(re);
+				if (!match) continue;
+				if (kind === 'pair') {
+					// "We never say cheap, not even once" is a word to avoid, not a pair.
+					if (/\b(?:never|not|don['’]t|no one should)\s+(?:\w+\s+)?$/i.test(quote.slice(0, match.index))) continue;
+					const good = terms(match[1]);
+					const bad = terms(match[2]);
+					if (!good.length || !bad.length) continue;
+					for (const word of good) add(use, { word, instead: bad.join(', '), quote, from });
+					for (const word of bad) add(avoid, { word, instead: good.join(', '), quote, from });
+				} else {
+					const found = terms(match[1]);
+					if (!found.length) continue;
+					for (const word of found) add(kind === 'use' ? use : avoid, { word, quote, from });
+				}
+				break;
+			}
+		}
+	return { use, avoid };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Competitors
+
+/** One colour a competitor is known by: the words as written, and a swatch where they name a colour. */
+export type NamedColor = { label: string; hex?: string };
+
+/**
+ * "signal red, white" as two colours with swatches. A hex value is taken as it is; otherwise the
+ * last word that is a CSS colour name gives the swatch ("signal red" is drawn red). Words that name
+ * no colour keep their label and get no swatch.
+ */
+export function competitorColors(text: string): NamedColor[] {
+	return text
+		.split(/\s*(?:,|;|\/|\+|&|\band\b|\bwith\b)\s*/i)
+		.map((label) => label.trim())
+		.filter(Boolean)
+		.map((label) => {
+			const hex = label.match(/#(?:[0-9a-f]{3}){1,2}\b/i)?.[0];
+			if (hex) return { label, hex: formatHex(parse(hex)) };
+			const words = label.toLowerCase().split(/\s+/).reverse();
+			for (const [i, word] of words.entries()) {
+				// "dark grey", "light blue": the pair first, then the word alone.
+				const pair = words[i + 1] ? `${words[i + 1]}${word}` : '';
+				for (const name of [pair, word]) {
+					if (!name || name === 'transparent' || name === 'currentcolor') continue;
+					const color = parse(name);
+					if (color) return { label, hex: formatHex(color) };
+				}
+			}
+			return { label };
+		});
+}
+
+// ---------------------------------------------------------------------------------------------
+// Where a decision came from
+
+/** Where a decision came from, in a line ("Read from About us (leaflet), fairly sure"), or nothing for a generated one. */
+export function whereFrom(origin: Origin | undefined, sources: Source[]): string | undefined {
+	if (!origin || origin.from === 'generated') return undefined;
+	if (origin.from === 'person') return origin.note ? `Stated by the team: ${origin.note}` : 'Stated by the team.';
+	const names = origin.sources.map((id) => sources.find((source) => source.id === id)?.name).filter(Boolean);
+	const sure = origin.confidence >= 0.85 ? 'stated outright' : origin.confidence >= 0.7 ? 'fairly sure' : 'read between the lines, worth confirming';
+	const where = names.length ? `Read from ${names.join(', ')}` : 'Read from the brand’s material';
+	return `${where} (${sure}).${origin.note ? ` ${sentence(origin.note)}` : ''}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Texts to take away
+
+export const STRATEGY_NAMES: Record<keyof Strategy, string> = {
+	purpose: 'Purpose',
+	mission: 'Mission',
+	vision: 'Vision',
+	audience: 'Audience',
+	positioning: 'Positioning',
+	competitors: 'Competitors',
+	personality: 'Personality'
+};
+
+/** The strategy sections that have an answer. */
+export const answered = (strategy: Partial<Strategy>) =>
+	STRATEGY_FIELDS.filter((field) => {
+		const value = strategy[field];
+		return value !== undefined && value.length > 0;
+	});
+
+/** The values as a Markdown table, to paste into a document. */
+export function valuesText(values: Value[]): string {
+	const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+	return [
+		'| Value | What it means | Keywords |',
+		'|---|---|---|',
+		...values.map((v) => `| ${cell(v.value)} | ${cell(v.meaning)} | ${cell(v.keywords.join(', '))} |`)
+	].join('\n');
+}
+
+/** The story as Markdown: every section that is written, and the values. */
+export function storyText(draft: Draft): string {
+	const s = draft.strategy;
+	const lines = [`# ${draft.name}: story`, ''];
+	for (const field of ['purpose', 'mission', 'vision', 'audience', 'positioning'] as const)
+		if (s[field]) lines.push(`## ${STRATEGY_NAMES[field]}`, '', s[field], '');
+	if (s.competitors?.length) {
+		lines.push('## Competitors', '');
+		for (const c of s.competitors) lines.push(`- **${c.name}**${c.colors ? ` (${c.colors})` : ''}${c.note ? `: ${c.note}` : ''}`);
+		lines.push('');
+	}
+	if (s.personality?.length) lines.push('## Personality', '', s.personality.join(', '), '');
+	if (draft.chosen.values?.length) lines.push('## Values', '', valuesText(draft.chosen.values), '');
+	return lines.join('\n').trim() + '\n';
+}
+
+/**
+ * A brief for anyone who writes for the brand, a person or a model: who it speaks to, the voice as
+ * rules, the words, the values it stands on, and the three sample lines to match. Only what is
+ * decided goes in; a part that is not decided is left out, not filled in.
+ */
+export function voiceBrief(draft: Draft, words: WordLists): string {
+	const s = draft.strategy;
+	const voice = draft.chosen.voice;
+	const lines = [`# Writing for ${draft.name}`, ''];
+	lines.push(`You are writing as ${draft.name}. Follow this brief for every line: headlines, body copy, buttons, messages, posts.`, '');
+	const about = s.positioning || s.mission || draft.idea;
+	if (about) lines.push('## What the brand is', '', about, '');
+	if (s.audience) lines.push('## Who reads it', '', s.audience, '');
+	if (s.personality?.length) lines.push('## Personality', '', s.personality.join(', '), '');
+	if (voice?.traits.length) {
+		lines.push('## Voice', '');
+		for (const { trait, description } of voice.traits) {
+			const { dos, donts } = ruleParts(description);
+			lines.push(`- **${trait}.** ${[...dos, ...donts].join(' ')}`);
+		}
+		lines.push('');
+	}
+	if (words.use.length || words.avoid.length) {
+		lines.push('## Words', '');
+		const plain = (terms: Term[]) => terms.filter((t) => !t.instead).map((t) => t.word);
+		if (plain(words.use).length) lines.push(`- Use: ${plain(words.use).join(', ')}`);
+		for (const t of words.use.filter((t) => t.instead)) lines.push(`- Say ${t.word}, not ${t.instead}`);
+		if (plain(words.avoid).length) lines.push(`- Never use: ${plain(words.avoid).join(', ')}`);
+		lines.push('');
+	}
+	if (draft.chosen.values?.length) {
+		lines.push('## Values to write from', '');
+		for (const v of draft.chosen.values) lines.push(`- **${v.value}**: ${v.meaning}`);
+		lines.push('');
+	}
+	if (voice) {
+		lines.push(
+			'## Lines that sound right',
+			'',
+			`- Headline: ${voice.samples.headline}`,
+			`- Paragraph: ${voice.samples.body}`,
+			`- Button: ${voice.samples.button}`,
+			''
+		);
+		lines.push('Match their length, rhythm and tone. Do not copy them word for word.', '');
+	}
+	return lines.join('\n').trim() + '\n';
+}
+
+/** The number of words in a line, for the notes under the samples. */
+export const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;

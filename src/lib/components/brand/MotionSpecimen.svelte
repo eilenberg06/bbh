@@ -39,7 +39,7 @@
 				<span class="motion-thumb block size-4 rounded-full bg-background shadow-sm"></span>
 			</span>
 			<span class="motion-rise min-w-0 flex-1 truncate rounded-md border-(length:--border-width) border-border bg-card px-3 py-2 text-sm shadow-md">
-				Saved. See you next week.
+				{copy.headline}
 			</span>
 		</div>
 	</div>

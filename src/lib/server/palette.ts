@@ -368,6 +368,16 @@ function sheetFor(mode: Mode, recipe: ColorRecipe, anchor: Anchor, notes: string
 	return sheet;
 }
 
+/** The anchor of a recipe, after checking the recipe's words. Throws with what to write instead. */
+function readRecipe(recipe: ColorRecipe): Anchor {
+	const anchor = readAnchor(recipe.anchor);
+	if (!Object.keys(CHARTS).includes(recipe.harmony))
+		throw new Error(`Unknown harmony "${recipe.harmony}". Use monochrome, analogous, complementary or triadic.`);
+	if (!['warm', 'neutral', 'cool'].includes(recipe.neutral))
+		throw new Error(`Unknown neutral "${recipe.neutral}". Use warm, neutral or cool.`);
+	return anchor;
+}
+
 function write(sheet: Sheet): Tokens {
 	return Object.fromEntries(Object.entries(sheet).map(([token, color]) => [token, css(color)])) as Tokens;
 }
@@ -386,12 +396,7 @@ function measure(mode: Mode, sheet: Sheet): ContrastCheck[] {
  * `distance` plays no part in the maths. Throws if the anchor is not a hex colour.
  */
 export function derivePalette(recipe: ColorRecipe): Palette {
-	const anchor = readAnchor(recipe.anchor);
-	if (!Object.keys(CHARTS).includes(recipe.harmony))
-		throw new Error(`Unknown harmony "${recipe.harmony}". Use monochrome, analogous, complementary or triadic.`);
-	if (!['warm', 'neutral', 'cool'].includes(recipe.neutral))
-		throw new Error(`Unknown neutral "${recipe.neutral}". Use warm, neutral or cool.`);
-
+	const anchor = readRecipe(recipe);
 	const adjusted: string[] = [];
 	if (anchor.grey && recipe.harmony !== 'monochrome')
 		adjusted.push(
@@ -399,6 +404,240 @@ export function derivePalette(recipe: ColorRecipe): Palette {
 		);
 	const light = sheetFor('light', recipe, anchor, adjusted);
 	const dark = sheetFor('dark', recipe, anchor, adjusted);
+	return {
+		recipe,
+		light: write(light),
+		dark: write(dark),
+		checks: [...measure('light', light), ...measure('dark', dark)],
+		adjusted
+	};
+}
+
+// A palette from the colours a brand already uses. Nothing above changes for it: a recipe gives
+// exactly the palette it always gave (`palette.test.ts` holds the digest).
+
+/** The colours a brand was seen using, by the part they play there. Hex values, as measured. */
+export type SeenColors = {
+	/** The text seen on the brand colour (a button's label). */
+	onPrimary?: string;
+	/** The page of the brand's light look and the text on it. */
+	background?: string;
+	foreground?: string;
+	/** A raised surface on that page (cards). */
+	card?: string;
+	/** A quiet light colour beside the page, for lines and soft fills. */
+	soft?: string;
+	/** The brand's own dark surface and the text on it (a dark band, a dark site), for dark mode. */
+	darkBackground?: string;
+	darkForeground?: string;
+	/** Further brand colours, the most important first. */
+	accents?: string[];
+};
+
+/** Contrast a chart colour needs against the page: WCAG's minimum for graphics. */
+const GRAPHIC = 3;
+/** A chart colour closer than this to one already taken is skipped. */
+const CHART_APART = 0.08;
+
+/**
+ * A measured colour, written with as few decimals as still give back exactly the hex it was
+ * measured as. Three, as everywhere else, are not always enough: near a corner of the gamut they
+ * can move a channel by a few steps, and a brand's own colour should come out as the brand wrote it.
+ */
+function readSeen(value: string | undefined, part: string): Lch | undefined {
+	if (value === undefined) return undefined;
+	const text = value.trim();
+	if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(text))
+		throw new Error(`The ${part} colour ${JSON.stringify(value)} is not a hex colour. Write it as # and six hex digits.`);
+	const want = formatHex(text)!.toUpperCase();
+	const { l, c, h } = toOklch(text)!;
+	let color: Lch = fit({ l, c, h: h ?? 0 });
+	for (let digits = 3; digits <= 6 && hex(color) !== want; digits++) {
+		const at = (n: number) => Math.round(n * 10 ** digits) / 10 ** digits;
+		const chroma = at(c);
+		color = { l: at(l), c: chroma, h: chroma === 0 ? 0 : at(h ?? 0) };
+	}
+	return color;
+}
+
+/**
+ * A colour at another lightness with the tint of `like`. A colour without a tint of its own (white,
+ * a pure grey) takes the tint of `fallback`, so the surfaces keep the recipe's grey temperature.
+ */
+function toneOf(like: Lch, fallback: Lch, l: number): Lch {
+	const own = like.c >= 0.004;
+	return fit({ l, c: own ? Math.min(like.c * 1.2, 0.04) : fallback.c, h: own ? like.h : fallback.h });
+}
+
+/**
+ * Brand colours first; where the brand has fewer than five, lighter and darker steps of its own
+ * colours, which stay in its family where the recipe's harmony would bring in hues it never uses;
+ * the recipe's chart colours only as a last resort.
+ */
+function chartsOf(mode: Mode, own: Lch[], derived: Lch[], background: Lch): Lch[] {
+	// The brand shows its colours on a light page; on the dark one they are lifted until they show.
+	const show = (color: Lch) =>
+		mode === 'light' ? color : (slide(color, 1, (next) => contrast(next, background) >= GRAPHIC) ?? color);
+	// A lighter step gives up some chroma, as a tint does, so it does not glow.
+	const steps = [0.22, -0.15].flatMap((by) =>
+		own.map((color) => {
+			const l = clamp(color.l + (color.l < 0.6 ? by : -by), 0.3, 0.85);
+			return fit({ ...color, l, c: l > color.l ? color.c * 0.65 : color.c });
+		})
+	);
+	const list: Lch[] = [];
+	for (const color of [...own.map(show), ...steps.map(show), ...derived])
+		if (list.length < 5 && list.every((other) => distance(other, color) >= CHART_APART)) list.push(color);
+	for (const color of derived) if (list.length < 5 && !list.includes(color)) list.push(color);
+	return list;
+}
+
+const ratio = (a: Lch, b: Lch) => Math.floor(contrast(a, b) * 100) / 100;
+
+/**
+ * The brand colour and its text for light mode. The colour stays as measured; the text on it is the
+ * one the brand uses when that reads, otherwise white or near-black, whichever reads. Only `repair`
+ * may move the colour, the way `derivePalette` moves an anchor.
+ */
+function seenLightPrimary(anchor: Anchor, background: Lch, onPrimary: Lch | undefined, repair: boolean, notes: string[]): [Lch, Lch] {
+	const given = readSeen(anchor.hex, 'brand')!;
+	const white = fit({ l: 0.985, c: Math.min(anchor.c, 0.012), h: anchor.h });
+	const black = fit({ l: 0.16, c: Math.min(anchor.c, 0.03), h: anchor.h });
+	if (onPrimary && contrast(onPrimary, given) >= AA) return [given, onPrimary];
+	const reads = [white, black].find((text) => contrast(text, given) >= AA);
+	if (reads) {
+		if (onPrimary)
+			notes.push(
+				`The brand sets ${hex(onPrimary)} text on its colour, which reads at ${ratio(onPrimary, given)} to 1; light mode uses ${reads === white ? 'white' : 'near-black'} text instead and keeps the colour as it is.`
+			);
+		return [given, reads];
+	}
+	if (repair) return lightPrimary(anchor, background, notes);
+	// Nothing reads on it: left as measured, and the checks say so.
+	return [given, onPrimary ?? (contrast(white, given) >= contrast(black, given) ? white : black)];
+}
+
+/** The brand colour for dark mode on the brand's own dark page, with that page's colour as its text. */
+function seenDarkPrimary(anchor: Anchor, background: Lch, notes: string[]): [Lch, Lch] {
+	const ink = background.l <= 0.3 ? background : fit({ l: 0.16, c: Math.min(anchor.c, 0.03), h: anchor.h });
+	const start = anchor.grey ? fit({ ...anchor, l: anchor.l < 0.5 ? 0.922 : Math.min(anchor.l, 0.922) }) : fit(anchor);
+	const primary =
+		slide(start, 1, (color) => contrast(ink, color) >= DARK_PRIMARY && contrast(color, background) >= AA) ??
+		fit({ l: 0.985, c: 0, h: 0 });
+	if (primary.l - anchor.l >= 0.1)
+		notes.push(
+			`Dark mode uses a lighter version of the brand colour (${hex(primary)}) so it stands out on the dark page and carries dark text.`
+		);
+	return [primary, contrast(ink, primary) >= AA ? ink : fit({ l: 0.16, c: 0, h: 0 })];
+}
+
+function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenColors, repair: boolean, notes: string[]): Sheet {
+	const light = mode === 'light';
+	// The recipe's own palette fills every part the brand does not show.
+	const base = sheetFor(mode, recipe, anchor, []);
+	/** Parts that are the brand's own colours, unchanged. */
+	const kept = new Set<Token>();
+	const take = (token: Token, value: string | undefined, part: string): Lch | undefined => {
+		const color = readSeen(value, part);
+		if (color) kept.add(token);
+		return color;
+	};
+
+	const background = take('background', light ? seen.background : seen.darkBackground, 'background') ?? base.background;
+	const foreground = take('foreground', light ? seen.foreground : seen.darkForeground, 'text') ?? base.foreground;
+	const accents = (seen.accents ?? []).map((value, i) => readSeen(value, `accent ${i + 1}`)!);
+	const ownPage = kept.has('background');
+
+	const [primary, primaryText] = light
+		? seenLightPrimary(anchor, background, readSeen(seen.onPrimary, 'button text'), repair, notes)
+		: ownPage
+			? seenDarkPrimary(anchor, background, notes)
+			: [base.primary, base['primary-foreground']];
+
+	// Surfaces step away from the brand's page the way shadcn's levels step away from white and black.
+	const at = (offset: number) => toneOf(background, base.muted, background.l + (light ? -offset : offset));
+	const card = light ? (take('card', seen.card, 'card') ?? base.card) : ownPage ? at(0.05) : base.card;
+	const muted = ownPage ? at(light ? 0.03 : 0.1) : base.muted;
+	const soft = light ? take('secondary', seen.soft, 'soft') : undefined;
+	const border = soft ?? (ownPage ? at(light ? 0.075 : 0.13) : base.border);
+	const input = soft ?? (ownPage ? at(light ? 0.075 : 0.16) : base.input);
+	const quiet = toneOf(foreground, base['muted-foreground'], light ? 0.5 : 0.72);
+
+	// The accent: a quiet tint of the brand's next colour, with that colour itself as its text.
+	let accent = base.accent;
+	let accentText = base['accent-foreground'];
+	if (accents[0]) {
+		const own = accents[0];
+		accent = fit({
+			l: light ? Math.min(background.l - 0.02, 0.955) : background.l + 0.07,
+			c: Math.min(own.c * (light ? 0.35 : 0.45), 0.045),
+			h: own.h
+		});
+		// A light brand colour cannot be text on a light tint as it is: it goes darker, never lighter.
+		const reads = (color: Lch) => contrast(color, accent) >= AA;
+		accentText = (reads(own) ? own : slide(own, light ? -1 : 1, reads)) ?? foreground;
+		if (light && accentText !== own)
+			notes.push(`Darkened ${hex(own)} for the text on the accent in light mode (${hex(accentText)}) so it is readable.`);
+	}
+
+	const charts = chartsOf(
+		mode,
+		[light ? readSeen(anchor.hex, 'brand')! : primary, ...accents],
+		(['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const).map((token) => base[token]),
+		background
+	);
+
+	const sheet: Sheet = {
+		background,
+		foreground,
+		card,
+		'card-foreground': foreground,
+		popover: card,
+		'popover-foreground': foreground,
+		primary,
+		'primary-foreground': primaryText,
+		secondary: soft ?? (ownPage ? muted : base.secondary),
+		'secondary-foreground': soft || ownPage ? foreground : base['secondary-foreground'],
+		muted,
+		'muted-foreground': quiet,
+		accent,
+		'accent-foreground': accentText,
+		destructive: destructive(mode, primary, background, notes),
+		border,
+		input,
+		ring: base.ring,
+		'chart-1': charts[0],
+		'chart-2': charts[1],
+		'chart-3': charts[2],
+		'chart-4': charts[3],
+		'chart-5': charts[4]
+	};
+	if (kept.has('foreground')) for (const token of ['card-foreground', 'popover-foreground', 'secondary-foreground'] as const) kept.add(token);
+	if (kept.has('card')) kept.add('popover');
+
+	for (const [text, on] of PAIRS) {
+		if (text === 'primary-foreground') continue;
+		// A pair the brand shows itself is reported as it is; only the repaired reading moves it.
+		if (!repair && kept.has(text) && kept.has(on)) continue;
+		readable(sheet, mode, text, on, notes);
+	}
+	return sheet;
+}
+
+/**
+ * The palette a brand already has. The colours it was seen using stay as they are: the brand colour
+ * in light mode exactly as `recipe.anchor`, the page, the text, cards, lines, and its further
+ * colours as the accent and the first chart colours. What a website never shows (dark mode unless
+ * the brand has a dark surface, the error red, focus, the rest of the charts) is completed from the
+ * recipe. Text the brand did not set is made readable and listed in `adjusted`; a pair the brand
+ * shows itself is measured and left alone, so `checks` says where its own colours fall short. With
+ * `repair` those pairs are moved too, and the brand colour as `derivePalette` would move it.
+ */
+export function seenPalette(recipe: ColorRecipe, seen: SeenColors, options: { repair?: boolean } = {}): Palette {
+	const anchor = readRecipe(recipe);
+	const adjusted: string[] = [];
+	const light = seenSheet('light', recipe, anchor, seen, options.repair ?? false, adjusted);
+	const dark = seenSheet('dark', recipe, anchor, seen, options.repair ?? false, adjusted);
 	return {
 		recipe,
 		light: write(light),

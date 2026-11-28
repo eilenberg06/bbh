@@ -1,6 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { MCP_KEY } from '$app/env/private';
 import { kindOfFile, SOURCE_KINDS, type Source, type SourceKind } from '#lib/intake.ts';
+import { currentBrand, perBrand } from '../brands/context.ts';
+import { brandUrl } from '../links.ts';
 import { readJson, writeJson } from '../store.ts';
 import type { NewSource } from './sources.ts';
 
@@ -8,7 +10,8 @@ import type { NewSource } from './sources.ts';
  * Upload links: a one-time address `/upload/<token>` where the person drops the files a model
  * cannot send itself (a 30 MB guideline PDF, a brand film, font files). The token is signed like
  * the capture's file links (`capture/files.ts`), expires after an hour, and is spent by the first
- * batch of files that is added through it, so a link that leaks from a chat is no open door.
+ * batch of files that is added through it, so a link that leaks from a chat is no open door. The
+ * signature names the brand, so a link made for one brand is refused under another's address.
  */
 
 /** Kinds that come as a file, and so can be dropped on the upload page. */
@@ -24,8 +27,9 @@ const HOUR = 60 * 60;
 const shared = globalThis as { __bbhUploadSecret?: string };
 const secret = () => MCP_KEY || (shared.__bbhUploadSecret ??= randomBytes(32).toString('hex'));
 
+// The brand's id, not its slug: the id never changes, so a link survives a new slug (the old one leads on).
 const sign = (nonce: string, exp: number, kind: string) =>
-	createHmac('sha256', secret()).update(`upload\n${nonce}\n${exp}\n${kind}`).digest('base64url');
+	createHmac('sha256', secret()).update(`upload\n${currentBrand().brand.id}\n${nonce}\n${exp}\n${kind}`).digest('base64url');
 
 export type UploadLink = {
 	/** Random part of the token; spent links are remembered by it. */
@@ -36,12 +40,12 @@ export type UploadLink = {
 	kind?: FileKind;
 };
 
-/** A new link. `origin` may be empty; the address is then relative. */
+/** A new link to the current brand. `origin` may be empty; the address is then relative (`/b/<slug>/upload/...`). */
 export function newUploadLink(origin: string, kind?: FileKind): UploadLink & { url: string; token: string } {
 	const nonce = randomBytes(12).toString('base64url');
 	const exp = Math.floor(Date.now() / 1000) + HOUR;
 	const token = `${nonce}.${exp}.${kind ?? 'any'}.${sign(nonce, exp, kind ?? 'any')}`;
-	return { nonce, exp, kind, token, url: `${origin}/upload/${token}` };
+	return { nonce, exp, kind, token, url: brandUrl(origin, `/upload/${token}`) };
 }
 
 /** The link a token stands for, or `undefined` if the token was not made here or was changed. */
@@ -62,11 +66,13 @@ export type SpentLink = { exp: number; usedAt: string; sources: string[] };
 const KEY = 'upload-links.json';
 const loadSpent = async () => (await readJson<Record<string, SpentLink>>(KEY)) ?? {};
 
-let last: Promise<unknown> = Promise.resolve();
+/** The end of each brand's queue of changes to its list. */
+const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
 
 /** Changes the list of spent links one change at a time, and forgets links that have expired anyway. */
 function updateSpent<T>(change: (spent: Record<string, SpentLink>) => T): Promise<T> {
-	const run = last.then(async () => {
+	const mine = queue();
+	const run = mine.last.then(async () => {
 		const spent = await loadSpent();
 		const result = change(spent);
 		const now = Date.now() / 1000;
@@ -74,7 +80,7 @@ function updateSpent<T>(change: (spent: Record<string, SpentLink>) => T): Promis
 		await writeJson(KEY, spent);
 		return result;
 	});
-	last = run.catch(() => {});
+	mine.last = run.catch(() => {});
 	return run;
 }
 

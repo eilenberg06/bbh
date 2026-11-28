@@ -10,8 +10,15 @@ import type { Brand, RunEvent } from "./types.ts";
 import { CURATION_PROPERTIES, checkCuration, readCuration, updateCuration } from "../claude-design/curation.ts";
 import { exportDesignSystem, readUploads, saveUploads, DESIGN_SYSTEM_TYPE_URL, type ExportResult } from "../claude-design/design-system.ts";
 import { signedFileUrl } from "./files.ts";
+import { perBrand } from "../brands/context.ts";
+import { brandUrl } from "../links.ts";
 
-const running = new Map<string, Promise<void>>();
+/** The captures running now, per brand: a run's id is only looked up in the brand it belongs to. */
+const capturing = perBrand(() => new Map<string, Promise<void>>());
+const running = {
+  has: (id: string) => capturing().has(id),
+  get: (id: string) => capturing().get(id),
+};
 const json = (o: unknown) => JSON.stringify(o, null, 2);
 
 function loadBrand(id: string): { brand: Brand; dir: string } {
@@ -35,8 +42,9 @@ function normalizeUrl(u: string): string {
 export function startCapture(url: string, guidelineUrl?: string): string {
   const input = { url: normalizeUrl(url), guidelineUrl: guidelineUrl?.trim() ? normalizeUrl(guidelineUrl) : undefined };
   const id = createRun(input);
-  const p = runBrand(id, input).finally(() => running.delete(id));
-  running.set(id, p);
+  const mine = capturing();
+  const p = runBrand(id, input).finally(() => mine.delete(id));
+  mine.set(id, p);
   return id;
 }
 
@@ -190,7 +198,7 @@ export const captureTools: Tool[] = [
       await waitFor(id, input.waitSeconds ?? 55);
       const done = fs.existsSync(path.join(runDir(id), "brand.json"));
       return {
-        text: `${statusText(id)}\n\nThe board: ${origin}/capture/${id}\n\n${done ? `Next: get_captured_brand {id: "${id}"} to review, then curate_capture and export_claude_design.` : `Next: get_capture_status {id: "${id}"} until it is done.`}`,
+        text: `${statusText(id)}\n\nThe board: ${brandUrl(origin, `/capture/${id}`)}\n\n${done ? `Next: get_captured_brand {id: "${id}"} to review, then curate_capture and export_claude_design.` : `Next: get_capture_status {id: "${id}"} until it is done.`}`,
       };
     },
   },
@@ -214,7 +222,7 @@ export const captureTools: Tool[] = [
       const runs = listRuns();
       return {
         text: runs.length
-          ? runs.map((r) => `${r.id} · ${r.name || "(capturing)"} · ${r.url}${r.guidelineUrl ? ` + ${r.guidelineUrl}` : ""} · ${r.done ? "done" : running.has(r.id) ? "capturing" : "incomplete"} · ${origin}/capture/${r.id}`).join("\n")
+          ? runs.map((r) => `${r.id} · ${r.name || "(capturing)"} · ${r.url}${r.guidelineUrl ? ` + ${r.guidelineUrl}` : ""} · ${r.done ? "done" : running.has(r.id) ? "capturing" : "incomplete"} · ${brandUrl(origin, `/capture/${r.id}`)}`).join("\n")
           : "No captures yet: call capture_brand.",
       };
     },

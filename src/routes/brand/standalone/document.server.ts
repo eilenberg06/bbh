@@ -6,13 +6,16 @@
  * points back here, so it is taken out. What is left to fetch is the Google Fonts stylesheet.
  */
 
+import { selfFetch } from '#lib/server/links.ts';
+
 const MARKER = /[ \t]*<link\b(?=[^>]*\brel="stylesheet")(?=[^>]*\bdisabled\b)[^>]*>\n?/g;
 
 /** Svelte's markers for its client code. No comment in these pages carries meaning. */
 const COMMENTS = /<!--[\s\S]*?-->/g;
 
-export async function standalone(fetch: typeof globalThis.fetch, source: string): Promise<Response> {
-	const page = await fetch(source);
+/** The page at `source`, a path of the current brand (`/brand/standalone/source`), as one document. */
+export async function standalone(source: string): Promise<Response> {
+	const page = await selfFetch(source);
 	// Without a script nothing reads the hydration comments either; they only add weight.
 	const html = (await page.text()).replace(MARKER, '').replace(COMMENTS, '');
 	return new Response(html, {

@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises';
 import { AREAS, type DecisionArea, type Draft } from '#lib/brand.ts';
 import { SOURCE_KINDS, SOURCE_NAMES, sourceFileUrl, type Extract, type Source, type SourceKind } from '#lib/intake.ts';
 import { loadDraft } from '../draft.ts';
+import { brandUrl } from '../links.ts';
 import { object, type Tool } from '../tool.ts';
 import { isReading, readSource, waitForRead } from './extract.ts';
 import { addSource, listSources, removeSource, requireSource, sourceBytes, sourcePath, type NewSource } from './sources.ts';
@@ -51,8 +52,8 @@ function describeSource(source: Source, origin: string, draft: Draft | undefined
 	if (source.status === 'read' && source.extract) lines.push(`  ${source.extract.summary}`);
 	if (source.status === 'failed') lines.push(`  Failed: ${source.error ?? 'no reason was given.'}`);
 	if (source.url) lines.push(`  Address: ${source.url}${source.guidelineUrl ? `, guidelines: ${source.guidelineUrl}` : ''}`);
-	if (source.file) lines.push(`  File: ${source.file.type || 'unknown type'}, ${size(source.file.size)}, ${origin}${sourceFileUrl(source.id, source.file.path)}`);
-	if (source.captureId) lines.push(`  Capture: ${origin}/capture/${source.captureId}`);
+	if (source.file) lines.push(`  File: ${source.file.type || 'unknown type'}, ${size(source.file.size)}, ${brandUrl(origin, sourceFileUrl(source.id, source.file.path))}`);
+	if (source.captureId) lines.push(`  Capture: ${brandUrl(origin, `/capture/${source.captureId}`)}`);
 	const notes = source.extract?.notes ?? [];
 	if (source.status === 'read' && notes.length) lines.push(`  Notes: ${notes.join(' ')}`);
 	const used = usedIn(draft, source.id);
@@ -144,7 +145,7 @@ function newSource(input: Record<string, unknown>): NewSource {
 
 /** Absolute addresses beside every file an extract names, so a caller can open them. */
 function withUrls(extract: Extract, id: string, origin: string): Extract {
-	const url = (file: string) => `${origin}${sourceFileUrl(id, file)}`;
+	const url = (file: string) => brandUrl(origin, sourceFileUrl(id, file));
 	return {
 		...extract,
 		...(extract.fonts && { fonts: extract.fonts.map((font) => (font.file ? { ...font, url: url(font.file) } : font)) }),

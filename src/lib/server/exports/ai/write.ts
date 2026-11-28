@@ -217,7 +217,7 @@ export function rulesBody(b: AiBrand, local?: { theme?: string; tokens?: string;
 	const google = b.tokens.googleFonts;
 	const imagery = b.draft.chosen.imagery;
 	const mcp = [
-		`- MCP server for building (same brand, always current): \`claude mcp add --transport http ${b.slug}-brand ${b.urls.mcp}\`. Call \`get_design_system\` first, \`get_voice\` before writing copy, \`list_assets\` for logo files${b.checks.code ? ', `check_on_brand` on your files before you finish' : ''}${b.checks.copy ? ', `check_copy` on your copy' : ''}.`
+		`- MCP server for building (same brand, always current): its address is secret, and the brand's team copies it from the team page (${b.urls.team}); then \`claude mcp add --transport http ${b.slug}-brand <that address>\`. Call \`get_design_system\` first, \`get_voice\` before writing copy, \`list_assets\` for logo files${b.checks.code ? ', `check_on_brand` on your files before you finish' : ''}${b.checks.copy ? ', `check_copy` on your copy' : ''}.`
 	];
 	return [
 		...statusLines(b),
@@ -338,7 +338,7 @@ export function llmsTxt(b: AiBrand): string {
 		'## Build with the brand',
 		'',
 		...Object.entries(AI_FILES).map(([file, what]) => link(file, `${b.urls.exportBase}${file}`, what)),
-		link('MCP server for building', b.urls.mcp, `Read-only MCP server (Streamable HTTP) with the design system, tokens, components, assets and voice${b.checks.code ? ', and a check of your code against the brand' : ''}. \`claude mcp add --transport http ${b.slug}-brand ${b.urls.mcp}\``),
+		link('MCP server for building', b.urls.team, `Read-only MCP server (Streamable HTTP) with the design system, tokens, components, assets and voice${b.checks.code ? ', and a check of your code against the brand' : ''}. Its address is secret: the brand's team copies it from the team page, then \`claude mcp add --transport http ${b.slug}-brand <that address>\``),
 		...sections,
 		'',
 		'## Brand kit',
@@ -481,7 +481,7 @@ export function llmsFullTxt(b: AiBrand, files: { theme?: string; tokens?: string
 		'',
 		...exports.map((entry) => `- [${linkText(entry.title)}](${entry.url}): ${entry.what}${entry.unavailable ? ` Not available yet: ${sentence(entry.unavailable)}` : ''}${entry.install && !entry.unavailable ? ` Install: \`${entry.install.replace('{url}', entry.url)}\`` : ''}`),
 		...Object.entries(AI_FILES).map(([file, what]) => `- [${file}](${b.urls.exportBase}${file}): ${what}`),
-		`- [MCP server for building](${b.urls.mcp}): \`claude mcp add --transport http ${b.slug}-brand ${b.urls.mcp}\``,
+		`- MCP server for building: its address is secret; the brand's team copies it from the [team page](${b.urls.team}), then \`claude mcp add --transport http ${b.slug}-brand <that address>\``,
 		`- [Brand kit](${b.urls.kit}): the brand as a website, for people.`,
 		...(files.theme ? ['', '## theme.css (shadcn/ui on Tailwind 4)', '', ...fence('css', files.theme)] : []),
 		...(files.tokens ? ['', '## tokens.css (plain CSS custom properties)', '', ...fence('css', files.tokens)] : [])

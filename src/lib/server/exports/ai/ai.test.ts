@@ -53,7 +53,7 @@ function brandOf(draft: Draft, over: Partial<AiBrand> = {}): AiBrand {
 		exports: EXPORTS,
 		stated: [],
 		checks: { code: false, copy: false },
-		urls: { origin: ORIGIN, kit: `${ORIGIN}/kit`, mcp: `${ORIGIN}/mcp/build`, exportBase: `${ORIGIN}/brand/export/` },
+		urls: { origin: ORIGIN, kit: `${ORIGIN}/kit`, team: `${ORIGIN}/team`, exportBase: `${ORIGIN}/brand/export/` },
 		...over
 	};
 }
@@ -69,7 +69,8 @@ describe('brand-rules.md', () => {
 		expect(text).toContain('Bricolage Grotesque');
 		expect(text).toContain(b.tokens.motion.duration);
 		expect(text).toContain(`${ORIGIN}/brand/export/theme.json`);
-		expect(text).toContain(`${ORIGIN}/mcp/build`);
+		expect(text).toContain(`${ORIGIN}/team`);
+		expect(text).not.toContain('/mcp/');
 		expect(text).toContain("From the brand's guidelines: Never say artisanal.");
 		expect(text).toContain('Still open: not decided: voice.');
 		expect(text).toContain(b.draft.chosen.voice!.samples.headline);

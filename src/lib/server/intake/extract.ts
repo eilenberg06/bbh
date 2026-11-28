@@ -1,4 +1,5 @@
 import type { Extract, Source, SourceKind } from '#lib/intake.ts';
+import { perBrand } from '../brands/context.ts';
 import { describeError } from '../claude.ts';
 import { getSource, patchSource, sourceDir } from './sources.ts';
 
@@ -32,12 +33,13 @@ const extractors: Extractor[] = Object.entries(modules)
 
 export const readerFor = (kind: SourceKind) => extractors.find((extractor) => extractor.kinds.includes(kind));
 
-// On `globalThis` so the list of running reads survives a module reload in dev.
-const shared = globalThis as { __bbhReads?: Map<string, Promise<void>> };
-const running = (shared.__bbhReads ??= new Map());
+// One list of running reads per brand (source ids are only unique within a brand). On
+// `globalThis` so the lists survive a module reload in dev.
+const shared = globalThis as { __bbhReads?: () => Map<string, Promise<void>> };
+const reads = (shared.__bbhReads ??= perBrand(() => new Map()));
 
 /** True while the source is being read. */
-export const isReading = (id: string) => running.has(id);
+export const isReading = (id: string) => reads().has(id);
 
 /**
  * Starts reading a source in the background and returns the promise of it being done (it never
@@ -45,6 +47,7 @@ export const isReading = (id: string) => running.has(id);
  * promise.
  */
 export function readSource(id: string, origin = ''): Promise<void> {
+	const running = reads();
 	const already = running.get(id);
 	if (already) return already;
 	const run = (async () => {
@@ -70,7 +73,7 @@ export function readSource(id: string, origin = ''): Promise<void> {
 
 /** Waits until the source is read or `seconds` have passed, whichever comes first. */
 export async function waitForRead(id: string, seconds: number): Promise<void> {
-	const run = running.get(id);
+	const run = reads().get(id);
 	if (!run || seconds <= 0) return;
 	await Promise.race([run, new Promise((resolve) => setTimeout(resolve, seconds * 1000))]);
 }

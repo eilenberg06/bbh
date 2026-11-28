@@ -2,15 +2,16 @@ import { randomBytes } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SOURCE_KINDS, type Extract, type Source, type SourceFile, type SourceKind } from '#lib/intake.ts';
+import { perBrand } from '../brands/context.ts';
 import { announceChange } from '../draft.ts';
 import { dataDir, dataPath, safeName } from '../files.ts';
 import { readJson, writeJson } from '../store.ts';
 
 /**
- * The sources of the one brand this server works on: the list in `sources.json`, and a folder
- * `sources/<id>/` per source for its uploaded file and whatever reading it produces (pages as
- * pictures, logos cut out of a PDF, a poster frame). Like the brand itself there is one list for
- * the whole server.
+ * The sources of the brand being worked on (the request's, `brands/context.ts`): the list in
+ * `sources.json`, and a folder `sources/<id>/` per source for its uploaded file and whatever
+ * reading it produces (pages as pictures, logos cut out of a PDF, a poster frame), all in that
+ * brand's folder.
  */
 
 const KEY = 'sources.json';
@@ -20,18 +21,20 @@ export const MAX_UPLOAD = 40 * 1024 * 1024;
 
 const load = async (): Promise<Source[]> => (await readJson<Source[]>(KEY)) ?? [];
 
-let last: Promise<unknown> = Promise.resolve();
+/** The end of each brand's queue of changes: brands do not wait for each other. */
+const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
 
 /** Changes the stored list, one change after the other (see `updateDraft`). */
 function update<T>(change: (sources: Source[]) => T): Promise<T> {
-	const run = last.then(async () => {
+	const mine = queue();
+	const run = mine.last.then(async () => {
 		const sources = await load();
 		const result = change(sources);
 		await writeJson(KEY, sources);
 		announceChange();
 		return result;
 	});
-	last = run.catch(() => {});
+	mine.last = run.catch(() => {});
 	return run;
 }
 

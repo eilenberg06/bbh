@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { enterBrand } from '#lib/server/brands/test-support.ts';
+import { TEST_BRAND, enterBrand, inBrand } from '#lib/server/brands/test-support.ts';
 
 const data = vi.hoisted(() => ({ dir: '' }));
 vi.mock('$app/env/private', () => {
@@ -21,13 +21,22 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 const source = (id: string) => ({ id, kind: 'pdf' as const, name: id, addedAt: '', status: 'queued' as const });
 
 describe('upload links', () => {
-	it('makes an address under /upload with a token that checks out', async () => {
+	it("makes an address under the brand's /upload with a token that checks out", async () => {
 		const link = newUploadLink('http://localhost:5173', 'logo');
-		expect(link.url).toBe(`http://localhost:5173/upload/${link.token}`);
+		expect(link.url).toBe(`http://localhost:5173/b/test/upload/${link.token}`);
+		expect(newUploadLink('').url).toMatch(/^\/b\/test\/upload\//);
 		const state = await checkUploadLink(link.token);
 		expect(state.state).toBe('open');
 		expect(state.state !== 'invalid' && state.kind).toBe('logo');
 		expect(link.exp - Date.now() / 1000).toBeGreaterThan(3500);
+	});
+
+	it('is refused under another brand', async () => {
+		const { token } = newUploadLink('');
+		const other = { ...TEST_BRAND, id: 'other', slug: 'other' };
+		expect((await inBrand(data.dir, () => checkUploadLink(token), { brand: other })).state).toBe('invalid');
+		expect((await inBrand(data.dir, () => claimUploadLink(token), { brand: other })).state).toBe('invalid');
+		expect((await checkUploadLink(token)).state).toBe('open');
 	});
 
 	it('refuses a changed token', async () => {

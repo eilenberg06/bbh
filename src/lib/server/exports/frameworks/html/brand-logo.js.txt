@@ -1,0 +1,149 @@
+/*
+ * <brand-logo>: the logo of __TITLE__ as a custom element, for any page, with no build step.
+ *
+ *   <script src="brand-logo.js" defer></script>
+ *   <brand-logo></brand-logo>                  the mark, 2rem high
+ *   <brand-logo show-name></brand-logo>        with the name beside it, in the heading font
+ *   <brand-logo variant="mono"></brand-logo>   in the current text colour
+ *   <brand-logo variant="color"></brand-logo>  always in its own colours
+ *
+ * Size it with CSS: style="height: 3rem" (the width follows), font-size for the name. The default,
+ * variant="auto", shows the logo in its colours, and in one colour where those would vanish: a
+ * dark logo inside an element with the class "dark" (the way brand.css and shadcn switch to dark
+ * mode), a light logo outside one. With no logo chosen yet it shows the name.
+ *
+ * The drawing is inline, so the element needs no other file. It was checked when the brand kit
+ * exported it: it parses and holds no scripts, event attributes or outside references.
+ */
+(() => {
+  "use strict";
+  if (typeof window === "undefined" || !window.customElements || customElements.get("brand-logo")) return;
+
+  /** The brand's name. */
+  const NAME = __NAME__;
+  /**
+   * The logo: `color` in its own colours, `mono` with every paint in currentColor, `ratio` its
+   * width divided by its height, and `tone`, the background it cannot be read on. "__bl__" in the
+   * drawing stands for a prefix that keeps its ids unique on the page. Null without a logo.
+   */
+  const LOGO = __LOGO__;
+
+  const STYLE = `
+    :host {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      height: 2rem;
+      font-size: 1.5rem;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    :host([hidden]) { display: none; }
+    .mark { display: block; height: 100%; flex-shrink: 0; }
+    .mark svg { display: block; width: 100%; height: 100%; }
+    .name {
+      font-family: var(--font-heading, inherit);
+      font-weight: var(--heading-weight, 600);
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+    }
+  `;
+
+  let count = 0;
+  const instances = new Set();
+
+  // One observer for every logo on the page: when a "dark" or "light" class comes or goes
+  // anywhere, each logo looks again at whether it now stands in a dark part.
+  let observer = null;
+  const watch = () => {
+    if (observer || typeof MutationObserver === "undefined") return;
+    observer = new MutationObserver(() => instances.forEach((logo) => logo.update()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
+  };
+
+  class BrandLogo extends HTMLElement {
+    static get observedAttributes() {
+      return ["variant", "show-name"];
+    }
+
+    // Private, so they cannot shadow an Element property (`prefix` is one).
+    #prefix = `bl-${++count}-`;
+    #shown = "";
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
+    }
+
+    connectedCallback() {
+      instances.add(this);
+      watch();
+      this.update(true);
+    }
+
+    disconnectedCallback() {
+      instances.delete(this);
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected) this.update(true);
+    }
+
+    /** Whether the logo stands in a dark part of the page: the nearest "dark" or "light" class decides. */
+    get dark() {
+      const scope = this.closest(".dark, .light");
+      return !!scope && scope.classList.contains("dark");
+    }
+
+    /** Which drawing to show: "color", "mono", or "" for none. */
+    get drawing() {
+      if (!LOGO) return "";
+      const variant = this.getAttribute("variant");
+      if (variant === "color" || variant === "mono") return variant;
+      if (LOGO.tone === "dark") return this.dark ? "mono" : "color";
+      if (LOGO.tone === "light") return this.dark ? "color" : "mono";
+      return "color";
+    }
+
+    update(force) {
+      const drawing = this.drawing;
+      const named = !LOGO || this.hasAttribute("show-name");
+      const state = `${drawing}|${named}`;
+      if (!force && state === this.#shown) return;
+      this.#shown = state;
+
+      const root = this.shadowRoot;
+      root.textContent = "";
+      const style = document.createElement("style");
+      style.textContent = STYLE;
+      root.append(style);
+      if (drawing) {
+        const mark = document.createElement("span");
+        mark.className = "mark";
+        mark.setAttribute("part", "mark");
+        mark.setAttribute("aria-hidden", "true");
+        mark.style.aspectRatio = String(LOGO.ratio);
+        // Only the logo that was checked at export time is ever put in here.
+        mark.innerHTML = LOGO[drawing].split("__bl__").join(this.#prefix);
+        root.append(mark);
+      }
+      if (named) {
+        const name = document.createElement("span");
+        name.className = "name";
+        name.setAttribute("part", "name");
+        name.textContent = NAME;
+        root.append(name);
+      }
+      // The mark alone is a picture of the brand; with the name, the name is its text.
+      if (!named && !this.hasAttribute("aria-label")) {
+        this.setAttribute("role", "img");
+        this.setAttribute("aria-label", NAME);
+      } else if (named && this.getAttribute("aria-label") === NAME) {
+        this.removeAttribute("role");
+        this.removeAttribute("aria-label");
+      }
+    }
+  }
+
+  customElements.define("brand-logo", BrandLogo);
+})();

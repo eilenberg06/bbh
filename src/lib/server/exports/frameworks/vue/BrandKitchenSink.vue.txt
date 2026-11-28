@@ -1,0 +1,251 @@
+<script setup lang="ts">
+/**
+ * Every component of the brand on one page, in every variant and state, set in the brand's own
+ * words: the colour roles, the type, the logo, buttons, badges, fields, a card, and the brand's
+ * blocks. Render it on a page of its own to see the theme at work, light and dark.
+ */
+import type { HTMLAttributes } from "vue"
+import { onBeforeUnmount, onMounted, ref } from "vue"
+import BrandFeatureGrid from "@/components/brand/BrandFeatureGrid.vue"
+import BrandFooter from "@/components/brand/BrandFooter.vue"
+import BrandHero from "@/components/brand/BrandHero.vue"
+import BrandLogo from "@/components/brand/BrandLogo.vue"
+import BrandPricingCard from "@/components/brand/BrandPricingCard.vue"
+import BrandSignIn from "@/components/brand/BrandSignIn.vue"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = defineProps<{ class?: HTMLAttributes["class"] }>()
+
+const ROLES = [
+  ["background", "bg-background text-foreground"],
+  ["foreground", "bg-foreground text-background"],
+  ["primary", "bg-primary text-primary-foreground"],
+  ["secondary", "bg-secondary text-secondary-foreground"],
+  ["muted", "bg-muted text-muted-foreground"],
+  ["accent", "bg-accent text-accent-foreground"],
+  ["card", "bg-card text-card-foreground"],
+  ["destructive", "bg-destructive text-white"],
+] as const
+const CHARTS = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const
+const VARIANTS = ["default", "secondary", "outline", "ghost", "link", "destructive"] as const
+const SIZES = ["sm", "default", "lg"] as const
+const BADGES = ["default", "secondary", "outline"] as const
+
+const words = brand.values.length ? brand.values.map((v) => v.value) : [...brand.personality]
+const code = `<BrandHero headline="${brand.headline}" />`
+
+// A theme switcher of the app (useColorMode, for example) may set the class too: follow the class.
+const dark = ref(false)
+let observer: MutationObserver | undefined
+onMounted(() => {
+  const root = document.documentElement
+  const read = () => (dark.value = root.classList.contains("dark"))
+  read()
+  observer = new MutationObserver(read)
+  observer.observe(root, { attributes: true, attributeFilter: ["class"] })
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+function toggle() {
+  const root = document.documentElement
+  const next = !root.classList.contains("dark")
+  root.classList.toggle("dark", next)
+  root.classList.toggle("light", !next)
+}
+
+const title = "text-muted-foreground font-mono text-xs font-medium tracking-widest uppercase"
+</script>
+
+<template>
+  <div data-slot="brand-kitchen-sink" :class="cn('bg-background text-foreground min-h-svh', props.class)">
+    <header class="bg-background/90 sticky top-0 z-10 border-b backdrop-blur">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+        <BrandLogo show-name class="h-7 text-lg" />
+        <Button variant="outline" size="sm" :aria-pressed="dark" @click="toggle">
+          {{ dark ? "Light mode" : "Dark mode" }}
+        </Button>
+      </div>
+    </header>
+
+    <main class="mx-auto flex max-w-5xl flex-col gap-14 px-6 py-12">
+      <div class="flex flex-col gap-3">
+        <p class="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+          {{ brand.name }} components
+        </p>
+        <h1 class="font-heading text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+          {{ brand.headline }}
+        </h1>
+        <p v-if="brand.body" class="text-muted-foreground max-w-2xl text-lg text-pretty">
+          {{ brand.body }}
+        </p>
+      </div>
+
+      <section id="colors" aria-labelledby="colors-title" class="flex flex-col gap-5">
+        <h2 id="colors-title" :class="title">Colours</h2>
+        <div class="flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div
+              v-for="[role, classes] in ROLES"
+              :key="role"
+              :class="cn('flex h-20 items-end rounded-lg border p-3 text-sm font-medium', classes)"
+            >
+              {{ role }}
+            </div>
+          </div>
+          <div class="flex h-8 overflow-hidden rounded-lg border" role="img" aria-label="Chart colours">
+            <div v-for="chart in CHARTS" :key="chart" :class="cn('flex-1', chart)" />
+          </div>
+        </div>
+      </section>
+
+      <section id="type" aria-labelledby="type-title" class="flex flex-col gap-5">
+        <h2 id="type-title" :class="title">Type</h2>
+        <div class="flex flex-col gap-4">
+          <p class="font-heading text-5xl font-semibold tracking-tight text-balance">
+            {{ brand.headline }}
+          </p>
+          <p class="font-heading text-2xl font-semibold tracking-tight text-balance">
+            {{ brand.purpose || brand.headline }}
+          </p>
+          <p class="max-w-2xl text-base text-pretty">
+            {{ brand.body }}
+          </p>
+          <p class="text-muted-foreground text-sm">
+            {{ brand.mission }}
+          </p>
+          <code class="bg-muted w-fit rounded-sm px-2 py-1 font-mono text-sm">{{ code }}</code>
+        </div>
+      </section>
+
+      <section id="logo" aria-labelledby="logo-title" class="flex flex-col gap-5">
+        <h2 id="logo-title" :class="title">Logo</h2>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="bg-background flex h-32 items-center justify-center rounded-lg border p-4">
+            <BrandLogo show-name class="h-12" />
+          </div>
+          <div class="bg-card flex h-32 items-center justify-center rounded-lg border p-4">
+            <BrandLogo variant="color" class="h-14" />
+          </div>
+          <div class="bg-muted text-foreground flex h-32 items-center justify-center rounded-lg border p-4">
+            <BrandLogo variant="mono" class="h-14" />
+          </div>
+          <div class="bg-primary text-primary-foreground flex h-32 items-center justify-center rounded-lg p-4">
+            <BrandLogo variant="mono" show-name class="h-12" />
+          </div>
+        </div>
+      </section>
+
+      <section id="buttons" aria-labelledby="buttons-title" class="flex flex-col gap-5">
+        <h2 id="buttons-title" :class="title">Buttons</h2>
+        <div class="flex flex-col gap-4">
+          <div v-for="size in SIZES" :key="size" class="flex flex-wrap items-center gap-3">
+            <Button v-for="variant in VARIANTS" :key="variant" :variant="variant" :size="size">
+              {{ brand.action }}
+            </Button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <Button disabled>
+              {{ brand.action }}
+            </Button>
+            <Button variant="outline" disabled>
+              {{ brand.action }}
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="words.length" id="badges" aria-labelledby="badges-title" class="flex flex-col gap-5">
+        <h2 id="badges-title" :class="title">Badges</h2>
+        <div class="flex flex-wrap gap-2">
+          <Badge v-for="(word, i) in words" :key="word" :variant="BADGES[i % 3]">
+            {{ word }}
+          </Badge>
+        </div>
+      </section>
+
+      <section id="fields" aria-labelledby="fields-title" class="flex flex-col gap-5">
+        <h2 id="fields-title" :class="title">Fields</h2>
+        <div class="grid max-w-2xl gap-6 sm:grid-cols-3">
+          <div class="grid gap-2">
+            <Label for="sink-email">Email</Label>
+            <Input id="sink-email" type="email" autocomplete="off" />
+          </div>
+          <div class="grid gap-2">
+            <Label for="sink-disabled">Disabled</Label>
+            <Input id="sink-disabled" disabled :default-value="brand.name" />
+          </div>
+          <div class="grid gap-2">
+            <Label for="sink-invalid">Invalid</Label>
+            <Input id="sink-invalid" aria-invalid="true" :default-value="brand.name.toLowerCase()" />
+          </div>
+        </div>
+      </section>
+
+      <section id="card" aria-labelledby="card-title" class="flex flex-col gap-5">
+        <h2 id="card-title" :class="title">Card</h2>
+        <Card class="max-w-md">
+          <CardHeader>
+            <CardTitle class="font-heading text-xl">
+              {{ brand.headline }}
+            </CardTitle>
+            <CardDescription>{{ brand.mission || brand.body }}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p class="text-sm text-pretty">
+              {{ brand.body }}
+            </p>
+          </CardContent>
+          <CardFooter class="gap-3">
+            <Button>{{ brand.action }}</Button>
+          </CardFooter>
+        </Card>
+      </section>
+
+      <Separator />
+
+      <section id="hero" aria-labelledby="hero-title" class="flex flex-col gap-5">
+        <h2 id="hero-title" :class="title">Hero</h2>
+        <div class="overflow-hidden rounded-xl border">
+          <BrandHero />
+        </div>
+      </section>
+
+      <section id="features" aria-labelledby="features-title" class="flex flex-col gap-5">
+        <h2 id="features-title" :class="title">Feature grid</h2>
+        <div class="overflow-hidden rounded-xl border">
+          <BrandFeatureGrid />
+        </div>
+      </section>
+
+      <section id="pricing" aria-labelledby="pricing-title" class="flex flex-col gap-5">
+        <h2 id="pricing-title" :class="title">Pricing card</h2>
+        <div class="flex flex-wrap items-stretch gap-6">
+          <BrandPricingCard />
+          <BrandPricingCard highlighted />
+        </div>
+      </section>
+
+      <section id="sign-in" aria-labelledby="sign-in-title" class="flex flex-col gap-5">
+        <h2 id="sign-in-title" :class="title">Sign in</h2>
+        <div class="flex flex-wrap items-start gap-6">
+          <BrandSignIn />
+          <BrandSignIn error="That email and password do not match." />
+        </div>
+      </section>
+
+      <section id="footer" aria-labelledby="footer-title" class="flex flex-col gap-5">
+        <h2 id="footer-title" :class="title">Footer</h2>
+        <div class="overflow-hidden rounded-xl border">
+          <BrandFooter />
+        </div>
+      </section>
+    </main>
+  </div>
+</template>

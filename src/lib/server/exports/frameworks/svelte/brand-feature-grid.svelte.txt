@@ -1,0 +1,65 @@
+<!--
+	A grid of what the brand stands for: by default its values, each with what it means and its
+	keywords, under the brand's purpose and mission. Pass `items` to show features of your own in
+	the same form. With nothing to show it renders nothing.
+-->
+<script lang="ts" module>
+	export type BrandFeature = {
+		title: string;
+		text: string;
+		keywords?: readonly string[];
+	};
+</script>
+
+<script lang="ts">
+	import type { HTMLAttributes } from "svelte/elements";
+	import { Badge } from "$UI$/badge/index.js";
+	import * as Card from "$UI$/card/index.js";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	type Props = Omit<HTMLAttributes<HTMLElement>, "title" | "children"> & {
+		title?: string;
+		intro?: string;
+		items?: readonly BrandFeature[];
+	};
+
+	const VALUES: BrandFeature[] = brand.values.map((v) => ({ title: v.value, text: v.meaning, keywords: v.keywords }));
+
+	let { title = brand.purpose, intro = brand.mission, items = VALUES, class: className, ...rest }: Props = $props();
+</script>
+
+{#if items.length}
+	<section data-slot="brand-feature-grid" class={cn("bg-background text-foreground", className)} {...rest}>
+		<div class="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-16">
+			{#if title || intro}
+				<div class="flex max-w-3xl flex-col gap-3">
+					{#if title}
+						<h2 class="font-heading text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+					{/if}
+					{#if intro}
+						<p class="text-muted-foreground text-lg text-pretty">{intro}</p>
+					{/if}
+				</div>
+			{/if}
+			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{#each items as item, i (item.title)}
+					<Card.Root class="h-full">
+						<Card.Header>
+							<span class="text-primary font-mono text-sm">{String(i + 1).padStart(2, "0")}</span>
+							<Card.Title class="font-heading text-xl">{item.title}</Card.Title>
+							<Card.Description class="text-pretty">{item.text}</Card.Description>
+						</Card.Header>
+						{#if item.keywords?.length}
+							<Card.Content class="mt-auto flex flex-wrap gap-1.5">
+								{#each item.keywords as word (word)}
+									<Badge variant="outline">{word}</Badge>
+								{/each}
+							</Card.Content>
+						{/if}
+					</Card.Root>
+				{/each}
+			</div>
+		</div>
+	</section>
+{/if}

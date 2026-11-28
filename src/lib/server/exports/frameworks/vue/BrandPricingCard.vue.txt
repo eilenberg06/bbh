@@ -1,0 +1,91 @@
+<script setup lang="ts">
+/**
+ * One plan or product as a card: its name, what it is, the price, what it includes and the call
+ * to action. The brand kit knows no prices, so `price` is only shown when you pass it; the
+ * included points default to the brand's values.
+ */
+import type { HTMLAttributes } from "vue"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    description?: string
+    /** The price as it should read, for example "€49". Left out, no price is shown. */
+    price?: string
+    /** What the price is per, for example "per month". */
+    period?: string
+    /** A small label at the top, for example "Most chosen". */
+    badge?: string
+    features?: readonly string[]
+    action?: string
+    /** Draws the card in the brand colour's outline, for the plan you recommend. */
+    highlighted?: boolean
+    class?: HTMLAttributes["class"]
+  }>(),
+  {
+    title: () => brand.name,
+    description: () => brand.mission,
+    features: () => brand.values.map((v) => `${v.value}: ${v.meaning}`),
+    action: () => brand.action,
+    highlighted: false,
+  },
+)
+
+const emit = defineEmits<{ action: [] }>()
+</script>
+
+<template>
+  <Card
+    data-slot="brand-pricing-card"
+    :class="cn('w-full max-w-sm', props.highlighted && 'border-primary ring-primary ring-1', props.class)"
+  >
+    <CardHeader>
+      <Badge v-if="props.badge" class="mb-1 w-fit">
+        {{ props.badge }}
+      </Badge>
+      <CardTitle class="font-heading text-2xl">
+        {{ props.title }}
+      </CardTitle>
+      <CardDescription v-if="props.description" class="text-pretty">
+        {{ props.description }}
+      </CardDescription>
+    </CardHeader>
+    <CardContent class="flex flex-col gap-6">
+      <p v-if="props.price" class="flex items-baseline gap-1.5">
+        <span class="font-heading text-4xl font-semibold tracking-tight">{{ props.price }}</span>
+        <span v-if="props.period" class="text-muted-foreground text-sm">{{ props.period }}</span>
+      </p>
+      <template v-if="props.features.length">
+        <Separator v-if="props.price" />
+        <ul class="flex flex-col gap-3 text-sm">
+          <li v-for="feature in props.features" :key="feature" class="flex gap-2.5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              class="text-primary mt-0.5 size-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 8.5 6.5 12 13 4.5" />
+            </svg>
+            <span class="text-pretty">{{ feature }}</span>
+          </li>
+        </ul>
+      </template>
+    </CardContent>
+    <CardFooter class="mt-auto">
+      <Button class="w-full" :variant="props.highlighted ? 'default' : 'outline'" @click="emit('action')">
+        {{ props.action }}
+      </Button>
+    </CardFooter>
+  </Card>
+</template>

@@ -1,0 +1,91 @@
+<!--
+	The logo of the brand, with the drawing inline so it needs no file, in its own colours or in one
+	colour that follows the text colour around it (`text-primary-foreground` on a primary
+	background, for example). The drawing was checked when the brand kit exported it: it parses
+	and holds no scripts, event attributes or outside references.
+-->
+<script lang="ts" module>
+	type Logo = {
+		/** The logo in its own colours. "__bl__" stands for a prefix that keeps its ids unique on the page. */
+		color: string;
+		/** The same drawing with every paint set to currentColor. */
+		mono: string;
+		/** Width divided by height. */
+		ratio: number;
+		/** A dark logo cannot be read on a dark background, a light one not on a light one. */
+		tone: "dark" | "light" | "mixed";
+	};
+
+	const LOGO: Logo | null = __LOGO__;
+</script>
+
+<script lang="ts">
+	import type { HTMLAttributes } from "svelte/elements";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	type Props = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+		/**
+		 * "auto" shows the logo in its colours, and in one colour where those would vanish (a dark
+		 * logo in dark mode). "color" always in its colours, "mono" always in the current text colour.
+		 */
+		variant?: "auto" | "color" | "mono";
+		/** Sets the brand's name beside the mark. Without a logo the name is always shown. */
+		showName?: boolean;
+		/** Classes for the name, for example a size. */
+		nameClass?: string;
+	};
+
+	let { variant = "auto", showName = false, class: className, nameClass, ...rest }: Props = $props();
+
+	// $props.id() is unique per instance; ids in an SVG want letters, digits and dashes only.
+	const uid = $props.id();
+	const id = uid.replace(/[^a-zA-Z0-9_-]/g, "");
+	const drawing = (svg: string, copy: string) => svg.replaceAll("__bl__", `bl-${id}-${copy}-`);
+
+	// Which drawing shows in light mode and which in dark: a dark logo turns to one colour in dark
+	// mode, a light one in light mode.
+	const light = $derived(variant === "auto" ? (LOGO?.tone === "light" ? "mono" : "color") : variant);
+	const dark = $derived(variant === "auto" ? (LOGO?.tone === "dark" ? "mono" : "color") : variant);
+</script>
+
+{#snippet name()}
+	<span class={cn("font-heading leading-none font-semibold tracking-tight whitespace-nowrap", nameClass)}>
+		{brand.name}
+	</span>
+{/snippet}
+
+{#snippet mark(svg: string, copy: string, classes: string)}
+	<span
+		aria-hidden="true"
+		class={cn("block h-full shrink-0 [&>svg]:block [&>svg]:size-full", classes)}
+		style:aspect-ratio={LOGO?.ratio}
+	>
+		<!-- Only the logo that was checked at export time is ever put in here. -->
+		{@html drawing(svg, copy)}
+	</span>
+{/snippet}
+
+{#if !LOGO}
+	<span data-slot="brand-logo" class={cn("inline-flex h-8 items-center text-2xl", className)} {...rest}>
+		{@render name()}
+	</span>
+{:else}
+	<span
+		data-slot="brand-logo"
+		role={showName ? undefined : "img"}
+		aria-label={showName ? undefined : brand.name}
+		class={cn("inline-flex h-8 items-center gap-[0.4em] text-2xl", className)}
+		{...rest}
+	>
+		{#if light === dark}
+			{@render mark(LOGO[light], "a", "")}
+		{:else}
+			{@render mark(LOGO[light], "l", "dark:hidden")}
+			{@render mark(LOGO[dark], "d", "hidden dark:block")}
+		{/if}
+		{#if showName}
+			{@render name()}
+		{/if}
+	</span>
+{/if}

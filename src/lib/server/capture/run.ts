@@ -90,7 +90,7 @@ export async function runBrand(id: string, input: RunInput) {
     await session.settle();
     const fontFiles = mapFontFiles(sitePages, session.cssTexts, session.fonts);
     let families = familyEntries(sitePages, fontFiles);
-    const fontUrl = (f: Entry<FontFamilyValue>) => (f.value.files[0] ? `/api/runs/${id}/files/${f.value.files[0].file}` : undefined);
+    const fontUrl = (f: Entry<FontFamilyValue>) => (f.value.files[0] ? `/capture/api/${id}/files/${f.value.files[0].file}` : undefined);
     find("type", `Found ${plural(families.length, "typeface")}: ${families.map((f) => f.value.family).join(", ")}`);
     for (const f of families) find("type", `${f.value.family} · ${f.value.usage} · weights ${f.value.weights.join(", ")}`, { font: { family: f.value.family, css: fontUrl(f) } });
     let styles = textStyleEntries(sitePages, families);
@@ -124,7 +124,7 @@ export async function runBrand(id: string, input: RunInput) {
     const [observedLogo, favicon, images] = await Promise.all([grabObservedLogo(home), grabFavicon(home), grabImages(sitePages)]);
     if (observedLogo) find("assets", `Found the logo in the header (${observedLogo.value.svg ? "inline SVG" : "image"})`);
     if (favicon) find("assets", "Saved the favicon");
-    if (images.length) find("assets", `Saved ${plural(images.length, "key image")}`, { image: `/api/runs/${id}/files/${images[0].value.file}` });
+    if (images.length) find("assets", `Saved ${plural(images.length, "key image")}`, { image: `/capture/api/${id}/files/${images[0].value.file}` });
     step("assets", "Assets collected", "done");
 
     // 7. Guidelines

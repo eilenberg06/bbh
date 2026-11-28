@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardLogo } from '#lib/studio.ts';
 import {
+	logoStatus,
 	buildFailure,
 	confidenceWord,
 	elapsed,
@@ -141,5 +142,18 @@ describe('small words', () => {
 		expect(confidenceWord(0.9, 0.7)).toBe('sure');
 		expect(confidenceWord(0.5, 0.7)).toBe('not quite sure');
 		expect(confidenceWord(0.2, 0.7)).toBe('a guess');
+	});
+});
+
+describe('logoStatus', () => {
+	it('tells a drawing that failed from one still being drawn', () => {
+		expect(logoStatus({ drawn: true, url: '/mcp/files/logo-1.svg' })).toEqual({ status: 'drawn' });
+		expect(logoStatus({ drawn: false, url: null })).toEqual({ status: 'drawing' });
+		expect(logoStatus({ drawn: false, url: null, failed: 'F13 refused the subject' })).toEqual({ status: 'failed', why: 'F13 refused the subject' });
+	});
+
+	it('takes what this page saw fail when the server has not recorded it yet', () => {
+		expect(logoStatus({ drawn: false, url: null }, 'timed out')).toEqual({ status: 'failed', why: 'timed out' });
+		expect(logoStatus({ drawn: false, url: null, failed: 'from the server' }, 'seen here')).toEqual({ status: 'failed', why: 'from the server' });
 	});
 });

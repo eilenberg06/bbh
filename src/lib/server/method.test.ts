@@ -68,7 +68,7 @@ describe('the skills', () => {
 
 describe('get_guide', () => {
 	it('finds a guide for every word its description promises', () => {
-		const words = ['start', 'existing', 'sources', 'adopt', 'review', 'findings', 'gates', 'publish', 'fresh', 'export', 'kit', ...STEPS, 'strategy', 'logo', 'colours'];
+		const words = ['start', 'existing', 'sources', 'adopt', 'review', 'findings', 'gates', 'publish', 'sign-off', 'fresh', 'export', 'kit', ...STEPS, 'strategy', 'logo', 'colours'];
 		for (const word of words) expect(findGuide(word), word).toBeDefined();
 	});
 
@@ -209,10 +209,13 @@ describe('the "Next:" line', () => {
 		expectRealTools(line);
 	});
 
-	it('for a complete existing brand with nothing open leads to the gates and publishing', () => {
+	it('for a complete existing brand with nothing open leads to the gates and the sign-off', () => {
 		const line = guide(finished('existing'), { findings: [finding('type-scale', 'fonts', 'nice', true)] });
 		expect(line).toContain('get_gates');
 		expect(line).toContain('publish_brand');
+		// The sign-off is a gate itself, so the line never waits for "every gate" before it.
+		expect(line).toContain('ready for the sign-off');
+		expect(line).not.toContain('every gate');
 		expect(line).not.toContain('Not decided yet');
 		const remarks = guide(finished('existing'), { findings: [finding('type-scale', 'fonts', 'nice')] });
 		expect(remarks).toContain('review_brand has 1 open finding.');
@@ -220,7 +223,7 @@ describe('the "Next:" line', () => {
 		expect(remarks).toContain('publish_brand');
 		const published = finished('existing');
 		published.published = { at: '2026-11-28T00:00:00Z' };
-		expect(guide(published, { findings: [] })).toContain('published');
+		expect(guide(published, { findings: [] })).toContain('signed off');
 	});
 
 	it('for a fresh brand walks the steps as before', () => {

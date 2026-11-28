@@ -1,5 +1,7 @@
 import { perform, screen } from './board.ts';
 import { describeError } from './claude.ts';
+import { brandUrl } from './links.ts';
+import type { Image } from './tool.ts';
 import { tools } from './tools.ts';
 
 /**
@@ -13,6 +15,8 @@ export type CallResult = {
 	isError: boolean;
 	/** Files the call produced (a drawn logo, an animation), by name and address. */
 	files: { name: string; url: string; svg: string }[];
+	/** Pictures the reply carries, such as the contact sheet of a step's options. Only when there are any. */
+	images?: Image[];
 	/** What to do next, from the state of the brand. Empty for tools that name their own next step. */
 	next: string;
 };
@@ -42,7 +46,13 @@ export async function callTool(name: string, input: Record<string, unknown>, ori
 		assertInput(tool.input_schema, input ?? {});
 		if (tool.run) {
 			const reply = await tool.run(input ?? {}, { origin });
-			return { text: reply.text, isError: Boolean(reply.isError), files: [], next: tool.standalone ? '' : await nextLine() };
+			return {
+				text: reply.text,
+				isError: Boolean(reply.isError),
+				files: [],
+				...(reply.images?.length ? { images: reply.images } : {}),
+				next: tool.standalone ? '' : await nextLine()
+			};
 		}
 		const outcome = tool.apply!(input ?? {}, await screen());
 		if (!outcome.action) return { text: outcome.text, isError: Boolean(outcome.isError), files: [], next: '' };
@@ -50,7 +60,7 @@ export async function callTool(name: string, input: Record<string, unknown>, ori
 		return {
 			text: note,
 			isError: Boolean(failed),
-			files: shown.map(({ file, svg }) => ({ name: file, url: `${origin}/mcp/files/${file}`, svg })),
+			files: shown.map(({ file, svg }) => ({ name: file, url: brandUrl(origin, `/mcp/files/${file}`), svg })),
 			next: await nextLine()
 		};
 	} catch (e) {

@@ -1,9 +1,9 @@
 ---
 name: brand-review
-description: How to go through what is missing, unclear or wrong in a brand with the person, using review_brand, apply_fix, accept_finding and reopen_finding, how to tell them where they stand with get_gates, and when to publish with publish_brand. Use after adopt_brand, whenever the person asks what is left, and before publishing, on either way in.
+description: How to go through what is missing, unclear or wrong in a brand with the person, using review_brand, apply_fix, accept_finding and reopen_finding, how to tell them where they stand with get_gates, and when to sign it off with publish_brand. Use after adopt_brand, whenever the person asks what is left, and before the sign-off, on either way in.
 ---
 
-# Review, gates and publishing
+# Review, gates and sign-off
 
 The audit reads the brand and its sources fresh every time and says what is missing, unclear or wrong, each finding with what was seen, where, and the ways out. It is a list of questions for the person, not a list of defects for you to clear. Most findings are about their brand's identity: which of two reds is theirs, whether a typeface they cannot license may be replaced, whether a grey that fails contrast on their site may change. Those are theirs to answer, and a brand they did not decide on is one they will not use.
 
@@ -58,10 +58,10 @@ The ids stay the same as long as the cause is the same, so a finding can be pick
 
 `get_gates` says where the brand stands: every gate in order, whether it is passed, and what it still needs, with how complete the brand is in percent. A gate can only be passed once the one before it is. The gates are defined by the server and may change, so name them and count them only as the reply does, never from memory or from this guide. When a gate is passed, tell the person in a sentence and say what the next one is about; that is the sense of progress a long piece of work needs.
 
-## Publishing
+## Sign-off
 
-The design system can be released once every gate is passed. When the reply says so, ask the person whether they want to release it now; never publish because it became possible. `publish_brand` releases it; if anything is still missing it refuses, changes nothing, and lists what is open gate by gate, which is the work left, not an error to apologise for. Once published, the reply gives the addresses of the brand kit, the downloads and the server for building; show them as `brand-presenting` describes.
+The sign-off comes last: the person looks at the whole design system and confirms it. When `get_gates` says everything is ready for it, show them the brand page or the kit and ask whether they confirm it as it is; never sign off because it became possible. `publish_brand` records the sign-off; if anything is still missing it refuses, changes nothing, and lists what is open gate by gate, which is the work left, not an error to apologise for. Once it is signed off, the kit is public and the reply gives the addresses of the brand kit, the downloads and the server for building; show them as `brand-presenting` describes.
 
-Changes after publishing are fine; the review then says whether the gates still all pass. `unpublish_brand` makes it a draft again, only when the person asks for that.
+Changes after the sign-off are fine; the review then says whether anything is open again. `unpublish_brand` takes the sign-off back and makes it a draft again, only when the person asks for that.
 
-Avoid: pasting the review into the chat; fixing findings in a batch; recording a way out the person did not pick; accepting findings to get to the end; naming or counting the gates from memory; publishing without asking.
+Avoid: pasting the review into the chat; fixing findings in a batch; recording a way out the person did not pick; accepting findings to get to the end; naming or counting the gates from memory; signing off without the person's confirmation.

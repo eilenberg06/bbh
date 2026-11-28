@@ -199,7 +199,8 @@ export interface Brand {
 		createdAt: string;
 		durationMs: number;
 		pages: PageRecord[];
-		analysis: { by: 'claude' | 'heuristics'; model?: string; note?: string };
+		/** Who read voice and imagery: a model ('claude' in captures made before Gemini came in), or measurements only. */
+		analysis: { by: 'model' | 'claude' | 'heuristics'; model?: string; note?: string };
 	};
 	strategy?: StrategyBlock;
 	logos: Entry<LogoValue>[];
@@ -243,6 +244,15 @@ export interface Brand {
 	guidelineRules?: { text: string; page: string }[];
 	conflicts: Conflict[];
 }
+
+/** The notes a capture keeps when no model read voice and imagery. Readers match them exactly. */
+export const NOTE_NO_KEY = 'no model key set';
+export const NOTE_FAILED = 'the model call failed';
+/** The same notes as captures made before Gemini came in wrote them. */
+export const OLD_NOTE_NO_KEY = 'ANTHROPIC_API_KEY not set';
+
+/** Whether a model described voice and imagery in this capture (old captures say 'claude'). */
+export const readByModel = (analysis: Brand['meta']['analysis']): boolean => analysis.by !== 'heuristics';
 
 const intoSrgb = toGamut('rgb', 'oklch');
 

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { at } from '#lib/at.ts';
-	import type { Finding } from '#lib/audit.ts';
-	import { openThings, signOffReady, things, type GateSummary } from './nav.ts';
+	import { openThings, signOffReady, things, type FindingLine, type GateSummary } from './nav.ts';
 
 	/**
 	 * The line above every kit page while the design system is not signed off, for the brand's own
@@ -16,7 +15,7 @@
 		gates,
 		complete,
 		published
-	}: { findings: Finding[]; gates: GateSummary[]; complete: boolean; published: { at: string } | null } = $props();
+	}: { findings: FindingLine[]; gates: GateSummary[]; complete: boolean; published: { at: string } | null } = $props();
 
 	const open = $derived(openThings(findings, gates));
 	const ready = $derived(signOffReady(gates, published));

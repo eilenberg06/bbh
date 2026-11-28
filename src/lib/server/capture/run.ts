@@ -1,4 +1,4 @@
-// Orchestrates one brand capture: crawl -> measure -> read guidelines -> Claude -> brand.json
+// Orchestrates one brand capture: crawl -> measure -> read guidelines -> the model -> brand.json
 import fs from "fs";
 import path from "path";
 import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
@@ -22,6 +22,7 @@ import {
 import { parseDeclared, type Declared } from "./analyze/declared";
 import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
+import { NOTE_FAILED, NOTE_NO_KEY } from "#lib/brand-json.ts";
 import { emit, runDir } from "./runs";
 import { isChromatic, parseColor, plural, hexDelta, toOklch } from "./color";
 import { brandName, logoLabel, taglineOf } from "../intake/website/name.ts";
@@ -147,18 +148,18 @@ export async function runBrand(id: string, input: RunInput) {
       declared = parseDeclared(guidePages);
       if (claudeAvailable() && guidePages.length) {
         claudeDeclared = readGuidelines(guidePages.map((p) => ({ url: p.url, text: p.text })), declared).catch((e) => {
-          find("guide", `Claude couldn't read the guidelines (${errMsg(e)}); using the built-in parser`);
+          find("guide", `The model couldn't read the guidelines (${errMsg(e)}); using the built-in parser`);
           return declared!;
         });
       }
       find("guide", `Read ${plural(guidePages.length, "guideline page")}: ${guidePages.map((p) => new URL(p.url).pathname).join(", ")}`);
     }
 
-    // 8. Claude brand analysis (runs while we compare)
+    // 8. The model's brand analysis (runs while we compare)
     const copy = copyEntries(sitePages);
     let analysisP: Promise<Analysis | null> = Promise.resolve(null);
     if (claudeAvailable()) {
-      step("voice", "Asking Claude to read tone of voice, imagery and signature moves");
+      step("voice", "Asking the model to read tone of voice, imagery and signature moves");
       analysisP = analyseBrand({
         url: input.url,
         runDir: dir,
@@ -172,7 +173,7 @@ export async function runBrand(id: string, input: RunInput) {
         })),
         tokenSummary: tokenSummary(colors, families, styles, buttons, shape.radii.map((r) => r.value.px), motion.durations.map((d) => d.value.value)),
       }).catch((e) => {
-        find("voice", `Claude analysis failed (${errMsg(e)}); falling back to measured heuristics`);
+        find("voice", `The model's analysis failed (${errMsg(e)}); falling back to measured heuristics`);
         return null;
       });
     }
@@ -218,7 +219,7 @@ export async function runBrand(id: string, input: RunInput) {
       } else logos.push(observedLogo);
     }
 
-    // Final Claude result
+    // Final model result
     const voice: Entry<VoiceTrait>[] = [];
     let imagery: Entry<ImageryValue> | null = null;
     let moves: Entry<SignatureMove>[] = [];
@@ -248,14 +249,14 @@ export async function runBrand(id: string, input: RunInput) {
       find("voice", `Signature moves: ${moves.map((m) => m.value.title).join(" · ")}`);
       step("voice", "Voice, imagery and signature moves described", "done");
     } else {
-      if (!claudeAvailable()) step("voice", "Voice and imagery need Claude (ANTHROPIC_API_KEY not set)", "skipped");
-      else step("voice", "Claude analysis unavailable", "skipped");
+      if (!claudeAvailable()) step("voice", "Voice and imagery need a model key (GEMINI_API_KEY or ANTHROPIC_API_KEY), and none is set", "skipped");
+      else step("voice", "The model's analysis is unavailable", "skipped");
       moves = heuristicMoves(colors, families, styles, buttons, shape.radii.map((r) => r.value.px), motion, sitePages);
       if (moves.length) find("voice", `Derived ${plural(moves.length, "signature move")} from the measurements`);
     }
 
     // The name: what the site states plainly (og:site_name, the logo's label, the part of the
-    // titles that recurs) before Claude's reading and before guessing from one title, which often
+    // titles that recurs) before the model's reading and before guessing from one title, which often
     // carries a tagline beside the name.
     const allPages = [...sitePages, ...guidePages];
     const named = brandName({
@@ -289,7 +290,7 @@ export async function runBrand(id: string, input: RunInput) {
         createdAt: new Date().toISOString(),
         durationMs: Date.now() - t0,
         pages: [...sitePages, ...guidePages].map((p) => ({ url: p.url, title: p.title, kind: p.kind, screenshot: p.screenshot, thumb: p.thumb })),
-        analysis: analysis ? { by: "claude", model: MODEL } : { by: "heuristics", note: claudeAvailable() ? "Claude call failed" : "ANTHROPIC_API_KEY not set" },
+        analysis: analysis ? { by: "model", model: MODEL } : { by: "heuristics", note: claudeAvailable() ? NOTE_FAILED : NOTE_NO_KEY },
       },
       logos,
       colors: sortColors(colors),

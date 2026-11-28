@@ -57,6 +57,18 @@ export function reviewLine(logo: BoardLogo): Verdict {
  */
 export const imported = (logo: BoardLogo) => logo.drawn && logo.attempts.length === 0;
 
+/**
+ * Where a logo is: drawn, still being drawn, or failed with the reason. The server records a
+ * failure on the logo (`failed`); a drawing this page started and saw fail may know it first.
+ */
+export type LogoStatus = { status: 'drawn' } | { status: 'drawing' } | { status: 'failed'; why: string };
+
+export function logoStatus(logo: Pick<BoardLogo, 'drawn' | 'url' | 'failed'>, failedHere?: string): LogoStatus {
+	if (logo.drawn && logo.url) return { status: 'drawn' };
+	const why = logo.failed?.trim() || failedHere?.trim();
+	return why ? { status: 'failed', why } : { status: 'drawing' };
+}
+
 /** The next free option letter of a logo: A, B, C, then on after every letter in use. */
 export function nextLabel(logo: Pick<BoardLogo, 'animationIdeas' | 'animations'>): string {
 	const used = new Set([...logo.animationIdeas, ...logo.animations].map((entry) => entry.label.toUpperCase()));

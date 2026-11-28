@@ -18,9 +18,10 @@
 <div class="grid gap-5">
 	<div class="grid gap-2">
 		{#each MODES as mode (mode)}
-			<div class="grid grid-cols-[3rem_1fr] items-center gap-3">
+			<!-- minmax(0, 1fr): the bar is as wide as there is room, never as wide as its slivers would like. -->
+			<div class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3">
 				<span class="eyebrow text-muted-foreground">{mode}</span>
-				<div class="flex h-14 overflow-hidden rounded-lg border border-border" role="img" aria-label="The colours by share of a screen, {mode}">
+				<div class="flex h-14 min-w-0 overflow-hidden rounded-lg border border-border" role="img" aria-label="The colours by share of a screen, {mode}">
 					{#each shares as share (share.tokens.join())}
 						<span
 							class="h-full min-w-px"
@@ -54,7 +55,7 @@
 				</span>
 				<span class="min-w-0">
 					<span class="block text-sm"><span class="font-medium tabular-nums">{percent(restShare)}</span> Small details</span>
-					<span class="block font-mono text-[11px] text-muted-foreground">{rest.flatMap((share) => share.tokens).join(', ')}</span>
+					<span class="block font-mono text-[11px] break-words text-muted-foreground">{rest.flatMap((share) => share.tokens).join(', ')}</span>
 				</span>
 			</li>
 		{/if}

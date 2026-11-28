@@ -4,9 +4,6 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { page } from '$app/state';
-	import type { Draft } from '#lib/brand.ts';
-	import type { Copy } from '#lib/components/brand/kit.ts';
 	import EmptyState from '#lib/components/kit/blocks/EmptyState.svelte';
 	import FeatureGrid from '#lib/components/kit/blocks/FeatureGrid.svelte';
 	import Footer from '#lib/components/kit/blocks/Footer.svelte';
@@ -16,8 +13,7 @@
 	import Statistics from '#lib/components/kit/blocks/Statistics.svelte';
 	import Testimonial from '#lib/components/kit/blocks/Testimonial.svelte';
 	import { blockContent, figureTexts, figuresIn } from '#lib/components/kit/blocks/content.ts';
-	import { onDarkLogo } from '#lib/components/kit/shell/nav.ts';
-	import type { ExportEntry } from '#lib/exports.ts';
+	import type { SinkProps } from './index.ts';
 
 	/**
 	 * The kitchen sink's blocks: whole pieces of the brand's site built from the components above
@@ -26,17 +22,15 @@
 	 * shows its real logo, never a stand-in; the hero, feature grid, pricing card, sign-in and
 	 * footer are the blocks the React export ships, with the same names and words.
 	 *
-	 * A section gets the name and the copy. The values, the strategy and the logo are read from the
-	 * kit's page data when it is there (`data.draft`, `data.logo`, `data.exports` of the kit
-	 * layout), so the blocks are complete on the kit and still render with the copy alone.
+	 * A section gets the name and the copy, and from the kit the brand (`draft`: its values and
+	 * strategy) and its logo, so the blocks are complete on the kit and still render with the copy
+	 * alone.
 	 */
-	let { name, copy }: { name: string; copy: Copy } = $props();
+	let { name, copy, draft: given, logo }: SinkProps = $props();
 
-	type KitData = { draft?: Draft | null; logo?: string | null; exports?: ExportEntry[] };
-	const data = $derived((page.data ?? {}) as KitData);
 	// Only the brand these words are of: a page that shows another brand's section keeps to the copy.
-	const draft = $derived(data.draft?.name === name ? data.draft : null);
-	const content = $derived(blockContent(name, copy, draft, draft && { light: data.logo, dark: onDarkLogo(data.exports ?? []) }));
+	const draft = $derived(given?.name === name ? given : null);
+	const content = $derived(blockContent(name, copy, draft, draft && logo ? { light: logo.light, dark: logo.dark ?? null } : null));
 	const hasNumbers = $derived(figuresIn(figureTexts(content)).length >= 2);
 </script>
 

@@ -52,7 +52,7 @@
 			<div class="grid min-w-0 gap-1">
 				<p class="heading truncate text-xl">{draft.name}</p>
 				<p class="text-xs text-muted-foreground">
-					{draft.path === 'existing' ? 'Built from its own material' : 'Built from an idea'} · {studio.state.completeness}% complete{draft.published ? ' · published' : ''}
+					{draft.path === 'existing' ? 'Built from its own material' : 'Built from an idea'} · {studio.state.completeness}% complete{draft.published ? ' · signed off' : ''}
 				</p>
 			</div>
 		</div>

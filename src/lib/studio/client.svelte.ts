@@ -219,7 +219,11 @@ export class Studio {
 
 	/** Forgets the conversation. The brand stays as it is. */
 	async clearChat(): Promise<void> {
-		await fetch(at('/studio/api/chat'), { method: 'DELETE' });
-		this.messages = [];
+		await this.#during('chat', async () => {
+			const response = await fetch(at('/studio/api/chat'), { method: 'DELETE' });
+			// The server kept the conversation, so the list stays as well: a reload would bring it back.
+			if (!response.ok) throw new Error((await response.text()) || 'The conversation could not be forgotten.');
+			this.messages = [];
+		});
 	}
 }

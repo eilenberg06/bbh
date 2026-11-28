@@ -13,6 +13,7 @@ import {
 	monogram,
 	noticeLine,
 	serverName,
+	stillNeeded,
 	viewStatus,
 	viewsOf,
 	type GateEntry
@@ -221,5 +222,22 @@ describe('small helpers', () => {
 		const flat = { ...DEFAULT_LOOK, surface: { ...DEFAULT_LOOK.surface, shadow: { sm: 'none', md: 'none', lg: 'none' } } };
 		expect(bodyVars(flat, 'dark')['--shadow-sm']).toBe('0 0 #0000');
 		expect(bodyVars(flat, 'dark')['--background']).toBe(DEFAULT_LOOK.colors.dark.background);
+	});
+});
+
+describe('stillNeeded', () => {
+	const entry = (gate: Gate, missing: string[]): GateEntry => ({ gate, reached: true, passed: false, missing, index: 0, views: [], current: true });
+	const signoff = GATES.find((gate) => gate.needs.some((need) => need.kind === 'signoff'))!;
+	const colour = GATES.find((gate) => gate.id === 'colors')!;
+
+	it('counts the blockers of earlier gates under the sign-off instead of listing them', () => {
+		const missing = ['colors: Text fails contrast', 'logo: No logo', 'voice: Not decided', SIGN_OFF_MISSING];
+		expect(stillNeeded(entry(signoff, missing))).toEqual({ lines: [SIGN_OFF_MISSING], elsewhere: 3 });
+		expect(stillNeeded(entry(signoff, [SIGN_OFF_MISSING]))).toEqual({ lines: [SIGN_OFF_MISSING], elsewhere: 0 });
+	});
+
+	it('lists a gate of its own area in full', () => {
+		const missing = ['not decided: colors', 'colors: Text fails contrast'];
+		expect(stillNeeded(entry(colour, missing))).toEqual({ lines: missing, elsewhere: 0 });
 	});
 });

@@ -64,7 +64,7 @@ describe('buildExtract', () => {
 
 	it('says what the capture skipped', () => {
 		const extract = buildExtract(brand, { captureDir, sourceDir, maxText: 20_000 });
-		expect(extract.notes.join(' ')).toMatch(/no Anthropic key/);
+		expect(extract.notes.join(' ')).toMatch(/no model key/);
 		expect(extract.notes.join(' ')).toMatch(/No large pictures/);
 	});
 

@@ -1,0 +1,123 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Draft } from '#lib/brand.ts';
+import type { Source } from '#lib/intake.ts';
+import { answered, competitorColors, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
+
+const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
+const existingSources = () => JSON.parse(readFileSync('fixtures/existing/sources.json', 'utf8')) as Source[];
+
+describe('ruleParts', () => {
+	it('cuts a rule into what to do and what not to', () => {
+		expect(ruleParts('One dry remark per page, never two.')).toEqual({ dos: ['One dry remark per page.'], donts: ['Never two.'] });
+		expect(ruleParts('No exclamation marks, no urgency.')).toEqual({ dos: [], donts: ['No exclamation marks.', 'No urgency.'] });
+	});
+
+	it('keeps a negation inside a clause as part of what to do', () => {
+		expect(ruleParts('Says what a tool cannot do.')).toEqual({ dos: ['Says what a tool cannot do.'], donts: [] });
+		expect(ruleParts('The joke never replaces the information.')).toEqual({ dos: ['The joke never replaces the information.'], donts: [] });
+	});
+
+	it('keeps a plain list as one rule and reads several sentences', () => {
+		expect(ruleParts('Short, warm and direct. Avoid jargon; never shout')).toEqual({
+			dos: ['Short, warm and direct.'],
+			donts: ['Avoid jargon.', 'Never shout.']
+		});
+		expect(ruleParts('Talk like a neighbour — not a brochure.')).toEqual({ dos: ['Talk like a neighbour.'], donts: ['Not a brochure.'] });
+		expect(ruleParts('')).toEqual({ dos: [], donts: [] });
+	});
+});
+
+describe('wordLists', () => {
+	it('finds the words the guideline forbids, with the sentence', () => {
+		const lists = wordLists([
+			{ text: 'We write like we talk across the counter: warm, short, a little dry. We never say artisanal.', from: 'Brand guidelines' }
+		]);
+		expect(lists.use).toEqual([]);
+		expect(lists.avoid).toEqual([{ word: 'artisanal', quote: 'We never say artisanal.', from: 'Brand guidelines' }]);
+	});
+
+	it('reads pairs, lists and quoted words', () => {
+		const lists = wordLists([
+			{
+				text: 'Say loaf, not product. Don’t write “cheap” or “budget”. Avoid words like synergy and disrupt.\nBanned words: premium, world-class\nWe always say neighbours.',
+				from: 'notes'
+			}
+		]);
+		expect(lists.use.map((t) => t.word)).toEqual(['loaf', 'neighbours']);
+		expect(lists.use[0].instead).toBe('product');
+		expect(lists.avoid.map((t) => t.word)).toEqual(['product', 'cheap', 'budget', 'synergy', 'disrupt', 'premium', 'world-class']);
+		expect(lists.avoid[0].instead).toBe('loaf');
+	});
+
+	it('ignores rules that are about something else, and a negated pair', () => {
+		const lists = wordLists([
+			{ text: 'Never stretch the logo. Never use red on green. We never say cheap, not even once. Do not call it anything else.', from: 'x' }
+		]);
+		expect(lists.use).toEqual([]);
+		expect(lists.avoid.map((t) => t.word)).toEqual(['cheap']);
+	});
+
+	it('finds nothing in the existing fixture’s leaflet, which states no word rules', () => {
+		expect(wordLists(materialTexts(null, existingSources()))).toEqual({ use: [], avoid: [] });
+		expect(materialTexts(null, existingSources()).map((m) => m.from)).toEqual(['About us (leaflet)']);
+	});
+});
+
+describe('competitorColors', () => {
+	it('draws a swatch for every named colour', () => {
+		expect(competitorColors('signal red, white')).toEqual([
+			{ label: 'signal red', hex: '#ff0000' },
+			{ label: 'white', hex: '#ffffff' }
+		]);
+		expect(competitorColors('orange, dark grey')).toEqual([
+			{ label: 'orange', hex: '#ffa500' },
+			{ label: 'dark grey', hex: '#a9a9a9' }
+		]);
+		expect(competitorColors('brown and white')).toHaveLength(2);
+	});
+
+	it('takes hex values as written and leaves words without a colour bare', () => {
+		expect(competitorColors('#B4472B and a sort of mood')).toEqual([{ label: '#B4472B', hex: '#b4472b' }, { label: 'a sort of mood' }]);
+		expect(competitorColors('')).toEqual([]);
+	});
+});
+
+describe('texts to take away', () => {
+	it('writes the story and the values of a finished brand', () => {
+		const draft = fresh();
+		const story = storyText(draft);
+		expect(story).toContain('# Halde: story');
+		expect(story).toContain('## Purpose\n\nGood tools should be worked');
+		expect(story).toContain('- **Hilti Fleet Management** (signal red, white): Enterprise contracts');
+		expect(story).toContain('| Serviced | Every tool leaves the depot');
+		expect(valuesText([{ value: 'A|B', meaning: 'x', keywords: ['k'] }])).toContain('| A\\|B | x | k |');
+		expect(answered(draft.strategy)).toHaveLength(7);
+	});
+
+	it('writes a brief with only what is decided', () => {
+		const draft = fresh();
+		const brief = voiceBrief(draft, { use: [], avoid: [{ word: 'artisanal', quote: '', from: '' }] });
+		expect(brief).toContain('# Writing for Halde');
+		expect(brief).toContain('- **Unhurried.** No exclamation marks. No urgency.');
+		expect(brief).toContain('- Never use: artisanal');
+		const paired = voiceBrief(draft, wordLists([{ text: 'Say borrow, not rent. We never say cheap.', from: 'x' }]));
+		expect(paired).toContain('- Say borrow, not rent\n- Never use: cheap');
+		expect(brief).toContain('- Button: Borrow properly');
+		const bare = voiceBrief({ ...draft, strategy: {}, chosen: {}, idea: '' }, { use: [], avoid: [] });
+		expect(bare).not.toContain('## Voice');
+		expect(bare).not.toContain('Lines that sound right');
+	});
+
+	it('says where a captured decision came from', () => {
+		const sources = existingSources();
+		expect(whereFrom(undefined, sources)).toBeUndefined();
+		expect(whereFrom({ from: 'generated', sources: [], confidence: 1 }, sources)).toBeUndefined();
+		expect(whereFrom({ from: 'captured', sources: ['text-92922b50'], confidence: 0.9, note: 'the leaflet names three bakeries' }, sources)).toBe(
+			'Read from About us (leaflet) (stated outright). The leaflet names three bakeries.'
+		);
+		expect(whereFrom({ from: 'captured', sources: ['gone'], confidence: 0.4 }, sources)).toBe(
+			'Read from the brand’s material (read between the lines, worth confirming).'
+		);
+	});
+});

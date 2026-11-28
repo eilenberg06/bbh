@@ -38,7 +38,7 @@ export const variables = defineEnvVars({
 	},
 	MCP_KEY: {
 		schema: optional,
-		description: 'Secret that opens the MCP endpoint from anywhere, as /mcp/<key>. Unset: localhost only'
+		description: 'Secret that signs upload and capture-file links, so they survive a restart. Unset: a secret per process. It no longer opens any MCP endpoint: each brand has its own keys'
 	},
 	ADMIN_EMAILS: {
 		schema: optional,

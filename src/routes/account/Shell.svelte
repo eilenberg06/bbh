@@ -1,0 +1,84 @@
+<script lang="ts">
+	import Moon from '@lucide/svelte/icons/moon';
+	import Shapes from '@lucide/svelte/icons/shapes';
+	import Sun from '@lucide/svelte/icons/sun';
+	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { withParams, type Mode } from './forms.ts';
+
+	/**
+	 * The frame of the account pages: the studio's name, light or dark, and who is signed in. Neutral
+	 * shadcn look like /start: no brand dresses these pages. `width` is the column: narrow for the
+	 * sign-in forms, wide for the lists.
+	 */
+	let {
+		mode,
+		user,
+		width = 'narrow',
+		children
+	}: {
+		mode: Mode;
+		user: { email: string; admin: boolean } | null;
+		width?: 'narrow' | 'wide';
+		children: Snippet;
+	} = $props();
+
+	const MODES = [
+		{ id: 'light', name: 'Light', icon: Sun },
+		{ id: 'dark', name: 'Dark', icon: Moon }
+	] as const;
+
+	// The address of this page in the other mode, keeping `next`: a plain link, so it works without script.
+	const modeHref = (id: Mode) => withParams(page.url, page.url.pathname, { mode: id === 'dark' ? 'dark' : null });
+	const here = (path: string) => withParams(page.url, path, { next: null, invite: null });
+</script>
+
+<div class={['chrome min-h-screen bg-background text-foreground', mode]}>
+	<header class="border-b border-border">
+		<div class={['mx-auto flex h-14 items-center gap-3 px-4 sm:px-6', width === 'wide' ? 'max-w-5xl' : 'max-w-3xl']}>
+			<a href={here('/start')} class="flex shrink-0 items-center gap-2 text-sm font-semibold">
+				<span class="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
+					<Shapes class="size-4" aria-hidden="true" />
+				</span>
+				<span class="max-sm:sr-only">Brand studio</span>
+			</a>
+			<div class="ms-auto flex min-w-0 items-center gap-2">
+				<nav class="inline-flex shrink-0 rounded-md border border-border p-0.5" aria-label="Colour mode">
+					{#each MODES as { id, name, icon: Icon } (id)}
+						<a
+							href={modeHref(id)}
+							data-sveltekit-replacestate
+							data-sveltekit-reset="false"
+							aria-current={mode === id ? 'true' : undefined}
+							class={[
+								'inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs font-medium transition-colors',
+								mode === id ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'
+							]}
+						>
+							<Icon class="size-3.5" aria-hidden="true" />
+							<span class="max-sm:sr-only">{name}</span>
+						</a>
+					{/each}
+				</nav>
+				{#if user}
+					{#if user.admin}
+						<Button variant="ghost" size="sm" href={here('/admin')}>Team</Button>
+					{/if}
+					<Button variant="ghost" size="sm" href={here('/account')} class="min-w-0">
+						<span class="truncate max-sm:sr-only">{user.email}</span><span class="sm:hidden">Account</span>
+					</Button>
+					<form method="POST" action={withParams(page.url, '/signout', { next: null, invite: null })}>
+						<Button type="submit" variant="outline" size="sm">Sign out</Button>
+					</form>
+				{:else}
+					<Button variant="ghost" size="sm" href={here('/signin')}>Sign in</Button>
+				{/if}
+			</div>
+		</div>
+	</header>
+
+	<main class={['mx-auto grid grid-cols-1 gap-8 px-4 pt-10 pb-24 sm:px-6 sm:pt-16', width === 'wide' ? 'max-w-5xl' : 'max-w-md']}>
+		{@render children()}
+	</main>
+</div>

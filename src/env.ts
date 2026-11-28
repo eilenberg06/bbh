@@ -39,5 +39,29 @@ export const variables = defineEnvVars({
 	MCP_KEY: {
 		schema: optional,
 		description: 'Secret that opens the MCP endpoint from anywhere, as /mcp/<key>. Unset: localhost only'
+	},
+	ADMIN_EMAILS: {
+		schema: optional,
+		description: 'Our team (admins across all brands): email:+phone pairs, comma-separated. The code for their second factor goes to that phone'
+	},
+	VONAGE_API_KEY: {
+		schema: optional,
+		description: 'Vonage API key, for the one-time codes admins need to sign in. Unset: admins cannot sign in'
+	},
+	VONAGE_API_SECRET: {
+		schema: optional,
+		description: 'Vonage API secret, with VONAGE_API_KEY'
+	},
+	VONAGE_CHANNEL: {
+		schema: optional,
+		description: 'How the code is sent: sms (default), whatsapp or email'
+	},
+	VONAGE_WHATSAPP_FROM: {
+		schema: optional,
+		description: 'The WhatsApp sender number Vonage sends from, needed when VONAGE_CHANNEL is whatsapp'
+	},
+	VONAGE_BASE_URL: {
+		schema: optional,
+		description: 'Address of the Vonage Verify v2 API. Defaults to https://api.nexmo.com/v2/verify; set only to try a stand-in'
 	}
 });

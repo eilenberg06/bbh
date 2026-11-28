@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BadgeCheck from '@lucide/svelte/icons/badge-check';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
@@ -8,21 +9,36 @@
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { entryView, gateEntries, serverName } from './shell/frame.ts';
 
 	/**
-	 * The end of the way: what is complete and what is not, gate by gate, publishing the design
-	 * system once every gate is passed, and the ways out: the brand kit, the downloads, and the
-	 * address of the MCP server that coding agents build with.
+	 * The end of the way: what is complete and what is not, gate by gate, the sign-off (a person
+	 * confirms the whole design system; `publish_brand`), which opens once nothing but the sign-off
+	 * is left, and the ways out: the brand kit, the downloads, and the address of the MCP server
+	 * that coding agents build with.
 	 */
 	let { studio }: { studio: Studio } = $props();
 
 	const draft = $derived(studio.state.draft);
 	const entries = $derived(gateEntries(studio.state));
-	const complete = $derived(studio.state.gates.length > 0 && studio.state.gates.every((gate) => gate.passed));
-	const open = $derived(entries.filter((entry) => !entry.passed));
+	const complete = $derived(isComplete(studio.state.gates));
+	const ready = $derived(readyToSignOff(studio.state.gates));
+	/**
+	 * What each gate has left of its own: not the sign-off itself, and not what an earlier gate
+	 * already lists (the sign-off looks at every finding, so it would repeat them all).
+	 */
+	const own = $derived.by(() => {
+		const said = new Set<string>();
+		return entries.map((entry) => {
+			const lines = workLeft(entry).filter((line) => !said.has(line));
+			for (const line of lines) said.add(line);
+			return lines;
+		});
+	});
+	const open = $derived(entries.filter((entry) => own[entry.index].length > 0));
 	const mcp = $derived(`${page.url.origin}${at('/mcp/build')}`);
 	const command = $derived(`claude mcp add --transport http ${serverName(draft)} ${mcp}`);
 	const busy = $derived(studio.isBusy('publish_brand') || studio.isBusy('unpublish_brand'));
@@ -52,21 +68,27 @@
 		<section class="grid gap-4">
 			<div class="grid gap-2">
 				<h1 class="heading text-2xl sm:text-3xl">
-					{#if draft.published}
-						{draft.name} is published
-					{:else if complete}
-						{draft.name} is complete
+					{#if draft.published && complete}
+						{draft.name} is signed off
+					{:else if draft.published}
+						{draft.name} has changed since it was signed off
+					{:else if ready}
+						{draft.name} is ready to sign off
 					{:else}
 						{open.length === 1 ? 'One gate is' : `${open.length} gates are`} still open
 					{/if}
 				</h1>
 				<p class="max-w-prose text-muted-foreground">
-					{#if draft.published}
-						Released on {date(draft.published.at)}. The kit and the build server no longer call it a draft.
-					{:else if complete}
-						Every gate is passed. Publish it, and the kit and the server for building with it stop calling it a draft.
+					{#if draft.published && complete}
+						Signed off on {date(draft.published.at)}. The kit is public, and the kit and the build server no longer call it a draft.
+					{:else if draft.published}
+						Signed off on {date(draft.published.at)}, but since then something was changed or found that holds a gate. Settle it below,
+						or take the sign-off back while you work on it.
+					{:else if ready}
+						Everything up to the sign-off is passed. Look at the whole design system once more (the kit shows all of it); when it is
+						right, sign it off. Then the kit is public and the server for building with it is out of draft.
 					{:else}
-						The design system can be published once every gate is passed. Until then the kit shows it as a draft.
+						The sign-off opens once every gate before it is passed. Until then the kit shows the design system as a draft.
 					{/if}
 				</p>
 			</div>
@@ -80,47 +102,55 @@
 
 			<div class="flex flex-wrap items-center gap-2">
 				{#if draft.published}
-					<Button variant="outline" disabled={busy} onclick={() => studio.act('unpublish_brand')}>Back to draft</Button>
+					<Button variant="outline" disabled={busy} onclick={() => studio.act('unpublish_brand')}>Take the sign-off back</Button>
+					<span class="text-sm text-muted-foreground">The brand is a draft again until it is signed off anew.</span>
 				{:else}
-					<Button disabled={!complete || busy} onclick={() => studio.act('publish_brand')}>
-						{studio.isBusy('publish_brand') ? 'Publishing…' : 'Publish the design system'}
+					<Button disabled={!ready || busy} onclick={() => studio.act('publish_brand')}>
+						<BadgeCheck aria-hidden="true" />{studio.isBusy('publish_brand') ? 'Signing off…' : 'Sign off the design system'}
 					</Button>
-					{#if !complete}<span class="text-sm text-muted-foreground">Opens when every gate below is passed.</span>{/if}
+					<span class="text-sm text-muted-foreground">
+						{ready ? 'You confirm the whole design system; the kit becomes public.' : 'Opens when every gate before the sign-off is passed.'}
+					</span>
 				{/if}
 			</div>
 		</section>
 
 		<section class="grid gap-3" aria-labelledby="finish-gates">
 			<h2 id="finish-gates" class="heading text-lg">Gate by gate</h2>
-			<ol class="grid gap-2">
+			<!-- One compact row per gate, so a dozen and more stay easy to scan. -->
+			<ol class="grid divide-y rounded-lg border bg-card text-card-foreground shadow-sm">
 				{#each entries as entry (entry.gate.id)}
-					<li class="grid gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
-						<div class="flex items-center gap-3">
+					{@const left = own[entry.index]}
+					{@const waiting = !entry.passed && !entry.reached && entry.missing.length === 0}
+					{@const view = entryView(studio.state, entry)}
+					<li class="grid gap-1.5 px-4 py-2.5">
+						<div class="flex min-h-8 items-center gap-3">
 							<span
 								class={[
-									'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-									entry.passed ? 'bg-primary text-primary-foreground' : 'border text-muted-foreground'
+									'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold tabular-nums',
+									entry.passed ? 'bg-primary text-primary-foreground' : waiting ? 'border border-primary text-primary' : 'border text-muted-foreground'
 								]}
 							>
-								{#if entry.passed}<Check class="size-3.5" aria-hidden="true" />{:else}{entry.index + 1}{/if}
+								{#if entry.passed || waiting}<Check class="size-3" aria-hidden="true" />{:else}{entry.index + 1}{/if}
 							</span>
-							<p class="heading min-w-0 flex-1 truncate">{entry.gate.title}</p>
+							<p class="min-w-0 flex-1 truncate text-sm font-medium">{entry.gate.title}</p>
 							{#if entry.passed}
 								<Badge variant="secondary">Passed</Badge>
+							{:else if waiting}
+								<Badge variant="outline">Done, waits</Badge>
+							{:else if !left.length}
+								<Badge variant="outline">{ready ? 'Ready' : 'Later'}</Badge>
 							{:else if !entry.reached}
 								<Badge variant="outline">Later</Badge>
-							{:else}
-								<Button size="sm" variant="outline" onclick={() => studio.go(entryView(studio.state, entry))}>
-									Go to {VIEW_NAMES[entryView(studio.state, entry)]}
-								</Button>
+							{:else if view !== 'finish'}
+								<Button size="sm" variant="outline" onclick={() => studio.go(view)}>Go to {VIEW_NAMES[view]}</Button>
 							{/if}
 						</div>
-						{#if !entry.passed && entry.missing.length}
+						{#if left.length}
 							<ul class="grid list-disc gap-0.5 ps-12 text-sm text-muted-foreground">
-								{#each entry.missing as line, i (i)}<li class="break-words">{line}</li>{/each}
+								{#each left.slice(0, 4) as line, i (i)}<li class="break-words">{line}</li>{/each}
+								{#if left.length > 4}<li class="list-none">and {left.length - 4} more</li>{/if}
 							</ul>
-						{:else if !entry.passed && !entry.reached}
-							<p class="ps-9 text-sm text-muted-foreground">Comes after {entries[entry.index - 1]?.gate.title}.</p>
 						{/if}
 					</li>
 				{/each}
@@ -130,7 +160,7 @@
 		<section class="grid gap-3" aria-labelledby="finish-ways">
 			<h2 id="finish-ways" class="heading text-lg">Take it with you</h2>
 			{#if !draft.published}
-				<p class="text-sm text-muted-foreground">All of this works already; it says "draft" until the design system is published.</p>
+				<p class="text-sm text-muted-foreground">All of this works already; it says "draft" until the design system is signed off.</p>
 			{/if}
 			<div class="grid gap-3 sm:grid-cols-3">
 				{#each WAYS as way (way.path)}

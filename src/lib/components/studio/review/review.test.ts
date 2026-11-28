@@ -41,12 +41,11 @@ const PER_STEP: Gate[] = [
 ];
 
 describe('gateOfArea', () => {
-	it('follows the five gates of today', () => {
-		expect(gateOfArea('sources', GATES)).toBe('collect');
-		expect(gateOfArea('strategy', GATES)).toBe('foundation');
-		expect(gateOfArea('colors', GATES)).toBe('look');
-		expect(gateOfArea('assets', GATES)).toBe('expression');
-		expect(gateOfArea('logo', GATES)).toBe('expression');
+	it('follows the gates of today: each decision in its own gate, sources and assets in Assets', () => {
+		expect(gateOfArea('sources', GATES)).toBe('assets');
+		expect(gateOfArea('assets', GATES)).toBe('assets');
+		for (const area of ['strategy', 'values', 'fonts', 'colors', 'roundness', 'surface', 'motion', 'voice', 'imagery', 'logo'] as const)
+			expect(gateOfArea(area, GATES)).toBe(area);
 	});
 
 	it('follows gates of one step each, also where a gate has no audit of its own', () => {
@@ -132,9 +131,11 @@ describe('the small helpers', () => {
 		expect(blocks(finding({ id: 'a', area: 'colors', accepted: true }), states)).toBe(false);
 	});
 
-	it('names the gate status', () => {
-		const states = GATES.map((gate, index) => state(gate, { passed: index === 0, reached: index <= 1 }));
-		expect(states.map((entry) => statusOf(entry, states))).toEqual(['passed', 'current', 'later', 'later', 'later']);
+	it('names the gate status, with a later gate whose own work is done', () => {
+		const states = GATES.slice(0, 5).map((gate, index) =>
+			state(gate, { passed: index === 0, reached: index <= 1, missing: index === 0 || index === 3 ? [] : ['not decided'] })
+		);
+		expect(states.map((entry) => statusOf(entry, states))).toEqual(['passed', 'current', 'later', 'waiting', 'later']);
 	});
 
 	it('finds the panel and the name of an area', () => {
@@ -149,7 +150,7 @@ describe('the small helpers', () => {
 });
 
 describe('outcomeOf', () => {
-	const gate = GATES[2];
+	const gate = GATES.find((entry) => entry.id === 'colors')!;
 	const a = finding({ id: 'colors-contrast', area: 'colors', kind: 'wrong' });
 	const b = finding({ id: 'colors-near', area: 'colors', kind: 'unclear', severity: 'should' });
 	const c = finding({ id: 'type-scale', area: 'fonts', severity: 'nice' });
@@ -160,12 +161,12 @@ describe('outcomeOf', () => {
 			{ findings: [a, b], gates: [state(gate)] },
 			{ findings: [c], gates: [state(gate, { passed: true })] }
 		);
-		expect(outcome).toMatchObject({ resolved: true, accepted: false, passed: ['Look'], lost: [] });
+		expect(outcome).toMatchObject({ resolved: true, accepted: false, passed: ['Colour'], lost: [] });
 		expect(outcome.alsoResolved.map((entry) => entry.id)).toEqual(['colors-near']);
 		expect(outcome.fresh.map((entry) => entry.id)).toEqual(['type-scale']);
 		expect(outcomeLines(outcome)).toEqual([
 			'Also resolved: colors-near title.',
-			'Now passed: Look.',
+			'Now passed: Colour.',
 			'New because of it: type-scale title.'
 		]);
 	});

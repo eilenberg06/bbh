@@ -1,6 +1,6 @@
 import { STEPS, missingStrategy, nextStep, type Draft, type FontFace, type Step } from '#lib/brand.ts';
 import { open } from '#lib/audit.ts';
-import { GATES, type Gate, type GateState } from '#lib/gates.ts';
+import { GATES, SIGN_OFF_MISSING, isComplete, readyToSignOff, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEWS, type StudioState, type View } from '#lib/studio.ts';
 import { themeVars, type Look } from '#lib/theme.ts';
 
@@ -12,8 +12,9 @@ import { themeVars, type Look } from '#lib/theme.ts';
 
 /**
  * The views a gate is worked on in, read from what the gate needs, so the stepper follows any
- * list of gates in `GATES` without knowing it. A gate that only asks for the audit is worked on in
- * the review; the last gate also holds the finish.
+ * list of gates in `GATES` without knowing it. The sign-off is given in the finish; a gate that
+ * only asks for the audit (the brand's pictures and material) is worked on in the review. The last
+ * gate holds the finish in any case, so it always has a home.
  */
 export function viewsOf(gate: Gate, last = false): View[] {
 	const views: View[] = [];
@@ -22,9 +23,10 @@ export function viewsOf(gate: Gate, last = false): View[] {
 		else if (need.kind === 'strategy') views.push('strategy');
 		else if (need.kind === 'steps') views.push(...need.steps);
 		else if (need.kind === 'logo') views.push('logo');
+		else if (need.kind === 'signoff') views.push('finish');
 	}
 	if (!views.length) views.push('review');
-	if (last) views.push('finish');
+	if (last && !views.includes('finish')) views.push('finish');
 	// In the studio's own order, each once.
 	return VIEWS.filter((view) => views.includes(view));
 }
@@ -46,6 +48,22 @@ export function gateEntries(state: StudioState): GateEntry[] {
 		views: viewsOf(entry.gate, index === states.length - 1),
 		current: index === current
 	}));
+}
+
+/**
+ * A gate in a word or two for the stepper's line. A gate not reached yet whose own work is done
+ * (an existing brand brings its look before its strategy) says so instead of only "later".
+ */
+export function gateSummary(entry: GateEntry, entries: GateEntry[], started: boolean): string {
+	if (!started) return entry.index === 0 ? 'Start here' : '';
+	if (entry.passed) return 'Passed';
+	if (!entry.reached) return entry.missing.length ? 'Later' : 'Done, waits';
+	const left = entry.missing.filter((line) => line !== SIGN_OFF_MISSING);
+	if (!left.length) return 'Ready to sign off';
+	if (left.some((line) => /^(not decided|no final logo|strategy sections missing|no source)/.test(line))) return 'To do';
+	if (left.some((line) => line.startsWith('still reading'))) return 'Reading';
+	if (left.some((line) => line.startsWith('worth a second look'))) return 'Second look';
+	return left.length === 1 ? '1 to settle' : `${left.length} to settle`;
 }
 
 /** Views that no gate holds; the frame still offers them, beside the stepper. */
@@ -92,10 +110,8 @@ export function viewStatus(state: StudioState, view: View): ViewStatus {
 		return all ? { tone: 'done', text: `${all} to look at` } : { tone: 'done', text: 'nothing open' };
 	}
 	if (view === 'finish') {
-		if (draft.published) return { tone: 'done', text: 'published' };
-		return state.gates.length && state.gates.every((gate) => gate.passed)
-			? { tone: 'next', text: 'ready to publish' }
-			: { tone: 'later', text: `${state.completeness}% complete` };
+		if (draft.published) return isComplete(state.gates) ? { tone: 'done', text: 'signed off' } : { tone: 'open', text: 'changed since' };
+		return readyToSignOff(state.gates) ? { tone: 'next', text: 'ready to sign off' } : { tone: 'later', text: `${state.completeness}% complete` };
 	}
 	if (view === 'strategy') {
 		const gaps = missingStrategy(draft).length;

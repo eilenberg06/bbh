@@ -9,7 +9,7 @@ import { VIEW_NAMES, type View } from '#lib/studio.ts';
  * finding is fixed in, and what changed after the person acted. Pure functions; nothing is fetched.
  *
  * The gates come from `studio.state.gates` and nothing here names one, so the panel follows when
- * `GATES` changes (five gates today, one per step later).
+ * `GATES` changes (today one gate per decision, with collecting, the assets and the sign-off).
  */
 
 export const SEVERITY_NAMES: Record<Severity, string> = { blocker: 'Blocking', should: 'Worth fixing', nice: 'Remark' };
@@ -108,12 +108,16 @@ export function tallyLine(findings: Finding[]): string {
 	return `${open.length} open: ${parts.join(', ')}`;
 }
 
-export type GateStatus = 'passed' | 'current' | 'reached' | 'later';
+export type GateStatus = 'passed' | 'current' | 'reached' | 'waiting' | 'later';
 
-/** Where a gate stands: passed, the one being worked on, reached but not the current one, or not reached. */
+/**
+ * Where a gate stands: passed, the one being worked on, reached but not the current one, not
+ * reached but with nothing of its own missing (an existing brand brings its look before its
+ * strategy), or not reached.
+ */
 export function statusOf(state: GateState, gates: GateState[]): GateStatus {
 	if (state.passed) return 'passed';
-	if (!state.reached) return 'later';
+	if (!state.reached) return state.missing.length ? 'later' : 'waiting';
 	return gates.find((other) => !other.passed) === state ? 'current' : 'reached';
 }
 
@@ -121,6 +125,7 @@ export const STATUS_NAMES: Record<GateStatus, string> = {
 	passed: 'Passed',
 	current: 'Being worked on',
 	reached: 'Open',
+	waiting: 'Done, waits for the gates before it',
 	later: 'Not reached yet'
 };
 

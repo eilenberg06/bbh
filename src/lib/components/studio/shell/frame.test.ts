@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, FontSystem } from '#lib/brand.ts';
-import { GATES, type Gate } from '#lib/gates.ts';
+import { GATES, SIGN_OFF_MISSING, type Gate } from '#lib/gates.ts';
 import type { StudioState } from '#lib/studio.ts';
 import { DEFAULT_LOOK } from '#lib/theme.ts';
-import { bodyVars, entryView, fileFaces, gateEntries, gateOfView, googleFontsHref, looseViews, monogram, noticeLine, serverName, viewStatus, viewsOf } from './frame.ts';
+import {
+	bodyVars,
+	entryView,
+	fileFaces,
+	gateEntries,
+	gateOfView,
+	gateSummary,
+	googleFontsHref,
+	looseViews,
+	monogram,
+	noticeLine,
+	serverName,
+	viewStatus,
+	viewsOf,
+	type GateEntry
+} from './frame.ts';
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({
 	name: 'Lumen & Rye',
@@ -34,19 +49,27 @@ const state = (patch: Partial<StudioState> = {}): StudioState => ({
 });
 
 describe('viewsOf', () => {
-	it('reads the views from what each placeholder gate needs', () => {
+	it('gives each gate one view: the decisions their own, the assets the review, the sign-off the finish', () => {
 		expect(GATES.map((gate, i) => viewsOf(gate, i === GATES.length - 1))).toEqual([
 			['collect'],
-			['strategy', 'values'],
-			['fonts', 'colors', 'roundness', 'surface', 'motion'],
-			['voice', 'imagery', 'logo'],
-			['review', 'finish']
+			['strategy'],
+			['values'],
+			['fonts'],
+			['colors'],
+			['roundness'],
+			['surface'],
+			['motion'],
+			['voice'],
+			['imagery'],
+			['logo'],
+			['review'],
+			['finish']
 		]);
 	});
 
-	it('follows a longer list of one gate per step', () => {
+	it('follows other lists of gates', () => {
 		const gate = (id: string, needs: Gate['needs']): Gate => ({ id, title: id, note: '', needs });
-		expect(viewsOf(gate('fonts', [{ kind: 'steps', steps: ['fonts'] }, { kind: 'audit', areas: ['fonts'], atLeast: 'blocker' }]))).toEqual(['fonts']);
+		expect(viewsOf(gate('look', [{ kind: 'steps', steps: ['fonts', 'colors'] }]))).toEqual(['fonts', 'colors']);
 		expect(viewsOf(gate('audit', [{ kind: 'audit', atLeast: 'should' }]), true)).toEqual(['review', 'finish']);
 	});
 });
@@ -75,11 +98,34 @@ describe('gateEntries', () => {
 describe('where a view belongs', () => {
 	const entries = gateEntries(state());
 	it('finds the gate of a view', () => {
-		expect(gateOfView(entries, 'colors')?.gate.id).toBe('look');
-		expect(gateOfView(entries, 'finish')?.gate.id).toBe('complete');
+		expect(gateOfView(entries, 'colors')?.gate.id).toBe('colors');
+		expect(gateOfView(entries, 'review')?.gate.id).toBe('assets');
+		expect(gateOfView(entries, 'finish')?.gate.id).toBe('signoff');
 	});
-	it('lists no loose views for the placeholder gates', () => {
+	it('lists no loose views for the gates of today', () => {
 		expect(looseViews(entries)).toEqual([]);
+	});
+});
+
+describe('gateSummary', () => {
+	const entry = (patch: Partial<GateEntry>): GateEntry => ({
+		gate: GATES[3],
+		reached: true,
+		passed: false,
+		missing: [],
+		index: 3,
+		views: ['fonts'],
+		current: true,
+		...patch
+	});
+	it('says in a word where a gate stands', () => {
+		expect(gateSummary(entry({ passed: true }), [], true)).toBe('Passed');
+		expect(gateSummary(entry({ reached: false, current: false }), [], true)).toBe('Done, waits');
+		expect(gateSummary(entry({ reached: false, current: false, missing: ['not decided: fonts'] }), [], true)).toBe('Later');
+		expect(gateSummary(entry({ missing: ['not decided: fonts', 'fonts: fonts is not decided'] }), [], true)).toBe('To do');
+		expect(gateSummary(entry({ missing: ['fonts: a', 'fonts: b'] }), [], true)).toBe('2 to settle');
+		expect(gateSummary(entry({ missing: [SIGN_OFF_MISSING] }), [], true)).toBe('Ready to sign off');
+		expect(gateSummary(entry({ index: 0 }), [], false)).toBe('Start here');
 	});
 });
 
@@ -102,8 +148,20 @@ describe('viewStatus', () => {
 
 	it('picks the first view of a gate that is not done', () => {
 		const s = state({ draft: draft({ chosen: { fonts: DEFAULT_LOOK.fonts } }) });
-		const look = gateEntries(s).find((entry) => entry.gate.id === 'look')!;
-		expect(entryView(s, look)).toBe('colors');
+		const colors = gateEntries(s).find((entry) => entry.gate.id === 'colors')!;
+		expect(entryView(s, colors)).toBe('colors');
+	});
+
+	it('says in the finish whether the sign-off can be given', () => {
+		const passed = (id: string) => ({ gate: GATES.find((gate) => gate.id === id)!, reached: true, passed: true, missing: [] });
+		const ready = GATES.map((gate) => (gate.id === 'signoff' ? { ...passed('signoff'), passed: false, missing: [SIGN_OFF_MISSING] } : passed(gate.id)));
+		expect(viewStatus(state({ draft: draft(), gates: ready }), 'finish')).toEqual({ tone: 'next', text: 'ready to sign off' });
+		const signed = GATES.map((gate) => passed(gate.id));
+		const published = draft({ published: { at: '2026-11-01T00:00:00.000Z' } });
+		expect(viewStatus(state({ draft: published, gates: signed }), 'finish')).toEqual({ tone: 'done', text: 'signed off' });
+		expect(viewStatus(state({ draft: published, gates: ready.map((g) => ({ ...g, passed: false, missing: ['colors: x'] })) }), 'finish').text).toBe(
+			'changed since'
+		);
 	});
 
 	it('says nothing is there before the start', () => {

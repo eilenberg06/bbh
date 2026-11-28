@@ -18,6 +18,7 @@
 	import BrandSoFar from './shell/BrandSoFar.svelte';
 	import Notices from './shell/Notices.svelte';
 	import Sheet from './shell/Sheet.svelte';
+	import GateStrip from './shell/GateStrip.svelte';
 	import Stepper from './shell/Stepper.svelte';
 	import { bodyVars, fileFaces, gateEntries, gateOfView, googleFontsHref, looseViews, viewStatus } from './shell/frame.ts';
 
@@ -166,18 +167,6 @@
 	});
 
 	const gateCount = $derived(entries.length);
-
-	/* On narrow screens the views of a gate are a strip that scrolls sideways: keep the open one in it. */
-	let strip = $state<HTMLElement>();
-	$effect(() => {
-		// Again whenever another view opens.
-		void studio.view;
-		const button = strip?.querySelector<HTMLElement>('[aria-current="page"]');
-		if (!strip || !button || strip.scrollWidth <= strip.clientWidth) return;
-		const left = button.offsetLeft - strip.offsetLeft;
-		if (left < strip.scrollLeft || left + button.offsetWidth > strip.scrollLeft + strip.clientWidth)
-			strip.scrollTo({ left: left - 16, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-	});
 </script>
 
 <svelte:head>
@@ -275,30 +264,19 @@
 			</div>
 		</div>
 
-		<!-- On phones and tablets: where you are, and the views of this gate to move between. -->
+		<!-- On phones and tablets: where you are, and the gates to move between. -->
 		{#if active}
 			<div class="flex items-center gap-2 border-t px-3 py-1.5 lg:hidden">
 				<button
 					type="button"
-					class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-accent"
+					class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors hover:bg-accent"
+					aria-label="Gate {active.index + 1} of {gateCount}: show all gates"
 					onclick={() => (gatesOpen = true)}
 				>
-					{active.index + 1}/{gateCount} {active.gate.title}
+					{active.index + 1}/{gateCount}
 					<ChevronDown class="size-3.5" aria-hidden="true" />
 				</button>
-				<div bind:this={strip} class="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
-					{#each active.views as view (view)}
-						<button
-							type="button"
-							class={[
-								'shrink-0 rounded-md px-2.5 py-1 text-xs transition-colors',
-								studio.view === view ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-							]}
-							aria-current={studio.view === view ? 'page' : undefined}
-							onclick={() => studio.go(view)}>{VIEW_NAMES[view]}</button
-						>
-					{/each}
-				</div>
+				<GateStrip {studio} {entries} />
 			</div>
 		{/if}
 
@@ -324,7 +302,9 @@
 		<main id="studio-main" class="min-w-0 flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6" tabindex="-1">
 			<div class="mx-auto grid max-w-5xl gap-4">
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-					{#if active}<span>Gate {active.index + 1} of {gateCount}: {active.gate.title}</span><span aria-hidden="true">·</span>{/if}
+					{#if active}<span
+							>Gate {active.index + 1} of {gateCount}{active.gate.title === VIEW_NAMES[studio.view] ? '' : `: ${active.gate.title}`}</span
+						><span aria-hidden="true">·</span>{/if}
 					<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
 					{#if draft}
 						<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>

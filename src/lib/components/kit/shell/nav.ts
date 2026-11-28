@@ -71,6 +71,13 @@ export function openThings(findings: Finding[], gates: GateSummary[]): Open {
 	return { blocking, remarks: standing.length - blocking.length, other, count: blocking.length + other.length };
 }
 
+/**
+ * True when the design system waits only for its sign-off: not signed off, and no gate needs
+ * anything else. The layout gives each gate's needs without the sign-off itself.
+ */
+export const signOffReady = (gates: GateSummary[], published: { at: string } | null) =>
+	!published && gates.length > 0 && gates.every((gate) => gate.missing.length === 0);
+
 /** "1 thing is", "3 things are". */
 export const things = (count: number) => (count === 1 ? '1 thing is' : `${count} things are`);
 

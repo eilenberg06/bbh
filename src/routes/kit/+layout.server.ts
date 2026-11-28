@@ -5,7 +5,7 @@ import { loadDraft } from '#lib/server/draft.ts';
 import { listExports } from '#lib/server/export.ts';
 import { listSources } from '#lib/server/intake/sources.ts';
 import { open } from '#lib/audit.ts';
-import { gateStates, isComplete } from '#lib/gates.ts';
+import { gateStates, isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -32,13 +32,15 @@ export const load: LayoutServerLoad = async ({ url, fetch }) => {
 		logo,
 		sources,
 		exports: draft ? await listExports(draft, url.origin, fetch) : [],
-		/** True when every gate is passed. Until then the kit says it is a draft. */
+		/** True when every gate is passed and the design system is signed off. Until then the kit says it is a draft. */
 		complete: draft ? isComplete(gates) : false,
+		/** True when nothing is left but the sign-off. */
+		ready: draft ? readyToSignOff(gates) : false,
 		published: draft?.published ?? null,
 		/** The findings nobody has accepted yet, of every severity, most severe first. The draft banner counts them. */
 		findings: open(findings, 'nice'),
-		/** Every gate in order, with what it still needs. */
-		gates: gates.map(({ gate, passed, missing }) => ({ id: gate.id, title: gate.title, passed, missing })),
+		/** Every gate in order, with what it still needs besides the sign-off (the banner says that one itself). */
+		gates: gates.map((state) => ({ id: state.gate.id, title: state.gate.title, passed: state.passed, missing: workLeft(state) })),
 		/** When this was loaded, for the footer's date while the kit is a draft. */
 		asOf: new Date().toISOString()
 	};

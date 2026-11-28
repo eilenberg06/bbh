@@ -1,15 +1,18 @@
 import { fromJsonSchema, type JsonSchemaType, type McpServer } from '@modelcontextprotocol/server';
 import { SkillsExtension, memorySkillFiles, type SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
+import { audit } from './audit/index.ts';
+import { guide, loadDraft } from './draft.ts';
+import { listSources } from './intake/sources.ts';
 import { object } from './tool.ts';
 
 /**
- * The method that guides the calling model: the master prompt and the skills. Attached to every
+ * The method that guides the calling model: the entry prompts and the skills. Attached to every
  * MCP server object `mcp.ts` builds.
  *
  * The texts are the `SKILL.md` files under `skills/` at the repo root. Each reaches the model up
  * to three ways, because it is not known which of them a given client supports: as a skill (the
- * SDK's skills extension, experimental), through the tool `get_guide`, and, for the entry point,
- * as the prompt `fresh-brand`.
+ * SDK's skills extension, experimental), through the tool `get_guide`, and, for the ways in, as a
+ * prompt. A folder that is added to `skills/` (or taken away) is picked up by all three by itself.
  */
 
 /**
@@ -18,8 +21,15 @@ import { object } from './tool.ts';
  */
 const files = import.meta.glob<string>('/skills/**/*.md', { query: '?raw', import: 'default', eager: true });
 
-/** The entry point: a skill like the others, and also the text of the prompt. */
-const START = 'fresh-brand';
+/** The entry point: asks first whether there is a brand already or an idea, then hands over. */
+const START = 'brand-onboarding';
+
+/** The two ways in, each also a prompt of its own for a person who already knows which one it is. */
+const EXISTING = 'existing-brand';
+const FRESH = 'fresh-brand';
+
+/** Written by the package that builds the server for coding agents; served here when it is there. */
+const BUILDING = 'building-on-brand';
 
 type Guide = { description: string; text: string };
 
@@ -38,51 +48,91 @@ for (const [file, source] of Object.entries(files)) {
 /** The order the guides are needed in. A skill that is not listed here comes last. */
 const ORDER = [
 	START,
+	EXISTING,
+	'brand-review',
+	FRESH,
 	'brand-strategy',
 	'brand-fonts',
 	'brand-colors',
 	'brand-form',
 	'brand-voice-imagery',
 	'brand-logo',
-	'brand-presenting'
+	'brand-presenting',
+	BUILDING
 ];
-const rank = (name: string) => (ORDER.indexOf(name) + 1 || ORDER.length + 1);
+const rank = (name: string) => ORDER.indexOf(name) + 1 || ORDER.length + 1;
 const names = [...guides.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
-/** Which guide covers which step, so a caller can ask with the word a "Next:" line used. */
-const BY_STEP: Record<string, string> = {
-	start: 'brand-strategy',
-	strategy: 'brand-strategy',
-	values: 'brand-strategy',
-	fonts: 'brand-fonts',
-	colors: 'brand-colors',
-	colours: 'brand-colors',
-	roundness: 'brand-form',
-	surface: 'brand-form',
-	motion: 'brand-form',
-	voice: 'brand-voice-imagery',
-	imagery: 'brand-voice-imagery',
-	logo: 'brand-logo',
-	preview: 'brand-presenting',
-	export: 'brand-presenting'
+/**
+ * Which guide covers which word, so a caller can ask with the word a "Next:" line or a tool used.
+ * A word may name several guides, the first that exists wins: the build guide belongs to another
+ * part of the app and may not be there.
+ */
+const BY_STEP: Record<string, string[]> = {
+	start: [START],
+	begin: [START],
+	onboarding: [START],
+	existing: [EXISTING],
+	sources: [EXISTING],
+	source: [EXISTING],
+	collect: [EXISTING],
+	material: [EXISTING],
+	upload: [EXISTING],
+	adopt: [EXISTING],
+	capture: [EXISTING],
+	review: ['brand-review'],
+	audit: ['brand-review'],
+	findings: ['brand-review'],
+	finding: ['brand-review'],
+	fix: ['brand-review'],
+	accept: ['brand-review'],
+	gates: ['brand-review'],
+	gate: ['brand-review'],
+	publish: ['brand-review'],
+	fresh: [FRESH],
+	idea: [FRESH],
+	strategy: ['brand-strategy'],
+	values: ['brand-strategy'],
+	fonts: ['brand-fonts'],
+	colors: ['brand-colors'],
+	colours: ['brand-colors'],
+	roundness: ['brand-form'],
+	surface: ['brand-form'],
+	motion: ['brand-form'],
+	voice: ['brand-voice-imagery'],
+	imagery: ['brand-voice-imagery'],
+	logo: ['brand-logo'],
+	preview: ['brand-presenting'],
+	export: ['brand-presenting'],
+	exports: ['brand-presenting'],
+	kit: ['brand-presenting'],
+	done: ['brand-presenting'],
+	build: [BUILDING, 'brand-presenting']
 };
 
-function find(name: string): Guide | undefined {
-	const key = name.trim().toLowerCase();
+/** The guide for a name, a step word or a tool's word ("review_brand" finds the review). */
+export function findGuide(name: string): Guide | undefined {
+	const key = name.trim().toLowerCase().replace(/[_\s]+/g, '-');
 	if (!key) return undefined;
-	return guides.get(key) ?? guides.get(`brand-${key}`) ?? guides.get(BY_STEP[key] ?? '');
+	// Then each word on its own, so a tool's name leads to its guide: add_source, review_brand, get_gates.
+	const words = [key, ...key.split('-')];
+	return (
+		guides.get(key) ??
+		guides.get(`brand-${key}`) ??
+		words.flatMap((word) => BY_STEP[word] ?? []).map((candidate) => guides.get(candidate)).find(Boolean)
+	);
 }
 
 const listing = () => names.map((name) => `- ${name}: ${guides.get(name)!.description}`).join('\n');
 
 /** Short instructions sent to every MCP client when it connects. */
 export const INSTRUCTIONS = [
-	'This server builds a brand and design system for a completely fresh idea, together with the person: strategy, values, fonts, colours, roundness, surface style, motion, tone of voice, imagery and logo, then a brand page with exports (shadcn/ui theme, fonts, brand.json, logo files).',
-	'You do the thinking and propose three options at every step; the person decides; the server checks, stores, computes and renders. Talk to the person in their language.',
-	`Start with the prompt "${START}". The method for each step is in this server's skills: ${names.join(', ')}.`,
-	`If your client does not offer the prompt or the skills, call get_guide with the same name instead, first get_guide("${START}").`,
-	'Every tool reply ends with a "Next:" line that names the following step.',
-	'For an EXISTING company that already has clear branding, do not build from scratch: capture it instead with capture_brand (its website and, ideally, its brand-guideline site), review it with get_captured_brand, record decisions with curate_capture, and turn it into a Claude Design design system with export_claude_design. Those replies carry their own next steps.'
+	'This server takes a brand to a complete design system together with the person, whichever way they come in: a brand that already exists (its website, guidelines, logo, documents, profiles) or a fresh idea. The result is a brand kit with exports (shadcn/ui theme, tokens, components, logo files, brand.json, files for AI agents) and a server for building with the brand.',
+	'You do the thinking: you read, ask, lay out options and explain; the person decides every question about their brand; the server reads the material, checks, stores, computes and renders. Talk to the person in their language.',
+	`Start with the prompt "${START}": it asks first whether there is a brand already or an idea. An existing brand is collected with add_source, turned into decisions with adopt_brand, and gone through with review_brand, finding by finding with the person. A fresh idea is built step by step from start_brand. The method is in this server's skills: ${names.join(', ')}.`,
+	`If your client does not offer the prompts or the skills, call get_guide with the same name instead, first get_guide("${START}").`,
+	'Every reply of the brand tools ends with a "Next:" line that says what to do now; get_brand and get_gates say where things stand at any time.',
+	'The tools capture_brand, get_captured_brand, curate_capture and export_claude_design are a separate, older way: they turn a website straight into a Claude Design design system without building the brand here. Use them only when the person asks for exactly that; for an existing brand otherwise, use add_source.'
 ].join(' ');
 
 let catalog: Promise<SkillCatalog> | undefined;
@@ -99,41 +149,76 @@ function loadCatalog(): Promise<SkillCatalog> {
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
 
+/**
+ * The "Next:" line with everything the brand alone cannot say: which sources there are and what
+ * the audit finds. Slower than `guide(draft)` by one audit; falls back to it if that fails.
+ */
+export async function whatNext(): Promise<string> {
+	const draft = await loadDraft();
+	try {
+		const [sources, findings] = await Promise.all([listSources(), draft ? audit(draft) : Promise.resolve([])]);
+		return guide(draft, { sources, findings });
+	} catch {
+		return guide(draft);
+	}
+}
+
+/** The prompts: the entry point, and each way in for a person who already said which it is. */
+const PROMPTS = [
+	{
+		name: START,
+		title: 'Brand and design system',
+		description:
+			'Start here: find out whether there is a brand already or an idea, then take it to a complete design system with the person, step by step.'
+	},
+	{
+		name: EXISTING,
+		title: 'Brand that already exists',
+		description:
+			'For a brand that already has a website, guidelines, a logo or documents: collect them, adopt what they say, and go through what is missing, unclear or wrong with the person.'
+	},
+	{
+		name: FRESH,
+		title: 'Brand for a fresh idea',
+		description:
+			'For a new idea without a brand yet: build it step by step, from strategy and values to fonts, colours, form, voice, imagery and logo.'
+	}
+];
+
 export async function attachMethod(server: McpServer): Promise<void> {
-	// The extension is experimental. If it fails, the prompt and get_guide still carry the method.
+	// The extension is experimental. If it fails, the prompts and get_guide still carry the method.
 	try {
 		(await (catalog ??= loadCatalog())).attach(server);
 	} catch (e) {
 		console.error('[skills] not served:', e);
 	}
 
-	server.registerPrompt(
-		START,
-		{
-			title: 'Brand for a fresh idea',
-			description:
-				'Start here: build a brand and design system for a new idea, step by step, from strategy and values to fonts, colours, form, voice, imagery and logo.'
-		},
-		() => ({ messages: [{ role: 'user', content: text(guides.get(START)?.text ?? '') }] })
-	);
+	for (const prompt of PROMPTS) {
+		const guide = guides.get(prompt.name);
+		// A way in whose skill is missing is not offered, rather than offered empty.
+		if (!guide) continue;
+		server.registerPrompt(prompt.name, { title: prompt.title, description: prompt.description }, () => ({
+			messages: [{ role: 'user', content: text(guide.text) }]
+		}));
+	}
 
 	server.registerTool(
 		'get_guide',
 		{
-			description: `Read the method for a step of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them. Read the guide before you start its step. Guides: ${names.join(', ')}. A step name (strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export) is accepted too. Without a name, or with an unknown one, it returns the list.`,
+			description: `Read the method for a part of the brand work: what to do, in what order, what good looks like. The guides are the same texts as this server's skills; use this tool if your client has not loaded them, and read a guide before you start its part. Begin with "${START}". Guides: ${names.join(', ')}. A step or part is accepted too (start, existing, sources, adopt, review, findings, gates, publish, fresh, strategy, values, fonts, colors, roundness, surface, motion, voice, imagery, logo, export, kit). Without a name, or with an unknown one, it returns the list.`,
 			inputSchema: fromJsonSchema(
 				object(
-					{ name: { type: 'string', description: `Name of the guide, for example "${START}" or "brand-colors".` } },
+					{ name: { type: 'string', description: `Name of the guide, for example "${START}" or "brand-review".` } },
 					['name']
 				) as JsonSchemaType
 			)
 		},
 		(input) => {
 			const name = (input as { name?: string }).name ?? '';
-			const guide = find(name);
+			const found = findGuide(name);
 			// An unknown name is answered with the list, not an error: the caller is finding its way.
 			const unknown = name.trim() ? `There is no guide "${name}". ` : '';
-			return { content: [text(guide ? guide.text : `${unknown}The guides are:\n${listing()}`)] };
+			return { content: [text(found ? found.text : `${unknown}The guides are:\n${listing()}`)] };
 		}
 	);
 }

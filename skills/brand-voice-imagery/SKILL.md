@@ -7,6 +7,8 @@ description: How to write three tone-of-voice options (traits with sample lines)
 
 Here you write the options yourself instead of picking from presets, so they are only as good as they are specific. The test for both steps: could this be handed to someone who has never heard of the brand, a copywriter or a photographer, and would they produce something recognisably this brand?
 
+For a brand that already exists, both are read from its own material: the voice from its copy, with its own lines as the samples, and the imagery from its own pictures and films. Show the person those lines and pictures with where they come from; they recognise their brand there faster than in any description. When you write options for such a brand, write them from its real copy and offer: the same products, the same people, the words it already uses. Describe imagery from what its pictures actually show, not from what would suit it.
+
 ## Tone of voice
 
 An option is three to five traits, each with a description, and three samples: the headline of the brand's landing page, the two or three sentences of body text that follow it, and the label of the main button.

@@ -1,7 +1,10 @@
+import { open, type Finding } from '#lib/audit.ts';
 import {
 	STEPS,
+	STRATEGY_FIELDS,
 	missingStrategy,
 	nextStep,
+	type DecisionArea,
 	type Draft,
 	type Label,
 	type Option,
@@ -9,6 +12,7 @@ import {
 	type Step,
 	type Value
 } from '#lib/brand.ts';
+import type { Source } from '#lib/intake.ts';
 import { EventEmitter } from 'node:events';
 import { readJson, remove, writeJson } from './store.ts';
 
@@ -170,24 +174,143 @@ const HOW: Record<Step, string> = {
 	imagery: 'the imagery. Propose three styles with propose_imagery.'
 };
 
+/**
+ * What the "Next:" line may know besides the brand itself. The brand alone does not say which
+ * sources there are or what the audit finds; a caller that has them passes them in, and the line
+ * is then exact about them. Without them it still names the tool that tells.
+ */
+export type Seen = { sources?: Source[]; findings?: Finding[] };
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The open findings in a phrase: "8 open findings (7 blocking)". */
+function openPhrase(findings: Finding[]): string {
+	const blocking = open(findings, 'blocker').length;
+	return `${plural(open(findings, 'nice').length, 'open finding')}${blocking ? ` (${blocking} blocking)` : ''}`;
+}
+
+/** Areas of the brand that are not decided yet, strategy sections named, in a phrase. */
+function undecided(draft: Draft): string[] {
+	const missing = missingStrategy(draft);
+	return [
+		...(missing.length ? [missing.length === STRATEGY_FIELDS.length ? 'the strategy' : `strategy (${missing.join(', ')})`] : []),
+		...STEPS.filter((step) => draft.chosen[step] === undefined),
+		...(draft.chosen.logo === undefined ? ['logo'] : [])
+	];
+}
+
+/** Options on the table, by step; values count when candidates wait. */
+const onTable = (draft: Draft): Step[] =>
+	STEPS.filter((step) => (step === 'values' ? draft.candidates.length > 0 : (draft.options[step]?.length ?? 0) > 0));
+
+const STALE = (draft: Draft) =>
+	draft.stale.length
+		? ` Decided before an earlier step changed, so worth a second look: ${draft.stale.join(', ')}. For each, ask the person: keep it as it is (keep) or propose again.`
+		: '';
+
+/** Before any brand exists: which way in, or, with material collected, adopting it. */
+function beforeBrand(sources: Source[] | undefined): string {
+	if (sources?.length) {
+		const reading = sources.filter((source) => source.status === 'queued' || source.status === 'reading');
+		if (reading.length)
+			return `Next: ${plural(sources.length, 'source')} collected, ${reading.length} still being read; list_sources shows how far. Once they are read and the person has brought everything, adopt_brand starts the brand from them.`;
+		return `Next: ${plural(sources.length, 'source')} collected and no brand started yet. Show the person what was read (list_sources, get_source) and ask whether anything is missing; then adopt_brand starts the brand from them.`;
+	}
+	const known = sources ? '' : ' list_sources shows whether material was already collected.';
+	return `Next: ask the person whether the brand already exists (a website, guidelines, a logo, documents) or is a fresh idea, and read whatever they share before asking more. Existing: add each piece with add_source, then adopt_brand. Fresh idea: ask about the idea, then start_brand.${known}`;
+}
+
+/**
+ * A brand built from its own material. Its order is not enforced: the review is the way through,
+ * so the line points at what is on the table, at the findings, and at what is still undecided.
+ */
+function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
+	const parts: string[] = [];
+	// Fresh from adoption the person has seen nothing yet: what was read comes before any decision.
+	// The brand cannot tell who picked a captured option, so anything else counts as the person at work:
+	// an accepted finding, a decision or a strategy not read from the material, an option proposed here.
+	const captured = (area: DecisionArea) => draft.origins?.[area]?.from === 'captured';
+	const untouched =
+		!draft.accepted?.length &&
+		STEPS.every((step) => draft.chosen[step] === undefined || captured(step)) &&
+		(draft.chosen.logo === undefined || captured('logo')) &&
+		(missingStrategy(draft).length === STRATEGY_FIELDS.length || captured('strategy')) &&
+		!STEPS.some((step) => step !== 'values' && draft.options[step]?.some((option) => !option.origin));
+	if (untouched)
+		parts.push(
+			'Show the person what was read from their material and where it was seen (get_brand gives each decision with its source and how sure the reading is), and let them correct it before anything is decided.'
+		);
+	const table = onTable(draft);
+	const read = table.filter((step) => step !== 'values' && draft.options[step]?.some((option) => option.origin));
+	if (table.length)
+		parts.push(
+			`On the table: ${table.join(', ')}. Show the options${read.length ? ` (${read.join(', ')} with what each was read from)` : ''} and ask; record the pick with choose${table.includes('values') ? ', and the values the person approves with set_values' : ''}.`
+		);
+	if (findings) {
+		const openNow = open(findings, 'nice');
+		if (openNow.length) {
+			parts.push(
+				`review_brand has ${openPhrase(findings)}. Go through them with the person one at a time, in the order it gives, most serious first: lay out the ways out, take the one they pick with apply_fix, and accept_finding only when they say it stays as it is.`
+			);
+			// Nothing blocks any more: the rest is the person's to look at, and releasing is in reach.
+			if (!open(findings, 'blocker').length && !undecided(draft).length && !draft.published)
+				parts.push('None of them blocks: once get_gates says every gate is passed and the person wants to release the design system, publish_brand.');
+		} else if (draft.published) parts.push('Nothing is open in review_brand, and the brand is published.');
+		else
+			parts.push(
+				'Nothing is open in review_brand. get_gates says whether every gate is passed; when the person wants to release the design system, publish_brand.'
+			);
+	} else
+		parts.push(
+			'review_brand says what is missing, unclear or wrong, gate by gate, with ways out: go through it with the person one finding at a time, take the way out they pick with apply_fix, and accept_finding only when they say it stays as it is.'
+		);
+	const left = undecided(draft);
+	if (left.length) parts.push(`Not decided yet: ${left.join(', ')}.`);
+	else if (!findings)
+		parts.push(
+			draft.published
+				? 'Everything is decided and the brand is published.'
+				: 'Everything is decided: once get_gates says every gate is passed and the person wants to release the design system, publish_brand.'
+		);
+	return `Next: ${parts.join(' ')}${STALE(draft)}`;
+}
+
 /** One or two sentences on what to do next. Added to every tool reply, so no caller gets lost. */
-export function guide(draft: Draft | undefined): string {
-	if (!draft) return 'Next: ask about the idea and any existing material, then call start_brand.';
+export function guide(draft: Draft | undefined, seen: Seen = {}): string {
+	if (!draft) return beforeBrand(seen.sources);
+	if (draft.path === 'existing') return existingGuide(draft, seen.findings);
 	const next = nextStep(draft);
 	// A decided step that was opened again has options on the table although it is not the next one.
 	const reopened = STEPS.filter((step) => step !== 'values' && step !== next && draft.options[step]?.length);
+	// Findings about what is already decided; those about the steps still ahead are the steps themselves.
+	const decided = (area: Finding['area']) =>
+		area === 'sources' ||
+		area === 'assets' ||
+		(area === 'strategy' ? missingStrategy(draft).length === 0 : area === 'logo' ? draft.chosen.logo !== undefined : draft.chosen[area] !== undefined);
+	const aside = seen.findings ? open(seen.findings, 'nice').filter((finding) => decided(finding.area)) : [];
 	const stale =
 		(reopened.length ? ` Also on the table again: ${reopened.join(', ')}. Record the pick with choose.` : '') +
-		(draft.stale.length
-			? ` Decided before an earlier step changed, so worth a second look: ${draft.stale.join(', ')}. For each, ask the person: keep it as it is (keep) or propose again.`
+		STALE(draft) +
+		(next !== 'done' && aside.length
+			? ` review_brand also has ${openPhrase(aside)} about what is decided so far; take them up with the person when this step is done.`
 			: '');
 	if (next === 'strategy')
 		return `Next: the strategy. Still missing: ${missingStrategy(draft).join(', ')}. Fill what the material answers, ask the person for the rest, and record it with set_strategy.${stale}`;
 	if (next === 'logo')
 		return `Next: the logo. Show three ideas with show_ideas, draw the one the person picks with draw_logo, and record the final one with choose_logo.${stale}`;
-	if (next === 'done') return `Everything is decided. Give the person the brand page and the exports from export_brand.${stale}`;
-	const open = next !== 'values' && draft.options[next]?.length;
-	return open
+	if (next === 'done') {
+		const findings = seen.findings;
+		const review = !findings
+			? ' Then review_brand: go through what it finds with the person, one finding at a time, and when nothing blocks and the person wants to release it, publish_brand.'
+			: open(findings, 'nice').length
+				? ` review_brand has ${openPhrase(findings)}: go through them with the person one at a time before publish_brand.`
+				: draft.published
+					? ' Nothing is open in review_brand, and the brand is published.'
+					: ' Nothing is open in review_brand: when the person wants to release the design system, publish_brand.';
+		return `Next: everything is decided. Show the person the brand page and the exports from export_brand.${review}${stale}`;
+	}
+	const waiting = next !== 'values' && draft.options[next]?.length;
+	return waiting
 		? `Next: ${next} is on the table. Show the options, then record the pick with choose.${stale}`
 		: `Next: ${HOW[next]}${stale}`;
 }

@@ -1,5 +1,5 @@
 import { Resvg } from '@resvg/resvg-js';
-import { MODEL, client, describeError, fallback, textOf } from './claude.ts';
+import { MODEL, cached, client, describeError, fallback, logUsage, textOf } from './claude.ts';
 import { f13Svg } from './providers/f13.ts';
 
 const MAX_DRAWINGS = 3;
@@ -67,6 +67,7 @@ Reply with one SVG document only. Rules:
 			}
 		]
 	});
+	logUsage('design', response);
 	if (response.stop_reason === 'refusal') throw new Error('Claude declined to design this mark');
 	return checkedSvg(textOf(response), 'stylised mark');
 }
@@ -115,7 +116,10 @@ export async function drawReviewed(subject: string, name: string, stylised: bool
 
 type Verdict = { clean: boolean; problems: string; better_request: string };
 
-/** Returns null when Claude declines to review. Throws on API errors or a malformed verdict. */
+/**
+ * Returns null when Claude declines to review. Throws on API errors or a malformed verdict.
+ * No cache point here or in designSvg: their fixed text is under the 512-token minimum.
+ */
 async function review(svg: string, subject: string, stylised: boolean): Promise<Verdict | null> {
 	const response = await client().beta.messages.create({
 		model: MODEL,
@@ -167,6 +171,7 @@ Set clean to true or false and name the problems in a few words ("none" if clean
 			}
 		]
 	});
+	logUsage('review', response);
 	if (response.stop_reason === 'refusal') return null;
 	const verdict = JSON.parse(textOf(response));
 	if (typeof verdict.clean !== 'boolean') throw new Error('The review came back malformed');
@@ -174,17 +179,36 @@ Set clean to true or false and name the problems in a few words ("none" if clean
 }
 
 /**
- * Adds a looping CSS animation to an SVG logo. The result is shown through <img>, where scripts
- * never run, and it is also checked here for anything active or external.
+ * Parallel builds of one logo share their prefix (render, rules, source), which can be tens of
+ * thousands of tokens. A cache entry is readable only once the first response has started, so a
+ * build that finds another one for the same logo in flight waits for its first streamed event
+ * (at most 15 s) and then reads the cache instead of paying for the same prefix again.
+ */
+const firstStarted = new Map<string, Promise<void>>();
+
+const RULES = `Return the complete SVG with a looping animation made with CSS @keyframes in a <style> element inside the SVG. Keep every shape and its look; you may add class or id attributes and wrap shapes in <g>. Use transform-box: fill-box and a sensible transform-origin for anything that moves. Keep it subtle and loop seamlessly, about two to four seconds per loop. Add @media (prefers-reduced-motion: reduce) that turns the animation off. No scripts, no event attributes, no links or external files.
+
+Reply with the SVG document only, nothing before or after it.`;
+
+/**
+ * Adds a looping CSS animation to an SVG logo, or changes an existing one (`previous`). The result
+ * is shown through <img>, where scripts never run, and is also checked here.
  */
 export async function animate(svg: string, motion: string, previous?: string): Promise<string> {
 	const source = previous ?? svg;
 	if (source.length > MAX_ANIMATE_CHARS) throw new Error('This logo is too detailed to animate');
 	const task = previous
-		? `This is an animated logo (still frame above, current animated source below). Change the animation: ${motion}. Keep everything else as it is.`
-		: `This is a logo mark (rendered above, source below). Animate it: ${motion}.`;
+		? `The image is the still logo; the source above is its current animation. Change the animation: ${motion}. Keep everything else as it is.`
+		: `The image is the logo; the source above is its SVG. Animate it: ${motion}.`;
+
+	let started = () => {};
+	const mine = new Promise<void>((resolve) => (started = resolve));
+	const earlier = firstStarted.get(source);
+	if (earlier) await Promise.race([earlier, new Promise((r) => setTimeout(r, 15_000))]);
+	else firstStarted.set(source, mine);
+
 	// Streamed because the reply is the whole SVG again, which can be long.
-	const response = await client().beta.messages.stream({
+	const stream = client().beta.messages.stream({
 		model: MODEL,
 		max_tokens: 64000,
 		output_config: { effort: 'medium' },
@@ -194,20 +218,23 @@ export async function animate(svg: string, motion: string, previous?: string): P
 				role: 'user',
 				content: [
 					image(svg),
-					{
-						type: 'text',
-						text: `${task}
-
-Return the complete SVG with a looping animation made with CSS @keyframes in a <style> element inside the SVG. Keep every shape and its look; you may add class or id attributes and wrap shapes in <g>. Use transform-box: fill-box and a sensible transform-origin for anything that moves. Keep it subtle and loop seamlessly, about two to four seconds per loop. Add @media (prefers-reduced-motion: reduce) that turns the animation off. No scripts, no event attributes, no links or external files.
-
-Reply with the SVG document only, nothing before or after it.
-
-${source}`
-					}
+					{ type: 'text', text: RULES },
+					// Cache point after the part every option of this logo shares; the task follows it.
+					{ type: 'text', text: `Source:\n\n${source}`, ...cached },
+					{ type: 'text', text: task }
 				]
 			}
 		]
-	}).finalMessage();
+	});
+	stream.on('streamEvent', () => started());
+	let response;
+	try {
+		response = await stream.finalMessage();
+	} finally {
+		started();
+		if (firstStarted.get(source) === mine) firstStarted.delete(source);
+	}
+	logUsage('animate', response);
 	if (response.stop_reason === 'max_tokens') throw new Error('This logo is too detailed to animate');
 	if (response.stop_reason === 'refusal') throw new Error('Claude declined to animate this logo');
 	return checkedSvg(textOf(response), 'animation');

@@ -73,6 +73,8 @@
 		let failed = false;
 		let delivered = false;
 		status = 'thinking';
+		// Open the speech connection while the agent thinks, so the reply starts without a wait.
+		const speech = voiceOn ? voice.prepare() : undefined;
 		try {
 			const data = await post('/api/chat', {
 				text: message,
@@ -86,14 +88,13 @@
 			history = data.history;
 			delivered = true;
 			for (const action of data.actions as Action[]) act(action);
-			if (data.reply) {
-				log.push({ who: 'agent', text: data.reply });
-				if (voiceOn) {
-					status = 'speaking';
-					await voice.speak(data.reply);
-				}
-			}
+			if (data.reply) log.push({ who: 'agent', text: data.reply });
+			if (speech && data.reply && voiceOn) {
+				status = 'speaking';
+				await speech.say(data.reply);
+			} else speech?.cancel();
 		} catch (e) {
+			speech?.cancel();
 			log.push({ who: 'error', text: e instanceof Error ? e.message : String(e) });
 			// Keep the app events for the next turn; do not retry right away, or a dead API loops.
 			if (!delivered) notes = [...sent, ...notes];

@@ -43,7 +43,8 @@ The conversation flow (set in the system prompt in `brain.ts`): existing or fres
 
 Design decisions already made with the user:
 
-- Hands-free voice, half-duplex: the mic sends silence while the agent thinks or speaks. Barge-in (interrupting the agent) is planned for later, not now.
+- Hands-free voice, half-duplex: no audio is sent while the agent thinks or speaks (it never hears itself, and those seconds are not billed). Barge-in (interrupting the agent) is planned for later, not now.
+- Speech latency: the text-to-speech socket is opened while Claude thinks (`voice.prepare()`), so the reply starts about 0.15 s after its text arrives. When the model speaks alongside a tool call, `/api/chat` skips the second model call (tools return at once anyway); the prompt asks it to always do that. A soft tick plays when a spoken turn is captured.
 - "Existing startup or fresh idea" is the agent's first question, not a UI mode.
 - Claude is the brain and the reviewer; F13 is the only image generator. Gemini was removed on the user's request.
 - Ideas first, as text on screen; drawing only after the person approves one. Options are never read aloud.
@@ -77,11 +78,12 @@ Design decisions already made with the user:
 - The transcript runs about 4 s behind the audio; the voice-activity signal does not (it crossed 0.5 about 0.7 s after speech ended, and stayed under 0.4 in mid-sentence pauses). So a turn ends on voice activity, then a `flush` makes the server hand over the remaining words. Do not go back to waiting for words first.
 - Text-to-speech: `wss://api.gradium.ai/api/speech/tts`, one socket per reply, `output_format: "pcm_24000"`. Free plan allows 1,500 characters per session, hence two-sentence replies.
 - The same endpoints accept plain `POST` (`/api/speech/tts` with `only_audio: true`, `/api/speech/asr` with a raw audio body) and return the same message shapes. Handy for tests.
+- Credits: `GET https://api.gradium.ai/api/usages/credits` with `x-api-key` returns `remaining_credits` and `allocated_credits` (20,000 a month on this key). Text-to-speech costs 1 credit per character, speech-to-text 2 credits per second of audio sent, so an open microphone costs about 120 credits a minute while listening. Measured: token about 0.1 s, first audio about 0.13 s after the text is sent.
 
 **F13 Espresso** (guide PDF from the hackathon, not in the repo). OpenAI-style `POST https://ls-espresso-openai-yezmxbhcwq-ew.a.run.app/v1/chat/completions`, model `espresso`, bearer key.
 
 - It draws one real thing (or a diagram, chart, map) as SVG. It is not a logo model: "a logo for X" gets HTTP 422 `unsupported_request`. That is why the tool asks for one concrete `subject` and the page sets the company name beside the drawing.
-- One picture per request, nothing remembered, no retries, up to 300 s (about 8 s in testing), max 2 requests a second. The key expires 48 hours after issue.
+- One picture per request, nothing remembered, no retries, up to 300 s (about 8 s in testing), max 2 requests a second. The key expires 48 hours after issue. No credits and no usage endpoint: the limits are the rate and the key's expiry.
 - SVG is shown through `<img src="data:image/svg+xml,...">`. Never inject it as HTML.
 
 **Claude** (`@anthropic-ai/sdk`, model `claude-opus-5-5`).
@@ -90,6 +92,7 @@ Design decisions already made with the user:
 - The reviewer uses structured output (`output_config.format` JSON schema: `clean`, `problems`, `better_request`).
 - The history returned by `/api/chat` contains thinking blocks and must go back unchanged. Never edit or trim it on the page.
 - Refusal fallback is on (`fallbacks: "default"` with beta `server-side-fallback-2026-07-01`).
+- Prompt caching (5-minute entries, renewed by every read): the conversation has a fixed cache point after tools + system and automatic caching for the growing history, so each turn reads all earlier turns. Do not vary tools, system prompt, model or effort between turns, and never edit the history: any of these makes every later turn miss. The agent's tool list is built once from `tools.ts` when the server starts, so it is the same on every request; editing a tool there changes the cached prefix. Parallel animation builds of one logo share a cached prefix (render, rules, source); later builds wait for the first to start streaming (`firstStarted` in `logo.ts`) so they can read it. Reviewer and designer prompts are under the 512-token minimum, so they have no cache point. Every call logs `[claude] <label>: cache read …, cache written …, uncached …` to the server console.
 
 ## Current state
 
@@ -103,13 +106,13 @@ First real end-to-end run of this version. Work through it in order with the use
 
 Cost: each logo is 1 to 3 F13 drawings plus 1 to 3 reviews; each animation option is one long Claude reply. Ask the user before running anything in a loop.
 
-1. **Server calls with the real API (no microphone).** With `npm run dev` running, POST to `/api/chat` with curl: `{"text":"Hello"}`, then a second turn sending back the `history` it returned. Expect a short question and the history accepted unchanged. A 400 here most likely means a tool schema the API rejects (strict arrays of objects in `show_ideas`, `show_animation_ideas`, `animate_logo`) or `fallbacks` with this model; the error message names the field.
+1. **Server calls with the real API (no microphone).** With `npm run dev` running, POST to `/api/chat` with curl: `{"text":"Hello"}`, then a second turn sending back the `history` it returned. Expect a short question and the history accepted unchanged. In the server console the first `[claude] chat` line should show `cache written` (tools + system, well over 512 tokens) and the second a `cache read` of at least that much; if the second reads 0, something in the prefix changed between the turns. A 400 here most likely means a tool schema the API rejects (strict arrays of objects in `show_ideas`, `show_animation_ideas`, `animate_logo`) or `fallbacks` with this model; the error message names the field.
 2. **Review.** POST `/api/logo` with `{"subject":"a red fox, sitting, side view"}`. Expect `svg`, `attempts` with real verdicts, and `shown`. If every attempt says `not reviewed (...)`, the structured-output request is failing: read the message (suspect `output_config.format` together with `fallbacks`; try without `fallback` in `review`).
 3. **Stylised mark.** POST `/api/logo` with `{"subject":"a fox head, front view","name":"Foxly","stylised":true}`. Expect a small geometric SVG (under ~2 KB) that reads at 32 px. Try 3 to 5 subjects: the stylised option is offered every time, so it must work every time. If marks come out too detailed or fail the review often, tighten the rules in `designSvg`.
-4. **Animation.** Take that `svg` and POST `/api/animate` with `{"svg": ..., "motion": "the fox's tail sways"}`. Open the returned SVG in Chrome: it should move, look like the same drawing, and loop smoothly. Then POST again with `previous` set to the result and `motion` "slower": only the speed should change.
+4. **Animation.** Take that `svg` and POST `/api/animate` with `{"svg": ..., "motion": "the fox's tail sways"}`. When several options are built at once in the page (step 5), the console should show one `animate` line that writes the cache and the others reading it. Open the returned SVG in Chrome: it should move, look like the same drawing, and loop smoothly. Then POST again with `previous` set to the result and `motion` "slower": only the speed should change.
 5. **Typed conversation in the page.** Without voice: interview, three ideas appear with exactly one marked "(stylised)", nothing is drawn before you pick, the logo appears with review lines in the caption, the agent asks "like it?" on its own, animation options A-C appear, building two plus your own gives three options, "make B slower" changes only B, approving one outlines it.
 6. **Spoken conversation.** Same flow by voice. Check: replies are one short sentence; the agent never reads lists aloud; the Gradium WebSockets connect (browser console); the turn ends about a second after you stop; a logo finishing while you talk does not cut you off (the `[screen]` message waits for your next turn).
-7. **Judge by eye and tune.** Reviewer too strict or too lax: the prompt in `review()` in `logo.ts`. Marks too illustrative: the `SUBJECT` description in `brain.ts`. Speech still too long: the "How to talk" lines in `SYSTEM`. End of turn too eager or too slow: `VAD_*` constants in `voice.ts`.
+7. **Judge by eye and tune.** Reviewer too strict or too lax: the prompt in `review()` in `logo.ts`. Marks too illustrative: the `SUBJECT` description in `tools.ts`. Speech still too long: the "How to talk" lines in `SYSTEM`. End of turn too eager or too slow: `VAD_*` constants in `voice.ts`.
 
 Report back per step: passed, fixed (what), or failed (with the error).
 

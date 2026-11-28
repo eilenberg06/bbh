@@ -1,6 +1,7 @@
 // Hands-free voice loop on Gradium: microphone -> speech-to-text, and text-to-speech -> speakers.
-// Half-duplex: while paused (agent thinking or speaking) the microphone is replaced by silence,
-// so the agent never hears itself. Barge-in is deliberately not implemented.
+// Half-duplex: while paused (agent thinking or speaking) no audio is sent at all, so the agent
+// never hears itself and no speech-to-text credits are spent (Gradium bills 2 credits per second
+// of audio sent). Barge-in is deliberately not implemented.
 
 const API = 'wss://api.gradium.ai/api/speech';
 const VOICE_ID = 'Bla6SbVMczYnOhfK'; // "Marlowe", en-US
@@ -101,6 +102,7 @@ export function createVoice(handlers: Handlers) {
 				// No words means it was only noise: keep listening.
 				if (text && !paused) {
 					paused = true;
+					cue();
 					handlers.onTurn(text);
 				}
 			} else if (message.type === 'error') {
@@ -125,14 +127,13 @@ export function createVoice(handlers: Handlers) {
 		// ScriptProcessor is deprecated but is what Gradium's own browser recipe uses; fine for a prototype.
 		processor = context.createScriptProcessor(2048, 1, 1);
 		processor.onaudioprocess = (event) => {
-			if (!sttReady || stt?.readyState !== WebSocket.OPEN) return;
+			if (paused || !sttReady || stt?.readyState !== WebSocket.OPEN) return;
 			const samples = event.inputBuffer.getChannelData(0);
-			const pcm = new Int16Array(samples.length); // stays all zero (silence) while paused
-			if (!paused)
-				for (let i = 0; i < samples.length; i++) {
-					const s = Math.max(-1, Math.min(1, samples[i]));
-					pcm[i] = s < 0 ? s * 32768 : s * 32767;
-				}
+			const pcm = new Int16Array(samples.length);
+			for (let i = 0; i < samples.length; i++) {
+				const s = Math.max(-1, Math.min(1, samples[i]));
+				pcm[i] = s < 0 ? s * 32768 : s * 32767;
+			}
 			stt.send(JSON.stringify({ type: 'audio', audio: toBase64(new Uint8Array(pcm.buffer)) }));
 		};
 		context.createMediaStreamSource(microphone).connect(processor);
@@ -152,12 +153,23 @@ export function createVoice(handlers: Handlers) {
 		stt = processor = microphone = context = undefined;
 	}
 
-	/** Speaks the text and resolves when playback has finished. Does not change the paused state. */
-	async function speak(text: string) {
+	/** A short soft tick when a turn is captured, so the person knows they were heard. */
+	function cue() {
 		const audio = context;
-		if (!audio || !text) return;
+		if (!audio) return;
+		const tone = audio.createOscillator();
+		const gain = audio.createGain();
+		tone.frequency.value = 880;
+		gain.gain.setValueAtTime(0.08, audio.currentTime);
+		gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.12);
+		tone.connect(gain).connect(audio.destination);
+		tone.start();
+		tone.stop(audio.currentTime + 0.12);
+	}
+
+	/** Opens a text-to-speech socket and resolves once Gradium is ready for text. */
+	async function openTts(): Promise<WebSocket> {
 		const socket = new WebSocket(`${API}/tts?token=${await token()}`);
-		let playAt = 0;
 		await new Promise<void>((resolve, reject) => {
 			socket.onopen = () =>
 				socket.send(
@@ -170,10 +182,24 @@ export function createVoice(handlers: Handlers) {
 				);
 			socket.onmessage = (event) => {
 				const message = JSON.parse(event.data);
-				if (message.type === 'ready') {
-					socket.send(JSON.stringify({ type: 'text', text }));
-					socket.send(JSON.stringify({ type: 'end_of_stream' }));
-				} else if (message.type === 'audio') {
+				if (message.type === 'ready') resolve();
+				else if (message.type === 'error') reject(new Error(`text-to-speech: ${message.message}`));
+			};
+			socket.onerror = () => reject(new Error('text-to-speech connection failed'));
+			socket.onclose = () => reject(new Error('text-to-speech closed before it was ready'));
+		});
+		return socket;
+	}
+
+	/** Speaks the text on a ready socket and resolves when playback has finished. */
+	async function play(socket: WebSocket, text: string) {
+		const audio = context;
+		if (!audio) return socket.close();
+		let playAt = 0;
+		await new Promise<void>((resolve, reject) => {
+			socket.onmessage = (event) => {
+				const message = JSON.parse(event.data);
+				if (message.type === 'audio') {
 					const bytes = fromBase64(message.audio);
 					const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
 					const buffer = audio.createBuffer(1, pcm.length, RATE);
@@ -194,6 +220,8 @@ export function createVoice(handlers: Handlers) {
 			};
 			socket.onerror = () => reject(new Error('text-to-speech connection failed'));
 			socket.onclose = () => resolve();
+			socket.send(JSON.stringify({ type: 'text', text }));
+			socket.send(JSON.stringify({ type: 'end_of_stream' }));
 		});
 		socket.close();
 		// Wait for the queued audio to play out, plus a short tail for room echo.
@@ -201,10 +229,30 @@ export function createVoice(handlers: Handlers) {
 		if (remaining > 0) await new Promise((r) => setTimeout(r, remaining * 1000 + 300));
 	}
 
+	/**
+	 * Opens the speech socket now, while the agent is still thinking, so the reply can start the
+	 * moment its text arrives. Call say() with the reply, or cancel() if there is nothing to say.
+	 */
+	function prepare() {
+		const pending = context ? openTts() : Promise.reject(new Error('voice is off'));
+		pending.catch(() => {}); // a failed early open is retried in say()
+		return {
+			async say(text: string) {
+				if (!context || !text) return this.cancel();
+				let socket = await pending.catch(() => undefined);
+				if (socket?.readyState !== WebSocket.OPEN) socket = await openTts();
+				await play(socket, text);
+			},
+			cancel() {
+				pending.then((socket) => socket.close(), () => {});
+			}
+		};
+	}
+
 	return {
 		start,
 		stop,
-		speak,
+		prepare,
 		pause: () => void (paused = true),
 		/** True while the person has started a turn that has not ended yet. */
 		userSpeaking: () => spoke,

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { MODEL, client, fallback, textOf } from './claude.ts';
+import { MODEL, cached, client, fallback, logUsage, textOf } from './claude.ts';
 import { describe, tools as registry, type Action, type Screen } from './tools.ts';
 
 const SYSTEM = `You are a logo designer talking with someone by voice. Everything you write is spoken aloud.
@@ -9,6 +9,8 @@ How to talk:
 - Talk like a person in a quick back-and-forth: casual and direct. No filler, no praise, no repeating what they just said, no "great question".
 - Never read out lists or options. Put them on screen and point to them ("A or B?").
 - Plain words only: no markdown, no emoji, no symbols.
+- Write for the ear: contractions, no parentheses, no abbreviations. Say logos and options the way you would say them aloud ("logo two", "option B").
+- When you call a tool, say your sentence in the same reply ("Three ideas on screen. Which one?"), so the person hears you without a second wait.
 
 The logo:
 1. Ask whether it is an existing startup or a fresh idea.
@@ -46,17 +48,23 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 	// Text from every round: the model often speaks alongside a tool call and says nothing after it.
 	const spoken: string[] = [];
 
-	// One round, or two when a tool is called. The cap only guards against a loop.
+	// One round; a second only when the model called a tool without saying anything. The cap only
+	// guards against a loop.
 	for (let round = 0; round < 3; round++) {
 		const response = await client().beta.messages.create({
 			model: MODEL,
 			max_tokens: 16000,
-			system: SYSTEM,
+			// Caching: a fixed point after tools + system (identical on every request), and automatic
+			// caching that moves to the end of the conversation, so each turn reads all earlier ones.
+			// Keep tools, system, model and effort unchanged between turns, or the cache misses.
+			system: [{ type: 'text', text: SYSTEM, ...cached }],
 			tools,
 			output_config: { effort: 'low' },
+			...cached,
 			...fallback,
 			messages
 		});
+		logUsage('chat', response);
 		if (response.stop_reason === 'refusal') {
 			spoken.push('Sorry, I cannot help with that.');
 			break;
@@ -75,6 +83,9 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 			return result(call.id, outcome.text, outcome.isError);
 		});
 		messages.push({ role: 'user', content: results });
+		// Tools return at once and do their work in the background, so another round would only
+		// add words. If the model already spoke, skip it: that saves a whole model call per tool turn.
+		if (said) break;
 	}
 
 	return { reply: spoken.join(' '), history: messages, actions };

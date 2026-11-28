@@ -1,6 +1,12 @@
+import { brandTools } from './brand-tools/index.ts';
+import { object, type Outcome, type Tool } from './tool.ts';
+
+export type { Outcome, Tool };
+
 /**
  * The design functions, defined once. The voice agent (`brain.ts`) and the MCP server (`mcp.ts`)
- * both read this list, so a function added here shows up in both.
+ * both read this list. The logo tools below only check a call and say what to do, so both get
+ * them; the brand tools do their own work and are offered over MCP only (see `tool.ts`).
  */
 
 const SUBJECT =
@@ -14,13 +20,6 @@ const LABEL = { type: 'string', description: 'Option letter: A, B, C, then D and
 const MOTION =
 	"The motion in a few words, e.g. 'steam rises from the cup'. Subtle suits a logo.";
 
-const object = (properties: Record<string, unknown>) => ({
-	type: 'object' as const,
-	properties,
-	required: Object.keys(properties),
-	additionalProperties: false
-});
-
 export type Idea = { subject: string; pitch: string; stylised: boolean };
 export type Option = { label: string; motion: string };
 export type Action =
@@ -33,30 +32,12 @@ export type Action =
 /** What exists so far: how many logos, which are drawn, which animation options are built ("1B"). */
 export type Screen = { count: number; ready: number[]; built: string[] };
 
-/** The answer to a call: `text` for the model, and `action` for whoever does the work. */
-export type Outcome = { text: string; action?: Action; isError?: boolean };
-
-export type Tool = {
-	name: string;
-	description: string;
-	/** Added to the description for the voice agent, where the page does the slow work afterwards. */
-	agent?: string;
-	/** Added to the description for MCP, where the call waits for the result. */
-	mcp?: string;
-	input_schema: ReturnType<typeof object>;
-	/**
-	 * Checks the call against what exists and says what to do. It does no slow work itself.
-	 * `draw_logo` takes the next logo number by raising `screen.count`.
-	 */
-	apply(input: any, screen: Screen): Outcome;
-};
-
 const missing = (logo: number, screen: Screen): Outcome | undefined =>
 	screen.ready.includes(logo) ? undefined : { text: `Logo ${logo} is not on screen yet.`, isError: true };
 
 const labels = (options: Option[]) => options.map((option) => option.label).join(', ');
 
-export const tools: Tool[] = [
+const logoTools: Tool[] = [
 	{
 		name: 'show_ideas',
 		description:
@@ -157,6 +138,8 @@ export const tools: Tool[] = [
 		}
 	}
 ];
+
+export const tools: Tool[] = [...logoTools, ...brandTools];
 
 /** A tool's description for one of the two callers. */
 export const describe = (tool: Tool, caller: 'agent' | 'mcp') =>

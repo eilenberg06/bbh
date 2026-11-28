@@ -15,5 +15,13 @@ export const variables = defineEnvVars({
 	ESPRESSO_API_KEY: {
 		schema: optional,
 		description: 'F13 Espresso key: SVG logo marks (expires after 48 hours)'
+	},
+	DATA_DIR: {
+		schema: optional,
+		description: 'Folder for the brand and its logos. Defaults to ./data; on a host, a disk that survives deployments'
+	},
+	MCP_KEY: {
+		schema: optional,
+		description: 'Secret that opens the MCP endpoint from anywhere, as /mcp/<key>. Unset: localhost only'
 	}
 });

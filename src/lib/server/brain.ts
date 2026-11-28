@@ -27,7 +27,9 @@ The animation, once they approve a logo:
 10. To improve one option, call animate_logo with just that letter and the change; it is applied on top of that version. When they pick one as final, call approve_animation.`;
 
 // The tools come from the shared list; the agent's copies say that the work happens later.
-const tools: Anthropic.Beta.BetaTool[] = registry.map((tool) => ({
+// Only tools that return at once (`apply`) fit a spoken conversation.
+const offered = registry.filter((tool) => tool.apply);
+const tools: Anthropic.Beta.BetaTool[] = offered.map((tool) => ({
 	name: tool.name,
 	description: describe(tool, 'agent'),
 	strict: true,
@@ -76,8 +78,8 @@ export async function chat(text: string, history: History = [], screen: Screen) 
 		const calls = response.content.filter((block) => block.type === 'tool_use');
 		if (response.stop_reason !== 'tool_use' || !calls.length) break;
 		const results = calls.map((call): Anthropic.Beta.BetaToolResultBlockParam => {
-			const tool = registry.find((t) => t.name === call.name);
-			if (!tool) return result(call.id, `Unknown tool ${call.name}.`, true);
+			const tool = offered.find((t) => t.name === call.name);
+			if (!tool?.apply) return result(call.id, `Unknown tool ${call.name}.`, true);
 			const outcome = tool.apply(call.input, live);
 			if (outcome.action) actions.push(outcome.action);
 			return result(call.id, outcome.text, outcome.isError);

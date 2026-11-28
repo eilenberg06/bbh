@@ -8,14 +8,17 @@ import {
 import { SkillsExtension, memorySkillFiles, type SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
 import { describeError } from '../claude.ts';
 import { loadDraft } from '../draft.ts';
+import { currentBrand } from '../brands/context.ts';
 import { brandUrl } from '../links.ts';
+import { placeOf, secretNote, servingLine, type Place } from '../method.ts';
 import { object, type Tool } from '../tool.ts';
 import { buildTools } from './index.ts';
 
 /**
- * The MCP server a coding agent connects to when it builds WITH the brand (`/mcp/build`, and
- * `/mcp/<key>/build` from elsewhere): only the build tools, its own instructions, the prompt
- * `build-on-brand` and the skill `building-on-brand`. Nothing here changes the brand.
+ * The MCP server a coding agent connects to when it builds WITH one brand,
+ * `/b/<slug>/mcp/<key>/build` (the build key, or the edit key): only the build tools, its own
+ * instructions, the prompt `build-on-brand` and the skill `building-on-brand`. Nothing here
+ * changes the brand. Like the main endpoint, it runs inside the brand the key named and says which.
  */
 
 const SKILL = 'building-on-brand';
@@ -41,7 +44,8 @@ const has = (name: string) => buildTools.some((tool) => tool.name === name);
  * Sent to the client when it connects. Built per request: it names the brand and whether it is
  * still a draft, and mentions the checks only when another package has put them on this server.
  */
-export async function instructions(origin: string): Promise<string> {
+export async function instructions(place: Place): Promise<string> {
+	const { origin } = currentBrand();
 	const draft = await loadDraft().catch(() => undefined);
 	const check = has('check_on_brand');
 	const copy = has('check_copy');
@@ -49,6 +53,7 @@ export async function instructions(origin: string): Promise<string> {
 		? `This server holds the design system of ${draft.name}${draft.published ? '' : ', still a DRAFT (not published: values may change; tell the person)'}.`
 		: `This server has no brand yet: say so to the person, and do not make up brand colours, fonts or a logo. A brand is made at ${brandUrl(origin, '/start')}.`;
 	return [
+		servingLine(place),
 		brand,
 		'Use it to build interfaces, pages and documents that are on brand. It only reads; it changes nothing.',
 		'1. Call get_design_system first, once per task, and keep its answer: install the theme as it says.',
@@ -59,7 +64,8 @@ export async function instructions(origin: string): Promise<string> {
 		...(check || copy
 			? [`6. Before you finish, check your work${check ? ' with check_on_brand (code)' : ''}${check && copy ? ' and' : ''}${copy ? ' with check_copy (copy)' : ''}, and fix what it reports.`]
 			: []),
-		`The prompt "build-on-brand" and the skill "${SKILL}" say the same at more length.`
+		`The prompt "build-on-brand" and the skill "${SKILL}" say the same at more length.`,
+		secretNote(place)
 	].join(' ');
 }
 
@@ -75,14 +81,19 @@ async function call(tool: Tool, input: unknown, origin: string): Promise<CallToo
 }
 
 export const buildHandler = createMcpHandler(async ({ requestInfo }) => {
-	const origin = requestInfo ? new URL(requestInfo.url).origin : '';
-	const server = new McpServer({ name: 'bbh-brand-build', version: '0.1.0' }, { instructions: await instructions(origin) });
+	const { origin } = currentBrand();
+	const place = await placeOf(requestInfo?.url ?? brandUrl(origin, '/mcp'), 'build');
+	const serving = servingLine(place);
+	const server = new McpServer(
+		{ name: `bbh-brand-build: ${place.name}`, title: `${place.name}: building on brand`, version: '0.2.0' },
+		{ instructions: await instructions(place) }
+	);
 
 	// The extension is experimental; if it fails, the prompt and the instructions still carry the method.
 	try {
 		(await (catalog ??= loadCatalog())).attach(server);
 	} catch (e) {
-		console.error('[skills] not served on /mcp/build:', e);
+		console.error('[skills] not served on the build endpoint:', e);
 	}
 
 	server.registerPrompt(
@@ -97,7 +108,7 @@ export const buildHandler = createMcpHandler(async ({ requestInfo }) => {
 		(args) => {
 			const task = (args as { task?: string } | undefined)?.task?.trim();
 			return {
-				messages: [{ role: 'user', content: text(task ? `${skillText}\n\n## The task\n${task}` : skillText) }]
+				messages: [{ role: 'user', content: text(`${serving}\n\n${task ? `${skillText}\n\n## The task\n${task}` : skillText}`) }]
 			};
 		}
 	);

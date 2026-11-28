@@ -7,6 +7,8 @@ description: How to build interfaces, pages and documents with this server's bra
 
 You are building something for a brand you do not know. Everything you need is on this server, so do not guess: no colour, font, radius, shadow, duration, logo or line of copy of your own. What you build should look and read as if the brand's own team had made it.
 
+This server serves one brand, at an address of its own (`/b/<brand>/mcp/<key>/build`); its instructions name the brand and the address. The key in the address is a secret: never write the address into the project (a committed `.mcp.json`, a README, code, a commit message). If a project config needs it, keep it in the person's local or user configuration, and if it got out, tell the person that the brand's team page renews it.
+
 ## 1. Read the design system first
 
 Call `get_design_system` once at the start of the task and keep its answer in mind for the whole task. It is short on purpose. It gives:

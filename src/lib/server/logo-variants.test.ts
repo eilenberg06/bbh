@@ -12,6 +12,7 @@ import {
 	concreteFonts,
 	drawableOnly,
 	edgeContrast,
+	forLightGround,
 	isRaster,
 	ico,
 	liveText,
@@ -336,5 +337,53 @@ describe('a vivid logo on its own light ground', () => {
 		// A pale logo still is not itself on the light page.
 		const pale = logoVariants({ svg: svg('<circle cx="50" cy="50" r="40" fill="#f3efe6"/>'), name: 'Pale', colors: cream, heading: fonts.heading, body: fonts.body });
 		expect((pale['logo-on-light.svg'].body as string).toLowerCase()).not.toContain('#f3efe6');
+	});
+});
+
+describe('logos from the real brands taken to sign-off', () => {
+	const white = { ...colors, light: { ...colors.light, background: '#ffffff', foreground: '#090a0c' } };
+	// Ritter Sport's shape: a gold frame, a white panel inside it, the name in blue.
+	const badge = (root = '') =>
+		svg(
+			'<rect x="0" y="0" width="85" height="85" fill="#B58C35"/><rect x="3.7" y="3.7" width="77.7" height="77.7" fill="#FFFFFF"/><path d="M20 30h45v25H20z" fill="#164194"/>',
+			`viewBox="0 0 85 85"${root}`
+		);
+
+	it('keeps the white panel of a framed badge made for light grounds, in logo-on-light and logo.png', () => {
+		for (const logo of [badge(' data-ground="light"'), badge()]) {
+			const all = logoVariants({ svg: logo, name: 'Ritter Sport', colors: white, heading: fonts.heading, body: fonts.body });
+			const light = (all['logo-on-light.svg'].body as string).toLowerCase();
+			expect(light).toContain('#ffffff');
+			const panel = light.match(/<rect x="3\.7"[^>]*>/)?.[0] ?? '';
+			expect(panel).toContain('#ffffff');
+			expect(forLightGround(logo, white).toLowerCase().match(/<rect x="3\.7"[^>]*>/)?.[0]).toContain('#ffffff');
+		}
+	});
+
+	it('takes a picture made for light grounds as its own light version', () => {
+		const pixel = renderPng(svg('<rect width="100" height="100" fill="#ffffff"/><circle cx="50" cy="50" r="20" fill="#e5e5e5"/>'), 64);
+		const rabbit = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-raster="true" data-ground="light"><image href="data:image/png;base64,${Buffer.from(pixel).toString('base64')}" width="100" height="100"/></svg>`;
+		const all = logoVariants({ svg: rabbit, name: 'Prufrock', colors: white, heading: fonts.heading, body: fonts.body });
+		expect(all['logo-on-light.svg'].unavailable).toBeUndefined();
+		expect(all['logo-on-light.svg'].body).toContain('data:image/png');
+	});
+
+	it('draws the monogram of a light brand colour with its letter on the avatar and its own tile on the icons', () => {
+		// Klarna's shape: a wordmark (so the icons show a monogram) and a light pink brand colour.
+		const pink = { ...white, light: { ...white.light, primary: '#ffa8cd', 'primary-foreground': '#0b051d' } };
+		const wordmark = svg('<text x="0" y="24" font-size="24">Klarna</text>', 'viewBox="0 0 120 30"');
+		const all = logoVariants({ svg: wordmark, name: 'Klarna', colors: pink, heading: fonts.heading, body: fonts.body });
+		const share = (png: Uint8Array, hex: string) => {
+			const image = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image href="data:image/png;base64,${Buffer.from(png).toString('base64')}" width="100" height="100"/></svg>`).render();
+			const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+			let near = 0;
+			for (let i = 0; i < image.pixels.length; i += 4)
+				if (Math.abs(image.pixels[i] - r) + Math.abs(image.pixels[i + 1] - g) + Math.abs(image.pixels[i + 2] - b) < 30) near++;
+			return near / (image.pixels.length / 4);
+		};
+		const avatar = all['avatar.png'].body as Uint8Array;
+		expect(share(avatar, '#ffa8cd')).toBeGreaterThan(0.5);
+		expect(share(avatar, '#0b051d')).toBeGreaterThan(0.01);
+		expect(share(all['icon-512.png'].body as Uint8Array, '#ffa8cd')).toBeGreaterThan(0.3);
 	});
 });

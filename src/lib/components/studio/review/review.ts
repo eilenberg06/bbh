@@ -1,4 +1,4 @@
-import { SEVERITY_RANK, type Area, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
+import { SEVERITY_RANK, restatesRequirement, type Area, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
 import { STEPS } from '#lib/brand.ts';
 import { STATUS_WORDS, missingLine, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEW_NAMES, type View } from '#lib/studio.ts';
@@ -249,3 +249,13 @@ export function shownGroups(groups: GateGroup[], gates: GateState[], blockingOnl
 		.map((group) => (blockingOnly ? { ...group, findings: group.findings.filter((finding) => blocks(finding, gates)) } : group))
 		.filter((group) => group.findings.length > 0);
 }
+
+/** Findings no one can keep as they are, as the server has them (`UNACCEPTABLE` in `server/audit/apply.ts`). */
+const NEVER_ACCEPTED = new Set(['logo-vector:gone', 'logo-vector:broken']);
+
+/**
+ * Whether "Accept as it is" is offered: not where `accept_finding` would refuse (`refusesAccept`
+ * on the server). A finding that restates an open step or the empty strategy is work still to be
+ * done, and without a logo that opens there is nothing to keep.
+ */
+export const canAccept = (finding: Pick<Finding, 'id' | 'rule'>) => !restatesRequirement(finding) && !NEVER_ACCEPTED.has(finding.id);

@@ -6,6 +6,7 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { at } from '#lib/at.ts';
 	import type { Option, OptionStep, Origin, StepValue } from '#lib/brand.ts';
+	import FontStatus from '#lib/components/brand/FontStatus.svelte';
 	import AnchorPicker from '#lib/components/studio/steps/AnchorPicker.svelte';
 	import { askFor, provenance } from '#lib/components/studio/steps/describe.ts';
 	import WriteImagery from '#lib/components/studio/steps/WriteImagery.svelte';
@@ -241,6 +242,7 @@
 			<Button size="lg" disabled={busy} onclick={others}><RefreshCw aria-hidden="true" />Show other options</Button>
 			<Button variant="ghost" href={at(`/studio?view=${step}`)}>Open it in the studio<ArrowRight aria-hidden="true" /></Button>
 		</div>
+		{#if step === 'fonts'}<FontStatus state={studio.state} upload={at('/studio?view=collect')} class="max-w-3xl" />{/if}
 	</div>
 {:else}
 	<div class="grid gap-5">
@@ -348,8 +350,9 @@
 					<div class="mt-4 grid gap-4">
 						{#if step === 'colors'}
 							<AnchorPicker bind:value={anchor} />
-							<div>
+							<div class="flex flex-wrap items-center gap-3">
 								<Button variant="outline" disabled={busy || !anchor} onclick={() => guide.suggest({ step, anchor })}><Sparkles aria-hidden="true" />Show three palettes</Button>
+								{#if !anchor}<span class="text-sm text-muted-foreground">Pick a brand colour first.</span>{/if}
 							</div>
 						{:else if step === 'voice'}
 							<WriteVoice {studio} {draft} />
@@ -362,5 +365,8 @@
 				<p class="text-xs text-muted-foreground">{none.hint}</p>
 			{/if}
 		</div>
+
+		<!-- Under everything: where the faces stand is a note, not a fourth option. -->
+		{#if step === 'fonts'}<FontStatus state={studio.state} upload={at('/studio?view=collect')} class="max-w-3xl" />{/if}
 	</div>
 {/if}

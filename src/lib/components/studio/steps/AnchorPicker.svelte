@@ -92,8 +92,8 @@
 				aria-invalid={invalid}
 				aria-describedby="{uid}-hex-note"
 				oninput={() => {
-					const hex = typedHex(typed);
-					if (hex) value = hex;
+					// An emptied or half-typed field names no colour: the hosts' buttons then wait, and never send the last valid one.
+					value = typedHex(typed);
 				}}
 			/>
 		</div>

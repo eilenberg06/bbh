@@ -11,13 +11,13 @@
 	import { cn } from '#lib/utils.ts';
 	import AlternativeCard from './AlternativeCard.svelte';
 	import { needLine, todoOf } from '../shell/frame.ts';
-	import { foldDetail, viewOf } from './review.ts';
+	import { canAccept, foldDetail, viewOf } from './review.ts';
 
 	/**
 	 * One finding, kept calm: a coloured edge and one word when it holds a gate, its title, what was
 	 * seen (long quotes from the material folded behind "Show what was read", with where it was
 	 * seen), what to do, then its ways out as cards that apply on click, or the button to the panel
-	 * where it is fixed, and "Accept as it is" as a quiet text button. Only the first open finding
+	 * where it is fixed, and "Accept as it is" as a quiet text button (not where the server would refuse it: `canAccept`). Only the first open finding
 	 * of a gate gets the strong button (`primary`), so a gate of three does not shout three times.
 	 * The card only reports what the person picked; the panel runs the tools.
 	 */
@@ -140,14 +140,16 @@
 				<Button href={at(`/studio?view=${view}`)} variant={primary && !runnable ? 'default' : 'outline'} size="sm" onclick={go}>
 					Open {VIEW_NAMES[view]}<ArrowRight />
 				</Button>
-				<button
-					type="button"
-					class="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-					disabled={busy}
-					onclick={onaccept}
-				>
-					{#if pending === 'accept'}<LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />{/if}Accept as it is<span class="sr-only">: {needLine(finding.title)}</span>
-				</button>
+				{#if canAccept(finding)}
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+						disabled={busy}
+						onclick={onaccept}
+					>
+						{#if pending === 'accept'}<LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />{/if}Accept as it is<span class="sr-only">: {needLine(finding.title)}</span>
+					</button>
+				{/if}
 			{/if}
 		</div>
 	</div>

@@ -16,6 +16,8 @@
 	let { studio, mode = 'light' }: { studio: Studio; mode?: 'light' | 'dark' } = $props();
 
 	const draft = $derived(studio.state.draft);
+	/** Signed off: the card says so, and its main way leads to the kit, which is what there is to see. */
+	const signed = $derived(Boolean(draft?.published));
 	const counts = $derived(tally(studio.state.sources));
 	const next = $derived(viewFor(studio.state));
 	const initial = $derived(draft?.name.trim().charAt(0).toUpperCase() ?? '');
@@ -26,7 +28,7 @@
 {#if draft}
 	<section
 		class="flex flex-wrap items-center gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
-		aria-label="Brand in progress"
+		aria-label={signed ? 'Brand signed off' : 'Brand in progress'}
 	>
 		<span
 			class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background"
@@ -39,7 +41,7 @@
 			{/if}
 		</span>
 		<div class="min-w-0 flex-1">
-			<p class="eyebrow text-muted-foreground">In progress</p>
+			<p class="eyebrow text-muted-foreground">{signed ? 'Signed off' : 'In progress'}</p>
 			<p class="heading truncate text-lg">{draft.name}</p>
 			<div class="mt-1.5 flex items-center gap-3">
 				<div
@@ -53,15 +55,20 @@
 					<div class="h-full rounded-full bg-primary transition-[width]" style="width: {studio.state.completeness}%"></div>
 				</div>
 				<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-					{studio.state.completeness}% · {next === 'finish' ? 'ready to finish' : `next: ${VIEW_NAMES[next]}`}
+					{studio.state.completeness}% · {signed ? 'signed off' : next === 'finish' ? 'ready to finish' : `next: ${VIEW_NAMES[next]}`}
 				</span>
 			</div>
 		</div>
 		<div class="flex w-full flex-wrap gap-2 sm:w-auto">
-			{#if studio.state.next !== 'strategy' && studio.state.next !== 'start'}
-				<Button variant="ghost" href={at('/kit')} class="max-sm:flex-1">Brand kit</Button>
+			{#if signed}
+				<Button variant="ghost" href={at('/studio')} class="max-sm:flex-1">Studio</Button>
+				<Button href={at('/kit')} class="max-sm:flex-1">Open the brand kit<ArrowRight /></Button>
+			{:else}
+				{#if studio.state.next !== 'strategy' && studio.state.next !== 'start'}
+					<Button variant="ghost" href={at('/kit')} class="max-sm:flex-1">Brand kit</Button>
+				{/if}
+				<Button href={at('/studio')} class="max-sm:flex-1">Continue<ArrowRight /></Button>
 			{/if}
-			<Button href={at('/studio')} class="max-sm:flex-1">Continue<ArrowRight /></Button>
 		</div>
 	</section>
 {:else if counts.total}

@@ -39,6 +39,9 @@ export class Guide {
 	shownPresets = $state<Record<string, string[]>>({});
 
 	#slug: string | undefined;
+	/** Set once `load` has read the storage, so nothing is written over before it was read. */
+	#loaded = false;
+	#stored = '';
 
 	constructor(studio: Studio, name: string) {
 		this.studio = studio;
@@ -75,6 +78,7 @@ export class Guide {
 			this.walk = [];
 			this.walking = false;
 			this.back = index;
+			this.#store();
 		}
 	}
 
@@ -88,6 +92,7 @@ export class Guide {
 			this.walking = false;
 			this.back = null;
 		}
+		this.#store();
 	}
 
 	/** Leaves a walk and goes back to where the work is. */
@@ -109,6 +114,7 @@ export class Guide {
 	#open(id: string): void {
 		this.trail = [...this.trail.filter((entry) => entry !== id), id];
 		this.back = this.trail.length - 1;
+		this.#store();
 	}
 
 	/**
@@ -136,9 +142,13 @@ export class Guide {
 
 	/** Called by the page whenever the screen the work is at changes: it joins the trail, and looking back ends. */
 	arrive(id: string, first = false): void {
+		const looked = this.back === null ? undefined : this.trail[this.back];
 		this.trail = visit(this.trail, id);
 		if (!first && !this.walking) this.back = null;
+		// Joining the trail can move its entries: the screen looked at stays the one looked at.
+		else if (looked !== undefined) this.back = this.trail.indexOf(looked);
 		if (id !== 'adopt' && !id.startsWith('wait:')) this.adding = false;
+		this.#store();
 	}
 
 	// ---------- what is kept ----------
@@ -147,19 +157,39 @@ export class Guide {
 	load(slug: string | undefined): void {
 		this.#slug = slug;
 		try {
-			this.kept = parseKept(sessionStorage.getItem(keptKey(slug)));
+			const { trail, at, ...kept } = parseKept(sessionStorage.getItem(keptKey(slug)));
+			this.kept = kept;
+			if (trail) {
+				// The place the person was at: the trail for "Back", and the earlier screen they were looking at, if it still exists.
+				this.trail = trail;
+				if (at && at !== stepId(this.step) && stepOf(this.studio.state, at)) this.back = trail.indexOf(at);
+			}
 		} catch {
 			// No storage: the guide still works, a reload only starts at the first open screen.
+		}
+		this.#loaded = true;
+	}
+
+	/**
+	 * Writes what is kept, with the trail and the screen looked at. Those two stay out of `kept`
+	 * itself: the screen to show is worked out from `kept`, and the trail changes with every screen.
+	 */
+	#store(): void {
+		if (!this.#loaded) return;
+		const at = this.back === null ? undefined : this.trail[this.back];
+		const text = JSON.stringify({ ...this.kept, trail: this.trail, ...(at ? { at } : {}) });
+		if (text === this.#stored) return;
+		this.#stored = text;
+		try {
+			sessionStorage.setItem(keptKey(this.#slug), text);
+		} catch {
+			// Kept for this page only.
 		}
 	}
 
 	#keep(kept: Kept): void {
 		this.kept = kept;
-		try {
-			sessionStorage.setItem(keptKey(this.#slug), JSON.stringify(kept));
-		} catch {
-			// Kept for this page only.
-		}
+		this.#store();
 	}
 
 	setWay(way: 'brand' | 'idea' | undefined): void {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
-	import { adoptReadiness } from '#lib/components/studio/sources/describe.ts';
+	import { adoptReadiness, tally } from '#lib/components/studio/sources/describe.ts';
 	import SourceList from '#lib/components/studio/sources/SourceList.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import ChoiceTile from './ChoiceTile.svelte';
@@ -19,12 +19,21 @@
 	const studio = $derived(guide.studio);
 	const readiness = $derived(adoptReadiness(studio.state.sources));
 	const started = $derived(Boolean(studio.state.draft));
-	const read = $derived(studio.state.sources.filter((source) => source.status === 'read').length);
+	const counts = $derived(tally(studio.state.sources));
+	const read = $derived(counts.read);
+	/** Never "everything" while a source could not be read: the heading then says how many were. */
+	const title = $derived(
+		counts.failed
+			? `${counts.read} of ${counts.total} sources read; ${counts.failed} could not be read. ${started ? 'Adopt what was read too?' : 'Turn what was read into the brand?'}`
+			: started
+				? 'More was read. Adopt it too?'
+				: 'Everything is read. Turn it into the brand?'
+	);
 </script>
 
 <div class="grid gap-6">
 	<Question
-		title={started ? 'More was read. Adopt it too?' : 'Everything is read. Turn it into the brand?'}
+		{title}
 		why="What is clear becomes a decision, marked as read from your material. What is unclear comes back as a question."
 	/>
 	<div class="grid md:max-w-xl" data-rise style:--rise="1">

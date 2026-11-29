@@ -54,6 +54,7 @@
 				{#if running}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />Building…{:else}<Sparkles aria-hidden="true" />Show three palettes{/if}
 			</Button>
 			{#if oncancel}<Button variant="ghost" onclick={oncancel}>Cancel</Button>{/if}
+			{#if !anchor}<span class="text-sm text-muted-foreground">Pick a brand colour first.</span>{/if}
 		</div>
 	{:else if written && !studio.state.agent}
 		<Question

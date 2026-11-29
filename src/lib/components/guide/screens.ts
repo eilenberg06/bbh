@@ -33,8 +33,11 @@ export function visit(trail: string[], id: string): string[] {
 	return [...trail.filter((entry) => entry !== id), id];
 }
 
-/** What the page keeps between reloads: `GuideLocal` without what is running. */
-export type Kept = Required<Pick<GuideLocal, 'later' | 'seen'>> & Pick<GuideLocal, 'way'>;
+/**
+ * What the page keeps between reloads: `GuideLocal` without what is running, and the person's place:
+ * the trail for "Back" and the id of the earlier screen being looked at (`at`), each only when there is one.
+ */
+export type Kept = Required<Pick<GuideLocal, 'later' | 'seen'>> & Pick<GuideLocal, 'way'> & { trail?: string[]; at?: string };
 
 export const NOTHING_KEPT: Kept = { later: [], seen: [] };
 
@@ -50,7 +53,9 @@ export function parseKept(raw: string | null | undefined): Kept {
 		const value = JSON.parse(raw) as Record<string, unknown> | null;
 		if (!value || typeof value !== 'object') return { ...NOTHING_KEPT };
 		const way = value.way === 'brand' || value.way === 'idea' ? value.way : undefined;
-		return { ...(way ? { way } : {}), later: strings(value.later), seen: strings(value.seen) };
+		const trail = strings(value.trail).filter((id) => !id.startsWith('wait:'));
+		const at = typeof value.at === 'string' && trail.includes(value.at) ? value.at : undefined;
+		return { ...(way ? { way } : {}), later: strings(value.later), seen: strings(value.seen), ...(trail.length ? { trail } : {}), ...(at ? { at } : {}) };
 	} catch {
 		return { ...NOTHING_KEPT };
 	}

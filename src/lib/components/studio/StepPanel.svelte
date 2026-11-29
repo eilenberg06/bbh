@@ -91,6 +91,8 @@
 		<p class="max-w-2xl text-sm text-muted-foreground">{prompt}</p>
 	</header>
 
+	<!-- Before a brand is started too: the faces read from the material are worn already, and one may be missing. -->
+	{#if step === 'fonts'}<FontStatus state={studio.state} upload={() => studio.go('collect')} />{/if}
 	{#if !draft}
 		<section class="grid justify-items-start gap-3 rounded-xl border-(length:--border-width) border-dashed border-border p-6">
 			<p class="max-w-prose text-sm text-muted-foreground">
@@ -99,7 +101,6 @@
 			<Button variant="outline" onclick={() => studio.go('collect')}>Start with the material<ArrowRight aria-hidden="true" /></Button>
 		</section>
 	{:else}
-		{#if step === 'fonts'}<FontStatus state={studio.state} upload={() => studio.go('collect')} />{/if}
 		{#if decided}
 			<DecisionCard
 				{studio}

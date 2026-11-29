@@ -3,6 +3,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import { at } from '#lib/at.ts';
 	import { AREAS, STRATEGY_FIELDS, type Draft, type Step } from '#lib/brand.ts';
+	import FontStatus from '#lib/components/brand/FontStatus.svelte';
 	import { describe } from '#lib/components/brand/kit.ts';
 	import Frame from '#lib/components/kit/applications/Frame.svelte';
 	import Piece from '#lib/components/kit/applications/Piece.svelte';
@@ -113,5 +114,8 @@
 			/>
 			<ChoiceTile kind="link" data-answer="no" href={at('/studio?view=review')} icon={ArrowRight} title="Something is off" line="Every reading, to look at and change, in the studio." />
 		</div>
+
+		<!-- Under the answer: a face shown in a stand-in is said, without competing with the tiles. -->
+		<FontStatus state={studio.state} upload={at('/studio?view=collect')} class="max-w-3xl" />
 	{/if}
 </div>

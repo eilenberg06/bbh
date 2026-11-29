@@ -49,6 +49,19 @@ describe('measure', () => {
 		expect(measure(dark, grounds)!.reads.brand).toBeLessThan(0.85);
 	});
 
+	it('keeps a vivid logo on its own light page ground, not a white one (Fizzle, Linear)', () => {
+		const grounds = { light: '#fcfaf7', dark: '#0d0906', brand: '#0f766e' };
+		// Fizzle-like: orange and teal on cream; the orange is 2.4 to 1 there.
+		const fizzle = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#ff821f"/><circle cx="50" cy="50" r="12" fill="#2fb5a8"/></svg>';
+		const vivid = measure(fizzle, grounds)!;
+		expect(vivid.reads.light).toBeGreaterThanOrEqual(0.85);
+		// The lower bar is for the light page ground only: on the brand colour 3 to 1 still holds.
+		expect(vivid.reads.brand).toBeLessThan(0.85);
+		// Linear-like: white on cream does not count.
+		const white = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect width="100" height="40" fill="#ffffff"/></svg>';
+		expect(measure(white, grounds)!.reads.light).toBeLessThan(0.85);
+	});
+
 	it('gives up quietly on what is not SVG', () => {
 		expect(measure('not a logo', GROUNDS)).toBeUndefined();
 		expect(measure('<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"></svg>', GROUNDS)).toBeUndefined();

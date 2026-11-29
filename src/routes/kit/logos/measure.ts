@@ -20,6 +20,14 @@ const STRONG = 4.5;
  * #252525 on #004FE1, 2.3 to 1) does not.
  */
 const EDGE = 2.5;
+/**
+ * On the brand's own light page ground a logo's colour may be lighter: it counts as reading there
+ * when its area differs from the ground by this much (the rule the exports and the audit share). A
+ * vivid orange on cream (Fizzle's #FF821F on #FCFAF7, 2.4 to 1) is the brand's own logo on its own
+ * page, plainly seen; a white logo on cream (Linear, about 1.05 to 1) is not. Dark and brand-colour
+ * grounds keep 3 to 1.
+ */
+const PAGE = 1.8;
 /** Pixels more transparent than this are edges and shadows; they do not count. */
 const SOLID = 200;
 /** Pixels this transparent are the ground showing through. */
@@ -84,6 +92,7 @@ export function measure(svg: string, grounds: Record<Ground, string>): Measure |
 	const strong = [0, 0, 0];
 	const edged = [0, 0, 0];
 	const covered = [0, 0, 0];
+	const page = [0, 0, 0];
 	let solid = 0;
 	let counted = 0;
 	for (let y = 0; y < down; y++)
@@ -93,7 +102,9 @@ export function measure(svg: string, grounds: Record<Ground, string>): Measure |
 			const own = 0.2126 * channel(pixels[i]) + 0.7152 * channel(pixels[i + 1]) + 0.0722 * channel(pixels[i + 2]);
 			solid++;
 			levels.forEach((level, g) => {
-				if (level === undefined || contrast(own, level) >= VISIBLE) covered[g]++;
+				const ratio = level === undefined ? Infinity : contrast(own, level);
+				if (ratio >= VISIBLE) covered[g]++;
+				if (ratio >= PAGE) page[g]++;
 			});
 			if (!outline(x, y)) continue;
 			counted++;
@@ -108,8 +119,12 @@ export function measure(svg: string, grounds: Record<Ground, string>): Measure |
 	// outline stands out at 3 to 1, or when the main mass of it does (Halde's drill has a pale grey
 	// bit at its edge but is plainly there), or when its own frame holds the shape (a badge).
 	const share = (counts: number[], of: number, g: number) => (of ? counts[g] / of : 1);
+	// On the light page ground, also the area at the page's lower bar (`PAGE`).
 	const reads = Object.fromEntries(
-		GROUNDS.map((ground, g) => [ground, Math.max(share(seen, counted, g), share(covered, solid, g), share(edged, counted, g))])
+		GROUNDS.map((ground, g) => [
+			ground,
+			Math.max(share(seen, counted, g), share(covered, solid, g), share(edged, counted, g), ground === 'light' ? share(page, solid, g) : 0)
+		])
 	) as Record<Ground, number>;
 	const comfortable = Object.fromEntries(GROUNDS.map((ground, g) => [ground, counted ? strong[g] / counted : 1])) as Record<Ground, number>;
 	const area = Object.fromEntries(GROUNDS.map((ground, g) => [ground, solid ? covered[g] / solid : 1])) as Record<Ground, number>;

@@ -195,15 +195,29 @@ export class Studio {
 	async send(text: string, options: { spoken?: boolean } = {}): Promise<void> {
 		const said = text.trim();
 		if (!said || this.isBusy('chat')) return;
-		const now = () => new Date().toISOString();
-		this.messages.push({ role: 'user', text: said, at: now() });
-		this.messages.push({ role: 'assistant', text: '', tools: [], at: now() });
+		this.messages.push({ role: 'user', text: said, at: new Date().toISOString() });
+		await this.#reply(options.spoken ? { text: said, spoken: true } : { text: said });
+	}
+
+	/**
+	 * Lets the assistant go on by itself after the person answered a card: no words of theirs, one
+	 * turn, which may put up the next card of a plan they agreed to. Nothing happens while a reply
+	 * is being written; the server refuses when no answer is waiting to be told.
+	 */
+	async carryOn(): Promise<void> {
+		if (this.isBusy('chat')) return;
+		await this.#reply({ carryOn: true });
+	}
+
+	/** One reply of the assistant, streamed into a new message at the end of the conversation. */
+	async #reply(body: Record<string, unknown>): Promise<void> {
+		this.messages.push({ role: 'assistant', text: '', tools: [], at: new Date().toISOString() });
 		const reply = this.messages[this.messages.length - 1];
 		await this.#during('chat', async () => {
 			const response = await fetch(at('/studio/api/chat'), {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(options.spoken ? { text: said, spoken: true } : { text: said })
+				body: JSON.stringify(body)
 			});
 			if (!response.ok || !response.body) throw new Error((await response.text()) || 'The agent did not answer.');
 			const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -292,6 +306,10 @@ export class Studio {
 				if (card) Object.assign(card, result.confirm);
 			}
 			if (result.isError) throw new Error(personError(result.text));
+			return result;
+		}).then(async (result) => {
+			// Yes or no, the assistant goes on by itself: the next card of an agreed plan, or a question.
+			if (result) await this.carryOn();
 			return result;
 		});
 	}

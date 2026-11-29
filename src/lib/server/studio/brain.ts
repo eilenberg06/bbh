@@ -109,7 +109,17 @@ async function opening(conversation: Conversation, text: string, spoken: boolean
 	return parts;
 }
 
-export type TurnRequest = { text: string; spoken?: boolean; origin: string };
+/**
+ * `carryOn`: a turn the app starts by itself right after the person answered a card, with no words
+ * of theirs, so a plan they agreed to runs on one card a step (and after a "No" the assistant can
+ * ask what to do instead). Only when an answer is waiting to be told; otherwise there is nothing to
+ * carry on and the chain stops.
+ */
+export type TurnRequest = { text: string; spoken?: boolean; origin: string; carryOn?: boolean };
+
+/** What the model hears instead of the person's words on a turn the app starts after an answer. */
+export const CARRY_ON =
+	'[studio] The person answered what you put before them (above). If they said yes, carry on with what they agreed to, the next step only, and stop when nothing more was agreed. If they said no, ask in one line what they want instead.';
 
 /**
  * Starts a turn, or answers `null` while another one runs. The turn runs to its end even if
@@ -123,14 +133,20 @@ export function startTurn(request: TurnRequest): AsyncGenerator<ChatEvent> | nul
 	return turn(request, state);
 }
 
-async function* turn({ text, spoken = false, origin }: TurnRequest, state: { running: boolean }): AsyncGenerator<ChatEvent> {
+async function* turn({ text, spoken = false, origin, carryOn = false }: TurnRequest, state: { running: boolean }): AsyncGenerator<ChatEvent> {
 	try {
 		const conversation = await loadConversation();
+		if (carryOn && !conversation.answered?.length) {
+			yield { type: 'error', message: 'There is nothing to carry on with.' };
+			return;
+		}
 		const at = () => new Date().toISOString();
-		const question: ChatMessage = { role: 'user', text, at: at() };
+		// A turn the app started has no words of the person's to show.
+		const question: ChatMessage | undefined = carryOn ? undefined : { role: 'user', text, at: at() };
 		const reply: StoredMessage = { role: 'assistant', text: '', tools: [], at: at() };
-		conversation.messages.push(question, reply);
+		conversation.messages.push(...(question ? [question] : []), reply);
 		await saveConversation(conversation);
+		if (carryOn) text = CARRY_ON;
 
 		// The page keeps every message; only what goes back to the model is shortened.
 		const trimmed = conversation.history ? trimHistory(conversation.history) : { history: null, dropped: 0 };
@@ -224,7 +240,7 @@ async function* turn({ text, spoken = false, origin }: TurnRequest, state: { run
 
 		if (failure && !heard) {
 			// The model never took the words in: the page puts them back in the box to send again.
-			conversation.messages.splice(conversation.messages.indexOf(question), 2);
+			conversation.messages.splice(conversation.messages.indexOf(question ?? reply), question ? 2 : 1);
 		} else if (failure) {
 			// It broke off after the model had answered something: the reply stays, and says why after a reload too.
 			reply.failed = failure;

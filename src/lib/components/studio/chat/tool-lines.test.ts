@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '#lib/audit.ts';
 import type { Source } from '#lib/intake.ts';
-import { clip, firstSentence, joined, KNOWN_TOOLS, phraseOf, toolLine, viewOfReply, viewOfTool } from './tool-lines.ts';
+import { clip, firstSentence, joined, KNOWN_TOOLS, phraseOf, toolLine, viewOfReply, viewOfTool, answeredLine } from './tool-lines.ts';
 
 const source = { id: 's1', kind: 'website', name: 'lumenandrye.com', addedAt: '', status: 'read' } as Source;
 const finding = { id: 'contrast:muted', title: 'Muted text is too faint on the card' } as Finding;
@@ -104,5 +104,15 @@ describe('where a result is on screen', () => {
 		expect(viewOfReply([done('review_brand'), done('propose_fonts'), done('get_brand')])).toBe('fonts');
 		expect(viewOfReply([done('get_brand')])).toBeUndefined();
 		expect(viewOfReply()).toBeUndefined();
+	});
+});
+
+describe('what came of a card', () => {
+	it('is said from the tool and its input, never from its reply', () => {
+		const choose = { tool: 'choose', input: { step: 'colors', label: 'a' }, outcome: 'Recorded for colors: option A, Sunny tangerine (anchor #FF821C).' };
+		expect(answeredLine({ ...choose, state: 'done' })).toBe('Picked option A for colour.');
+		expect(answeredLine({ ...choose, state: 'failed' })).toBe('Could not pick option A for colour.');
+		expect(answeredLine({ ...choose, state: 'declined' })).toBe('Not done: you said no.');
+		expect(answeredLine({ tool: 'set_values', input: { values: [] }, state: 'done' })).toBe('Recorded the values.');
 	});
 });

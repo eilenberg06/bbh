@@ -30,12 +30,13 @@ export const GET: RequestHandler = async () => {
 
 export const POST: RequestHandler = async ({ request, url }) => {
 	if (!agentAvailable()) return plain(`${NO_MODEL}. The studio works by clicking; set GEMINI_API_KEY to talk to the assistant.`, 503);
-	const body = (await request.json().catch(() => null)) as { text?: unknown; spoken?: unknown } | null;
+	const body = (await request.json().catch(() => null)) as { text?: unknown; spoken?: unknown; carryOn?: unknown } | null;
+	const carryOn = body?.carryOn === true;
 	const text = typeof body?.text === 'string' ? body.text.trim() : '';
-	if (!text) return plain('Send { text } with what the person said.', 400);
+	if (!text && !carryOn) return plain('Send { text } with what the person said, or { carryOn: true } after an answered card.', 400);
 	if (text.length > LONGEST) return plain(`That message is too long (${text.length} characters; at most ${LONGEST}). Add long material as a source instead.`, 413);
 
-	const turn = startTurn({ text, spoken: body?.spoken === true, origin: url.origin });
+	const turn = startTurn({ text, spoken: body?.spoken === true, origin: url.origin, carryOn });
 	if (!turn) return plain(BUSY, 409);
 
 	const encoder = new TextEncoder();

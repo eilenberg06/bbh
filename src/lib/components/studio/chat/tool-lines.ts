@@ -290,6 +290,18 @@ export function toolLine(tool: ChatTool, known: Known = {}): ToolLine {
 	return { text: phrase.done, state: 'done' };
 }
 
+/**
+ * What came of a card the person answered, in their words, from the tool and its input like the
+ * lines above ("Picked option A for colour."). Never the tool's own reply: that is written for the
+ * model ("Recorded for colors: option A, ... The other options for colors were deleted.").
+ */
+export function answeredLine(confirm: { tool: string; input: Record<string, unknown>; state: string }, known: Known = {}): string {
+	const phrase = phraseOf({ name: confirm.tool, input: confirm.input }, known);
+	if (confirm.state === 'declined') return 'Not done: you said no.';
+	if (confirm.state === 'failed') return `${phrase.failed}.`;
+	return `${phrase.done}.`;
+}
+
 /** The tools that have words in this file, for the test that keeps it in step with the server. */
 export const KNOWN_TOOLS = Object.keys(PHRASES);
 

@@ -51,7 +51,8 @@ function forView(state: StudioState, view: View): string[] {
 	if (view === 'strategy') {
 		const missing = missingStrategy(draft);
 		if (!missing.length) return ['Read the strategy back to me'];
-		return [`Let's talk about ${STRATEGY_WORDS[missing[0]]}`, 'Fill in what the material already says'];
+		// A brand from an idea has no material to fill from: offer to draft it instead.
+		return [`Let's talk about ${STRATEGY_WORDS[missing[0]]}`, read ? 'Fill in what the material already says' : 'Draft it with me from the idea'];
 	}
 	if (view === 'values') {
 		if (draft.chosen.values) return ['Why these values?'];

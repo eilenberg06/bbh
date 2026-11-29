@@ -94,7 +94,7 @@
 		{#if confirms.length}
 			<ul class="grid gap-2" aria-label="Waiting for your go-ahead">
 				{#each confirms as confirm (confirm.id)}
-					<ConfirmCard {confirm} {locked} pending={pending(confirm.id)} onanswer={(yes) => onanswer(confirm.id, yes)} />
+					<ConfirmCard {confirm} {known} {locked} pending={pending(confirm.id)} onanswer={(yes) => onanswer(confirm.id, yes)} />
 				{/each}
 			</ul>
 		{/if}

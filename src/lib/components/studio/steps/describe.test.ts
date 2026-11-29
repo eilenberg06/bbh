@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, Option } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
-import { askFor, blockedBy, modeOf, provenance, tableLine, typedHex } from './describe.ts';
+import { askFor, blockedBy, modeOf, provenance, tableLine, tooLight, typedHex } from './describe.ts';
 
 const draft = (over: Partial<Draft> = {}): Draft => ({
 	name: 'Lumen & Rye',
@@ -95,5 +95,15 @@ describe('small helpers', () => {
 	it('asks the agent for the step by its tool', () => {
 		expect(askFor('voice', draft())).toContain('propose_voice');
 		expect(askFor('imagery', draft({ chosen: { imagery: { summary: '', attributes: [] } } }))).toContain('stays until');
+	});
+});
+
+describe('tooLight', () => {
+	it('flags a bright yellow or a pastel, not a rust or a deep green', () => {
+		expect(tooLight('#FFE600')).toBe(true);
+		expect(tooLight('#D5E4FF')).toBe(true);
+		expect(tooLight('#B4472B')).toBe(false);
+		expect(tooLight('#2F6B4F')).toBe(false);
+		expect(tooLight('nonsense')).toBe(false);
 	});
 });

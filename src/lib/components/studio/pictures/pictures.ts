@@ -40,3 +40,17 @@ export function notMade(reply: string): string | null {
 		.map((line) => line.replace(/^\d+\. Not made \((.*?)\): /, '$1 was not made: '));
 	return lines.length ? lines.join(' ') : null;
 }
+
+/** The id of the picture `redo_picture` made ("Made: image-1a2b3c4d, ..."), or `undefined`. */
+export const madeAgain = (reply: string) => reply.match(/^Made: ([\w-]+),/m)?.[1];
+
+/**
+ * The pictures in the order to show them: one made again stands where the one it replaced stood,
+ * not at the end, where the person would have to look for it. `places` maps its id to that index.
+ */
+export function inPlace<T extends { sourceId: string }>(items: T[], places: Record<string, number>): T[] {
+	const moved = items.filter((item) => places[item.sourceId] !== undefined).sort((a, b) => places[a.sourceId] - places[b.sourceId]);
+	const out = items.filter((item) => places[item.sourceId] === undefined);
+	for (const item of moved) out.splice(Math.min(places[item.sourceId], out.length), 0, item);
+	return out;
+}

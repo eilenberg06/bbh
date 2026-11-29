@@ -1,6 +1,7 @@
 import { createCanvas, loadImage, type Image } from '@napi-rs/canvas';
 import { Resvg } from '@resvg/resvg-js';
 import type { Pixels } from './colors.ts';
+import { drawableSvg } from './svg.ts';
 
 /**
  * Opening a picture file for measuring: which format it really is (from its first bytes, not its
@@ -96,8 +97,55 @@ export function gifFrames(bytes: Uint8Array): number {
 	return frames;
 }
 
+/**
+ * The most pixels a picture may have to be opened: decoding needs four bytes a pixel at once, so a
+ * 30,000 × 30,000 PNG of one flat colour (a few MB as a file) would need 3.6 GB. 64 million is a
+ * 64-megapixel camera's photo, or 8,000 × 8,000.
+ */
+export const MAX_PIXELS = 64_000_000;
+
+/**
+ * The size a raster picture states in its header, read without decoding it, or `undefined` where
+ * the header does not say (AVIF is left to the decoder; its files stay small in pixels in practice).
+ */
+export function statedSize(bytes: Uint8Array, format: Format): { width: number; height: number } | undefined {
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const at = (offset: number, length: number) => offset + length <= bytes.length;
+	if (format === 'png' && at(16, 8)) return { width: view.getUint32(16), height: view.getUint32(20) };
+	if (format === 'gif' && at(6, 4)) return { width: view.getUint16(6, true), height: view.getUint16(8, true) };
+	if (format === 'bmp' && at(18, 8)) return { width: Math.abs(view.getInt32(18, true)), height: Math.abs(view.getInt32(22, true)) };
+	if (format === 'webp' && at(12, 18)) {
+		const chunk = ascii(bytes, 12, 16);
+		if (chunk === 'VP8X' && at(24, 6))
+			return { width: 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)), height: 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) };
+		if (chunk === 'VP8L' && at(21, 4)) {
+			const bits = view.getUint32(21, true);
+			return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+		}
+		if (chunk === 'VP8 ' && at(26, 4)) return { width: view.getUint16(26, true) & 0x3fff, height: view.getUint16(28, true) & 0x3fff };
+		return undefined;
+	}
+	if (format === 'jpeg') {
+		let offset = 2;
+		while (at(offset, 9)) {
+			if (bytes[offset] !== 0xff) return undefined;
+			const marker = bytes[offset + 1];
+			// Start-of-frame markers carry the size; 0xC4, 0xC8 and 0xCC are other tables.
+			if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+				return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
+			if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
+				offset += 2;
+				continue;
+			}
+			offset += 2 + view.getUint16(offset + 2);
+		}
+	}
+	return undefined;
+}
+
 /** Draws an SVG on a see-through ground, the longer side `side` px. */
-export function renderSvg(svg: string, side: number): Pixels {
+export function renderSvg(given: string, side: number): Pixels {
+	const svg = drawableSvg(given);
 	const probe = new Resvg(svg, { font: { loadSystemFonts: false } });
 	const mode = probe.width >= probe.height ? ('width' as const) : ('height' as const);
 	const rendered = new Resvg(svg, { fitTo: { mode, value: side } }).render();
@@ -113,7 +161,7 @@ export async function openPicture(bytes: Uint8Array, name: string, maxSide = 512
 	if ('problem' in kind) throw new Error(`${name} cannot be read as a picture: ${kind.problem}`);
 	const { format } = kind;
 	if (format === 'svg') {
-		const svg = new TextDecoder().decode(bytes);
+		const svg = drawableSvg(new TextDecoder().decode(bytes));
 		let probe: Resvg;
 		try {
 			probe = new Resvg(svg, { font: { loadSystemFonts: false } });
@@ -134,6 +182,11 @@ export async function openPicture(bytes: Uint8Array, name: string, maxSide = 512
 			}
 		};
 	}
+	const stated = statedSize(bytes, format);
+	if (stated && stated.width * stated.height > MAX_PIXELS)
+		throw new Error(
+			`${name} is ${stated.width.toLocaleString('en')} × ${stated.height.toLocaleString('en')} pixels, too many to open here (at most ${MAX_PIXELS / 1e6} million). Export a smaller copy, up to about 8,000 pixels on the longer side, and upload that.`
+		);
 	let image: Image;
 	try {
 		image = await loadImage(Buffer.from(bytes));

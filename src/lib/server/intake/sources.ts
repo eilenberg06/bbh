@@ -19,7 +19,25 @@ const KEY = 'sources.json';
 /** The largest upload that is accepted, in bytes (40 MB; a brand film can be heavy). */
 export const MAX_UPLOAD = 40 * 1024 * 1024;
 
-const load = async (): Promise<Source[]> => (await readJson<Source[]>(KEY)) ?? [];
+/** Set by `extract.ts`: whether a reading of the source is going on in this process. */
+let readingNow: (id: string) => boolean = () => true;
+export const setReadingCheck = (check: (id: string) => boolean) => void (readingNow = check);
+
+/** Sources added since this process started; one may wait a moment between being added and being read. */
+const shared = globalThis as { __bbhAddedHere?: () => Set<string> };
+const addedHere = (shared.__bbhAddedHere ??= perBrand(() => new Set<string>()));
+
+/** What a source is when its reading was cut off by a restart: nothing is reading it any more. */
+const INTERRUPTED = 'Reading stopped before it was done, because the server was restarted. Read it again.';
+
+// A reading lives in the process; one that was going on when the server stopped would otherwise
+// show as "being read" for ever.
+const load = async (): Promise<Source[]> =>
+	((await readJson<Source[]>(KEY)) ?? []).map((source) =>
+		(source.status === 'queued' || source.status === 'reading') && !readingNow(source.id) && !addedHere().has(source.id)
+			? { ...source, status: 'failed', error: INTERRUPTED }
+			: source
+	);
 
 /** The end of each brand's queue of changes: brands do not wait for each other. */
 const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
@@ -76,6 +94,20 @@ function httpUrl(given: string): string {
 	return url.href;
 }
 
+/**
+ * Names the readers write into a source's folder (a preview, a poster frame, the cleaned logo,
+ * the pictures of a profile, the folders of a PDF or a website reading). An upload stored under
+ * one of them would be overwritten by its own reading, or deleted by the next.
+ */
+const READER_NAMES = /^(preview\.webp|poster\.jpg|logo\.svg|read|read-pdf|posts|logos|fonts|images|pages|(avatar|banner|share)\.[a-z0-9]+)$/i;
+
+/** The name an upload is stored under: safe, and never one a reader writes. */
+export function storedName(name: string): string {
+	// Two dots in a row ("guide v2..final.pdf") would make `sourcePath` refuse the name, and the file could not be served.
+	const safe = safeName(name).replace(/\.{2,}/g, '.');
+	return READER_NAMES.test(safe) ? `upload-${safe}` : safe;
+}
+
 const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
 
 /**
@@ -103,11 +135,12 @@ export async function addSource(input: NewSource): Promise<Source> {
 		if (!bytes.byteLength) throw new Error(`${name} is empty.`);
 		if (bytes.byteLength > MAX_UPLOAD)
 			throw new Error(`${name} is ${(bytes.byteLength / 1e6).toFixed(0)} MB; the limit is ${MAX_UPLOAD / 1024 / 1024} MB.`);
-		const stored = safeName(name);
+		const stored = storedName(name);
 		await writeFile(path.join(await sourceDir(id), stored), bytes);
 		const file: SourceFile = { name, type, size: bytes.byteLength, path: stored };
 		source = { ...base, name, file };
 	}
+	addedHere().add(id);
 	await update((sources) => void sources.push(source));
 	return source;
 }

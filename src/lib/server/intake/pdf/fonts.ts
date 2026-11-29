@@ -98,7 +98,12 @@ const HEADING = 1.3;
  * most of its letters well above it is for headings. A stand-in face only keeps a role when no
  * real face has it.
  */
-export function fontsUsed(uses: FontUse[]): SeenFont[] {
+/** Fonts OCR tools use for their invisible text layer (Acrobat's "Hidden Horz OCR", Tesseract's "GlyphLessFont"). */
+const OCR_LAYER = /hidden\s*(horz|vert)?\s*ocr|glyph-?less|\bocr-?[ab]?\b.*invisible|^ocr$/i;
+
+export function fontsUsed(given: FontUse[]): SeenFont[] {
+	// The invisible text a scanner's OCR lays over the page pictures is no typeface of the brand.
+	const uses = given.filter((use) => !OCR_LAYER.test(use.postscript) && !OCR_LAYER.test(faceOfName(use.postscript).family));
 	const total = uses.reduce((sum, use) => sum + use.letters, 0);
 	if (!total) return [];
 	const bySize = new Map<number, number>();

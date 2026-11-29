@@ -1,5 +1,8 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Mode } from '#lib/components/brand/kit.ts';
+import { lookOf } from '#lib/theme.ts';
+import { hereOf, signInAddress } from '#lib/server/accounts/guard.ts';
+import { refusalFor } from '#lib/server/brands/access.ts';
 import { kindOfFile, type SourceKind, type SourceStatus } from '#lib/intake.ts';
 import { describeError } from '#lib/server/claude.ts';
 import { loadDraft } from '#lib/server/draft.ts';
@@ -10,6 +13,7 @@ import {
 	claimUploadLink,
 	fileSource,
 	isFileKind,
+	batchLimit,
 	settleUploadLink,
 	typeOfName,
 	type FileKind
@@ -40,9 +44,24 @@ const added = (source: Source): Added => ({
 	error: source.error
 });
 
-export const load: PageServerLoad = async ({ params, url }) => {
+/**
+ * A token not made here for this brand (another brand's, changed, made up) opens nothing, and is
+ * answered exactly as an address of a brand that does not exist (`hooks.server.ts`): so a guessed
+ * token tells nobody whether the brand is there.
+ */
+function asUnknownBrand(user: App.Locals['user'], method: string, url: URL): never {
+	const how = refusalFor(user, method);
+	if (how === 'sign-in') redirect(303, signInAddress(hereOf(url)));
+	if (how === 'unauthorized') error(401, 'Sign in first.');
+	error(404, 'Not found');
+}
+
+export const load: PageServerLoad = async ({ params, url, locals, request }) => {
 	const mode: Mode = url.searchParams.get('mode') === 'dark' ? 'dark' : 'light';
-	const [link, draft] = await Promise.all([checkUploadLink(params.token), loadDraft()]);
+	const link = await checkUploadLink(params.token);
+	if (link.state === 'invalid') asUnknownBrand(locals.user, request.method, url);
+	// Whoever holds the link sees the brand's name and look, nothing of its work (strategy, material, options).
+	const draft = link.state === 'expired' ? undefined : await loadDraft();
 	let earlier: Added[] = [];
 	if (link.state === 'used') {
 		const sources = await listSources();
@@ -52,15 +71,17 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		});
 	}
 	return {
-		draft: draft ?? null,
+		name: draft?.name ?? null,
+		look: draft ? lookOf(draft) : null,
 		mode,
 		state: link.state,
-		kind: link.state === 'invalid' ? null : (link.kind ?? null),
+		kind: link.kind ?? null,
 		/** Unix milliseconds, for the person's own clock. */
-		expiresAt: link.state === 'invalid' ? null : link.exp * 1000,
+		expiresAt: link.exp * 1000,
 		usedAt: link.state === 'used' ? link.spent.usedAt : null,
 		earlier,
-		maxUpload: MAX_UPLOAD,
+		maxUpload: Math.min(MAX_UPLOAD, batchLimit() ?? MAX_UPLOAD),
+		maxBatch: batchLimit(),
 		maxFiles: MAX_FILES
 	};
 };
@@ -74,7 +95,9 @@ function kindFor(file: File, picked: unknown, asked: FileKind | undefined): Sour
 }
 
 export const actions: Actions = {
-	default: async ({ request, params, url }) => {
+	default: async ({ request, params, url, locals }) => {
+		// Checked before the body is read: a token that is not this brand's takes nothing in.
+		if ((await checkUploadLink(params.token)).state === 'invalid') asUnknownBrand(locals.user, request.method, url);
 		let form: FormData;
 		try {
 			form = await request.formData();
@@ -88,14 +111,11 @@ export const actions: Actions = {
 			return fail(400, { message: `That is ${files.length} files; send at most ${MAX_FILES} at a time.`, added: [], rejected: [] });
 
 		const link = await claimUploadLink(params.token);
+		if (link.state === 'invalid') asUnknownBrand(locals.user, request.method, url);
 		if (link.state !== 'open') {
 			const message =
-				link.state === 'used'
-					? 'This link has already been used. Ask for a new one to send more.'
-					: link.state === 'expired'
-						? 'This link has expired. Ask for a new one.'
-						: 'This link is not valid.';
-			return fail(link.state === 'invalid' ? 404 : 410, { message, added: [], rejected: [] });
+				link.state === 'used' ? 'This link has already been used. Ask for a new one to send more.' : 'This link has expired. Ask for a new one.';
+			return fail(410, { message, added: [], rejected: [] });
 		}
 
 		const sources: Source[] = [];

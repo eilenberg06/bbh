@@ -72,6 +72,23 @@ export function cleanSvg(text: string, name = 'The file'): CleanSvg {
 	return { svg, removed: [...removed] };
 }
 
+/**
+ * An SVG made safe to draw on this server, for one that is kept as it came (a picture uploaded as
+ * SVG) rather than cleaned like a logo. resvg reads any file path an `<image>` names, relative or
+ * absolute, so an uploaded SVG could otherwise draw another brand's files, or any picture on the
+ * disk, into the preview this server makes and serves. Only references inside the file itself
+ * (`#id`) and embedded `data:` pictures are left; entity declarations and scripts go too.
+ */
+export function drawableSvg(text: string): string {
+	return text
+		.replace(/^﻿/, '')
+		.replace(/<!DOCTYPE[^[>]*(\[[\s\S]*?\])?\s*>/gi, '')
+		.replace(/<script[\s\S]*?<\/script\s*>|<script[^>]*\/>/gi, '')
+		.replace(/\s(?:xlink:)?(?:href|src)\s*=\s*("\s*(?!#|data:)[^"]*"|'\s*(?!#|data:)[^']*'|(?!["'#]|data:)[^\s>]+)/gi, '')
+		.replace(/@import[^;]*;?/gi, '')
+		.replace(/url\(\s*(?!["']?\s*#)[^)]*\)/gi, 'none');
+}
+
 /** The size the SVG declares (its width and height, else its viewBox), in its own units. */
 export function svgSize(svg: string): { width: number; height: number } {
 	const resvg = new Resvg(svg, QUICK);

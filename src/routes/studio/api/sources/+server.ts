@@ -3,7 +3,11 @@ import { kindOfFile, type Source, type SourceKind } from '#lib/intake.ts';
 import { describeError } from '#lib/server/claude.ts';
 import { readSource } from '#lib/server/intake/extract.ts';
 import { addSource, listSources, type NewSource } from '#lib/server/intake/sources.ts';
+import { decodeText } from '#lib/server/intake/text-file.ts';
 import type { RequestHandler } from './$types';
+
+/** The most files one request may carry (as on the upload page). */
+const MAX_FILES = 40;
 
 /** The sources, as `{ sources }`. */
 export const GET: RequestHandler = async () => json({ sources: await listSources() }, { headers: { 'cache-control': 'no-store' } });
@@ -31,6 +35,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	if (request.headers.get('content-type')?.includes('multipart/form-data')) {
 		const form = await request.formData();
 		const forced = form.get('kind');
+		// As on the upload page: more is more likely a folder dropped by mistake, and each is a reading.
+		if (form.getAll('file').length > MAX_FILES) error(400, `Send at most ${MAX_FILES} files at a time.`);
 		for (const part of form.getAll('file')) {
 			if (!(part instanceof File)) continue;
 			const kind = (typeof forced === 'string' && forced ? forced : kindOfFile(part.name, part.type)) as SourceKind | undefined;
@@ -39,8 +45,13 @@ export const POST: RequestHandler = async ({ request, url }) => {
 				continue;
 			}
 			const bytes = new Uint8Array(await part.arrayBuffer());
-			if (kind === 'text') await add({ kind, text: new TextDecoder().decode(bytes), name: part.name }, part.name);
-			else await add({ kind, file: { name: part.name, type: part.type, bytes } }, part.name);
+			if (kind === 'text') {
+				try {
+					await add({ kind, text: decodeText(bytes, part.name).text, name: part.name }, part.name);
+				} catch (e) {
+					rejected.push({ name: part.name, reason: describeError(e) });
+				}
+			} else await add({ kind, file: { name: part.name, type: part.type, bytes } }, part.name);
 		}
 	} else {
 		const body = (await request.json().catch(() => null)) as Record<string, string> | null;

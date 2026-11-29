@@ -18,6 +18,9 @@ const packageDir = path.dirname(createRequire(import.meta.url).resolve('pdfjs-di
 // pdf.js reads these with `fs.readFile` in Node: plain paths, ending in a slash.
 const folder = (name: string) => `${path.join(packageDir, name)}${path.sep}`;
 
+/** The most pixels one picture in a PDF may have to be decoded. */
+export const MAX_PICTURE_PIXELS = 6000 * 6000;
+
 /** Opens a PDF, or throws with a message for the person: protected by a password, damaged, not a PDF. */
 export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
 	const task = getDocument({
@@ -29,7 +32,10 @@ export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
 		useSystemFonts: false,
 		standardFontDataUrl: folder('standard_fonts'),
 		wasmUrl: folder('wasm'),
-		verbosity: VerbosityLevel.ERRORS
+		verbosity: VerbosityLevel.ERRORS,
+		// A picture inside the PDF larger than this is not decoded (it would take four bytes a pixel):
+		// 36 million is a whole A4 page scanned at 600 dpi.
+		maxImageSize: MAX_PICTURE_PIXELS
 	});
 	try {
 		return await task.promise;

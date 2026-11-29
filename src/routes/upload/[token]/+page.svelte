@@ -17,7 +17,7 @@
 	 */
 	let { data, form }: PageProps = $props();
 
-	const look = $derived(lookOf(data.draft));
+	const look = $derived(data.look ?? lookOf(null));
 	// As in `Chrome`: Google's stylesheet when a face is there, rules from checked parts for the brand's own files.
 	const href = $derived(fontsHref([look]));
 	const faces = $derived(fontFaceCss([look], at));
@@ -59,6 +59,9 @@
 					: '';
 
 	const sendable = $derived(picked.filter((entry) => !problem(entry)));
+	// The server takes only so much in one request; a batch over it would not arrive at all.
+	const total = $derived(sendable.reduce((sum, entry) => sum + entry.file.size, 0));
+	const tooMuch = $derived(data.maxBatch !== null && total > data.maxBatch);
 
 	function add(files: FileList | File[] | null | undefined) {
 		failure = '';
@@ -87,6 +90,11 @@
 		formData.delete('kind');
 		if (!sendable.length) {
 			failure = picked.length ? 'None of these files can be sent; see the notes beside them.' : 'Choose at least one file.';
+			cancel();
+			return;
+		}
+		if (tooMuch) {
+			failure = `Together these are ${size(total)}; this link takes at most ${size(data.maxBatch ?? 0)} at once. Remove some, send the rest, and ask Claude for a new link for the others.`;
 			cancel();
 			return;
 		}
@@ -126,7 +134,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.draft ? `Send files for ${data.draft.name}` : 'Send brand files'}</title>
+	<title>{data.name ? `Send files for ${data.name}` : 'Send brand files'}</title>
 	<meta name="robots" content="noindex" />
 	{#if href}<link rel="stylesheet" {href} />{/if}
 	{#if faces}{@html `<style>${faces}</style>`}{/if}
@@ -135,7 +143,7 @@
 <Theme {look} mode={data.mode} class="min-h-screen">
 	<main class="mx-auto grid max-w-2xl grid-cols-1 gap-6 px-4 py-10 sm:py-16">
 		<header class="grid gap-2">
-			<p class="eyebrow text-muted-foreground">{data.draft ? data.draft.name : 'Brand material'}</p>
+			<p class="eyebrow text-muted-foreground">{data.name ?? 'Brand material'}</p>
 			<h1 class="heading text-3xl">Send your brand's files</h1>
 		</header>
 
@@ -170,15 +178,6 @@
 				<Card.Header>
 					<Card.Title class="heading text-xl">This link has expired</Card.Title>
 					<Card.Description>Links work for an hour. Ask Claude for a new one and send your files there.</Card.Description>
-				</Card.Header>
-			</Card.Root>
-		{:else if data.state === 'invalid'}
-			<Card.Root>
-				<Card.Header>
-					<Card.Title class="heading text-xl">This link does not work</Card.Title>
-					<Card.Description>
-						It may be incomplete: copy the whole address again, or ask Claude for a new link.
-					</Card.Description>
 				</Card.Header>
 			</Card.Root>
 		{:else}
@@ -253,6 +252,11 @@
 					</ul>
 				{/if}
 
+				{#if tooMuch && !failure}
+					<p class="text-sm text-muted-foreground" role="status">
+						Together {size(total)}: more than the {size(data.maxBatch ?? 0)} this link takes at once.
+					</p>
+				{/if}
 				{#if failure || form?.message}
 					<p class="text-sm text-destructive" role="alert">{failure || form?.message}</p>
 				{/if}

@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import path from 'node:path';
 import { currentBrand } from '#lib/server/brands/context.ts';
 import { sourcePath } from '#lib/server/intake/sources.ts';
@@ -50,9 +52,11 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		return new Response('not found', { status: 404 });
 	}
 	if (currentBrand().access === 'public' && !(await isPublicFile(params.id, params.path))) return new Response('not found', { status: 404 });
-	let body: Buffer;
+	let size: number;
 	try {
-		body = await readFile(file);
+		const info = await stat(file);
+		if (!info.isFile()) return new Response('not found', { status: 404 });
+		size = info.size;
 	} catch {
 		return new Response('not found', { status: 404 });
 	}
@@ -65,16 +69,15 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		'accept-ranges': 'bytes'
 	};
 	if (FONTS.has(extension)) headers['access-control-allow-origin'] = '*';
-	const wanted = wantedRange(request.headers.get('range'), body.length);
+	const wanted = wantedRange(request.headers.get('range'), size);
 	if (wanted.kind === 'none') {
-		return new Response(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${body.length}` } });
+		return new Response(null, { status: 416, headers: { ...headers, 'content-range': `bytes */${size}` } });
 	}
-	if (wanted.kind === 'part') {
-		const part = body.subarray(wanted.start, wanted.end + 1);
-		return new Response(new Uint8Array(part), {
-			status: 206,
-			headers: { ...headers, 'content-range': `bytes ${wanted.start}-${wanted.end}/${body.length}`, 'content-length': String(part.length) }
-		});
-	}
-	return new Response(new Uint8Array(body), { headers: { ...headers, 'content-length': String(body.length) } });
+	// Streamed from the disk, so seeking in a 40 MB film does not read the whole file for every part.
+	const { start, end } = wanted.kind === 'part' ? wanted : { start: 0, end: size - 1 };
+	const body = size ? (Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream<Uint8Array>) : null;
+	const length = size ? end - start + 1 : 0;
+	if (wanted.kind === 'part')
+		return new Response(body, { status: 206, headers: { ...headers, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': String(length) } });
+	return new Response(body, { headers: { ...headers, 'content-length': String(length) } });
 };

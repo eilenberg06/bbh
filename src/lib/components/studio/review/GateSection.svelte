@@ -43,7 +43,7 @@
 		<button
 			type="button"
 			class={cn(
-				'flex w-full items-start gap-3 rounded-lg border border-border bg-background px-4 py-3 text-start transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+				'flex w-full items-start gap-3 rounded-lg border border-border bg-background px-4 py-3 text-start transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring',
 				status === 'current' && 'border-primary'
 			)}
 			aria-expanded={open}

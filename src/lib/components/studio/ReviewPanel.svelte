@@ -14,7 +14,9 @@
 	import { VIEW_NAMES, type View } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { cn } from '#lib/utils.ts';
+	import AlternativeCard from './review/AlternativeCard.svelte';
 	import FindingCard from './review/FindingCard.svelte';
+	import { personError, quietStale, waitingOptions } from './shell/frame.ts';
 	import GateSection from './review/GateSection.svelte';
 	import {
 		NO_FILTER,
@@ -95,8 +97,12 @@
 		const result = await studio.act(tool, input);
 		pending = null;
 		if (!result) {
-			note = { tone: 'failed', head: `${head}: that did not work`, lines: [studio.error ?? 'The studio did not answer.'] };
+			// Said once, here beside the card, not a second time in the banner at the top of the page.
+			note = { tone: 'failed', head: `${head}: that did not work`, lines: [personError(studio.error ?? 'The studio did not answer.')] };
+			studio.error = null;
 		} else {
+			// The message below says what changed; the frame's toast would say it again on top of it.
+			studio.notice = null;
 			const outcome = outcomeOf(finding.id, before, snapshot());
 			const after = studio.state.findings.find((other) => other.id === finding.id);
 			const status =
@@ -127,6 +133,12 @@
 				undo: tool === 'accept_finding' ? () => reopen(finding) : undefined,
 				go: onTable ? view : undefined
 			};
+			if (onTable) {
+				// The way out was to put options on the table: take the person to them. The frame
+				// offers the way back to the review.
+				go(view);
+				return;
+			}
 		}
 		// The card that had the focus may be gone now; the message is the next thing to read.
 		await tick();
@@ -149,6 +161,22 @@
 
 	const go = (view: View) => studio.go(view);
 
+	/** Decided steps with new options nobody picked; the audit has no finding for them. */
+	const waiting = $derived(waitingOptions(draft));
+	let picking = $state<string | null>(null);
+	async function pick(step: OptionStep, label: string) {
+		if (studio.isBusy()) return;
+		picking = `${step}:${label}`;
+		note = null;
+		const result = await studio.act('choose', { step, label });
+		picking = null;
+		if (result) studio.notice = null;
+		note = result
+			? { tone: 'done', head: `${VIEW_NAMES[step]}: option ${label} is the decision now`, lines: ['The other options were set aside.'] }
+			: { tone: 'failed', head: `${VIEW_NAMES[step]}: option ${label} could not be taken`, lines: [personError(studio.error ?? 'The studio did not answer.')] };
+		if (!result) studio.error = null;
+	}
+
 	/** A link to another panel: a plain click stays in the studio, one that opens a new tab gets the address. */
 	const follow = (view: View) => (event: MouseEvent) => {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -159,7 +187,7 @@
 
 	const chip = (active: boolean) =>
 		cn(
-			'inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+			'inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
 			active ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-accent hover:text-accent-foreground'
 		);
 </script>
@@ -195,7 +223,7 @@
 								<button
 									type="button"
 									class={cn(
-										'inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+										'inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring',
 										status === 'current' && 'border-primary',
 										status === 'later' && 'text-muted-foreground'
 									)}
@@ -279,7 +307,8 @@
 			</div>
 		{/if}
 
-		{#if !open.length || ((ready || complete) && !narrowed(filter))}
+		<!-- "Everything is ready" would contradict new options waiting on a decided step, which come first. -->
+		{#if !waiting.length && (!open.length || ((ready || complete) && !narrowed(filter)))}
 			<div class="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
 				<CircleCheck class="size-6 text-primary" aria-hidden="true" />
 				{#if complete}
@@ -308,6 +337,37 @@
 			</div>
 		{/if}
 
+		{#each waiting as entry (entry.step)}
+			<!-- New options on a step that is decided: no gate holds them, so they are put first here. -->
+			<article class="grid gap-3 rounded-lg border border-s-4 border-border border-s-primary bg-card p-4 text-card-foreground shadow-sm sm:p-5">
+				<p class="eyebrow text-muted-foreground">{VIEW_NAMES[entry.step]} · New options</p>
+				<h3 class="heading text-base leading-snug">
+					{entry.options.length} new option{entry.options.length === 1 ? '' : 's'} for {VIEW_NAMES[entry.step]}, none picked yet
+				</h3>
+				<p class="text-sm text-muted-foreground">
+					{VIEW_NAMES[entry.step]} is decided, and these were proposed since. Until one is picked, the kit and every export keep the
+					decision from before.
+				</p>
+				<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
+					{#each entry.options as option, index (index)}
+						<li class="min-w-0">
+							<AlternativeCard
+								alternative={{ label: option.label, title: option.title, note: option.reason, action: { tool: 'choose', input: { step: entry.step, label: option.label } } }}
+								pending={picking === `${entry.step}:${option.label}`}
+								disabled={studio.isBusy()}
+								onapply={() => pick(entry.step, option.label)}
+							/>
+						</li>
+					{/each}
+				</ul>
+				<div>
+					<Button href={at(`/studio?view=${entry.step}`)} variant="outline" size="sm" onclick={follow(entry.step)}
+						>Compare them in {VIEW_NAMES[entry.step]}<ArrowRight /></Button
+					>
+				</div>
+			</article>
+		{/each}
+
 		<div class="grid gap-4">
 			{#each groups as group (group.state.gate.id)}
 				{@const id = group.state.gate.id}
@@ -323,11 +383,12 @@
 				>
 					{#if group.findings.length}
 						<ul class="grid gap-3">
-							{#each group.findings as finding (finding.id)}
+							{#each group.findings as finding, index (`${finding.id}:${index}`)}
 								<li>
 									<FindingCard
 										{finding}
 										blocks={blocks(finding, gates)}
+										quiet={quietStale(draft) && finding.rule === 'step-open' && finding.id.startsWith('step-stale:')}
 										pending={pending?.id === finding.id ? pending.what : null}
 										busy={studio.isBusy()}
 										onapply={(label) => apply(finding, label)}
@@ -362,7 +423,7 @@
 			tabindex="-1"
 			role={note.tone === 'failed' ? 'alert' : 'status'}
 			class={cn(
-				'pointer-events-auto grid w-full max-w-lg gap-1 rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+				'pointer-events-auto grid w-full max-w-lg gap-1 rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
 				note.tone === 'failed' ? 'border-destructive' : 'border-border'
 			)}
 		>
@@ -375,7 +436,7 @@
 				<p class="flex-1 font-medium break-words">{note.head}</p>
 				<button
 					type="button"
-					class="-m-1 rounded-sm p-1 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					class="-m-1 rounded-sm p-1 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
 					aria-label="Close"
 					onclick={() => closeNote()}
 				>

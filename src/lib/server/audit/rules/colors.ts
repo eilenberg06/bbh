@@ -346,7 +346,7 @@ const how = (action: FixAction | undefined) =>
 		? ''
 		: action.tool === 'choose'
 			? ` It is on the table as option ${action.input.label}.`
-			: ' Puts it on the table as option A, beside two further directions; the person picks with choose.';
+			: ' Puts it on the table as option A, beside two further directions, for the person to pick from.';
 
 /**
  * A brand that exists and has its colours decided: its palette is its own, read from its material.
@@ -355,13 +355,24 @@ const how = (action: FixAction | undefined) =>
  */
 export const ownPalette = (draft: Draft) => draft.path === 'existing' && draft.chosen.colors !== undefined;
 
+/**
+ * Whether a way out may offer this colour as the brand colour: never a near-black or near-white
+ * (Klarna's ink #0B051D is its text, not its brand), and never in place of a decided palette that
+ * is the brand's own.
+ */
+const mayLead = (context: AuditContext, value: string) => {
+	const color = lch(value);
+	// A tinted ink (#0B051D has some chroma) is still a near-black: lightness decides that, chroma a grey.
+	return !ownPalette(context.draft) && !!color && color.c >= CHROMATIC && color.l >= 0.25 && color.l <= 0.95;
+};
+
 /** An alternative that makes `anchor` the brand colour. */
 function asBrandColour(context: AuditContext, label: string, anchor: string, title: string, note: string): Alternative {
 	if (ownPalette(context.draft))
 		return {
 			label,
 			title,
-			note: `${note} The palette stays as it was read; only if ${hexOf(anchor)} should really lead the interface, put palettes on it on the table with propose_colors.`,
+			note: `${note} The palette stays as it was read; only if ${hexOf(anchor)} should really lead the interface, ask for palettes built on it.`,
 			swatches: [hexOf(anchor)]
 		};
 	const recipe = recipeWith(context.draft, anchor);
@@ -640,7 +651,7 @@ const brand: Rule = {
 						...(stronger
 							? [asBrandColour(context, 'B', stronger, 'Stronger brand colour', `The same hue with more colour (${stronger}), so it stands apart from the greys.`)]
 							: []),
-						...candidates.map((seen, index) =>
+						...candidates.filter((seen) => mayLead(context, seen.hex)).map((seen, index) =>
 							asBrandColour(
 								context,
 								'BC'[index + (stronger ? 1 : 0)] ?? 'C',
@@ -736,7 +747,7 @@ const near: Rule = {
 						return {
 							label,
 							title: `It is ${called(entry)}`,
-							note: `${entry.hex} is the one meant and ${other.hex} is drift: recorded as one colour, ${other.hex} folded into ${entry.hex}.${isBrand(palette, other.hex, SAME * 2) ? ` The palette is built on ${other.hex}; to move it to ${entry.hex}, put palettes on the table with propose_colors.` : ''}`,
+							note: `${entry.hex} is the one meant and ${other.hex} is drift: recorded as one colour, ${other.hex} folded into ${entry.hex}.${isBrand(palette, other.hex, SAME * 2) ? ` The palette is built on ${other.hex}; to move it to ${entry.hex}, ask for palettes built on it.` : ''}`,
 							swatches: [entry.hex, other.hex],
 							action: { tool: 'set_colors', input: { merge: [{ from: other.hex, into: entry.hex }] } }
 						};
@@ -860,7 +871,7 @@ const conflicts: Rule = {
 						related(conflict).some((entry) => entry.role === 'primary');
 					const settled = palette && (isBrand(palette, guide, SAME * 2) || isBrand(palette, site, SAME * 2));
 					const pick = (value: string, label: string, title: string, note: string): Alternative =>
-						aboutBrand && !(palette && isBrand(palette, value, SAME * 2))
+						aboutBrand && mayLead(context, value) && !(palette && isBrand(palette, value, SAME * 2))
 							? asBrandColour(context, label, value, title, note)
 							: { label, title, note: palette && isBrand(palette, value, SAME * 2) ? `${note} The palette already uses it.` : note, swatches: [value] };
 					return finding(id, 'unclear', settled ? 'nice' : 'should', {
@@ -900,7 +911,7 @@ const conflicts: Rule = {
 					alternatives: value
 						? [
 								{ label: 'A', title: 'Leave it out', note: 'A colour of one page or campaign, not of the brand.', swatches: [value] },
-								...(isPrimary && !isBrand(palette, value)
+								...(isPrimary && !isBrand(palette, value) && mayLead(context, value)
 									? [asBrandColour(context, 'B', value, `Make ${value} the brand colour`, 'The site uses it for buttons and links, so it already acts as the brand colour.')]
 									: [])
 							]
@@ -939,6 +950,7 @@ const named: Rule = {
 				alternatives: [
 					{ label: 'A', title: 'Leave them out', note: 'Keep the palette; the named colours are not part of the interface.' },
 					...colours
+						.filter(({ seen }) => mayLead(context, seen.hex))
 						.slice(0, 2)
 						.map(({ seen }, index) =>
 							asBrandColour(context, 'BC'[index], seen.hex, `Build on ${called(seen)}`, `Make the named colour ${seen.hex} the brand colour.`)
@@ -986,7 +998,7 @@ const competitor: Rule = {
 						return {
 							label: 'BC'[index],
 							title: option.title,
-							note: `A brand colour ${PLACE[option.distance]}: ${option.anchor}. Puts it on the table as option ${option.label}, beside the current palette as A and one more direction; the person picks with choose.`,
+							note: `A brand colour ${PLACE[option.distance]}: ${option.anchor}. Puts it on the table as option ${option.label}, beside the current palette as A and one more direction, for the person to pick from.`,
 							swatches: result ? swatchesOf(result) : [option.anchor],
 							action
 						};

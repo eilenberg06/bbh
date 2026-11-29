@@ -334,9 +334,8 @@ suite('colour rules', () => {
 		expect(missing.detail).not.toContain('Flour cream');
 		expect(missing.detail).not.toContain('Crust rust');
 		expect(missing.alternatives![0].action).toBeUndefined();
-		expect(missing.alternatives![1].title).toBe('Build on Field moss #5E6B3A');
-		// The bakery's palette is its own: building on moss is advice, not three new palettes.
-		expect(missing.alternatives![1].action).toBeUndefined();
+		// The bakery's palette is its own: no way out offers another brand colour in its place.
+		expect(missing.alternatives?.map((alternative) => alternative.title)).toEqual(['Leave them out']);
 	});
 
 	it('finds a palette that sits on a competitor’s colour, unless it was meant to', async () => {

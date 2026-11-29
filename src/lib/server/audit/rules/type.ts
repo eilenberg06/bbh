@@ -389,7 +389,7 @@ export const rules: Rule[] = [
 							{
 								label: 'B',
 								title: 'Bring the font files',
-								note: `If the brand holds a web licence for ${face.family}, upload its files (WOFF2, TTF or OTF) with add_source and adopt again: the face stays and loads from this server.`
+								note: `If the brand holds a web licence for ${face.family}, upload its files (WOFF2, TTF or OTF) and have the fonts read again: the face stays and loads from this server.`
 							}
 						])
 					})
@@ -498,7 +498,7 @@ export const rules: Rule[] = [
 									? {
 											label: 'B',
 											title: 'Bring the bold file',
-											note: `Upload ${body.family} Bold (or the variable file) with add_source and adopt again; the face stays.`
+											note: `Upload ${body.family} Bold (or the variable file) and have the fonts read again; the face stays.`
 										}
 									: undefined
 							])

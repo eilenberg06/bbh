@@ -560,6 +560,9 @@ async function curated(context: AuditContext): Promise<Curated> {
 /** Conflict topics other rule files judge: colours (`colors.ts`) and type (`type.ts`). */
 const JUDGED_ELSEWHERE = new Set<Conflict['topic']>(['colour', 'type']);
 
+/** A capture question's topic as a person names it, for a title. */
+const TOPIC_WORDS: Record<Conflict['topic'], string> = { colour: 'colour', type: 'typefaces', logo: 'logo', shape: 'corners', other: 'other' };
+
 const CONFLICT_AREA: Record<Conflict['topic'], Area> = {
 	colour: 'colors',
 	type: 'fonts',
@@ -938,6 +941,10 @@ export const rules: Rule[] = [
 			const conflicts = (context.captured?.conflicts ?? []).filter((conflict) => !JUDGED_ELSEWHERE.has(conflict.topic));
 			if (!conflicts.length) return [];
 			const { captureId, answers } = await curated(context);
+			// A capture without a guideline site has only the site to compare with itself (Klarna's four radii).
+			const guided =
+				(context.captured?.meta.pages ?? []).some((page) => (page as { kind?: string }).kind === 'guideline') ||
+				context.sources.some((source) => source.kind === 'website' && Boolean(source.guidelineUrl));
 			return conflicts
 				.filter((conflict) => !answers[conflict.id]?.trim())
 				.map((conflict) => {
@@ -962,7 +969,7 @@ export const rules: Rule[] = [
 						area: CONFLICT_AREA[conflict.topic],
 						kind: 'unclear',
 						severity: 'should',
-						title: conflict.question.length > 100 ? `The site and its guidelines disagree (${conflict.topic})` : conflict.question,
+						title: conflict.question.length > 100 ? `${guided ? 'The site and its guidelines disagree' : 'The site disagrees with itself'} (${TOPIC_WORDS[conflict.topic]})` : conflict.question,
 						detail: [
 							conflict.question,
 							conflict.declared ? `Guidelines: ${conflict.declared}.` : '',

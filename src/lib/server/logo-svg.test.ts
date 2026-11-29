@@ -2,12 +2,15 @@
 // one, and its result is inlined as HTML by the logo components. Attacks that got past the old
 // regex (and others) must be refused; real logos, F13 drawings, stylised marks and animations as
 // the model wrote them in a real run must still pass.
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env/private', () => ({ GEMINI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GEMINI_MODEL: undefined, ESPRESSO_API_KEY: undefined }));
 
-const { checkedSvg } = await import('./logo.ts');
+const { animate, checkedSvg } = await import('./logo.ts');
 
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 const R = '<rect width="9" height="9"/>';
@@ -95,6 +98,45 @@ const EDITOR = `<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/sv
 <g i:extraneous="self"><linearGradient id="grad"><stop offset="0" style="stop-color:#000"/></linearGradient>
 <path class="st0" d="M10 10h80v80H10z"/><use xlink:href="#p" data-name="copy"/><text x="5" y="20" font-family="'Fraunces', serif">Lumen &amp; Rye</text></g></switch>
 </svg>`;
+
+describe('a file on the server\'s disk', () => {
+	// A red square, as a PNG file next to nothing the SVG should be able to reach.
+	const dir = mkdtempSync(path.join(tmpdir(), 'bbh-disk-'));
+	const secret = path.join(dir, 'secret.png');
+	writeFileSync(secret, new Resvg(`<svg ${NS} width="8" height="8"><rect width="8" height="8" fill="#ff0000"/></svg>`).render().asPng());
+	const red = (png: Buffer) => {
+		const { pixels } = new Resvg(`<svg ${NS} width="8" height="8"><image href="data:image/png;base64,${png.toString('base64')}" width="8" height="8"/></svg>`).render();
+		return pixels[0] > 200 && pixels[1] < 50;
+	};
+	const reaching = [
+		svg(`<image href="${secret}" width="64" height="64"/>`, ' viewBox="0 0 64 64"'),
+		svg(`<image href="file://${secret}" width="64" height="64"/>`, ' viewBox="0 0 64 64"'),
+		svg(`<image xlink:href="secret.png" width="64" height="64"/>`, ' xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64"')
+	];
+
+	it('would be drawn by resvg as it comes, so the check must stop it first', () => {
+		const drawn = new Resvg(reaching[0], { fitTo: { mode: 'width', value: 8 } }).render().asPng();
+		expect(red(Buffer.from(drawn))).toBe(true);
+	});
+
+	it('is refused by checkedSvg, with or without rasters, and by the animator before any render', async () => {
+		for (const text of reaching) {
+			expect(() => checkedSvg(text, 'logo')).toThrow(/external references/);
+			expect(() => checkedSvg(text, 'logo', { rasters: true })).toThrow(/external references/);
+			await expect(animate(text, 'spin')).rejects.toThrow(/external references/);
+		}
+	});
+
+	it('a raster inside the file passes only where the caller asks for it, and never an SVG inside', () => {
+		const data = `data:image/png;base64,${readFileSync(secret).toString('base64')}`;
+		const wrapped = svg(`<image href="${data}" width="64" height="64"/>`, ' viewBox="0 0 64 64"');
+		expect(() => checkedSvg(wrapped, 'logo')).toThrow(/external references/);
+		expect(checkedSvg(wrapped, 'logo', { rasters: true })).toBe(wrapped);
+		const nested = svg(`<image href="data:image/svg+xml;base64,${Buffer.from(refused['a script']).toString('base64')}" width="9" height="9"/>`);
+		expect(() => checkedSvg(nested, 'logo', { rasters: true })).toThrow(/external references/);
+		expect(() => checkedSvg(svg(`<a href="${data}">${R}</a>`), 'logo', { rasters: true })).toThrow(/external references/);
+	});
+});
 
 describe('checkedSvg passes', () => {
 	const files = [

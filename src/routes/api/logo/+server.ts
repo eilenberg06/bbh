@@ -3,6 +3,7 @@
 import { json } from '@sveltejs/kit';
 import { describeError } from '#lib/server/llm/index.ts';
 import { drawReviewed } from '#lib/server/logo.ts';
+import { DrawingServiceDown } from '#lib/server/providers/f13.ts';
 import { requireSignedIn } from '#lib/server/accounts/guard.ts';
 import type { RequestHandler } from './$types';
 
@@ -21,6 +22,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	try {
 		return json(await drawReviewed(subject, typeof name === 'string' ? name : '', stylised === true));
 	} catch (e) {
+		// F13 down: its own sentence, logged by the provider with what F13 said, and a 503.
+		if (e instanceof DrawingServiceDown) return json({ error: e.message, unavailable: true }, { status: 503 });
 		const message = describeError(e);
 		console.error(`[voice] logo failed: ${message}`);
 		return json({ error: message }, { status: 502 });

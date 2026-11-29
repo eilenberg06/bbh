@@ -16,12 +16,14 @@
 	import { lookSoFar } from '#lib/look-so-far.ts';
 	import { fontFaceCss, fontsHref as fontsLink } from '#lib/theme.ts';
 	import type { Guide } from './guide.svelte.ts';
+	import TalkButton from './TalkButton.svelte';
 
 	/**
 	 * The guide's frame: the whole screen in the look the brand has so far, a slim line at the top
 	 * (the brand's mark and name, how far it is, light or dark, the way into the studio), the one
 	 * screen in the middle, and under it the way back and, where the screen may wait, "Later".
-	 * Nothing else is on the page: no list of steps, no conversation, no second question.
+	 * Nothing else is on the page but the microphone, held to talk the screen through with the
+	 * assistant: no list of steps, no conversation, no second question.
 	 */
 	let {
 		guide,
@@ -164,6 +166,9 @@
 			</div>
 		</footer>
 	{/if}
+
+	<!-- Inside the theme, so the microphone wears the brand's look like the rest of the screen. -->
+	<TalkButton {guide} {screen} />
 </Theme>
 
 <style>

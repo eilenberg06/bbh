@@ -91,3 +91,12 @@ export function spoken(text: string, max = 140): string {
 	const cut = said.slice(0, max);
 	return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : max).replace(/[\s,;:–-]+$/, '')}.`;
 }
+
+/**
+ * The person's words as the conversation shows them. A turn spoken in the guide is stored with a
+ * first line from the page (`[screen] …`, what the person was looking at), which is for the
+ * assistant and not something they said: it is left out here, and the stored turn stays as it is.
+ */
+export function ownWords(text: string): string {
+	return text.replace(/^\[screen\][^\n]*(?:\n|$)/, '').trim();
+}

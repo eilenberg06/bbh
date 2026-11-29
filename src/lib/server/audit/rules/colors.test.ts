@@ -225,11 +225,11 @@ suite('colour rules', () => {
 		expect(pair.title).toBe('Two reds a hair apart: #B4472B and #B94A2E');
 		expect(pair.severity).toBe('should');
 		const [a, b] = pair.alternatives!;
-		// The palette is built on the first one already: picking it is accepting.
-		expect(a.action).toBeUndefined();
+		// The palette is built on the first one already: picking it records the other as its drift.
+		expect(a.action).toEqual({ tool: 'set_colors', input: { merge: [{ from: '#B94A2E', into: '#B4472B' }] } });
 		expect(b.title).toBe('It is Crust rust #B94A2E');
-		// An existing brand's palette stays as read: the answer is recorded, no palettes are computed.
-		expect(b.action).toBeUndefined();
+		// An existing brand's palette stays as read: the answer is recorded with set_colors, no palettes are computed.
+		expect(b.action).toEqual({ tool: 'set_colors', input: { merge: [{ from: '#B4472B', into: '#B94A2E' }] } });
 		expect(b.note).toContain('#B4472B is drift');
 		// Before its colours are decided, the way out does put palettes on the table.
 		const open = lumen();
@@ -266,7 +266,7 @@ suite('colour rules', () => {
 		// The bakery's palette is decided and its own: the question is only what the others are for.
 		expect(many.title).toBe('The material shows 4 more colours besides the brand colour');
 		expect(many.severity).toBe('nice');
-		expect(many.alternatives?.map((alternative) => alternative.action)).toEqual([undefined, undefined]);
+		expect(many.alternatives?.map((alternative) => alternative.action?.tool)).toEqual(['set_colors', 'set_colors']);
 		// Undecided, it asks which leads and puts palettes on the table for each.
 		const open = lumen();
 		delete open.chosen.colors;

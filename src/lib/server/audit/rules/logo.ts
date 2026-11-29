@@ -3,6 +3,7 @@ import { converter, differenceEuclidean, formatHex, parse } from 'culori';
 import type { Alternative, Finding } from '#lib/audit.ts';
 import { hex } from '#lib/brand-json.ts';
 import { TOKENS, type Draft, type Palette } from '#lib/brand.ts';
+import { drawableSvg } from '../../intake/pixels/svg.ts';
 import type { AuditContext, Rule } from '../index.ts';
 
 /**
@@ -235,22 +236,9 @@ function distinctColours(counts: Map<string, number>): string[] {
 	return clusters.sort((a, b) => b.count - a.count).map((cluster) => cluster.colour);
 }
 
-/**
- * The SVG with every reference outside itself taken out, before resvg sees it: resvg loads
- * `<image href="/etc/…">` and relative paths from the server's disk, and an F13 drawing on the board
- * was never through `checkedSvg`. Only `#fragment` and `data:` addresses stay.
- */
-export function drawable(svg: string): string {
-	return svg
-		.replace(/\s(?:xlink:)?(?:href|src)\s*=\s*("[^"]*"|'[^']*')/gi, (attribute, value: string) =>
-			/^["']\s*(?:#|data:)/i.test(value) ? attribute : '')
-		.replace(/url\(\s*(?!["']?\s*#)[^)]*\)/gi, 'none')
-		.replace(/@import[^;]*;?/gi, '');
-}
-
 function render(svg: string): { pixels?: SvgReport['pixels']; content?: SvgReport['content']; width: number; height: number } | undefined {
 	try {
-		const image = new Resvg(drawable(svg), { fitTo: { mode: 'width', value: 256 } });
+		const image = new Resvg(drawableSvg(svg), { fitTo: { mode: 'width', value: 256 } });
 		const bbox = image.getBBox();
 		const rendered = image.render();
 		return {
@@ -395,7 +383,7 @@ const withoutText = (svg: string, k: number) => {
 
 function renderBare(svg: string): Uint8Array | undefined {
 	try {
-		return new Resvg(drawable(svg), { fitTo: { mode: 'width', value: 256 } }).render().pixels;
+		return new Resvg(drawableSvg(svg), { fitTo: { mode: 'width', value: 256 } }).render().pixels;
 	} catch {
 		return undefined;
 	}

@@ -48,6 +48,16 @@ describe('who signs off', () => {
 		expect(gates).toContain('in the studio by mara@lumen.example: the design system is released');
 	});
 
+	it('does not call a brand "ready" with findings open: it counts them as the person\'s to see', async () => {
+		const dir = brand();
+		// Halde has two findings worth fixing and one remark, none blocking.
+		const gates = await inBrand(dir, async () => gatesText(await standing()));
+		expect(gates).toContain('Nothing blocks the sign-off any more, but 2 findings worth fixing and 1 remark are still open');
+		expect(gates).not.toContain('Everything is ready');
+		const reply = await inBrand(dir, () => publishBrand('http://x', { by: 'person', account: 'a@b.example' }));
+		expect(reply.text).toContain('3 findings that block nothing stay open as the person chose');
+	});
+
 	it('records an MCP sign-off the person confirmed by word', async () => {
 		const dir = brand();
 		await inBrand(dir, () => publishBrand('http://x', { by: 'mcp', confirmed: true }));

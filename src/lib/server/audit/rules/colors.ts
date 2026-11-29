@@ -719,21 +719,26 @@ const near: Rule = {
 				if (asked.some((line) => line.includes(a.hex) && line.includes(b.hex))) continue;
 				// The palette is built on one of the two and a person picked it: the question is answered.
 				// A palette read from the material only shows which one the site uses most, so it still asks.
+				// The person said the two are one (set_colors merge): answered.
+				if (palette?.roles?.merged.some((pair) => [pair.from, pair.into].includes(a.hex) && [pair.from, pair.into].includes(b.hex))) continue;
 				const settled = Boolean(palette) && [a, b].some((entry) => isBrand(palette, entry.hex, SAME * 2));
 				if (settled && context.draft.origins?.colors?.from !== 'captured') continue;
 				const matters =
 					(isBrand(palette, a.hex) || isBrand(palette, b.hex) || [a, b].some((entry) => entry.named || entry.roles.includes('primary') || entry.share >= 0.01));
-				const pick =(entry: Seen, label: string) => {
-					if (palette && isBrand(palette, entry.hex, SAME * 2))
-						return { label, title: `It is ${called(entry)}`, note: 'The palette already uses it; keep the palette and accept this finding.', swatches: [entry.hex] };
+				const pick = (entry: Seen, label: string): Alternative => {
 					const other = entry === a ? b : a;
+					// Recording the answer folds the other colour into this one, and the question is settled.
+					const merge = palette ? { tool: 'set_colors', input: { merge: [{ from: other.hex, into: entry.hex }] } } : undefined;
+					if (palette && isBrand(palette, entry.hex, SAME * 2))
+						return { label, title: `It is ${called(entry)}`, note: `The palette already uses it; ${other.hex} is recorded as drift of it.`, swatches: [entry.hex, other.hex], action: merge };
 					// An existing brand's palette stays as read: the answer only says which hex is the colour.
 					if (ownPalette(context.draft))
 						return {
 							label,
 							title: `It is ${called(entry)}`,
-							note: `${entry.hex} is the one meant and ${other.hex} is drift: write ${entry.hex} wherever the colour is named, and accept this finding.${isBrand(palette, other.hex, SAME * 2) ? ` The palette is built on ${other.hex}; to move it to ${entry.hex}, put palettes on the table with propose_colors.` : ''}`,
-							swatches: [entry.hex, other.hex]
+							note: `${entry.hex} is the one meant and ${other.hex} is drift: recorded as one colour, ${other.hex} folded into ${entry.hex}.${isBrand(palette, other.hex, SAME * 2) ? ` The palette is built on ${other.hex}; to move it to ${entry.hex}, put palettes on the table with propose_colors.` : ''}`,
+							swatches: [entry.hex, other.hex],
+							action: { tool: 'set_colors', input: { merge: [{ from: other.hex, into: entry.hex }] } }
 						};
 					return asBrandColour(
 						context,
@@ -774,6 +779,8 @@ const count: Rule = {
 		const palette = context.draft.chosen.colors;
 		// A brand that exists with its palette decided: one colour already leads; the question is only
 		// what the others are for, and the answer changes nothing in the palette.
+		// The person named the colour that leads (set_colors): the question is answered.
+		if (palette?.roles?.lead) return [];
 		if (palette && ownPalette(context.draft)) {
 			const lead = hexOf(palette.light.primary);
 			const others = leads.filter((seen) => !isBrand(palette, seen.hex, ONE_COLOUR));
@@ -782,20 +789,22 @@ const count: Rule = {
 					title: `The material shows ${others.length} more colours besides the brand colour`,
 					detail: `The palette is built on ${lead}. Also seen: ${others.map((seen) => `${hueName(seen.color)} ${called(seen)}`).join(', ')}. The theme has one brand colour and works out its accent and chart colours from it, so these stay outside it unless the brand says what each is for.`,
 					evidence: others.flatMap((seen) => seen.evidence.slice(0, 1)),
-					fix: 'Ask the person what the other colours are for (illustration, campaigns, a product line, nothing any more) and accept this finding with the answer.',
+					fix: 'Ask the person what the other colours are for (illustration, campaigns, a product line, nothing any more) and record the answer with set_colors (lead and accents).',
 					todo: 'Say what the other colours are for: illustration, campaigns, a product line, or nothing any more.',
 					alternatives: [
 						{
 							label: 'A',
 							title: `${lead} leads, the others are accents`,
-							note: 'The palette stays as it is; the other colours are for illustration and campaigns, outside the interface. Accept this finding.',
-							swatches: [lead, ...others.slice(0, 3).map((seen) => seen.hex)]
+							note: 'The palette stays as it is; the other colours are recorded as accents for illustration, charts and campaigns, outside the interface.',
+							swatches: [lead, ...others.slice(0, 3).map((seen) => seen.hex)],
+							action: { tool: 'set_colors', input: { lead, accents: others.map((seen) => seen.hex) } }
 						},
 						{
 							label: 'B',
 							title: 'The others are no longer in use',
-							note: 'They are left over from earlier work; the brand drops them. Accept this finding.',
-							swatches: others.slice(0, 4).map((seen) => seen.hex)
+							note: `They are left over from earlier work and the brand drops them; ${lead} is recorded as the colour that leads, with no accents.`,
+							swatches: others.slice(0, 4).map((seen) => seen.hex),
+							action: { tool: 'set_colors', input: { lead, accents: [] } }
 						}
 					]
 				})
@@ -998,18 +1007,30 @@ const darkSite: Rule = {
 		const seen = page && lch(page.value.hex);
 		const light = lch(palette.light.background);
 		// Most of the site sits on a dark page, while the kit and the exports open in light mode.
-		if (!seen || !light || page.value.share < 0.5 || seen.l > 0.35 || light.l < 0.6) return [];
+		if (!seen || !light || page.value.share < 0.5 || seen.l > 0.35 || light.l < 0.6 || palette.ownMode) return [];
 		const site = place(captured.meta.url);
 		return [
 			finding('colors-dark-site', 'unclear', 'should', {
 				title: 'The site is dark, but the kit opens in light mode',
 				detail: `${Math.round(page.value.share * 100)}% of ${site} sits on ${hexOf(page.value.hex)}, a dark page; the palette's light mode (page ${hexOf(palette.light.background)}) is what the kit, the components and the exports show first. The dark mode (page ${hexOf(palette.dark.background)}) is the one that looks like the brand.`,
 				evidence: page.evidence.slice(0, 2).map((evidence) => `${place(evidence.page)}: ${evidence.where}`),
-				fix: 'Ask the person whether the brand is dark first. No tool sets the mode a kit opens in yet; until then show the kit with ?mode=dark and accept this finding with the answer.',
-				todo: 'Say whether the brand is dark first; until the kit can open in dark mode, show it in dark mode by hand.',
+				fix: 'Ask the person whether the brand is dark first, and record the answer with set_colors (own_mode).',
+				todo: 'Say whether the brand is dark first, so its pages open in the mode it lives in.',
 				alternatives: [
-					{ label: 'A', title: 'Dark first', note: 'The brand lives on dark ground: show and hand over the dark mode first (the kit with ?mode=dark).', swatches: [hexOf(palette.dark.background), hexOf(palette.dark.primary)] },
-					{ label: 'B', title: 'Both are fine', note: 'The site is dark, but the brand works on light ground too. Accept this finding.', swatches: [hexOf(palette.light.background), hexOf(palette.light.primary)] }
+					{
+						label: 'A',
+						title: 'Dark first',
+						note: "The brand lives on dark ground: its pages open in dark mode.",
+						swatches: [hexOf(palette.dark.background), hexOf(palette.dark.primary)],
+						action: { tool: 'set_colors', input: { own_mode: 'dark' } }
+					},
+					{
+						label: 'B',
+						title: 'Light is fine',
+						note: 'The site is dark, but the brand works on light ground too: its pages open in light mode.',
+						swatches: [hexOf(palette.light.background), hexOf(palette.light.primary)],
+						action: { tool: 'set_colors', input: { own_mode: 'light' } }
+					}
 				]
 			})
 		];

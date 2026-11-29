@@ -10,7 +10,8 @@ import type { Brand, RunEvent } from "./types.ts";
 import { CURATION_PROPERTIES, checkCuration, readCuration, updateCuration } from "../claude-design/curation.ts";
 import { exportDesignSystem, readUploads, saveUploads, DESIGN_SYSTEM_TYPE_URL, type ExportResult } from "../claude-design/design-system.ts";
 import { signedFileUrl } from "./files.ts";
-import { perBrand } from "../brands/context.ts";
+import { currentBrand, perBrand } from "../brands/context.ts";
+import { roomFor } from "./queue.ts";
 import { brandUrl } from "../links.ts";
 
 /** The captures running now, per brand: a run's id is only looked up in the brand it belongs to. */
@@ -33,14 +34,21 @@ function loadBrand(id: string): { brand: Brand; dir: string } {
 
 function normalizeUrl(u: string): string {
   const s = /^https?:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`;
-  const url = new URL(s);
-  if (!/^https?:$/.test(url.protocol)) throw new Error("Only http(s) addresses");
+  let url: URL;
+  try {
+    url = new URL(s);
+  } catch {
+    throw new Error(`“${u.trim().slice(0, 80)}” is not a web address.`);
+  }
+  if (!/^https?:$/.test(url.protocol)) throw new Error("Only web addresses (http or https) can be captured.");
   return url.href;
 }
 
 /** Start a capture in the background (shared with the /capture page). */
 export function startCapture(url: string, guidelineUrl?: string): string {
   const input = { url: normalizeUrl(url), guidelineUrl: guidelineUrl?.trim() ? normalizeUrl(guidelineUrl) : undefined };
+  const room = roomFor(currentBrand().brand.id);
+  if (!room.ok) throw new Error(room.reason);
   const id = createRun(input);
   const mine = capturing();
   const p = runBrand(id, input).finally(() => mine.delete(id));

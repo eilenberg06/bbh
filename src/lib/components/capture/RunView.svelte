@@ -44,7 +44,8 @@
 				error = ev.message;
 			}
 		};
-		es.onerror = () => es.close();
+		// A dropped connection reconnects by itself, and the server replays the run from the start.
+		es.onopen = () => (seen.length = 0);
 		return () => es.close();
 	});
 
@@ -121,16 +122,18 @@
 				{#if brand}
 					<button onclick={() => (showLog = false)} class="text-[12px] text-ink-2 hover:text-ink">Back to board</button>
 				{/if}
-				<span class="num text-muted">{elapsed.toFixed(1)}s</span>
+				<span class="num text-muted" aria-live="off">{elapsed.toFixed(1)}s</span>
 			</div>
 		</header>
 		<div class="mx-auto grid max-w-[1180px] grid-cols-1 gap-14 px-5 pt-10 pb-24 lg:grid-cols-[minmax(0,1fr)_400px]">
 			<section>
+				<h1 class="sr-only">{done ? 'Captured' : error ? 'The capture stopped' : 'Capturing'} {hostOf(url)}</h1>
+				<p class="sr-only" aria-live="polite">{error ? `The capture stopped: ${error}` : done ? 'Captured. Laying out the board.' : (steps.at(-1)?.label ?? 'Starting a browser')}</p>
 				<ol class="relative">
 					{#each steps as s, i (s.id)}
 						<li class="rise relative pb-6 pl-8">
 							{#if i < steps.length - 1}<span class="absolute top-5 bottom-0 left-[7px] w-px bg-line"></span>{/if}
-							{@render statusIcon(s.status)}
+							{@render statusIcon(s.status === 'active' && error ? 'skipped' : s.status)}
 							<div class="text-[15px] leading-5 tracking-[-0.005em] {s.status === 'skipped' ? 'text-muted' : 'text-ink'}">{s.label}</div>
 							{#if s.findings.length}
 								<ul class="mt-2 space-y-1.5">

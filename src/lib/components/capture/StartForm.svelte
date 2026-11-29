@@ -29,7 +29,7 @@
 	<button
 		type="submit"
 		disabled={busy || !url.trim()}
-		class="mt-2 h-11 w-full rounded-[10px] bg-ink text-[14px] font-medium tracking-[-0.005em] text-white transition-[background,opacity] duration-150 hover:bg-[#2a2a2a] disabled:opacity-40"
+		class="mt-2 h-11 w-full rounded-[10px] bg-ink text-[14px] font-medium tracking-[-0.005em] text-on-ink transition-[background,opacity] duration-150 hover:opacity-90 disabled:opacity-40"
 	>
 		{busy ? 'Starting…' : 'Capture brand'}
 	</button>
@@ -45,9 +45,9 @@
 		</span>
 		{#if main}
 			<!-- svelte-ignore a11y_autofocus -->
-			<input type="text" inputmode="url" autocomplete="off" spellcheck={false} autofocus required bind:value={url} {placeholder} class="hairline h-11 w-full rounded-[10px] bg-tile px-3.5 text-[14px] text-ink outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[inset_0_0_0_1px_#161616]" />
+			<input type="text" inputmode="url" autocomplete="off" spellcheck={false} autofocus required bind:value={url} {placeholder} class="hairline h-11 w-full rounded-[10px] bg-tile px-3.5 text-[14px] text-ink outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[inset_0_0_0_1px_var(--ink)]" />
 		{:else}
-			<input type="text" inputmode="url" autocomplete="off" spellcheck={false} bind:value={guide} {placeholder} class="hairline h-11 w-full rounded-[10px] bg-tile px-3.5 text-[14px] text-ink outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[inset_0_0_0_1px_#161616]" />
+			<input type="text" inputmode="url" autocomplete="off" spellcheck={false} bind:value={guide} {placeholder} class="hairline h-11 w-full rounded-[10px] bg-tile px-3.5 text-[14px] text-ink outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[inset_0_0_0_1px_var(--ink)]" />
 		{/if}
 	</label>
 {/snippet}

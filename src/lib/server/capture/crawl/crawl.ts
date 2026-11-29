@@ -1,7 +1,17 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type LaunchOptions,
+  type Page,
+  type Response,
+} from "playwright";
+import { addressGuard } from "../address.ts";
+import { startGuardProxy, type GuardProxy } from "../proxy.ts";
+import { guardedGet } from "../fetch.ts";
 // The in-page measuring script, bundled as text so the built server needs no source files.
 import EXTRACT from "./inpage/extract.js?raw";
 
@@ -22,27 +32,103 @@ export interface CapturedFont {
 
 const EXTRACT_SRC = () => EXTRACT;
 
-export async function launchBrowser(): Promise<Browser> {
+export async function launchBrowser(
+  options: LaunchOptions = {},
+): Promise<Browser> {
+  // Chromium sends loopback addresses past any proxy unless told not to; a guard proxy must see them.
+  if (options.proxy && !options.proxy.bypass?.includes("<-loopback>"))
+    options = { ...options, proxy: { ...options.proxy, bypass: [options.proxy.bypass, "<-loopback>"].filter(Boolean).join(",") } };
   try {
-    return await chromium.launch();
+    return await chromium.launch(options);
   } catch {
     // Pre-installed Chromium in some environments
     const fallback = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium";
-    if (fs.existsSync(fallback)) return chromium.launch({ executablePath: fallback });
-    throw new Error("Chromium is not installed. Run: npx playwright install chromium");
+    if (fs.existsSync(fallback))
+      return chromium.launch({ ...options, executablePath: fallback });
+    throw new Error(
+      "Chromium is not installed. Run: npx playwright install chromium",
+    );
   }
 }
 
-const hash = (s: string) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
+/**
+ * A browser for opening a customer's addresses: every connection it makes goes through the
+ * guard proxy (`proxy.ts`), which refuses this machine and private networks, redirects and
+ * frames included. `<-loopback>` stops Chromium sending 127.0.0.1 past the proxy, and QUIC and
+ * non-proxied WebRTC are off so nothing leaves around it. `close` ends both.
+ */
+export async function launchGuardedBrowser(
+  onRefuse?: (address: string, reason: string) => void,
+  local: string[] = [],
+): Promise<{
+  browser: Browser;
+  proxy: GuardProxy;
+  close: () => Promise<void>;
+}> {
+  const proxy = await startGuardProxy(onRefuse, local);
+  let browser: Browser;
+  try {
+    browser = await launchBrowser({
+      proxy: { server: proxy.server, bypass: "<-loopback>" },
+      args: [
+        "--disable-quic",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+      ],
+    });
+  } catch (e) {
+    await proxy.close();
+    throw e;
+  }
+  return {
+    browser,
+    proxy,
+    close: async () => {
+      await browser.close().catch(() => {});
+      await proxy.close();
+    },
+  };
+}
 
-/** A browsing context that records fonts and stylesheets as they load. */
+const hash = (s: string) =>
+  crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
+
+/** The largest font, stylesheet and downloaded file a capture keeps; anything bigger is left out. */
+const MAX_FONT = 8_000_000;
+const MAX_CSS = 3_000_000;
+const MAX_FILE = 12_000_000;
+
+/** A request the capture refused: the browser never sent it, or what came back was dropped. */
+export interface Refused {
+  url: string;
+  reason: string;
+}
+
+/**
+ * A browsing context that records fonts and stylesheets as they load, and lets the browser reach
+ * the public web only. The browser comes from `launchGuardedBrowser`, whose proxy checks every
+ * connection (redirect hops and DNS answers included). On top, every request a page makes passes
+ * `guard` here: anything but http(s) (`file:` above all) is aborted before the browser acts on
+ * it, and a refusal is recorded with a sentence (`refused`) for the progress and the error.
+ */
 export class Session {
   ctx!: BrowserContext;
   fonts = new Map<string, CapturedFont>();
   cssTexts = new Map<string, string>();
   pending: Promise<unknown>[] = [];
+  refused: Refused[] = [];
+  private guard: ReturnType<typeof addressGuard>;
+  /** Pages this capture opened itself; anything else (window.open, target=_blank) is closed. */
+  private own = new WeakSet<Page>();
 
-  constructor(private browser: Browser, private runDir: string) {}
+  /** `local`: the capture's own start and guideline addresses (for the test switch in address.ts). */
+  constructor(
+    private browser: Browser,
+    private runDir: string,
+    readonly local: string[] = [],
+  ) {
+    this.guard = addressGuard(local);
+  }
 
   async init() {
     this.ctx = await this.browser.newContext({
@@ -51,17 +137,39 @@ export class Session {
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
       locale: "en-US",
-      ignoreHTTPSErrors: true,
+      // A site whose certificate does not hold is not read: what it serves may not be the site.
+      ignoreHTTPSErrors: false,
+      acceptDownloads: false,
+      // Requests from a service worker would not pass the filter below.
+      serviceWorkers: "block",
     });
     fs.mkdirSync(path.join(this.runDir, "fonts"), { recursive: true });
+    await this.ctx.route("**/*", async (route) => {
+      const url = route.request().url();
+      if (/^(data|blob):/i.test(url)) return route.continue().catch(() => {});
+      const verdict = await this.guard(url);
+      if (verdict.public) return route.continue().catch(() => {});
+      this.refuse(url, verdict.reason);
+      return route.abort("blockedbyclient").catch(() => {});
+    });
+    // A capture needs no live connections; a WebSocket would not pass the filter.
+    await this.ctx.routeWebSocket(/.*/, (ws) => ws.close().catch(() => {}));
+    // The event fires before newPage() returns, so a page is judged a moment later.
+    this.ctx.on("page", (page) => {
+      setTimeout(() => {
+        if (!this.own.has(page)) void page.close().catch(() => {});
+      }, 500);
+    });
     this.ctx.on("response", (res) => {
       const type = res.request().resourceType();
       const url = res.url();
       if (type === "font" && !this.fonts.has(url) && res.ok()) {
-        const p = res
-          .body()
+        const p = this.bodyOf(res, MAX_FONT)
           .then((buf) => {
-            const ext = (url.match(/\.(woff2?|ttf|otf)(\?|$)/i)?.[1] || sniffFont(buf)).toLowerCase();
+            if (!buf) return;
+            const ext = (
+              url.match(/\.(woff2?|ttf|otf)(\?|$)/i)?.[1] || sniffFont(buf)
+            ).toLowerCase();
             const file = `fonts/${hash(url)}.${ext}`;
             fs.writeFileSync(path.join(this.runDir, file), buf);
             this.fonts.set(url, { url, file });
@@ -69,13 +177,56 @@ export class Session {
           .catch(() => {});
         this.pending.push(p);
       } else if (type === "stylesheet" && res.ok() && !this.cssTexts.has(url)) {
-        const p = res
-          .text()
-          .then((t) => this.cssTexts.set(url, t))
+        const p = this.bodyOf(res, MAX_CSS)
+          .then((buf) => buf && this.cssTexts.set(url, buf.toString("utf8")))
           .catch(() => {});
         this.pending.push(p);
       }
     });
+  }
+
+  /** A new page of this capture: dialogs dismissed, its own popups closed. */
+  async newPage(): Promise<Page> {
+    const page = await this.ctx.newPage();
+    this.own.add(page);
+    page.on("dialog", (d) => void d.dismiss().catch(() => {}));
+    return page;
+  }
+
+  /** Why the browser could not open an address, if the guard or the proxy turned it (or its host) away. */
+  refusalOf(url: string): string | undefined {
+    let host = "";
+    try {
+      host = new URL(url).host;
+    } catch {
+      return undefined;
+    }
+    return this.refused.find(
+      (r) => r.url === url || r.url.includes(`//${host}`),
+    )?.reason;
+  }
+
+  /** Whether an address may be opened, with the sentence that says why not. */
+  check(url: string) {
+    return this.guard(url);
+  }
+
+  refuse(url: string, reason: string) {
+    if (this.refused.length < 200 && !this.refused.some((r) => r.url === url))
+      this.refused.push({ url, reason });
+  }
+
+  /** The body once it is complete, if it is no bigger than `max` (the size is known before it is copied out of the browser). */
+  private async bodyOf(res: Response, max: number): Promise<Buffer | null> {
+    const length = Number(res.headers()["content-length"]);
+    if (Number.isFinite(length) && length > max) return null;
+    const sizes = await res
+      .request()
+      .sizes()
+      .catch(() => null);
+    if (!sizes || sizes.responseBodySize > max) return null;
+    const buf = await res.body();
+    return buf.length > max ? null : buf;
   }
 
   async settle() {
@@ -85,6 +236,19 @@ export class Session {
   async close() {
     await this.ctx.close().catch(() => {});
   }
+}
+
+/** The picture format a file really is, from its first bytes; "" when it is none of the usual ones. */
+export function sniffImage(buf: Buffer): string {
+  const head = buf.subarray(0, 16);
+  if (head[0] === 0x89 && head.toString("latin1", 1, 4) === "PNG") return "png";
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpg";
+  if (head.toString("latin1", 0, 3) === "GIF") return "gif";
+  if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP") return "webp";
+  if (head.toString("latin1", 4, 8) === "ftyp" && /avi[fs]/.test(head.toString("latin1", 8, 12))) return "avif";
+  if (head[0] === 0 && head[1] === 0 && head[2] === 1 && head[3] === 0) return "ico";
+  if (/^\s*(<\?xml|<svg|<!--)/i.test(buf.subarray(0, 200).toString("utf8")) && buf.subarray(0, 4000).toString("utf8").includes("<svg")) return "svg";
+  return "";
 }
 
 function sniffFont(buf: Buffer): string {
@@ -97,7 +261,20 @@ function sniffFont(buf: Buffer): string {
 
 async function dismissOverlays(page: Page) {
   // Cookie banners and consent dialogs cover the page and pollute colours.
-  const patterns = [/^accept all$/i, /^accept( all)? cookies$/i, /^accept$/i, /^alle akzeptieren$/i, /^akzeptieren$/i, /^allow all$/i, /^i agree$/i, /^agree$/i, /^got it$/i, /^ok$/i, /^reject all$/i, /^alle ablehnen$/i];
+  const patterns = [
+    /^accept all$/i,
+    /^accept( all)? cookies$/i,
+    /^accept$/i,
+    /^alle akzeptieren$/i,
+    /^akzeptieren$/i,
+    /^allow all$/i,
+    /^i agree$/i,
+    /^agree$/i,
+    /^got it$/i,
+    /^ok$/i,
+    /^reject all$/i,
+    /^alle ablehnen$/i,
+  ];
   for (const re of patterns) {
     const btn = page.getByRole("button", { name: re }).first();
     if (await btn.isVisible({ timeout: 150 }).catch(() => false)) {
@@ -118,8 +295,11 @@ async function dismissOverlays(page: Page) {
 async function autoScroll(page: Page, scroller: string | null) {
   await page
     .evaluate(async (sel) => {
-      const el = sel ? (document.querySelector(sel) as HTMLElement | null) : null;
-      const target = el || document.scrollingElement || document.documentElement;
+      const el = sel
+        ? (document.querySelector(sel) as HTMLElement | null)
+        : null;
+      const target =
+        el || document.scrollingElement || document.documentElement;
       const total = Math.min(target.scrollHeight, 14000);
       const step = Math.round(window.innerHeight * 0.9);
       for (let y = 0; y < total; y += step) {
@@ -133,24 +313,35 @@ async function autoScroll(page: Page, scroller: string | null) {
 }
 
 /** Pages whose content scrolls inside an inner container (app-like layouts). */
-async function findInnerScroller(page: Page): Promise<{ selector: string; height: number } | null> {
+async function findInnerScroller(
+  page: Page,
+): Promise<{ selector: string; height: number } | null> {
   return page
     .evaluate(() => {
       const de = document.documentElement;
       if (de.scrollHeight > window.innerHeight + 50) return null;
       let best: HTMLElement | null = null;
       let bestH = 0;
-      for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
+      for (const el of Array.from(
+        document.querySelectorAll<HTMLElement>("body *"),
+      )) {
         const cs = getComputedStyle(el);
         if (!/(auto|scroll)/.test(cs.overflowY)) continue;
-        if (el.scrollHeight > el.clientHeight + 50 && el.clientWidth > window.innerWidth * 0.4 && el.scrollHeight > bestH) {
+        if (
+          el.scrollHeight > el.clientHeight + 50 &&
+          el.clientWidth > window.innerWidth * 0.4 &&
+          el.scrollHeight > bestH
+        ) {
           best = el;
           bestH = el.scrollHeight;
         }
       }
       if (!best) return null;
       best.setAttribute("data-bo-scroller", "1");
-      return { selector: "[data-bo-scroller='1']", height: bestH + (window.innerHeight - best.clientHeight) };
+      return {
+        selector: "[data-bo-scroller='1']",
+        height: bestH + (window.innerHeight - best.clientHeight),
+      };
     })
     .catch(() => null);
 }
@@ -160,75 +351,195 @@ async function extractPage(page: Page) {
   return (await page.evaluate(EXTRACT_SRC())) as any as ExtractResult;
 }
 
+/** The longest one page may take, from opening to the last screenshot. */
+export const PAGE_DEADLINE = 75_000;
+
+/** Runs `work`, and closes the page (which ends whatever hangs on it) once `ms` have passed. */
+async function within<T>(
+  page: Page,
+  ms: number,
+  what: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      void page.close().catch(() => {});
+      reject(
+        new Error(`${what} took longer than ${Math.round(ms / 1000)} seconds`),
+      );
+    }, ms);
+  });
+  try {
+    return await Promise.race([work(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function capturePage(
   session: Session,
   url: string,
   kind: "site" | "guideline",
   runDir: string,
-  index: number
+  index: number,
 ): Promise<RawPage> {
-  const page = await session.ctx.newPage();
+  const verdict = await session.check(url);
+  if (!verdict.public) throw new Error(verdict.reason);
+  const page = await session.newPage();
+  const base = `${kind}-${index}`;
+  const viewport = `shots/${base}-view.jpg`;
+  const screenshot = `shots/${base}-full.jpg`;
+  const drop = () => {
+    for (const f of [viewport, screenshot])
+      fs.rmSync(path.join(runDir, f), { force: true });
+  };
   try {
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.waitForLoadState("load", { timeout: 12000 }).catch(() => {});
-    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
-    await dismissOverlays(page);
-    const inner = await findInnerScroller(page);
-    await autoScroll(page, inner?.selector ?? null);
-    await page.evaluate(() => document.fonts.ready).catch(() => {});
+    return await within(
+      page,
+      PAGE_DEADLINE,
+      `Reading ${new URL(url).pathname}`,
+      async () => {
+        const res = await page
+          .goto(url, { waitUntil: "domcontentloaded", timeout: 30000 })
+          .catch((e) => {
+            throw new Error(session.refusalOf(url) ?? (e as Error).message);
+          });
+        if (res && res.headers()["x-capture-refused"])
+          throw new Error(
+            `it led on to an address the capture does not open (${res.headers()["x-capture-refused"]})`,
+          );
+        if (res && res.status() >= 400)
+          throw new Error(
+            res.status() === 401 || res.status() === 403 || res.status() === 429
+              ? `the site refused the browser (HTTP ${res.status()}); it may keep automated visitors out. Try again later, or add the site's pages as PDFs or text instead`
+              : `the site answered with HTTP ${res.status()}`,
+          );
+        await page.waitForLoadState("load", { timeout: 12000 }).catch(() => {});
+        await page
+          .waitForLoadState("networkidle", { timeout: 4000 })
+          .catch(() => {});
+        await dismissOverlays(page);
+        const inner = await findInnerScroller(page);
+        await autoScroll(page, inner?.selector ?? null);
+        await Promise.race([
+          page.evaluate(() => document.fonts.ready).catch(() => {}),
+          page.waitForTimeout(5000),
+        ]);
+        fs.mkdirSync(path.join(runDir, "shots"), { recursive: true });
+        await page.screenshot({
+          path: path.join(runDir, viewport),
+          type: "jpeg",
+          quality: 72,
+          timeout: 15000,
+        });
 
-    const base = `${kind}-${index}`;
-    const viewport = `shots/${base}-view.jpg`;
-    fs.mkdirSync(path.join(runDir, "shots"), { recursive: true });
-    await page.screenshot({ path: path.join(runDir, viewport), type: "jpeg", quality: 72 });
+        const data = await extractPage(page);
 
-    const data = await extractPage(page);
+        // Full-page screenshot. Inner-scroller apps get a taller viewport instead. A page too big
+        // for Chromium to picture whole keeps its first screen as the full shot.
+        try {
+          await fullShot();
+        } catch {
+          fs.copyFileSync(
+            path.join(runDir, viewport),
+            path.join(runDir, screenshot),
+          );
+        }
+        return { ...data, kind, screenshot, thumb: viewport, viewport };
 
-    // Full-page screenshot. Inner-scroller apps get a taller viewport instead.
-    const screenshot = `shots/${base}-full.jpg`;
-    if (inner) {
-      await page.setViewportSize({ width: 1440, height: Math.min(inner.height, 9000) });
-      await page.waitForTimeout(350);
-      await page.screenshot({ path: path.join(runDir, screenshot), type: "jpeg", quality: 65 });
-    } else {
-      const h = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 900);
-      await page.screenshot({
-        path: path.join(runDir, screenshot),
-        type: "jpeg",
-        quality: 65,
-        fullPage: h <= 9000,
-        clip: h > 9000 ? { x: 0, y: 0, width: 1440, height: 9000 } : undefined,
-      });
-    }
-    return { ...data, kind, screenshot, thumb: viewport, viewport };
+        async function fullShot() {
+          if (inner) {
+            await page.setViewportSize({
+              width: 1440,
+              height: Math.min(inner.height, 9000),
+            });
+            await page.waitForTimeout(350);
+            await page.screenshot({
+              path: path.join(runDir, screenshot),
+              type: "jpeg",
+              quality: 65,
+              timeout: 20000,
+            });
+          } else {
+            const h = await page
+              .evaluate(() => document.documentElement.scrollHeight)
+              .catch(() => 900);
+            await page.screenshot({
+              path: path.join(runDir, screenshot),
+              type: "jpeg",
+              quality: 65,
+              timeout: 20000,
+              fullPage: h <= 9000,
+              clip:
+                h > 9000
+                  ? { x: 0, y: 0, width: 1440, height: 9000 }
+                  : undefined,
+            });
+          }
+        }
+      },
+    );
+  } catch (e) {
+    drop();
+    throw e;
   } finally {
     await page.close().catch(() => {});
   }
 }
 
-/** Fetch a URL through the browser itself (same network path and cookies as the crawl). */
+/**
+ * One file a page names, fetched by the server (`guardedGet`: public addresses only, every
+ * redirect hop checked, capped and timed). Not through the browser: Chromium turns some pictures
+ * (an .ico served as image/x-icon) into downloads, which a capture's browser does not take.
+ */
 async function browserGet(session: Session, url: string): Promise<{ buf: Buffer; type: string } | null> {
-  const page = await session.ctx.newPage();
-  try {
-    const res = await page.goto(url, { waitUntil: "commit", timeout: 15000 });
-    if (!res || !res.ok()) return null;
-    const buf = await res.body();
-    return { buf, type: res.headers()["content-type"] || "" };
-  } catch {
+  if (!/^https?:/i.test(url)) {
+    session.refuse(url, "Only web addresses (http or https) are opened.");
     return null;
-  } finally {
-    await page.close().catch(() => {});
   }
+  return guardedGet(url, { max: MAX_FILE, local: session.local, onRefuse: (u, reason) => session.refuse(u, reason) });
 }
 
 /** Download a binary into the run folder. */
-export async function download(session: Session, url: string, runDir: string, dir: string): Promise<string | null> {
+export async function download(
+  session: Session,
+  url: string,
+  runDir: string,
+  dir: string,
+): Promise<string | null> {
   const got = await browserGet(session, url);
-  if (!got || got.buf.length > 12_000_000 || got.buf.length < 40) return null;
+  if (!got || got.buf.length > MAX_FILE || got.buf.length < 40) return null;
   const ct = got.type;
-  if (/text\/html/.test(ct)) return null;
-  let ext = (url.split("?")[0].match(/\.(png|jpe?g|webp|avif|gif|svg|ico)$/i)?.[1] || "").toLowerCase();
-  if (!ext) ext = ct.includes("svg") ? "svg" : ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : ct.includes("avif") ? "avif" : ct.includes("icon") ? "ico" : ct.includes("gif") ? "gif" : "jpg";
+  // Only pictures are kept: a page that names a text file, a script or a page as its icon gets nothing.
+  if (
+    !/^image\//i.test(ct) &&
+    !(
+      /octet-stream|^$/i.test(ct) &&
+      /\.(png|jpe?g|webp|avif|gif|svg|ico)(\?|$)/i.test(url)
+    )
+  )
+    return null;
+  // What the bytes are wins over the address: image CDNs send WebP or AVIF under a .png name.
+  let ext =
+    sniffImage(got.buf) ||
+    (
+      url.split("?")[0].match(/\.(png|jpe?g|webp|avif|gif|svg|ico)$/i)?.[1] || ""
+    ).toLowerCase();
+  if (!ext)
+    ext = ct.includes("svg")
+      ? "svg"
+      : ct.includes("png")
+        ? "png"
+        : ct.includes("webp")
+          ? "webp"
+          : ct.includes("avif")
+            ? "avif"
+            : ct.includes("icon")
+              ? "ico"
+              : ct.includes("gif")
+                ? "gif"
+                : "jpg";
   if (ext === "jpeg") ext = "jpg";
   fs.mkdirSync(path.join(runDir, dir), { recursive: true });
   const file = `${dir}/${hash(url)}.${ext}`;
@@ -236,7 +547,10 @@ export async function download(session: Session, url: string, runDir: string, di
   return file;
 }
 
-export async function fetchText(session: Session, url: string): Promise<string | null> {
+export async function fetchText(
+  session: Session,
+  url: string,
+): Promise<string | null> {
   const got = await browserGet(session, url);
   return got ? got.buf.toString("utf8") : null;
 }
@@ -302,10 +616,28 @@ export interface ExtractResult {
   canvas: string;
   colors: Record<string, ColorStat>;
   textStyles: RawTextStyle[];
-  fontsUsed: Record<string, { chars: number; weights: Record<string, number>; loaded: boolean; stack: string }>;
-  fontFaces: { family: string; src: string; weight: string; style: string; base: string }[];
+  fontsUsed: Record<
+    string,
+    {
+      chars: number;
+      weights: Record<string, number>;
+      loaded: boolean;
+      stack: string;
+    }
+  >;
+  fontFaces: {
+    family: string;
+    src: string;
+    weight: string;
+    style: string;
+    base: string;
+  }[];
   loadedFonts: string[];
-  copy: { headlines: { text: string; size: number; y: number }[]; buttons: string[]; body: string[] };
+  copy: {
+    headlines: { text: string; size: number; y: number }[];
+    buttons: string[];
+    body: string[];
+  };
   buttons: RawButton[];
   cards: RawCard[];
   radii: Record<string, { count: number; where: Record<string, number> }>;
@@ -313,14 +645,43 @@ export interface ExtractResult {
   spacing: Record<string, number>;
   durations: Record<string, { count: number; props: Record<string, number> }>;
   easings: Record<string, number>;
-  animations: { name: string; duration: number; easing: string; iterations: number }[];
+  animations: {
+    name: string;
+    duration: number;
+    easing: string;
+    iterations: number;
+  }[];
   keyframes: string[];
   cssVars: { name: string; value: string }[];
-  logos: { score: number; svg?: string; src?: string; w: number; h: number; bg: string }[];
+  logos: {
+    score: number;
+    svg?: string;
+    src?: string;
+    w: number;
+    h: number;
+    nw?: number;
+    nh?: number;
+    bg: string;
+  }[];
   favicons: { href: string; sizes: string; type: string; rel: string }[];
-  images: { src: string; alt: string; w: number; h: number; area: number; y: number; nw: number; nh: number; css?: boolean }[];
+  images: {
+    src: string;
+    alt: string;
+    w: number;
+    h: number;
+    area: number;
+    y: number;
+    nw: number;
+    nh: number;
+    css?: boolean;
+  }[];
   links: { href: string; text: string; nav: boolean }[];
   headings: string[];
   text: string;
-  meta: { description: string | null; ogImage: string | null; themeColor: string | null; siteName: string | null };
+  meta: {
+    description: string | null;
+    ogImage: string | null;
+    themeColor: string | null;
+    siteName: string | null;
+  };
 }

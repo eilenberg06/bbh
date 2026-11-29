@@ -2,12 +2,13 @@
 import fs from "fs";
 import path from "path";
 import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
-import { launchBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
+import { launchGuardedBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
 import {
   aggregateColors,
   colorEntries,
   familySummary,
   mapFontFiles,
+  unifyFamilies,
   familyEntries,
   textStyleEntries,
   scaleEntry,
@@ -24,11 +25,18 @@ import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
 import { NOTE_FAILED, NOTE_NO_KEY } from "#lib/brand-json.ts";
 import { emit, runDir } from "./runs";
-import { isChromatic, parseColor, plural, hexDelta, toOklch } from "./color";
+import { isPublicAddress } from "./address.ts";
+import { takeTurn } from "./queue.ts";
+import { acquireBrowser, browserLoad } from "../browsers.ts";
+import { currentBrand } from "../brands/context.ts";
+import { checkedSvg } from "../logo.ts";
+import { isChromatic, parseColor, plural, hexDelta, toOklch, fromKey, deltaE, type RGBA } from "./color";
 import { brandName, logoLabel, taglineOf } from "../intake/website/name.ts";
 import { PAGE_TEXT, SITE_FILE, socialHandles, type SiteFacts } from "../intake/website/site.ts";
 
 const MAX_SITE_PAGES = 5;
+/** The longest a whole capture may take; then it stops with a sentence that says so. */
+export const DEADLINE = 4 * 60_000;
 const MAX_GUIDE_PAGES = 10;
 
 export async function runBrand(id: string, input: RunInput) {
@@ -39,24 +47,82 @@ export async function runBrand(id: string, input: RunInput) {
   const find = (s: string, text: string, extra: Partial<Extract<RunEvent, { type: "finding" }>> = {}) => send({ type: "finding", step: s, text, ...extra });
   const host = shortUrl(input.url);
 
-  const browser = await launchBrowser();
-  const session = new Session(browser, dir);
-  await session.init();
+  // The start and guideline addresses are checked before anything opens: a capture reads the
+  // public web only, never this machine or its network (every later request is checked by Session).
+  const own = [input.url, input.guidelineUrl].filter(Boolean) as string[];
+  for (const address of own) {
+    const verdict = await isPublicAddress(address, own);
+    if (!verdict.public) {
+      send({ type: "error", message: address === input.url ? verdict.reason : `The guideline address: ${verdict.reason}` });
+      return;
+    }
+  }
+
+  // A turn among the captures of this server (two at a time, one per brand).
+  let waited = false;
+  const release = await takeTurn(currentBrand().brand.id, (ahead) => {
+    waited = true;
+    step("queue", ahead ? `Waiting for other captures to finish (${ahead} ahead)` : "Waiting for another capture to finish");
+  });
+  // And a browser among all of this server's (captures, profiles and films share two).
+  const load = browserLoad("capture");
+  if (load.running >= 2 || load.waiting) {
+    waited = true;
+    step("queue", "Waiting for a browser: other websites are being read right now");
+  }
+  let freeBrowser: () => void;
+  try {
+    freeBrowser = await acquireBrowser("capture");
+  } catch (e) {
+    release();
+    throw e;
+  }
+  const releaseAll = () => {
+    freeBrowser();
+    release();
+  };
+  if (waited) step("queue", "Our turn", "done");
+
+  let guarded: Awaited<ReturnType<typeof launchGuardedBrowser>>;
+  // Refusals by the proxy land in the session's list once it exists.
+  const early: { url: string; reason: string }[] = [];
+  let sink: (url: string, reason: string) => void = (url, reason) => void early.push({ url, reason });
+  try {
+    guarded = await launchGuardedBrowser((url, reason) => sink(url, reason), own);
+  } catch (e) {
+    releaseAll();
+    send({ type: "error", message: errMsg(e) });
+    return;
+  }
+  const browser = guarded.browser;
+  const session = new Session(browser, dir, own);
+  for (const r of early) session.refuse(r.url, r.reason);
+  sink = (url, reason) => session.refuse(url, reason);
+  // The whole capture ends within DEADLINE: closing the browser ends whatever still waits on it.
+  let expired = false;
+  const deadline = setTimeout(() => {
+    expired = true;
+    void browser.close().catch(() => {});
+  }, DEADLINE);
   const pageEvent = (p: RawPage) => send({ type: "page", url: p.url, title: p.title, kind: p.kind, thumb: p.thumb });
   // What could not be opened, kept for the website reader's notes (site.json).
   const skipped: string[] = [];
 
   try {
+    await session.init();
     // 1. Homepage
     step("open", `Opening ${host}`);
-    const home = await capturePage(session, input.url, "site", dir, 0);
+    const home = await capturePage(session, input.url, "site", dir, 0).catch((e) => {
+      throw new Error(`${cap(host)} could not be read: ${plainError(e)}.`);
+    });
     pageEvent(home);
     find("open", `Rendered “${clip(home.title, 60)}”, ${home.docH.toLocaleString("en")}px tall`);
     step("open", `Opened ${host}`, "done");
 
     // 2. Pick internal pages + start guideline crawl in parallel
     step("explore", "Choosing which pages to read");
-    const picks = pickSitePages(home, input.url);
+    // The guideline page is read as guidelines, not as one of the site's pages too.
+    const picks = pickSitePages(home, input.url).filter((u) => !input.guidelineUrl || norm(u) !== norm(input.guidelineUrl));
     find("explore", picks.length ? `Picked ${plural(picks.length, "page")}: ${picks.map((u) => new URL(u).pathname).join(", ")}` : "No internal pages found, working from the homepage");
     step("explore", `Reading ${plural(picks.length + 1, "page")}`, "done");
 
@@ -67,6 +133,12 @@ export async function runBrand(id: string, input: RunInput) {
     await pool(picks, 3, async (u, i) => {
       try {
         const p = await capturePage(session, u, "site", dir, i + 1);
+        // A link that redirects off the site (an app store, a login portal) is not the brand's page.
+        if (new URL(p.url).host.replace(/^www\./, "") !== new URL(home.url).host.replace(/^www\./, "")) {
+          for (const f of [p.screenshot, p.viewport]) fs.rmSync(path.join(dir, f), { force: true });
+          find("pages", `Left out ${new URL(u).pathname}: it leads off the site, to ${new URL(p.url).host}`);
+          return;
+        }
         sitePages.push(p);
         pageEvent(p);
         find("pages", `Read ${new URL(p.url).pathname}: ${p.textStyles.length} text styles, ${Object.keys(p.colors).length} colour values`);
@@ -77,6 +149,8 @@ export async function runBrand(id: string, input: RunInput) {
     });
     sitePages.sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
     step("pages", `Read ${plural(sitePages.length, "page")} on ${host}`, "done");
+    if (session.refused.length)
+      find("pages", `Kept the browser off ${plural(session.refused.length, "address")} outside the public web (${clip(session.refused[0].url, 60)}: ${session.refused[0].reason})`);
 
     // 3. Colours
     step("colour", "Measuring colour by screen area");
@@ -94,7 +168,8 @@ export async function runBrand(id: string, input: RunInput) {
     // 4. Type
     step("type", "Identifying typefaces");
     await session.settle();
-    const fontFiles = mapFontFiles(sitePages, session.cssTexts, session.fonts);
+    const fontFiles = mapFontFiles(sitePages, session.cssTexts, session.fonts, dir);
+    unifyFamilies(sitePages, fontFiles);
     let families = familyEntries(sitePages, fontFiles);
     const fontUrl = (f: Entry<FontFamilyValue>) => (f.value.files[0] ? `/capture/api/${id}/files/${f.value.files[0].file}` : undefined);
     find("type", `Found ${plural(families.length, "typeface")}: ${families.map((f) => f.value.family).join(", ")}`);
@@ -143,9 +218,10 @@ export async function runBrand(id: string, input: RunInput) {
       step("guide", `Reading the guidelines at ${shortUrl(input.guidelineUrl)}`);
       guidePages = await guidePromise;
       await session.settle();
-      const gFiles = mapFontFiles(guidePages, session.cssTexts, session.fonts);
+      const gFiles = mapFontFiles(guidePages, session.cssTexts, session.fonts, dir);
+      unifyFamilies(guidePages, gFiles);
       guideFamilies = familyEntries(guidePages, gFiles);
-      declared = parseDeclared(guidePages);
+      declared = parseDeclared(guidePages, families.map((f) => f.value.family));
       if (claudeAvailable() && guidePages.length) {
         claudeDeclared = readGuidelines(guidePages.map((p) => ({ url: p.url, text: p.text })), declared).catch((e) => {
           find("guide", `The model couldn't read the guidelines (${errMsg(e)}); using the built-in parser`);
@@ -158,6 +234,7 @@ export async function runBrand(id: string, input: RunInput) {
     // 8. The model's brand analysis (runs while we compare)
     const copy = copyEntries(sitePages);
     let analysisP: Promise<Analysis | null> = Promise.resolve(null);
+    let analysisError: string | undefined;
     if (claudeAvailable()) {
       step("voice", "Asking the model to read tone of voice, imagery and signature moves");
       analysisP = analyseBrand({
@@ -173,6 +250,7 @@ export async function runBrand(id: string, input: RunInput) {
         })),
         tokenSummary: tokenSummary(colors, families, styles, buttons, shape.radii.map((r) => r.value.px), motion.durations.map((d) => d.value.value)),
       }).catch((e) => {
+        analysisError = errMsg(e);
         find("voice", `The model's analysis failed (${errMsg(e)}); falling back to measured heuristics`);
         return null;
       });
@@ -207,8 +285,8 @@ export async function runBrand(id: string, input: RunInput) {
       const pickL = [...declared.logos].sort((a, b) => logoRank(b.name) - logoRank(a.name));
       for (const l of pickL.slice(0, 2)) {
         const svg = await fetchText(session, l.url);
-        if (svg && svg.includes("<svg")) {
-          logos.push({ id: nid("logo"), value: { svg: sanitizeSvg(svg), src: l.url, kind: /mark/i.test(l.name) && !/word/i.test(l.name) ? "mark" : "wordmark", onDark: /light|white|negative/i.test(l.name) }, role: /mark/i.test(l.name) && !/word/i.test(l.name) ? "logomark" : "primary logo", label: l.name, source: "declared", confidence: 0.95, evidence: [{ page: l.page, where: `download link “${l.name}”` }] });
+        if (svg && svg.includes("<svg") && safeSvg(svg)) {
+          logos.push({ id: nid("logo"), value: { svg: safeSvg(svg)!, src: l.url, kind: /mark/i.test(l.name) && !/word/i.test(l.name) ? "mark" : "wordmark", onDark: /light|white|negative/i.test(l.name) }, role: /mark/i.test(l.name) && !/word/i.test(l.name) ? "logomark" : "primary logo", label: l.name, source: "declared", confidence: 0.95, evidence: [{ page: l.page, where: `download link “${l.name}”` }] });
         }
       }
     }
@@ -262,12 +340,17 @@ export async function runBrand(id: string, input: RunInput) {
     const named = brandName({
       siteName: home.meta.siteName,
       logoLabels: logos.flatMap((l) => (l.value.svg ? [logoLabel(l.value.svg) ?? ""] : [])),
-      titles: [home.title, ...allPages.filter((p) => p !== home).map((p) => p.title)],
+      // Only the site's own titles: the guideline site's ("telli Brand Hub") is not how the site names itself.
+      titles: [home.title, ...sitePages.filter((p) => p !== home).map((p) => p.title)],
       host: new URL(input.url).host,
       claude: analysis?.brand_name,
     });
     const name = cleanName(named.name);
     const tagline = taglineOf(home.title, name, copy.headlines.map((h) => h.value));
+    // What makes this capture thinner than usual, said where the reader of the source sees it.
+    if (sitePages.length < 3)
+      skipped.push(`most of the site: only ${plural(sitePages.length, "page")} of ${host} could be read${picks.length ? "" : " (the homepage links to no other pages on its own host and language)"}, so colours, type and words rest on little`);
+    if (analysisError) skipped.push(`the model's reading of voice, imagery and signature moves (${analysisError}); they were estimated from the measurements instead`);
     const site: SiteFacts = {
       name,
       nameFrom: named.from,
@@ -310,11 +393,20 @@ export async function runBrand(id: string, input: RunInput) {
     fs.writeFileSync(path.join(dir, "brand.json"), JSON.stringify(brand, null, 2));
     send({ type: "done", durationMs: Date.now() - t0 });
   } catch (e) {
-    console.error(e);
-    send({ type: "error", message: errMsg(e) });
+    if (!expired) console.error(e);
+    send({
+      type: "error",
+      message: expired
+        ? `The capture took longer than ${DEADLINE / 60_000} minutes and was stopped: the site answered too slowly or never finished loading. Try again later, or start from a single page of the site.`
+        : /(page|context|browser) has been closed|Target closed|browser has disconnected/i.test(errMsg(e))
+          ? "The server restarted while the website was being read; read it again."
+          : errMsg(e),
+    });
   } finally {
+    clearTimeout(deadline);
     await session.close();
-    await browser.close().catch(() => {});
+    await guarded.close();
+    releaseAll();
   }
 
   // ---- helpers bound to this run ----
@@ -330,48 +422,80 @@ export async function runBrand(id: string, input: RunInput) {
     }
     out.push(first);
     pageEvent(first);
-    const prefix = new URL(start).pathname.replace(/\/[^/]*\.[a-z]+$/, "").replace(/\/$/, "");
-    const seen = new Set([norm(first.url), norm(start)]);
-    const subs: string[] = [];
-    for (const l of first.links) {
-      try {
-        const u = new URL(l.href);
-        if (u.host !== new URL(start).host) continue;
-        if (prefix && !u.pathname.startsWith(prefix)) continue;
-        if (/\.(zip|svg|png|jpe?g|pdf|webp|mp4|woff2?)$/i.test(u.pathname)) continue;
-        u.hash = "";
-        const k = norm(u.href);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        subs.push(u.href);
-      } catch {}
+    // The guideline section: the start page's folder, or its parent when the address points at one
+    // chapter (design.example.com/brand/color reads /brand/typography as well). Links are followed
+    // breadth first from every page read, since many guideline sites list their chapters only on
+    // the second page; addresses differing only in a query (?e=...) are one page.
+    const host = new URL(first.url).host;
+    const sameSite = host.replace(/^www\./, "") === new URL(input.url).host.replace(/^www\./, "");
+    const firstPath = new URL(first.url).pathname;
+    const startPath = firstPath.replace(/\/[^/]*\.[a-z]+$/, "").replace(/\/$/, "");
+    const segs = startPath.split("/").filter(Boolean);
+    // Guidelines on the website itself (example.com/brand.html, example.com/brand/) stay under
+    // their own path: the rest of the site is read as the site, not as guidelines.
+    const prefix = sameSite ? firstPath.replace(/\.[a-z]+$/, "").replace(/\/$/, "") : segs.length >= 2 ? `/${segs.slice(0, -1).join("/")}` : startPath;
+    const key = (u: string) => norm(u.replace(/[?#].*$/, ""));
+    const seen = new Set([key(first.url), key(start)]);
+    const linksOf = (p: RawPage) => {
+      const subs: string[] = [];
+      for (const l of p.links) {
+        try {
+          const u = new URL(l.href);
+          if (u.host !== host || !/^https?:$/.test(u.protocol)) continue;
+          if (prefix && !u.pathname.startsWith(prefix)) continue;
+          if (/\.(zip|svg|png|jpe?g|pdf|webp|mp4|woff2?|ai|eps)$/i.test(u.pathname)) continue;
+          if (/(login|signin|sign-in|logout)/i.test(u.pathname)) continue;
+          u.hash = "";
+          const k = key(u.href);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          subs.push(u.href);
+        } catch {}
+      }
+      return subs;
+    };
+    let wave = linksOf(first);
+    let index = 1;
+    while (wave.length && out.length < MAX_GUIDE_PAGES) {
+      const batch = wave.slice(0, MAX_GUIDE_PAGES - out.length);
+      const next: string[] = [];
+      await pool(batch, 3, async (u) => {
+        try {
+          const p = await capturePage(session, u, "guideline", dir, index++);
+          out.push(p);
+          pageEvent(p);
+          next.push(...linksOf(p));
+        } catch {}
+      });
+      wave = next;
     }
-    await pool(subs.slice(0, MAX_GUIDE_PAGES - 1), 3, async (u, i) => {
-      try {
-        const p = await capturePage(session, u, "guideline", dir, i + 1);
-        out.push(p);
-        pageEvent(p);
-      } catch {}
-    });
     return out;
   }
 
   async function grabObservedLogo(p: RawPage): Promise<Entry<LogoValue> | null> {
-    const l = p.logos[0];
-    if (!l) return null;
-    let svg = l.svg ? sanitizeSvg(l.svg) : undefined;
-    let file: string | undefined;
-    if (!svg && l.src) {
-      if (/\.svg(\?|$)/i.test(l.src)) {
-        const t = await fetchText(session, l.src);
-        if (t && t.includes("<svg")) svg = sanitizeSvg(t);
+    // The best-scored candidate that yields a clean SVG or a picture; an SVG that fails the check
+    // (scripts, outside references) is never kept, not even as a file.
+    for (const l of p.logos.slice(0, 3)) {
+      let svg = l.svg ? safeSvg(l.svg) : undefined;
+      let file: string | undefined;
+      if (!svg && !l.svg && l.src) {
+        if (/\.svg(\?|$)/i.test(l.src) || /^data:image\/svg/i.test(l.src)) {
+          const t = /^https?:/i.test(l.src) ? await fetchText(session, l.src) : null;
+          if (t && t.includes("<svg")) svg = safeSvg(t);
+        } else file = (await download(session, l.src, dir, "assets")) || undefined;
+        if (file?.endsWith(".svg")) {
+          const t = fs.readFileSync(path.join(dir, file), "utf8");
+          fs.rmSync(path.join(dir, file), { force: true });
+          file = undefined;
+          svg = safeSvg(t);
+        }
       }
-      if (!svg) file = (await download(session, l.src, dir, "assets")) || undefined;
+      if (!svg && !file) continue;
+      const bgc = l.bg.split(",").map(Number);
+      const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
+      return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo, shown at ${Math.round(l.w)}×${Math.round(l.h)}px${file && l.nw && l.nh ? `, the file is ${l.nw}×${l.nh}px` : ""}` }] };
     }
-    if (!svg && !file) return null;
-    const bgc = l.bg.split(",").map(Number);
-    const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
-    return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo (${Math.round(l.w)}×${Math.round(l.h)}px)` }] };
+    return null;
   }
 
   async function grabFavicon(p: RawPage): Promise<string | null> {
@@ -380,7 +504,17 @@ export async function runBrand(id: string, input: RunInput) {
     if (!sorted.length) sorted.push({ href: new URL("/favicon.ico", p.url).href, sizes: "", type: "", rel: "icon" });
     for (const f of sorted.slice(0, 3)) {
       const file = await download(session, f.href, dir, "assets");
-      if (file) return file;
+      if (!file) continue;
+      if (file.endsWith(".svg")) {
+        // An SVG favicon is kept only if it passes the same check as a logo.
+        const clean = safeSvg(fs.readFileSync(path.join(dir, file), "utf8"));
+        if (!clean) {
+          fs.rmSync(path.join(dir, file), { force: true });
+          continue;
+        }
+        fs.writeFileSync(path.join(dir, file), clean);
+      }
+      return file;
     }
     return null;
   }
@@ -440,9 +574,21 @@ const normText = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-function pickSitePages(home: RawPage, start: string): string[] {
+/** A first path part that names a language or country version ("/fr/", "/us/", "/de-at/"), lower-cased; else null. */
+const localeOf = (segment = "") => segment.toLowerCase().match(/^[a-z]{2}(?:[-_][a-z]{2})?$/)?.[0] ?? null;
+
+/**
+ * The inner pages worth reading: on the host the homepage ended up on (after a redirect from
+ * ritter-sport.de to www.ritter-sport.com/de, links on the new host count), and inside the
+ * homepage's language or country path (/us/ stays /us/, never /fr/en/ or /be/fr/). One page per
+ * first section, navigation first.
+ */
+export function pickSitePages(home: Pick<RawPage, "url" | "links">, start: string): string[] {
   const base = new URL(home.url);
   const hostOf = (h: string) => h.replace(/^www\./, "");
+  const homeSegs = base.pathname.split("/").filter(Boolean);
+  // A locale either begins the homepage's own path, or (for a site without one) is any locale-like first part.
+  const homeLocale = localeOf(homeSegs[0]) ?? localeOf(new URL(start).pathname.split("/").filter(Boolean)[0]);
   const scored = new Map<string, { score: number; seg: string }>();
   for (const l of home.links) {
     let u: URL;
@@ -454,14 +600,16 @@ function pickSitePages(home: RawPage, start: string): string[] {
     if (!/^https?:$/.test(u.protocol) || hostOf(u.host) !== hostOf(base.host)) continue;
     u.hash = "";
     u.search = "";
-    const p = u.pathname.replace(/\/$/, "");
-    if (!p || p === base.pathname.replace(/\/$/, "") || /^\/[a-z]{2}$/.test(p)) continue;
+    const p = u.pathname.replace(/\/(index\.html?)?$/i, "");
+    if (!p || p === base.pathname.replace(/\/(index\.html?)?$/i, "") || /^\/[a-z]{2}$/.test(p)) continue;
     if (/\.(pdf|zip|png|jpe?g|svg|xml|json)$/i.test(p)) continue;
-    if (/(login|log-in|signin|sign-in|signup|sign-up|register|imprint|impressum|privacy|datenschutz|terms|legal|cookie|agb|careers?\/.+|jobs\/.+|cdn-cgi)/i.test(p)) continue;
-    const startPrefix = new URL(start).pathname.match(/^\/[a-z]{2}(\/|$)/)?.[0]?.replace(/\/$/, "");
-    if (startPrefix && !p.startsWith(startPrefix)) continue; // stay in the same language
+    if (/(login|log-in|signin|sign-in|signup|sign-up|register|imprint|impressum|privacy|datenschutz|terms|legal|cookie|agb|careers?\/.+|jobs\/.+|cdn-cgi)/i.test(p) || /(^|\/)(cart|basket|checkout|warenkorb|kasse|merkzettel|wishlist|wunschliste|account|konto|mein-konto|newsletter[^/]*|search|suche)(\/|$)/i.test(p)) continue;
     const segs = p.split("/").filter(Boolean);
-    const rel = startPrefix ? segs.slice(1) : segs;
+    const locale = localeOf(segs[0]);
+    // Stay in the same language: the homepage's locale, or none when the homepage has none.
+    if (homeLocale ? locale !== homeLocale : !!locale) continue;
+    const rel = homeLocale ? segs.slice(1) : segs;
+    if (!rel.length) continue;
     const depth = rel.length;
     let score = (l.nav ? 3 : 0) + (depth === 1 ? 3 : depth === 2 ? 1 : -2);
     if (/^(product|platform|features?|about|company|pricing|customers?|solutions?|why|how)/i.test(rel[0] || "")) score += 2;
@@ -486,14 +634,39 @@ function logoRank(name: string) {
   return (/logo|wordmark/.test(n) ? 3 : 0) + (/dark|black|positive|primary/.test(n) ? 2 : 0) - (/mark/.test(n) && !/word/.test(n) ? 2 : 0) - (/light|white|negative|mono/.test(n) ? 1 : 0);
 }
 
-function sanitizeSvg(svg: string) {
-  return svg
-    .replace(/<\?xml[^>]*>/g, "")
-    .replace(/<!DOCTYPE[^>]*>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/(href|xlink:href)="javascript:[^"]*"/gi, "")
-    .trim();
+/**
+ * A logo SVG from the site, if it passes the same check as every SVG the product keeps
+ * (`checkedSvg`: it parses, no scripts, event attributes or outside references); else undefined.
+ */
+function safeSvg(svg: string): string | undefined {
+  try {
+    let clean = svg.replace(/<\?xml[^>]*>/g, "").replace(/<!DOCTYPE[^>]*>/gi, "").trim();
+    // Inline SVG taken out of an HTML page has no namespace, and nothing renders it without one.
+    if (!/<svg[^>]*\sxmlns=/i.test(clean)) clean = clean.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    if (/<svg[^>]*\sxlink:href=|\sxlink:/i.test(clean) && !/xmlns:xlink=/i.test(clean)) clean = clean.replace(/<svg\b/i, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+    return checkedSvg(clean, "logo");
+  } catch {
+    return undefined;
+  }
+}
+
+/** A failure in plain words: the browser's codes for the usual ones, anything else as it came. */
+export function plainError(e: unknown): string {
+  const m = errMsg(e);
+  const known: [RegExp, string][] = [
+    [/ERR_NAME_NOT_RESOLVED|ENOTFOUND/, "the address could not be found; check its spelling"],
+    [/ERR_CONNECTION_REFUSED|ECONNREFUSED/, "nothing answered at that address"],
+    [/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE/, "the site closed the connection"],
+    [/ERR_CERT|ERR_SSL/, "the site's certificate is not valid, so it was not read"],
+    [/ERR_TOO_MANY_REDIRECTS/, "the site keeps redirecting and never shows a page"],
+    [/ERR_BLOCKED_BY_CLIENT/, "the address leads to a private network or this server, which a capture does not open"],
+    [/ERR_UNSAFE_PORT/, "the browser does not open addresses on that port"],
+    [/ERR_ABORTED/, "the page stopped loading (it may have started a download instead of showing a page)"],
+    [/Timeout \d+ms exceeded|ERR_TIMED_OUT|took longer than/, "the site did not answer in time"],
+    [/(page|context|browser) has been closed|Target closed|browser has disconnected/i, "the server restarted while the website was being read; read it again"],
+  ];
+  const hit = known.find(([re]) => re.test(m));
+  return hit ? hit[1] : m.replace(/^page\.\w+:\s*/, "").replace(/\.$/, "");
 }
 
 function cleanName(n: string) {
@@ -578,13 +751,25 @@ function sortColors(c: Entry<ColorValue>[]) {
   return [...c].sort((a, b) => (b.value.share > 0 ? 1 : 0) - (a.value.share > 0 ? 1 : 0) || r(a) - r(b) || b.value.share - a.value.share);
 }
 
+/**
+ * The site's custom properties. A colour variable is kept only when some element on the pages
+ * read shows that colour: design systems ship dozens of colours for toasts, command menus and
+ * states that no page uses (Linear's `--color-layer-toasts` #880000), and those are not the brand's.
+ */
 function collectVars(pages: RawPage[]) {
+  const shown: RGBA[] = [];
+  const keys = new Set<string>();
+  for (const p of pages) for (const k of Object.keys(p.colors)) keys.add(k);
+  for (const k of keys) shown.push(fromKey(k));
+  const isShown = (c: RGBA) => shown.some((x) => deltaE(x, c) < 0.012);
   const out: Brand["cssVariables"] = [];
   const seen = new Set<string>();
   for (const p of pages)
     for (const v of p.cssVars) {
       if (seen.has(v.name)) continue;
       seen.add(v.name);
+      const colour = parseColor(v.value);
+      if (colour && colour.a > 0.05 && !isShown({ ...colour, a: 1 })) continue;
       out.push({ name: v.name, value: v.value, page: p.url });
     }
   return out.slice(0, 400);

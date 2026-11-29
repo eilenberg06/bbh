@@ -178,6 +178,6 @@ export function contrastText(hex: string): string {
 
 export function plural(n: number, word: string): string {
   if (n === 1) return `1 ${word}`;
-  const p = word.endsWith("y") && !/[aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word.endsWith("s") ? word : word + "s";
+  const p = word.endsWith("y") && !/[aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word.endsWith("ss") ? word + "es" : word.endsWith("s") ? word : word + "s";
   return `${n} ${p}`;
 }

@@ -381,14 +381,9 @@
       const t = anim.effect && anim.effect.getTiming ? anim.effect.getTiming() : null;
       if (!t) continue;
       const d = typeof t.duration === "number" ? t.duration : 0;
+      // Kept apart from the transitions: an entrance animation runs once per element as the page
+      // appears, a transition is how the site answers a hover or a click.
       animations.push({ name: anim.animationName || anim.constructor.name, duration: Math.round(d), easing: t.easing, iterations: t.iterations });
-      if (d > 0 && d < 5000) {
-        const dk = Math.round(d);
-        durations[dk] = durations[dk] || { count: 0, props: {} };
-        durations[dk].count++;
-        durations[dk].props["animation"] = (durations[dk].props["animation"] || 0) + 1;
-        if (t.easing && t.easing !== "linear") easings[t.easing] = (easings[t.easing] || 0) + 1;
-      }
     }
   } catch (e) {}
 
@@ -407,7 +402,7 @@
       for (const rule of Array.from(list)) {
         if (rule.style) for (let k = 0; k < rule.style.length; k++) if (rule.style[k].startsWith("--")) varNames.add(rule.style[k]);
         if (rule.type === 7) keyframes.push(rule.name);
-        if (rule.type === 5) fontFaces.push({ family: rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim(), src: rule.style.getPropertyValue("src"), weight: rule.style.getPropertyValue("font-weight") || "400", style: rule.style.getPropertyValue("font-style") || "normal", base: sheet.href || location.href });
+        if (rule.type === 5 && fontFaces.length < 400) fontFaces.push({ family: rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim(), src: rule.style.getPropertyValue("src"), weight: rule.style.getPropertyValue("font-weight") || "400", style: rule.style.getPropertyValue("font-style") || "normal", base: sheet.href || location.href });
         if (rule.cssRules) walk(rule.cssRules);
       }
     };
@@ -430,9 +425,32 @@
       const d = dst[idx];
       if (!d || !d.setAttribute) return;
       const cs = getComputedStyle(s);
+      // currentColor means "the text colour around me", which an SVG shown on its own does not
+      // have: write down the colour the site shows it in.
+      for (const attr of ["fill", "stroke", "color", "stop-color", "flood-color"]) {
+        const v = d.getAttribute(attr);
+        if (v && /currentcolor/i.test(v)) d.setAttribute(attr, cs.color);
+      }
       if (s !== svg && cs.fill && cs.fill !== "none" && !cs.fill.startsWith("url")) d.setAttribute("fill", cs.fill);
       if (cs.stroke && cs.stroke !== "none" && !cs.stroke.startsWith("url")) d.setAttribute("stroke", cs.stroke);
     });
+    // <use href="#logo-symbol"> points at a symbol elsewhere in the page (a sprite): copy what it
+    // points at into the logo, or the logo is an empty frame once it leaves the page.
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    const copied = new Set();
+    for (const use of Array.from(clone.querySelectorAll("use"))) {
+      const ref = (use.getAttribute("href") || use.getAttribute("xlink:href") || "").trim();
+      if (!ref.startsWith("#") || copied.has(ref)) continue;
+      copied.add(ref);
+      let target = null;
+      try {
+        target = document.getElementById(ref.slice(1));
+      } catch (e) {}
+      if (target && !clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) defs.appendChild(target.cloneNode(true));
+    }
+    if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
+    // An SVG written inside HTML has no namespace of its own; outside the page it needs one.
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     const r = svg.getBoundingClientRect();
     if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
     clone.removeAttribute("class");
@@ -463,14 +481,14 @@
     if (r.width > 400) s -= 2;
     return s;
   };
-  const cand = [...Array.from(document.querySelectorAll("svg")), ...Array.from(document.querySelectorAll("img"))].filter((el) => info.has(el) || el.tagName === "svg");
+  const cand = [...Array.from(document.querySelectorAll("svg")).slice(0, 1500), ...Array.from(document.querySelectorAll("img")).slice(0, 1500)].filter((el) => info.has(el) || el.tagName === "svg");
   for (const el of cand) {
     const s = logoScore(el);
     if (s < 5) continue;
     const r = el.getBoundingClientRect();
     const bg = effectiveBg(el);
     if (el.tagName.toLowerCase() === "svg") logos.push({ score: s, svg: serializeSvg(el), w: r.width, h: r.height, bg: key(bg) });
-    else logos.push({ score: s, src: el.currentSrc || el.src, w: r.width, h: r.height, bg: key(bg) });
+    else logos.push({ score: s, src: el.currentSrc || el.src, w: r.width, h: r.height, nw: el.naturalWidth || 0, nh: el.naturalHeight || 0, bg: key(bg) });
   }
   logos.sort((a, b) => b.score - a.score);
 
@@ -491,11 +509,15 @@
     const bi = i.cs.backgroundImage;
     if (bi && bi.includes("url(") && i.r.area > 80000) {
       const m = bi.match(/url\(["']?([^"')]+)["']?\)/);
-      if (m && !m[1].startsWith("data:") && !/\.svg/i.test(m[1])) images.push({ src: new URL(m[1], location.href).href, alt: "", w: Math.round(i.r.rw), h: Math.round(i.r.rh), area: i.r.area, y: i.r.y, nw: 0, nh: 0, css: true });
+      let abs = null;
+      try {
+        abs = m ? new URL(m[1], location.href).href : null;
+      } catch (e) {}
+      if (abs && !m[1].startsWith("data:") && !/\.svg/i.test(m[1])) images.push({ src: abs, alt: "", w: Math.round(i.r.rw), h: Math.round(i.r.rh), area: i.r.area, y: i.r.y, nw: 0, nh: 0, css: true });
     }
   }
 
-  const links = Array.from(document.querySelectorAll("a[href]")).map((a) => ({ href: a.href, text: (a.innerText || "").trim().slice(0, 60), nav: !!a.closest("header,nav") }));
+  const links = Array.from(document.querySelectorAll("a[href]")).slice(0, 3000).map((a) => ({ href: a.href, text: (a.innerText || "").trim().slice(0, 60), nav: !!a.closest("header,nav") }));
   const headings = Array.from(document.querySelectorAll("h1,h2,h3")).map((h) => (h.innerText || "").trim()).filter(Boolean).slice(0, 80);
   const meta = (n) => {
     const m = document.querySelector(`meta[name="${n}"], meta[property="${n}"]`);
@@ -513,9 +535,9 @@
     fontsUsed,
     fontFaces,
     loadedFonts: Array.from(loadedFamilies),
-    copy,
-    buttons,
-    cards,
+    copy: { headlines: copy.headlines.slice(0, 300), buttons: copy.buttons.slice(0, 300), body: copy.body.slice(0, 300) },
+    buttons: buttons.slice(0, 400),
+    cards: cards.slice(0, 400),
     radii,
     shadows,
     spacing,

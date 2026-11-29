@@ -14,12 +14,13 @@ npm run build                                   # once; the recording uses the p
 scripts/slot node scripts/demo/run.mjs          # records every scene, then writes $DEMO/out/demo.mp4
 ```
 
-With the stand-in brands (the repository's fixtures under the real slugs), before real data exists:
+With the stand-in brands (the repository's fixtures under the real slugs), for working on the
+pipeline without real data:
 
 ```bash
-DEMO_STANDIN=1 node scripts/demo/make-standin.mjs   # once: $DEMO/standin/stage{1,2,3}-…, needs a model for adoption
-DEMO_STANDIN=1 node scripts/with-server.mjs --build --data "$(mktemp -d)/d" -- true   # (not needed; see make-mcp below)
-DEMO_STANDIN=1 scripts/slot node scripts/demo/run.mjs   # writes $DEMO/out/demo-standin.mp4
+DEMO_STANDIN=1 node scripts/demo/make-standin.mjs      # once: $DEMO/standin/stage{1,2,3}-…; adoption needs a model
+cp -r $DEMO/standin/stage3-final /tmp/copy && DEMO_STANDIN=1 node scripts/with-server.mjs --build --data /tmp/copy -- node scripts/demo/make-mcp.mjs
+DEMO_STANDIN=1 scripts/slot node scripts/demo/run.mjs  # writes $DEMO/out/demo-standin.mp4 (clips in $DEMO/clips-standin)
 ```
 
 ## What must exist in `$DEMO`
@@ -76,7 +77,8 @@ Every scene stands alone (scene 5 first walks the guide to the sign-off screen, 
 - Inside a scene: `pace` and each step's `pause` for the guide, `seconds` and `scroll` per kit page,
   `sink`, `exportsShown[].seconds`, `mcp.typing` and `mcp.rest`.
 - A three-pane scene is recorded at `pane` (800x1350 CSS px per pane) and scaled to 640x1080: at a
-  real 640 px the guide shows its phone layout with one option in view.
+  real 640 px the guide shows its phone layout with one option in view. The full-screen scenes of
+  the kit are drawn at `full.zoom` (1.5), or the kit's column fills less than half of 1920 px.
 
 ## Writing the guide's click list
 
@@ -93,6 +95,8 @@ prints each screen's heading and controls and saves a picture of it. A step is `
 
 - The terminal scene prints only what the server answered, cut with "…"; the key in the MCP
   address is replaced by dots and the local server's address by `config.shownHost`.
+- Between "Signing off…" and "… is signed off" the guide shows another screen for about a second
+  ("… is nearly there"); scene 5 cuts from the click's answer straight to the signed-off screen.
 - Playwright's video shows no cursor, so a pointer is drawn into each page; scrollbars are hidden.
 - Playwright needs an ffmpeg of the revision it names for recording. Where the machine lacks it,
   `lib/chromium.mjs` offers the system's `/usr/bin/ffmpeg` under that name in `$DEMO/pw-browsers`.

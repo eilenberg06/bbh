@@ -6,7 +6,7 @@
 // The list of tools comes from the server: tools/list over the brand's two MCP addresses. When
 // those do not answer, that is a failure of its own, and a fixed list (below) is called through
 // the studio's act endpoint instead, so the rest of the part still says something.
-import { get, isBad, mcpSession, mcpText, names, originAddresses, textsOf } from './lib.mjs';
+import { exportFiles, get, isBad, mcpSession, mcpText, names, originAddresses, SCRIPT_ACCEPT, textsOf } from './lib.mjs';
 
 /** Paths of brand routes written without the prefix: pattern 2 of section 8, for texts. */
 const BARE = /(?<![\w/.:%$@~-])\/(studio|kit|brand|sources|capture|upload|mcp|start|team|llms\.txt)(?=[/?#"'`\s)\]<,]|$)/g;
@@ -111,14 +111,14 @@ export async function texts({ base, brand, others, cookie, keys, answer }, resul
 			const result = await tool.via.request('tools/call', { name: tool.name, arguments: input });
 			return { text: mcpText(result), isError: Boolean(result?.isError) };
 		}
-		const response = await get(`${brand.url}/studio/api/act`, { cookie, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tool: tool.name, input }) });
+		const response = await get(`${brand.url}/studio/api/act`, { cookie, method: 'POST', headers: { accept: SCRIPT_ACCEPT, 'content-type': 'application/json' }, body: JSON.stringify({ tool: tool.name, input }) });
 		if (!response.ok) throw new Error(`act answers ${response.status}`);
 		const body = await response.json();
 		return { text: body.text ?? '', isError: Boolean(body.isError) };
 	};
 
 	// What earlier replies named, for tools that need an id or a name.
-	const sourceIds = await get(`${brand.url}/studio/api/sources`, { cookie })
+	const sourceIds = await get(`${brand.url}/studio/api/sources`, { cookie, headers: { accept: SCRIPT_ACCEPT } })
 		.then((r) => (r.ok ? r.json() : { sources: [] }))
 		.then((body) => (body.sources ?? []).map((source) => source.id))
 		.catch(() => []);
@@ -159,7 +159,8 @@ export async function texts({ base, brand, others, cookie, keys, answer }, resul
 		results.fail('tool export_brand', 'call', e.message);
 		return;
 	}
-	const files = originAddresses(listing.text, origin).filter((address) => new URL(address).pathname.startsWith(`${prefix}/`) && !/\/mcp\//.test(address));
+	// A folder's line names a base and its files: each file is fetched, the base is not a download.
+	const files = exportFiles(listing.text, origin, prefix);
 	results.add('export_brand', 'lists files', files.length > 0, `${files.length} addresses`);
 	for (const address of files) {
 		const url = new URL(address);

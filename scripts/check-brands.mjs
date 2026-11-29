@@ -22,8 +22,14 @@
 //             asked for under the other brand while it runs and a signed link to its files opened
 //             there, upload links, and each brand's data folder searched for the other's name
 //   access    who gets what, unpublished and published, against the expected table in
-//             checks/access.mjs; requests dressed as the server's own sub-requests; then a marker
-//             planted in private material must not reach the public kit
+//             checks/access.mjs, each request sent as a browser sends it (pages with text/html
+//             in `accept`, the tool call as a script with this site's Origin); requests dressed as
+//             the server's own sub-requests; the refusals themselves (a change with a session and
+//             another site's Origin or none is 403, an anonymous script gets 401 in JSON); a
+//             member removed on the team page; a former slug; the logo by its versioned address;
+//             publish_brand refused over MCP without `confirmed` and signed off by a click; then
+//             markers planted in private material and a planted competitor must not reach the
+//             public kit or any public export
 //
 // Other flags:
 //   --self-test         runs the checks against tiny servers of their own, with and without each
@@ -53,7 +59,7 @@ import { click } from './checks/click.mjs';
 import { crawl } from './checks/crawl.mjs';
 import { door } from './checks/door.mjs';
 import { answerCache, Results } from './checks/lib.mjs';
-import { makePeople, mcpKeys } from './checks/people.mjs';
+import { makePeople, mcpKeys, newMember } from './checks/people.mjs';
 import { texts } from './checks/texts.mjs';
 import { act, together } from './checks/together.mjs';
 
@@ -199,7 +205,8 @@ try {
 		await runPart('access', async (results) => {
 			const brand = brands[0];
 			const people = await makePeople({ base: BASE_URL, brandUrl: brand.url, cookie: AUTH_COOKIE });
-			await access({ brand, cookie: AUTH_COOKIE, people, keys: brand.keys ?? { edit: 'none', build: 'none' }, dataDir: DATA_DIR, kitPages: lists.kit }, results);
+			const makeMember = () => newMember({ base: BASE_URL, brandUrl: brand.url, cookie: AUTH_COOKIE, who: 'removed' });
+			await access({ base: BASE_URL, brand, cookie: AUTH_COOKIE, people, keys: brand.keys ?? { edit: 'none', build: 'none' }, dataDir: DATA_DIR, kitPages: lists.kit, makeMember }, results);
 		});
 } finally {
 	if (browser) await browser.browser.close();

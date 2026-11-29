@@ -9,7 +9,7 @@
 // brand that did not capture it.
 import { cp, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { filesUnder, get, hash, names, originAddresses, serveSite, SITE_NAME, textsOf, waitFor } from './lib.mjs';
+import { exportFiles, filesUnder, get, getRetrying, hash, names, originAddresses, SCRIPT_ACCEPT, serveSite, SITE_NAME, textsOf, waitFor } from './lib.mjs';
 
 /**
  * Server-sent events from `url`, collected in `events` (names in order: an `event:` line's name,
@@ -70,7 +70,8 @@ export function listen(url, cookie) {
 
 /** A tool call through the studio's act endpoint. */
 export async function act(brandUrl, cookie, tool, input = {}) {
-	const response = await get(`${brandUrl}/studio/api/act`, { cookie, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tool, input }) });
+	// As the studio's script sends it: JSON, and this site's Origin (added by `get`).
+	const response = await get(`${brandUrl}/studio/api/act`, { cookie, method: 'POST', headers: { accept: SCRIPT_ACCEPT, 'content-type': 'application/json' }, body: JSON.stringify({ tool, input }) });
 	const text = await response.text();
 	if (!response.ok) throw new Error(`${tool} answers ${response.status}: ${text.slice(0, 160)}`);
 	return JSON.parse(text);
@@ -91,7 +92,7 @@ async function targetsOf(brand, cookie) {
 	let listed = [];
 	try {
 		const reply = await act(brand.url, cookie, 'export_brand');
-		listed = originAddresses(reply.text, brand.url).map((address) => new URL(address).pathname);
+		listed = exportFiles(reply.text, brand.url, new URL(brand.url).pathname).map((address) => new URL(address).pathname);
 	} catch {}
 	const prefix = new URL(brand.url).pathname;
 	const pick = (pattern) => listed.find((p) => p.startsWith(prefix) && pattern.test(p))?.slice(prefix.length);
@@ -111,6 +112,27 @@ async function fetchText(url, { cookie, method = 'GET', body }) {
 	const bytes = new Uint8Array(await response.arrayBuffer());
 	const parts = response.ok ? await textsOf(new URL(url).pathname, bytes, response.headers.get('content-type') ?? '').catch(() => []) : [];
 	return { status: response.status, bytes, text: parts.map((part) => part.text).join('\n') };
+}
+
+/** How a page request is answered, in a few words: the status, and for a redirect where it leads (without the address asked for). */
+async function answerOf(url, cookie) {
+	const response = await get(url, { cookie });
+	await response.body?.cancel().catch(() => {});
+	const location = response.headers.get('location');
+	const to = location ? new URL(location, url).pathname : '';
+	return { status: response.status, said: `HTTP ${response.status}${to ? ` to ${to}` : ''}` };
+}
+
+/**
+ * A capture board's answer. The board's route may not have been rendered yet in this run (the
+ * crawl visits boards that existed before it), and a dev server can answer the first render of a
+ * route with a 5xx while it optimises dependencies: a 5xx is asked again once after a pause, and
+ * the row says so.
+ */
+async function boardAt(url, cookie) {
+	const { response, retried } = await getRetrying(url, { cookie });
+	await response.body?.cancel().catch(() => {});
+	return { status: response.status, said: `HTTP ${response.status}${retried ? ` (the first try answered ${retried}; asked again after a pause)` : ''}` };
 }
 
 /** The status of a request, its body thrown away. */
@@ -207,7 +229,12 @@ async function liveCapture({ brands, cookie, dataDir }, results) {
 		const at = (brand, rest = '') => `${brand.url}/capture/api/${encodeURIComponent(id)}${rest}`;
 		ear = listen(at(a, '/events'), cookie);
 		try {
-			await waitFor(() => ear.data.some((event) => event?.type === 'step') || ear.failure || ear.ended, { timeout: 60_000, what: 'the capture to report its first step' });
+			// Its first step is reported before the browser has asked the site for anything: wait for both,
+			// or the row below races the capture's own start.
+			await waitFor(() => (ear.data.some((event) => event?.type === 'step') && site.requests.length > 0) || ear.failure || ear.ended, {
+				timeout: 60_000,
+				what: 'the capture to report its first step and ask the site'
+			});
 		} catch (e) {
 			return results.fail(where, 'streams its own events', e.message);
 		}
@@ -217,8 +244,8 @@ async function liveCapture({ brands, cookie, dataDir }, results) {
 		results.add(`${where} under ${b.slug}`, 'its events are not served', kinds.length > 0 && kinds.every((kind) => kind === 'error'), `events: ${[...new Set(kinds)].join(', ') || 'none'}`);
 		const data = await statusAt(at(b), { cookie });
 		results.add(`${where} under ${b.slug}`, 'brand.json is not found', data === 404, `HTTP ${data}`);
-		const board = await statusAt(`${b.url}/capture/${encodeURIComponent(id)}`, { cookie });
-		results.add(`${where} under ${b.slug}`, 'the board is not found', board === 404, `HTTP ${board}`);
+		const board = await boardAt(`${b.url}/capture/${encodeURIComponent(id)}`, cookie);
+		results.add(`${where} under ${b.slug}`, 'the board is not found', board.status === 404, board.said);
 		site.release();
 		try {
 			await waitFor(() => ear.ended || ear.data.some((event) => event?.type === 'done' || event?.type === 'error'), { timeout: 240_000, what: 'the capture to end' });
@@ -241,8 +268,13 @@ async function liveCapture({ brands, cookie, dataDir }, results) {
 		results.add(linkWhere, `opens under ${a.slug}, signed out`, own === 200, `HTTP ${own} for ${url.pathname.slice(prefixA.length)}`);
 		const tampered = new URL(link);
 		tampered.searchParams.set('sig', `${tampered.searchParams.get('sig').slice(0, -2)}xx`);
-		const forged = await statusAt(tampered.href);
-		results.add(linkWhere, 'opens nothing with a changed signature', forged >= 400, `HTTP ${forged}`);
+		// Refused, signed out, the way an address of a brand that does not exist is (sent to sign in):
+		// a made-up link says nothing about what is there.
+		const unknown = new URL(link);
+		unknown.pathname = `/b/no-such-brand-${Date.now().toString(36)}${url.pathname.slice(prefixA.length)}`;
+		const none = await answerOf(unknown.href);
+		const forged = await answerOf(tampered.href);
+		results.add(linkWhere, 'opens nothing with a changed signature', forged.status >= 300 && forged.said === none.said, `${forged.said} (an unknown brand: ${none.said})`);
 		// The same capture in the other brand, so the only difference left is the brand in the signature.
 		twin = path.join(dataDir, 'brands', b.id, 'captures', id);
 		await cp(path.join(dataDir, 'brands', a.id, 'captures', id), twin, { recursive: true });
@@ -250,8 +282,8 @@ async function liveCapture({ brands, cookie, dataDir }, results) {
 		results.add(linkWhere, `the capture copied into ${b.slug} is found there`, copy === 200, `HTTP ${copy} for its brand.json under ${b.slug}`);
 		const crossed = new URL(link);
 		crossed.pathname = `${prefixB}${url.pathname.slice(prefixA.length)}`;
-		const cross = await statusAt(crossed.href);
-		results.add(linkWhere, `opens nothing under ${b.slug}`, cross >= 400, `HTTP ${cross}`);
+		const cross = await answerOf(crossed.href);
+		results.add(linkWhere, `opens nothing under ${b.slug}`, cross.status >= 300 && cross.said === none.said, `${cross.said} (an unknown brand: ${none.said})`);
 	} catch (e) {
 		results.fail(where, 'the check itself', e.message);
 	} finally {
@@ -352,9 +384,14 @@ export async function together({ brands, cookie, dataDir, model }, results) {
 			}
 			const token = new URL(address).pathname.split('/upload/')[1];
 			const own = await statusAt(`${brand.url}/upload/${token}`);
-			const cross = await statusAt(`${other.url}/upload/${token}`);
 			results.add(`${brand.slug} upload link`, `opens under ${brand.slug}`, own === 200, `HTTP ${own}`);
-			results.add(`${brand.slug} upload link`, `opens nothing under ${other.slug}`, cross >= 400, `HTTP ${cross}`);
+			// Under the other brand it must tell nothing: answered as a brand that does not exist is,
+			// to the anonymous (sent to sign in) and to someone signed in (here our team: 404).
+			const unknown = `${new URL(other.url).origin}/b/no-such-brand-${Date.now().toString(36)}`;
+			for (const who of [{ label: 'signed out' }, { label: 'signed in', cookie }]) {
+				const [cross, none] = await Promise.all([answerOf(`${other.url}/upload/${token}`, who.cookie), answerOf(`${unknown}/upload/${token}`, who.cookie)]);
+				results.add(`${brand.slug} upload link`, `under ${other.slug}, ${who.label}: as an unknown brand`, cross.status >= 300 && cross.said === none.said, `${cross.said} (an unknown brand: ${none.said})`);
+			}
 		} catch (e) {
 			results.fail(`${brand.slug} upload link`, 'is given', e.message);
 		}
@@ -370,8 +407,8 @@ export async function together({ brands, cookie, dataDir, model }, results) {
 			const where = `${brand.slug}'s capture under ${other.slug}`;
 			const data = await statusAt(`${other.url}/capture/api/${encodeURIComponent(id)}`, { cookie });
 			results.add(where, 'brand.json is not found', data === 404, `HTTP ${data}`);
-			const page = await statusAt(`${other.url}/capture/${encodeURIComponent(id)}`, { cookie });
-			results.add(where, 'the board is not found', page === 404, `HTTP ${page}`);
+			const page = await boardAt(`${other.url}/capture/${encodeURIComponent(id)}`, cookie);
+			results.add(where, 'the board is not found', page.status === 404, page.said);
 			// The event stream answers every id; for one it does not have it says only that.
 			const kinds = await captureKinds(`${other.url}/capture/api/${encodeURIComponent(id)}/events`, cookie);
 			results.add(where, 'its events are not served', kinds.every((kind) => kind === 'error'), kinds.length ? `events: ${[...new Set(kinds)].join(', ')}` : '');

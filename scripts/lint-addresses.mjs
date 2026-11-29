@@ -69,7 +69,17 @@ export const ALLOWED = [
 	{ files: /\.test\.ts$|\/test-support\.ts$/, why: 'tests: their addresses are inputs and expected values, not addresses written out' },
 	{ files: /^src\/lib\/(brands|at)\.ts$|^src\/hooks(\.server)?\.ts$|^src\/lib\/server\/links\.ts$|^src\/lib\/server\/brands\//, why: 'these files make the prefix itself: they work on addresses without it on purpose' },
 	{ files: /^src\/lib\/kit\.ts$/, lines: /path: '\/kit/, why: 'KIT_PAGES[].path: page paths, prefixed by at() where a page links them' },
-	{ files: /^src\/lib\/server\/studio\/state\.ts$/, lines: /\/mcp\/files\//, why: 'the logo url in the studio state: a field that stays unprefixed until a page shows it through at()' },
+	{ files: /^src\/lib\/server\/studio\/state\.ts$/, lines: /\/mcp\/files\/|\/brand\/export\/logo\.svg\?v=/, why: 'the logo url in the studio state: a field that stays unprefixed until a page shows it through at() (StudioShell, BrandSoFar)' },
+	{
+		files: /^src\/lib\/server\/export\.ts$/,
+		lines: /`\/brand\/export\/logo\.svg\?v=\$\{version\}`/,
+		why: 'logoHref(): a stored-style address, unprefixed by its contract (pages put it through at()); nothing calls it at the time of writing'
+	},
+	{
+		files: /^src\/lib\/server\/brand-tools\/steps\.ts$/,
+		lines: /const path = page === 'brand' \? '\/brand\/standalone'/,
+		why: "get_preview's full page: `path` is handed to selfFetch() on the next lines (the lint follows calls, not variables)"
+	},
 	{ files: /^src\/lib\/intake\.ts$/, lines: /\/sources\//, why: 'sourceFileUrl(): an address field, prefixed where shown' },
 	{
 		files: /^src\/lib\/server\/(exports\/|export\.ts$)/,

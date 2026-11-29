@@ -161,6 +161,28 @@ export function originAddresses(text, origin) {
 	return [...new Set([...text.matchAll(pattern)].map((match) => match[0].replace(/[.:]+$/, '')))];
 }
 
+/**
+ * The files export_brand's reply lists under `prefix`, each as a full address. A folder of many
+ * files is listed on one line, as `- applications/ (8 files, each at <base>/applications/<name>):
+ * a.png, b.png` (`exportLines` in brand-tools/export.ts): its address is a base to add a name to,
+ * not a download, so each named file is listed instead. MCP addresses are left out.
+ */
+export function exportFiles(text, origin, prefix) {
+	const files = [];
+	const bases = new Set();
+	for (const line of text.split('\n')) {
+		const folder = /\(\d+ files, each at (\S+?)<name>[^)]*\):\s*(.+)$/.exec(line);
+		if (!folder) continue;
+		bases.add(folder[1]);
+		for (const name of folder[2].split(',').map((part) => part.trim()).filter(Boolean)) files.push(`${folder[1]}${name}`);
+	}
+	for (const address of originAddresses(text, origin)) if (!bases.has(address)) files.push(address);
+	return [...new Set(files)].filter((address) => {
+		const { pathname } = new URL(address);
+		return pathname.startsWith(`${prefix}/`) && !/\/mcp\//.test(pathname);
+	});
+}
+
 /** The forms a brand's name takes in a document: as written, in HTML, in JSON. */
 export function nameForms(name) {
 	return [...new Set([name, name.replace(/&/g, '&amp;'), name.replace(/&/g, '\\u0026'), name.replace(/&/g, '&#38;')])];
@@ -194,11 +216,41 @@ export async function waitFor(condition, { timeout = 30_000, what = 'the conditi
 
 // ---------- requests ----------
 
-/** `fetch` with a cookie (or none), never following redirects, with a time limit. */
-export async function get(url, { cookie, method = 'GET', headers = {}, body, timeout = 180_000 } = {}) {
+/**
+ * What a browser says it accepts when it opens a page (a navigation, a link, a download). The
+ * server tells a page from a script by this: someone not signed in who opens a page is sent to
+ * sign in, a script without `text/html` here gets 401 in JSON (`wantsPage` in hooks.server.ts).
+ */
+export const PAGE_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
+/** What a script of a page sends (`fetch` with JSON): no `text/html`. */
+export const SCRIPT_ACCEPT = 'application/json';
+
+/**
+ * `fetch` with a cookie (or none), never following redirects, with a time limit, sent the way a
+ * browser would send it: `accept` as for a page unless the headers say otherwise (a script sets
+ * SCRIPT_ACCEPT), and a change (anything but GET and HEAD) with a cookie carries this site's
+ * `Origin`, as a browser's `fetch` or form does; the server refuses a change with a session and no
+ * same-site Origin (403). `origin: false` leaves it out, to prove that refusal.
+ */
+export async function get(url, { cookie, method = 'GET', headers = {}, body, timeout = 180_000, origin = true } = {}) {
 	const all = new Headers(headers);
 	if (cookie) all.set('cookie', cookie);
+	if (!all.has('accept')) all.set('accept', PAGE_ACCEPT);
+	if (origin && cookie && method !== 'GET' && method !== 'HEAD' && !all.has('origin')) all.set('origin', new URL(url).origin);
 	return fetch(url, { method, headers: all, body, redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+}
+
+/**
+ * `get` once more after a pause when the first answer is a 5xx: the dev server can answer the very
+ * first request of a page with 500 or 504 while it optimises its dependencies (CLAUDE.md). Returns
+ * the answer and, when it took a second try, what the first one was.
+ */
+export async function getRetrying(url, options = {}, pause = 3000) {
+	const first = await get(url, options);
+	if (first.status < 500) return { response: first };
+	const said = `${first.status}: ${(await first.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)}`;
+	await new Promise((resolve) => setTimeout(resolve, pause));
+	return { response: await get(url, options), retried: said };
 }
 
 /** The status of an address, following redirects on this server by hand, with what it ended at. */
@@ -252,7 +304,9 @@ export const isBad = (status) => status === 0 || status === 404 || status >= 500
 async function rpc(url, message, { sessionId, cookie } = {}) {
 	const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' };
 	if (sessionId) headers['mcp-session-id'] = sessionId;
-	if (cookie) headers.cookie = cookie;
+	// A cookie on an MCP address is what a browser page on this site would add, with its Origin;
+	// the rows that send one prove that a session opens no MCP endpoint, not the Origin check.
+	if (cookie) Object.assign(headers, { cookie, origin: new URL(url).origin });
 	const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(message), redirect: 'manual', signal: AbortSignal.timeout(180_000) });
 	const text = await response.text();
 	const id = response.headers.get('mcp-session-id') ?? sessionId;

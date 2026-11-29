@@ -7,12 +7,12 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { lint } from '../lint-addresses.mjs';
-import { EXPECTED, searchPublic, spoofed, table } from './access.mjs';
+import { EXPECTED, logoByAddress, publishByPerson, refusals, searchExports, searchPublic, spoofed, table } from './access.mjs';
 import { openBrowser, watch } from './browser.mjs';
 import { crawl } from './crawl.mjs';
 import { door } from './door.mjs';
 import { COOKIES, fakeServer, KEYS, MARKER } from './fake-server.mjs';
-import { addressProblem, answerCache, get, Results, textsOf } from './lib.mjs';
+import { addressProblem, answerCache, exportFiles, get, Results, textsOf } from './lib.mjs';
 import { textProblems } from './texts.mjs';
 import { act, together } from './together.mjs';
 
@@ -183,6 +183,8 @@ const TESTS = {
 					expect('door', 'finds /api/chat open', failed(results, /\/api\/chat/));
 					expect('door', 'finds /studio answering without a prefix', failed(results, /^\/studio \(admin\)/));
 					expect('door', 'finds the keyless /mcp', failed(results, /POST \/mcp \(no key\)/));
+					expect('door', 'finds a script sent to the sign-in page', failed(results, /signed out, as a script/, /401 in JSON/));
+					expect('door', 'finds an account page open signed out (a sign-in bypass)', failed(results, /^\/account signed out, as a page/, /sends to sign-in/));
 				}
 			} finally {
 				await server.close();
@@ -293,7 +295,7 @@ const TESTS = {
 					expect('together', 'finds a change heard by the other brand', failed(results, /event stream/, /from the other brand/));
 					expect('together', "finds the other brand's name in a folder", failed(results, /^brands\/demo\//, /cache\.json/));
 					expect('together', 'finds a kept zip not made again for the second brand', failed(results, /^other kit zip after a change/, /kept from before/) && !failed(results, /^demo kit zip after a change/));
-					expect('together', "finds one brand's upload link opening under the other", failed(results, /^demo upload link/, /opens nothing under other/));
+					expect('together', "finds one brand's upload link opening under the other", failed(results, /^demo upload link/, /under other, signed (in|out): as an unknown brand/));
 					expect('together', "finds one brand's capture under the other", failed(results, /capture under/, /not found|not served/));
 					expect('together', "finds a live capture's events under the other brand", failed(results, /live capture under other/, /not served/));
 					expect('together', "finds one brand's capture-file link opening under the other", failed(results, /^demo capture file link/, /opens nothing under other/) && !failed(results, /^demo capture file link/, /changed signature/));
@@ -317,16 +319,25 @@ const TESTS = {
 				console.log = () => {};
 				await table({ brandUrl, cookies, keys: KEYS, paths, expected: EXPECTED.unpublished, label: 'unpublished' }, results);
 				await spoofed({ brandUrl, cookies, keys: KEYS, paths, label: 'unpublished' }, results);
-				await act(brandUrl, COOKIES.admin, 'publish_brand');
+				await refusals({ brandUrl, cookie: cookies.member, paths }, results);
+				await logoByAddress({ brandUrl, cookies, published: false }, results);
+				await publishByPerson({ brandUrl, keys: KEYS, clicker: COOKIES.admin }, results);
 				await table({ brandUrl, cookies, keys: KEYS, paths, expected: EXPECTED.published, label: 'published' }, results);
 				console.log = log;
 				await searchPublic({ brandUrl, kitPages: ['/kit', '/kit/colors'], markers: { material: MARKER } }, results);
+				const listing = await act(brandUrl, COOKIES.admin, 'export_brand');
+				await searchExports({ brandUrl, files: exportFiles(listing.text, server.base, '/b/demo'), markers: { competitor: MARKER } }, results);
 				if (mode === 'good') expect('access', 'passes on a right server', results.failures.length === 0, summary(results));
 				else {
 					expect('access', 'finds an unpublished kit open to anyone', failed(results, /unpublished: anonymous/, /kit got open, expected sign-in/));
 					expect('access', 'finds the build key opening the edit endpoint', failed(results, /build key/, /mcp edit got open, expected 404/));
 					expect('access', 'finds private material on the public kit', failed(results, /^public \/kit/, /material is in it/));
 					expect('access', 'finds a request from outside passing as a sub-request', failed(results, /^unpublished: anonymous as a sub-request/, /sign-in without the headers, open with them/));
+					expect('access', 'finds a change from another site let through', failed(results, /^a member's change from another site/, /403/) && failed(results, /^a member's change with no Origin$/, /403/));
+					expect('access', 'finds an anonymous script sent to the sign-in page', failed(results, /^anonymous script: studio/, /401 in JSON/));
+					expect('access', "finds a draft's logo sent with a public cache header", failed(results, /^logo by address \(draft\): member/, /cache-control: public/));
+					expect('access', 'finds publish_brand over MCP done without a person', failed(results, /^publish_brand over MCP/, /refused/));
+					expect('access', 'finds a competitor in a public export', failed(results, /^public \/brand\/export\/brand\.json/, /competitor is in it/));
 				}
 			} finally {
 				console.log = log;

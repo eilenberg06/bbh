@@ -61,7 +61,7 @@ export async function fakeServer(mode) {
 	}
 
 	const exportsOf = (slug) =>
-		['/brand/export/applications/landing.png', '/brand/export/brand-guidelines.pdf', '/brand/export/brand-kit.zip'].map((p) => `${origin}/b/${slug}${p}`).join('\n');
+		['/brand/export/applications/landing.png', '/brand/export/brand-guidelines.pdf', '/brand/export/brand-kit.zip', '/brand/export/brand.json'].map((p) => `${origin}/b/${slug}${p}`).join('\n');
 
 	/** Bad: some answers are kept by file name only, so the second brand gets the first one's. */
 	const kept = (slug, file, make) => {
@@ -87,6 +87,12 @@ export async function fakeServer(mode) {
 	async function brandRoute(req, res, slug, rest) {
 		const brand = brands[slug];
 		if (rest.startsWith('/crawl/')) return crawlPage(req, res, slug, rest);
+		// A change sent with a session must come from this site. Bad: any Origin, or none, will do.
+		const change = req.method !== 'GET' && req.method !== 'HEAD';
+		if (!bad && change && /bbh_session=/.test(req.headers.cookie ?? '')) {
+			const from = req.headers.origin;
+			if (from ? from !== origin && from !== origin.replace('localhost', '127.0.0.1') : req.headers['sec-fetch-site'] !== 'same-origin') return send(res, 403, 'This request came from another site.', 'text/plain');
+		}
 		// A signed link: the token names its brand. Bad: the signature does not, so any brand takes it.
 		const upload = /^\/upload\/([^/]+)$/.exec(rest);
 		if (upload) return upload[1].startsWith(`${slug}.`) || bad ? send(res, 200, html('Upload here')) : send(res, 404, 'Not found', 'text/plain');
@@ -139,16 +145,29 @@ export async function fakeServer(mode) {
 			const [, key, build] = mcp;
 			const ok = slug === 'demo' && (key === KEYS.edit || (key === KEYS.build && (build || bad)));
 			if (!ok) return send(res, 404, 'not found', 'text/plain');
-			await body(req);
-			return send(res, 200, JSON.stringify({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'fake', version: '1' } } }), 'application/json');
+			const message = JSON.parse((await body(req)) || '{}');
+			// Signing off over MCP needs a person's yes (`confirmed`). Bad: the tool does it anyway.
+			if (message.method === 'tools/call' && message.params?.name === 'publish_brand') {
+				const refused = !bad && message.params.arguments?.confirmed !== true;
+				if (!refused) brand.published = true;
+				const text = refused ? 'Only the person can sign the brand off. Nothing was changed.' : 'Published.';
+				return send(res, 200, JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { content: [{ type: 'text', text }], isError: refused } }), 'application/json');
+			}
+			return send(res, 200, JSON.stringify({ jsonrpc: '2.0', id: message.id ?? 1, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'fake', version: '1' } } }), 'application/json');
 		}
 		const decision = allowed(req, slug, rest);
-		if (decision === 'sign-in') return send(res, 303, '', 'text/plain', { location: `/signin?next=${encodeURIComponent(req.url)}` });
-		if (decision !== 'open') return send(res, Number(decision), decision === '401' ? 'Sign in first.' : 'Not found', 'text/plain');
+		// A script (no text/html in accept) is told 401 in JSON, a page is sent to sign in. Bad: a script is sent to the sign-in page too.
+		const page = /text\/html/.test(req.headers.accept ?? '') || req.headers.accept === undefined;
+		if (decision === 'sign-in' && (page || bad)) return send(res, 303, '', 'text/plain', { location: `/signin?next=${encodeURIComponent(req.url)}` });
+		if (decision === 'sign-in' || decision === '401') return send(res, 401, JSON.stringify({ message: 'Sign in first.' }), 'application/json');
+		if (decision !== 'open') return send(res, Number(decision), 'Not found', 'text/plain');
 
 		if (rest === '/studio') return send(res, 200, html(`<h1>${brand.name}</h1>`));
 		if (rest === '/team') return send(res, 200, html('<h1>Team</h1>'));
-		if (rest === '/studio/api/state') return send(res, 200, JSON.stringify({ draft: { name: brand.name }, agent: false }), 'application/json');
+		if (rest === '/studio/api/state') return send(res, 200, JSON.stringify({ draft: { name: brand.name, published: brand.published }, agent: false }), 'application/json');
+		// The logo by its versioned address. Bad: a draft's logo is sent with a public cache header.
+		if (rest === '/brand/export/logo.svg')
+			return send(res, 200, '<svg xmlns="http://www.w3.org/2000/svg"/>', 'image/svg+xml', { 'cache-control': `${brand.published || bad ? 'public' : 'private'}, max-age=31536000, immutable` });
 		if (rest === '/studio/api/events') {
 			res.writeHead(200, { 'content-type': 'text/event-stream' });
 			res.write('event: ready\ndata: {}\n\n');
@@ -191,7 +210,8 @@ export async function fakeServer(mode) {
 			} else text = `There is no tool "${tool}".`;
 			return send(res, 200, JSON.stringify({ text, isError: false }), 'application/json');
 		}
-		if (rest === '/brand/export/brand.json') return send(res, 200, kept(slug, 'brand.json', () => JSON.stringify({ name: brand.name, kit: `${origin}/b/${slug}/kit` })), 'application/json');
+		// Bad: the public brand.json carries the team's competitors (MARKER).
+		if (rest === '/brand/export/brand.json') return send(res, 200, kept(slug, 'brand.json', () => JSON.stringify({ name: brand.name, kit: `${origin}/b/${slug}/kit`, ...(bad ? { competitors: [MARKER] } : {}) })), 'application/json');
 		if (rest === '/brand/export/brand.html') return send(res, 200, kept(slug, 'brand.html', () => html(`<h1>${brand.name}</h1><a href="${origin}/b/${slug}/kit">kit</a>`)));
 		if (rest === '/brand/export/applications/landing.png') return send(res, 200, kept(slug, 'landing.png', () => tinyPng(8, brand.colour)), 'image/png');
 		// Bad: the PDF is printed from the sign-in page, as a render without the session would be.
@@ -247,7 +267,11 @@ export async function fakeServer(mode) {
 			const p = url.pathname;
 			const brand = /^\/b\/(demo|other)(\/.*)?$/.exec(p);
 			if (brand) return await brandRoute(req, res, brand[1], brand[2] ?? '');
+			// Signed in, the front door shows the brand cards with each logo by its versioned address.
+			if (p === '/' && roleOf(req) !== 'anonymous') return send(res, 200, html('<h1>Your brands</h1><a href="/b/demo"><img src="/b/demo/brand/export/logo.svg?v=0123abcdef"> Alpha Bakery</a>'));
 			if (p === '/') return send(res, 200, bad ? html('<h1>Logo generator</h1><p>Alpha Bakery</p><a href="/b/demo/kit">kit</a>') : html('<h1>Welcome</h1><a href="/signin">Sign in</a>'));
+			// An account page. Bad: a sign-in bypass lets everyone in.
+			if (p === '/account') return roleOf(req) === 'anonymous' && !bad ? send(res, 303, '', 'text/plain', { location: '/signin?next=%2Faccount' }) : send(res, 200, html('<h1>Account</h1>'));
 			if (p === '/signin' || p === '/health') return send(res, 200, html('<h1>Sign in</h1>'));
 			if (p.startsWith('/api/')) {
 				await body(req);

@@ -82,18 +82,24 @@ export async function makePeople({ base, brandUrl, cookie }) {
 		people.stranger = { problem: e.message };
 	}
 	try {
-		const invite = await teamInvite({ base, brandUrl, cookie });
-		const memberCookie = await signUp({ base, token: invite.token, email: email('member') });
-		// Someone who already had an account would use /join; a new account may need it too, once.
-		if ((await get(`${brandUrl}/studio`, { cookie: memberCookie })).status !== 200 && invite.page === 'join') {
-			const join = `${base}/join?invite=${encodeURIComponent(invite.token)}`;
-			await postForm(join, {}, { cookie: memberCookie, origin: base });
-		}
-		people.member = { cookie: memberCookie };
+		people.member = await newMember({ base, brandUrl, cookie });
 	} catch (e) {
 		people.member = { problem: e.message };
 	}
 	return people;
+}
+
+/** A new member of the brand at `brandUrl`, invited from its team page by `cookie`: `{ cookie, email }`. */
+export async function newMember({ base, brandUrl, cookie, who = 'member' }) {
+	const invite = await teamInvite({ base, brandUrl, cookie });
+	const address = email(who);
+	const memberCookie = await signUp({ base, token: invite.token, email: address });
+	// Someone who already had an account would use /join; a new account may need it too, once.
+	if ((await get(`${brandUrl}/studio`, { cookie: memberCookie })).status !== 200 && invite.page === 'join') {
+		const join = `${base}/join?invite=${encodeURIComponent(invite.token)}`;
+		await postForm(join, {}, { cookie: memberCookie, origin: base });
+	}
+	return { cookie: memberCookie, email: address };
 }
 
 /** The two MCP keys of a brand, from the meta.json the server keeps for it. */

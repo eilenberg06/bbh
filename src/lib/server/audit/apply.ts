@@ -410,7 +410,7 @@ export function changes(before: Standing, after: Standing, id: string): string[]
 export type Applied = { text: string; isError: boolean };
 
 /** Runs a finding's alternative as the tool call it carries, and says what the audit says afterwards. */
-export async function applyFix(id: string, label: string, origin: string): Promise<Applied> {
+export async function applyFix(id: string, label: string, origin: string, caller: Caller = {}): Promise<Applied> {
 	const before = await standing();
 	const finding = findFinding(before.findings, id);
 	const alternative = findAlternative(finding, label);
@@ -422,7 +422,7 @@ export async function applyFix(id: string, label: string, origin: string): Promi
 	if (NOT_AS_A_FIX.has(tool)) throw new Error(`Alternative ${alternative.label} of "${finding.id}" would call ${tool}, which a fix may not do.`);
 	// Loaded here, not at the top: `call.ts` imports the tool list, which imports this file.
 	const { callTool } = await import('../call.ts');
-	const result = await callTool(tool, input, origin);
+	const result = await callTool(tool, input, origin, caller);
 	const head = `${finding.id}, alternative ${alternative.label} (${alternative.title}): ${tool}`;
 	if (result.isError)
 		return {

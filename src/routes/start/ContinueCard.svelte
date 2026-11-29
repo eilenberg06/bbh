@@ -25,7 +25,7 @@
 	>
 		<span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background">
 			{#if studio.state.logo}
-				<img src={studio.state.logo} alt="" class="size-10 object-contain" />
+				<img src={studio.state.logo.startsWith('/') ? at(studio.state.logo) : studio.state.logo} alt="" class="size-10 object-contain" />
 			{:else}
 				<span class="heading text-xl" aria-hidden="true">{initial}</span>
 			{/if}

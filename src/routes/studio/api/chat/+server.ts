@@ -2,12 +2,14 @@ import { json } from '@sveltejs/kit';
 import { NO_MODEL } from '#lib/server/llm/index.ts';
 import { agentAvailable, answering, startTurn } from '#lib/server/studio/brain.ts';
 import { forgetConversation, loadConversation } from '#lib/server/studio/history.ts';
-import type { ChatEvent, ChatHistory } from '#lib/studio.ts';
+import type { ChatEvent, ChatHistory } from '#lib/studio/chat.ts';
 import type { RequestHandler } from './$types';
 
 /**
  * The conversation with the studio's own agent (`studio/brain.ts`).
- * - `GET` answers `ChatHistory`: the messages so far, and whether a model can answer.
+ * - `GET` answers `ChatHistory`: the messages so far, whether a model can answer, and whether a
+ *   reply is being written right now (a page reloaded mid-reply follows it until it is done).
+ * - `POST /studio/api/chat/confirm` answers a call that waits for the person (`confirm/`).
  * - `POST { text, spoken? }` streams the reply as server-sent events, one `ChatEvent` per `data:`
  *   line, ending with `done` or `error`. `spoken: true` when the person talked instead of typing.
  *   Refused with 409 while another reply is being written, 503 without a model.
@@ -23,7 +25,7 @@ const plain = (text: string, status: number) => new Response(text, { status, hea
 
 export const GET: RequestHandler = async () => {
 	const { messages } = await loadConversation();
-	return json({ messages, available: agentAvailable() } satisfies ChatHistory);
+	return json({ messages, available: agentAvailable(), answering: answering() } satisfies ChatHistory, { headers: { 'cache-control': 'no-store' } });
 };
 
 export const POST: RequestHandler = async ({ request, url }) => {

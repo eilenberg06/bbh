@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { STEPS, type Imagery, type OptionStep, type Voice } from '#lib/brand.ts';
 import { gather } from '#lib/server/adopt/index.ts';
-import { callTool } from '#lib/server/call.ts';
+import { callAs, person } from '#lib/server/studio/who.ts';
 import { loadDraft, updateDraft } from '#lib/server/draft.ts';
 import { imageModelAvailable } from '#lib/server/pictures/gemini.ts';
 import { studioState } from '#lib/server/studio/state.ts';
@@ -68,7 +68,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
 				return refuse(`A ${step === 'voice' ? 'voice' : 'imagery style'} is written, not picked from a set: ask the agent for three, or write one yourself.`);
 			const own = written(step, pick(step, body.written as Record<string, unknown>), isText(body.title) ? body.title : undefined);
 			for (const call of own.calls) {
-				const result = await callTool(call.tool, call.input, url.origin);
+				// What the person wrote, taken by their own click.
+				const result = await callAs(call.tool, call.input, url.origin, person());
 				if (result.isError) return refuse(result.text);
 			}
 			await updateDraft((draft) => markOwn(draft, step));

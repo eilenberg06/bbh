@@ -87,7 +87,7 @@
 		<p class="text-xs text-destructive" role="alert">{speech.problem}</p>
 	{/if}
 	<form
-		class="flex items-end gap-2 rounded-lg border-(length:--border-width) border-input bg-background p-1.5 shadow-xs transition-colors focus-within:border-ring dark:bg-input/30"
+		class="flex items-end gap-2 rounded-lg border border-input bg-background p-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring dark:bg-input/30"
 		onsubmit={(event) => {
 			event.preventDefault();
 			send();

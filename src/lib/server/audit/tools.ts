@@ -72,8 +72,9 @@ export const auditTools: Tool[] = [
 			finding: FINDING,
 			label: { type: 'string', description: 'The label of the way out the person picked: A, B or C.' }
 		}),
-		async run({ finding, label }: { finding: string; label: string }, { origin }) {
-			return applyFix(text(finding, 'the finding id'), text(label, 'the label'), origin);
+		async run({ finding, label }: { finding: string; label: string }, context) {
+			// The way out runs as whoever asked for it: a person's pick may do what only a person may.
+			return applyFix(text(finding, 'the finding id'), text(label, 'the label'), context.origin, callerOf(context));
 		}
 	},
 	{

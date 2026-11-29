@@ -30,6 +30,8 @@
 	const uploading = $derived(studio.isBusy('sources'));
 	const adopting = $derived(studio.isBusy('adopt_brand'));
 	const hasLogo = $derived(studio.state.draft?.chosen.logo !== undefined);
+	/** What `adopt_brand` says about an area when it took nothing from the material for it. */
+	const NOTHING_TAKEN = /says nothing|could not be read|nothing new|not adopted|skipped/i;
 
 	async function add(list: FileList | File[] | null | undefined) {
 		problem = null;
@@ -72,7 +74,7 @@
 
 	<div
 		class={[
-			'grid min-w-0 justify-items-center gap-2 rounded-lg border-(length:--border-width) border-dashed p-5 text-center transition-colors',
+			'grid min-w-0 justify-items-center gap-2 rounded-lg border-(length:--border-width) border-dashed p-5 text-center transition-[color,box-shadow] focus-within:ring-[3px] focus-within:ring-ring',
 			dragging ? 'border-primary bg-primary/5' : 'border-border'
 		]}
 		role="group"
@@ -120,7 +122,7 @@
 							<p class="text-xs text-destructive">{source.error || 'It could not be read.'}</p>
 						{:else if source.extract}
 							<p class="text-xs text-muted-foreground">{source.extract.summary}</p>
-							{#each source.extract.notes as note, i (i)}
+							{#each source.extract.notes ?? [] as note, i (i)}
 								<p class="text-xs text-muted-foreground">{note}</p>
 							{/each}
 						{/if}
@@ -154,16 +156,21 @@
 				</p>
 			</div>
 			{#if result}
-				<div class="grid gap-1 rounded-md bg-muted px-3 py-2 text-sm" role="status">
-					<p>
-						<span class="font-medium">Logo:</span>
-						{result.logo ?? 'adopting said nothing about the logo.'}
-					</p>
-					{#if result.logo && /says nothing|could not be read/.test(result.logo)}
+				{@const taken = Boolean(result.logo) && !NOTHING_TAKEN.test(result.logo ?? '')}
+				<div
+					class={['grid gap-1 rounded-md px-3 py-2 text-sm', taken ? 'bg-muted' : 'border-(length:--border-width) border-destructive/40 bg-destructive/5']}
+					role={taken ? 'status' : 'alert'}
+				>
+					{#if taken}
+						<p><span class="font-medium">Logo:</span> {result.logo}</p>
+					{:else}
+						<!-- Pressing the button and seeing nothing change must never be the end of it: say so, and what to do. -->
+						<p class="font-medium">Nothing changed: no logo was adopted.</p>
 						<p class="text-xs text-muted-foreground">
+							{result.logo ? `Adopting said: ${result.logo}.` : 'Adopting said nothing about the logo.'}
 							{read.some((source) => source.extract?.logos?.some((logo) => logo.format === 'svg'))
-								? 'The SVG was read, but adopting took no logo from it. Draw one from an idea below, or ask the studio’s agent.'
-								: 'No logo could be taken from the material. A raster logo is not adopted: upload the SVG version.'}
+								? ' Try reading the file again; if it stays like this, draw one from an idea below or ask the assistant.'
+								: ' Upload the logo as an SVG if the brand has one; otherwise draw one from an idea below or ask the assistant. The Review panel says what still holds the Logo gate.'}
 						</p>
 					{/if}
 					{#if result.others.length}

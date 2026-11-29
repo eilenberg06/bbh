@@ -245,7 +245,7 @@
 				onclick={() => (drawer = true)}
 				aria-label={draft ? `${draft.name}: the brand so far` : 'The brand so far'}
 			>
-				<BrandMark logo={studio.state.logo} name={draft?.name} {onDark} {onLight} dark={darkGround(look.colors[mode].background)} bind:wordmark />
+				<BrandMark logo={studio.state.logo ? at(studio.state.logo) : undefined} name={draft?.name} {onDark} {onLight} dark={darkGround(look.colors[mode].background)} bind:wordmark />
 				<span class="grid min-w-0">
 					{#if !wordmark}<span class="heading truncate text-base leading-tight" lang={draft?.language}>{draft?.name ?? 'New brand'}</span>{/if}
 					<span class={['truncate text-xs text-muted-foreground', wordmark && 'max-sm:hidden']}

@@ -3,6 +3,8 @@ import type { BoardLogo } from '#lib/studio.ts';
 import {
 	logoStatus,
 	buildFailure,
+	failedLine,
+	plainFailure,
 	confidenceWord,
 	elapsed,
 	imported,
@@ -149,11 +151,36 @@ describe('logoStatus', () => {
 	it('tells a drawing that failed from one still being drawn', () => {
 		expect(logoStatus({ drawn: true, url: '/mcp/files/logo-1.svg' })).toEqual({ status: 'drawn' });
 		expect(logoStatus({ drawn: false, url: null })).toEqual({ status: 'drawing' });
-		expect(logoStatus({ drawn: false, url: null, failed: 'F13 refused the subject' })).toEqual({ status: 'failed', why: 'F13 refused the subject' });
+		expect(logoStatus({ drawn: false, url: null, failed: 'F13 refused the subject' })).toEqual({
+			status: 'failed',
+			why: 'The drawing service would not draw this subject. Describe one concrete thing instead.'
+		});
 	});
 
 	it('takes what this page saw fail when the server has not recorded it yet', () => {
-		expect(logoStatus({ drawn: false, url: null }, 'timed out')).toEqual({ status: 'failed', why: 'timed out' });
-		expect(logoStatus({ drawn: false, url: null, failed: 'from the server' }, 'seen here')).toEqual({ status: 'failed', why: 'from the server' });
+		expect(logoStatus({ drawn: false, url: null }, 'timed out')).toEqual({ status: 'failed', why: DOWN });
+		expect(logoStatus({ drawn: false, url: null, failed: 'F13 422 unsupported_request' }, 'timed out')).toMatchObject({ why: expect.stringMatching(/would not draw/) });
+	});
+});
+
+const DOWN = 'The drawing service is not answering right now. Try again later, or draw it as a stylised mark.';
+
+describe('drawings that failed', () => {
+	it('says why in plain words, never the raw error of the service', () => {
+		expect(plainFailure('F13 502 generation_failed: The picture could not be made. Please try again.')).toBe(DOWN);
+		expect(plainFailure('The drawing service is not answering right now; try again later, or draw it as a stylised mark')).toBe(DOWN);
+		expect(plainFailure('F13 422 unsupported_request')).toMatch(/would not draw this subject/);
+		expect(plainFailure('something odd')).toMatch(/^It could not be drawn/);
+		expect(logoStatus({ drawn: false, url: null, failed: 'F13 502 generation_failed: x' })).toEqual({
+			status: 'failed',
+			why: DOWN
+		});
+	});
+
+	it('puts every failure in one line', () => {
+		expect(failedLine([])).toBe('');
+		expect(failedLine([{ failed: 'F13 502 x' }, { failed: 'F13 503 y' }])).toBe(
+			`2 drawings did not come out. ${DOWN}`
+		);
 	});
 });

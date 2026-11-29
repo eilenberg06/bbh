@@ -9,6 +9,8 @@ import {
 	foundCounts,
 	looksLikeAddress,
 	newestFirst,
+	readingTroubles,
+	changedLine,
 	safeHex,
 	sentences,
 	shapeLabels,
@@ -135,5 +137,38 @@ describe('addresses and sentences', () => {
 	it('sorts newest first', () => {
 		const list = [source({ id: 'a', addedAt: '2026-01-01' }), source({ id: 'b', addedAt: '2026-02-01' })];
 		expect(newestFirst(list).map((s) => s.id)).toEqual(['b', 'a']);
+	});
+});
+
+describe('where reading fell short', () => {
+	const site = (summary: string, notes: string[]): Source =>
+		({ id: 'w', kind: 'website', name: 'x.de', status: 'read', addedAt: '', extract: { summary, notes } }) as unknown as Source;
+
+	it('says when only a page or two of a site were read, and lifts the notes that say something failed', () => {
+		const troubles = readingTroubles(
+			site('x.de: 2 pages read; 6 colours.', [
+				'The capture did not describe the voice and imagery: the model could not read them. The words are kept.',
+				'No large pictures were found on the pages read.'
+			])
+		);
+		expect(troubles).toHaveLength(2);
+		expect(troubles[0]).toMatch(/^Only 2 pages of the site were read\./);
+		expect(troubles[1]).toMatch(/did not describe the voice/);
+	});
+
+	it('is quiet for a good reading and for a source not read yet', () => {
+		expect(readingTroubles(site('x.de: 8 pages read.', ['No large pictures were found on the pages read.']))).toEqual([]);
+		expect(readingTroubles({ ...site('', []), status: 'reading' })).toEqual([]);
+	});
+});
+
+describe('what changed, for a screen reader', () => {
+	const source = (id: string, name: string, status: string) => ({ id, name, status }) as unknown as Source;
+
+	it('names the sources that were read or failed since the last look', () => {
+		const before = new Map([['a', 'reading'], ['b', 'reading'], ['c', 'read']]);
+		expect(changedLine([source('a', 'Leaflet.pdf', 'read'), source('b', 'site', 'reading'), source('c', 'logo.svg', 'read')], before)).toBe('Leaflet.pdf read.');
+		expect(changedLine([source('a', 'x', 'read'), source('b', 'y', 'failed')], before)).toBe('x read. y could not be read.');
+		expect(changedLine([source('a', 'x', 'reading')], before)).toBe('');
 	});
 });

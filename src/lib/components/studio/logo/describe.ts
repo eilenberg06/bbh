@@ -66,7 +66,37 @@ export type LogoStatus = { status: 'drawn' } | { status: 'drawing' } | { status:
 export function logoStatus(logo: Pick<BoardLogo, 'drawn' | 'url' | 'failed'>, failedHere?: string): LogoStatus {
 	if (logo.drawn && logo.url) return { status: 'drawn' };
 	const why = logo.failed?.trim() || failedHere?.trim();
-	return why ? { status: 'failed', why } : { status: 'drawing' };
+	return why ? { status: 'failed', why: plainFailure(why) } : { status: 'drawing' };
+}
+
+/**
+ * Why a drawing failed, in plain words for the person. The board records what the service said
+ * ("F13 502 generation_failed: ..."), which is for the logs, not for a customer.
+ */
+export function plainFailure(raw: string): string {
+	// The pipeline's own sentence (`DRAWING_SERVICE_DOWN` in `providers/f13.ts`) is plain already.
+	if (serviceDown(raw)) return 'The drawing service is not answering right now. Try again later, or draw it as a stylised mark.';
+	if (/\b422\b|unsupported|refuse/i.test(raw)) return 'The drawing service would not draw this subject. Describe one concrete thing instead.';
+	if (/\b5\d\d\b|generation_failed|did not answer|timed? ?out|timeout|ECONN|fetch failed|network|overloaded|unavailable/i.test(raw))
+		return 'The drawing service is not answering right now. Try again later, or draw it as a stylised mark.';
+	if (/\b40[13]\b|api key|expired/i.test(raw)) return 'The drawing service is not set up on this server right now.';
+	if (/too (?:large|detailed)/i.test(raw)) return 'The drawing came out too detailed to use.';
+	return 'It could not be drawn. Try again, or describe the subject differently.';
+}
+
+/**
+ * Whether a failure is the drawing service being down, when "draw again" would not help at once
+ * and a stylised mark (drawn by the model, not the service) is the way on.
+ */
+export const serviceDown = (raw: string | undefined) =>
+	/not answering right now|\b5\d\d\b|generation_failed|did not answer|timed? ?out|timeout|ECONN|fetch failed|overloaded|unavailable/i.test(raw ?? '');
+
+/** The line that stands for every drawing that did not come out, instead of a card for each. */
+export function failedLine(failed: Pick<BoardLogo, 'failed'>[]): string {
+	if (!failed.length) return '';
+	const reasons = [...new Set(failed.map((logo) => plainFailure(logo.failed ?? '')))];
+	const count = failed.length === 1 ? 'One drawing did not come out' : `${failed.length} drawings did not come out`;
+	return `${count}. ${reasons.join(' ')}`;
 }
 
 /** The next free option letter of a logo: A, B, C, then on after every letter in use. */
@@ -114,7 +144,7 @@ export function subjectProblem(subject: string): string | undefined {
 	if (!value) return 'Say what to draw: one thing, with its colour and view, in a few words.';
 	if (value.length > MAX_SUBJECT) return `Keep it to a few words (at most ${MAX_SUBJECT} characters).`;
 	if (/\blogos?\b/i.test(value))
-		return 'Leave out the word “logo”: the drawing model refuses it. Name the thing itself, like “a red fox, sitting, side view”.';
+		return 'Leave out the word “logo”: the drawing model refuses it. Name the thing itself, with its colour and the view.';
 	return undefined;
 }
 

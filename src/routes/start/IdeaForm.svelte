@@ -14,9 +14,11 @@
 	 * A brand in progress is only replaced after the person ticks that it may be discarded, by
 	 * name, as the tool asks; then the studio opens at the first step.
 	 */
-	let { studio }: { studio: Studio } = $props();
+	let { studio, known = '' }: { studio: Studio; known?: string } = $props();
 
-	let name = $state('');
+	// The name the brand already goes by is filled in, so it is not asked for twice; a brand in progress is replaced under a new one.
+	// svelte-ignore state_referenced_locally
+	let name = $state(studio.state.draft ? '' : known);
 	let idea = $state('');
 	let discard = $state(false);
 	let problem = $state('');
@@ -50,7 +52,7 @@
 			bind:value={idea}
 			rows="5"
 			aria-describedby="idea-hint"
-			class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+			class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-sm dark:bg-input/30"
 			placeholder="What it is, who it is for, and why it should exist."
 		></textarea>
 		<p id="idea-hint" class="flex justify-between gap-3 text-xs text-muted-foreground">

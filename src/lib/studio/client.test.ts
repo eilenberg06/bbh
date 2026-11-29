@@ -5,7 +5,7 @@ import type { StudioState } from '../studio.ts';
 
 vi.mock('$app/state', () => ({ page: { url: new URL('http://brand.test/b/lumen/studio') } }));
 
-const { Studio } = await import('./client.svelte.ts');
+const { Studio, batches, firstSentence } = await import('./client.svelte.ts');
 
 const state = (n: number) => ({ draft: null, n }) as unknown as StudioState;
 
@@ -77,5 +77,23 @@ describe('send', () => {
 		await studio.send('Hello again');
 		expect(bodies.map((body) => JSON.parse(body))).toEqual([{ text: 'Hello', spoken: true }, { text: 'Hello again' }]);
 		expect(studio.messages.at(-1)?.text).toBe('Hi.');
+	});
+});
+
+describe('uploads in batches', () => {
+	const file = (mb: number) => new File([new Uint8Array(mb * 1024 * 1024)], 'f.bin');
+
+	it('keeps each request under the count and the size the server takes, in order', () => {
+		expect(batches(Array.from({ length: 85 }, () => file(0))).map((group) => group.length)).toEqual([40, 40, 5]);
+		const big = [file(60), file(60), file(60), file(10)];
+		expect(batches(big, 40, 150 * 1024 * 1024).map((group) => group.length)).toEqual([2, 2]);
+		expect(batches([])).toEqual([]);
+	});
+});
+
+describe('what the person reads of a reply', () => {
+	it('is its first sentence, never a raw error body', () => {
+		expect(firstSentence('Colours come after fonts. Next: propose_fonts with three systems.')).toBe('Colours come after fonts.');
+		expect(firstSentence('{"status":413,"message":"Payload Too Large"}')).toBe('Something went wrong on the server. Try again.');
 	});
 });

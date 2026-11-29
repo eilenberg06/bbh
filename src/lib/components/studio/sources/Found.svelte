@@ -11,10 +11,12 @@
 	 * What reading a source found, shown as itself: the colours as swatches, the typefaces set in
 	 * their own files where there are some, logos and pictures as `<img>`, a film as its poster, the
 	 * pages of a PDF as small thumbnails apart from the pictures. A picture with a preview copy is
-	 * shown by its preview, and the preview never as a picture of its own. The longer things (the
-	 * text, notes) fold away. Every part is optional, as in `Extract`.
+	 * shown by its preview, and the preview never as a picture of its own. The text read folds away;
+	 * the notes do not, since they say what to do. Every part is optional, as in `Extract`.
 	 */
-	let { source, extract }: { source: Source; extract: Extract } = $props();
+	let { source, extract, hideNotes = [] }: { source: Source; extract: Extract; hideNotes?: string[] } = $props();
+	/** Notes the row already shows as where reading fell short. */
+	const notes = $derived((extract.notes ?? []).filter((note) => !hideNotes.includes(note)));
 
 	const file = (path: string) => at(sourceFileUrl(source.id, path));
 	const colors = $derived(
@@ -35,7 +37,6 @@
 	// A pasted text is the source itself; showing it again as "text read" would say nothing new.
 	const textShown = $derived(source.kind === 'text' ? (source.text ?? extract.text) : extract.text);
 	const words = $derived(textShown ? textShown.split(/\s+/).filter(Boolean).length : 0);
-	const hasMore = $derived(Boolean(textShown || extract.notes.length));
 </script>
 
 <div class="grid min-w-0 grid-cols-1 gap-3 text-sm">
@@ -177,36 +178,32 @@
 			{#each headlines as line, i (i)}
 				<span class="max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs">“{line}”</span>
 			{/each}
-			{#each shape as label (label)}
+			{#each shape as label, i (i)}
 				<span class="rounded-md border-(length:--border-width) border-border px-2 py-1 text-xs text-muted-foreground">{label}</span>
 			{/each}
 		</div>
 	{/if}
 
-	{#if hasMore}
+	{#if notes.length}
+		<!-- Notes say what to do (a login wall, a logo only as a picture), so they are never folded away. -->
+		<ul class="grid gap-1" aria-label="Notes">
+			{#each notes as note, i (i)}
+				<li class="flex gap-1.5 text-xs text-muted-foreground">
+					<Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{note}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if textShown}
 		<details class="group">
 			<summary
 				class="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden"
 			>
 				<ChevronDown class="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
-				{[textShown && `${words} words of text`, extract.notes.length && `${extract.notes.length} note${extract.notes.length === 1 ? '' : 's'}`]
-					.filter(Boolean)
-					.join(' · ')}
+				Show the text ({words} word{words === 1 ? '' : 's'})
 			</summary>
-			<div class="mt-2 grid gap-2">
-				{#if extract.notes.length}
-					<ul class="grid gap-1">
-						{#each extract.notes as note, i (i)}
-							<li class="flex gap-1.5 text-xs text-muted-foreground">
-								<Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{note}
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if textShown}
-					<p class="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs leading-relaxed whitespace-pre-line">{textShown}</p>
-				{/if}
-			</div>
+			<p class="mt-2 max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs leading-relaxed whitespace-pre-line">{textShown}</p>
 		</details>
 	{/if}
 </div>

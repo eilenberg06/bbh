@@ -99,3 +99,23 @@ export function suggestions(state: StudioState, view: View): string[] {
 	if (!all.length) all.push('What should we do next?');
 	return [...new Set(all)].slice(0, MAX);
 }
+
+/**
+ * Short words that English uses often and its neighbours do not ("in", "so", "was" and "an" are
+ * German words too, so they are left out).
+ */
+const ENGLISH = new Set(
+	'the and is are we our you your it this that what which with for of to on a my me i do does can not no yes please thanks how why have has'.split(' ')
+);
+
+/**
+ * Whether the person writes English, judged from their last message of more than two words. The
+ * suggested replies are English, so in another language they are left out rather than offered in
+ * a language the person does not use.
+ */
+export function writesEnglish(messages: { role: string; text: string }[]): boolean {
+	const last = [...messages].reverse().find((message) => message.role === 'user' && message.text.trim().split(/\s+/).length > 2);
+	if (!last) return true;
+	const words = last.text.toLowerCase().match(/\p{L}+/gu) ?? [];
+	return words.filter((entry) => ENGLISH.has(entry)).length / Math.max(1, words.length) >= 0.15;
+}

@@ -57,14 +57,29 @@
 	let { brand, onShowLog }: { brand: Brand; onShowLog?: () => void } = $props();
 
 	let sel = $state<Sel | null>(null);
-	const select = (s: Sel) => (sel = s);
+	// The drawer is a dialog: it takes the focus when it opens and gives it back to the tile that opened it.
+	let opener: HTMLElement | null = null;
+	let closeButton: HTMLButtonElement | undefined = $state();
+	const select = (s: Sel) => {
+		if (!sel) opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		sel = s;
+	};
+	const close = () => {
+		if (!sel) return;
+		sel = null;
+		opener?.focus();
+		opener = null;
+	};
+	$effect(() => {
+		if (sel) closeButton?.focus();
+	});
 	const id = $derived(brand.meta.id);
 	const file = (f: string) => at(`/capture/api/${id}/files/${f}`);
 	const c = $derived(palette(brand));
 
 	$effect(() => {
 		window.scrollTo(0, 0);
-		const k = (e: KeyboardEvent) => e.key === 'Escape' && (sel = null);
+		const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
 		window.addEventListener('keydown', k);
 		return () => window.removeEventListener('keydown', k);
 	});
@@ -207,12 +222,13 @@
 	const hexesOf = (s?: string) => s?.match(/#[0-9A-F]{6}/gi) || [];
 </script>
 
+<a href="#board" class="sr-only z-50 rounded-[7px] bg-ink px-3 py-2 text-[12px] text-tile focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to the board</a>
 <div class="flex min-h-screen flex-col">
 	<header class="flex h-12 shrink-0 items-center justify-between gap-4 px-4">
 		<div class="flex min-w-0 items-center gap-3">
 			<Mark />
 			<span class="text-faint">/</span>
-			<span class="truncate text-[13px] font-medium text-ink">{brand.meta.name}</span>
+			<h1 class="truncate text-[13px] font-medium text-ink">{brand.meta.name}</h1>
 			<a href={brand.meta.url} target="_blank" rel="noreferrer" class="truncate text-[13px] text-muted hover:text-ink-2">{host(brand.meta.url)}</a>
 			{#if brand.meta.guidelineUrl}
 				<a href={brand.meta.guidelineUrl} target="_blank" rel="noreferrer" class="hidden truncate text-[13px] text-muted hover:text-ink-2 md:inline">+ {host(brand.meta.guidelineUrl)}</a>
@@ -231,11 +247,11 @@
 				<button onclick={onShowLog} class="text-[12px] text-ink-2 hover:text-ink">Process</button>
 			{/if}
 			<a href={at(`/capture/api/${id}`)} download="{slugify(brand.meta.name)}-brand.json" class="text-[12px] text-ink-2 hover:text-ink">brand.json</a>
-			<a href={at('/capture')} class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a]">New capture</a>
+			<a href={at('/capture')} class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-on-ink hover:opacity-90">New capture</a>
 		</div>
 	</header>
 
-	<main class="board px-2 pb-2">
+	<main id="board" tabindex="-1" class="board px-2 pb-2 outline-none">
 		<!-- Logo -->
 		<Tile area="logo" label="Logo" canvas={logoCanvas} meta={primaryLogo ? logoMeta : undefined}>
 			<div class="flex h-full flex-col">
@@ -463,7 +479,7 @@
 					{#if brand.imagery}
 						<div class="flex flex-wrap gap-1">
 							{#each brand.imagery.value.attributes.slice(0, 5) as a (a)}
-								<span class="rounded-[4px] bg-[#f2f2f2] px-1.5 text-[11px] leading-[18px] text-ink-2">{a}</span>
+								<span class="rounded-[4px] bg-line px-1.5 text-[11px] leading-[18px] text-ink-2">{a}</span>
 							{/each}
 						</div>
 					{:else}
@@ -554,7 +570,7 @@
 						</button>
 					{/if}
 					<div class="flex min-w-0 flex-1 flex-col gap-1.5">
-						<div class="relative h-4 overflow-hidden rounded-full bg-[#f2f2f2]">
+						<div class="relative h-4 overflow-hidden rounded-full bg-line">
 							<span
 								class="motion-dot absolute top-1/2 -mt-[5px] h-2.5 w-2.5 rounded-full"
 								style="background:{c.primary || '#161616'};left:4px;animation:bo-travel {Math.max(mainDuration?.value.ms || 300, 200) * 2.2}ms {easing?.value.value || 'ease'} infinite alternate"
@@ -577,15 +593,18 @@
 
 	<!-- Evidence drawer -->
 	<div
-		onclick={() => (sel = null)}
+		onclick={close}
 		role="presentation"
-		class="fixed inset-0 z-30 bg-black/10 transition-opacity duration-200 {sel ? 'opacity-100' : 'pointer-events-none opacity-0'}"
+		class="fixed inset-0 z-30 bg-black/10 transition-opacity duration-200 motion-reduce:transition-none {sel ? 'opacity-100' : 'pointer-events-none opacity-0'}"
 	></div>
-	<aside
-		class="fixed top-2 right-2 bottom-2 z-40 flex w-[400px] max-w-[calc(100vw-16px)] flex-col rounded-[12px] bg-tile shadow-[0_24px_60px_-20px_rgba(0,0,0,.35),0_0_0_1px_rgba(0,0,0,.06)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] {sel
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-label={sel ? `${sel.kind}: ${sel.title}` : 'Evidence'}
+		inert={!sel}
+		class="fixed top-2 right-2 bottom-2 z-40 flex w-[400px] max-w-[calc(100vw-16px)] flex-col rounded-[12px] bg-tile shadow-[0_24px_60px_-20px_rgba(0,0,0,.35),0_0_0_1px_rgba(0,0,0,.06)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none {sel
 			? 'translate-x-0 opacity-100'
 			: 'pointer-events-none translate-x-6 opacity-0'}"
-		aria-hidden={!sel}
 	>
 		{#if sel}
 			{@const e = sel.entry}
@@ -594,7 +613,7 @@
 					<div class="label">{sel.kind}</div>
 					<div class="mt-0.5 text-[16px] leading-[22px] font-medium text-ink">{sel.title}</div>
 				</div>
-				<button onclick={() => (sel = null)} class="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-[7px] text-muted hover:bg-[#f2f2f2] hover:text-ink" aria-label="Close">
+				<button bind:this={closeButton} onclick={close} class="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-[7px] text-muted hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-ink" aria-label="Close">
 					<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
 				</button>
 			</div>
@@ -602,17 +621,17 @@
 				{#if sel.view}<div>{@render view(sel.view)}</div>{/if}
 				{#if e}
 					<dl class="grid grid-cols-3 gap-2">
-						<div class="min-w-0 rounded-[8px] bg-[#f7f7f7] px-2.5 py-2">
+						<div class="min-w-0 rounded-[8px] bg-chrome px-2.5 py-2">
 							<dt class="label">Role</dt>
 							<dd class="mt-0.5 truncate text-[12px] text-ink">{e.role.replace(/^guide: /, '')}</dd>
 						</div>
-						<div class="min-w-0 rounded-[8px] bg-[#f7f7f7] px-2.5 py-2">
+						<div class="min-w-0 rounded-[8px] bg-chrome px-2.5 py-2">
 							<dt class="label">Source</dt>
 							<dd class="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-ink">
 								<Dot s={e.source} />{e.source === 'both' ? 'guidelines + site' : e.source === 'declared' ? 'guidelines' : e.source === 'generated' ? 'generated' : 'live site'}
 							</dd>
 						</div>
-						<div class="min-w-0 rounded-[8px] bg-[#f7f7f7] px-2.5 py-2">
+						<div class="min-w-0 rounded-[8px] bg-chrome px-2.5 py-2">
 							<dt class="label">Confidence</dt>
 							<dd class="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-ink">
 								<span class="h-1 w-10 overflow-hidden rounded-full bg-[#ececec]"><span class="block h-full bg-ink" style="width:{Math.round(e.confidence * 100)}%"></span></span>
@@ -631,7 +650,7 @@
 								{@const page = thumbs.get(norm(ev.page))}
 								<li class="hairline flex gap-3 rounded-[9px] p-2">
 									{#if page}
-										<a href={file(page.screenshot)} target="_blank" rel="noreferrer" class="hairline h-12 w-[76px] shrink-0 overflow-hidden rounded-[5px] bg-[#f4f4f4]" title="Open full-page screenshot">
+										<a href={file(page.screenshot)} target="_blank" rel="noreferrer" class="hairline h-12 w-[76px] shrink-0 overflow-hidden rounded-[5px] bg-chrome" title="Open full-page screenshot">
 											<img src={file(page.thumb)} alt="" class="h-full w-full object-cover object-top" />
 										</a>
 									{/if}
@@ -651,7 +670,7 @@
 				{/if}
 			</div>
 		{/if}
-	</aside>
+	</div>
 </div>
 
 {#snippet logoMeta()}
@@ -671,7 +690,7 @@
 			{/each}
 		</span>
 	{:else}
-		<span class="mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-[#f0f0f0] text-[10px] font-medium text-ink-2">{x.topic === 'type' ? 'Aa' : '?'}</span>
+		<span class="mt-[1px] flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-line text-[10px] font-medium text-ink-2">{x.topic === 'type' ? 'Aa' : '?'}</span>
 	{/if}
 {/snippet}
 
@@ -683,11 +702,11 @@
 			<span class="num text-[13px]">{v.hex}</span>
 		</div>
 	{:else if v.t === 'style'}
-		<div class="hairline overflow-hidden rounded-[10px] bg-[#fafafa] p-4">
+		<div class="hairline overflow-hidden rounded-[10px] bg-chrome p-4">
 			<div style={sx(styleCss(v.v, 40))} class="clamp3 text-ink">{v.text}</div>
 		</div>
 	{:else if v.t === 'family'}
-		<div class="hairline rounded-[10px] bg-[#fafafa] p-4 text-ink" style="font-family:{fam(v.f.value.cssFamily, v.f.value.family)}">
+		<div class="hairline rounded-[10px] bg-chrome p-4 text-ink" style="font-family:{fam(v.f.value.cssFamily, v.f.value.family)}">
 			<div style="font-size:64px;line-height:1">Aa</div>
 			<div class="mt-3 text-[15px] leading-[22px] break-words">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &amp;?!</div>
 			<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">

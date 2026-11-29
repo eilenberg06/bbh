@@ -11,6 +11,7 @@ import {
 } from "playwright";
 import { addressGuard } from "../address.ts";
 import { startGuardProxy, type GuardProxy } from "../proxy.ts";
+import { guardedGet } from "../fetch.ts";
 // The in-page measuring script, bundled as text so the built server needs no source files.
 import EXTRACT from "./inpage/extract.js?raw";
 
@@ -34,6 +35,9 @@ const EXTRACT_SRC = () => EXTRACT;
 export async function launchBrowser(
   options: LaunchOptions = {},
 ): Promise<Browser> {
+  // Chromium sends loopback addresses past any proxy unless told not to; a guard proxy must see them.
+  if (options.proxy && !options.proxy.bypass?.includes("<-loopback>"))
+    options = { ...options, proxy: { ...options.proxy, bypass: [options.proxy.bypass, "<-loopback>"].filter(Boolean).join(",") } };
   try {
     return await chromium.launch(options);
   } catch {
@@ -229,6 +233,19 @@ export class Session {
   }
 }
 
+/** The picture format a file really is, from its first bytes; "" when it is none of the usual ones. */
+export function sniffImage(buf: Buffer): string {
+  const head = buf.subarray(0, 16);
+  if (head[0] === 0x89 && head.toString("latin1", 1, 4) === "PNG") return "png";
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpg";
+  if (head.toString("latin1", 0, 3) === "GIF") return "gif";
+  if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP") return "webp";
+  if (head.toString("latin1", 4, 8) === "ftyp" && /avi[fs]/.test(head.toString("latin1", 8, 12))) return "avif";
+  if (head[0] === 0 && head[1] === 0 && head[2] === 1 && head[3] === 0) return "ico";
+  if (/^\s*(<\?xml|<svg|<!--)/i.test(buf.subarray(0, 200).toString("utf8")) && buf.subarray(0, 4000).toString("utf8").includes("<svg")) return "svg";
+  return "";
+}
+
 function sniffFont(buf: Buffer): string {
   const sig = buf.subarray(0, 4).toString("latin1");
   if (sig === "wOF2") return "woff2";
@@ -390,7 +407,7 @@ export async function capturePage(
         if (res && res.status() >= 400)
           throw new Error(
             res.status() === 401 || res.status() === 403 || res.status() === 429
-              ? `the site refused the browser (HTTP ${res.status()}); it may keep automated visitors out`
+              ? `the site refused the browser (HTTP ${res.status()}); it may keep automated visitors out. Try again later, or add the site's pages as PDFs or text instead`
               : `the site answered with HTTP ${res.status()}`,
           );
         await page.waitForLoadState("load", { timeout: 12000 }).catch(() => {});
@@ -466,36 +483,17 @@ export async function capturePage(
   }
 }
 
-/** Fetch a URL through the browser itself (same network path and cookies as the crawl), public addresses only. */
-async function browserGet(
-  session: Session,
-  url: string,
-): Promise<{ buf: Buffer; type: string } | null> {
-  const verdict = await session.check(url);
-  if (!verdict.public) {
-    session.refuse(url, verdict.reason);
+/**
+ * One file a page names, fetched by the server (`guardedGet`: public addresses only, every
+ * redirect hop checked, capped and timed). Not through the browser: Chromium turns some pictures
+ * (an .ico served as image/x-icon) into downloads, which a capture's browser does not take.
+ */
+async function browserGet(session: Session, url: string): Promise<{ buf: Buffer; type: string } | null> {
+  if (!/^https?:/i.test(url)) {
+    session.refuse(url, "Only web addresses (http or https) are opened.");
     return null;
   }
-  const page = await session.newPage();
-  try {
-    return await within(page, 30000, "A download", async () => {
-      const res = await page.goto(url, { waitUntil: "commit", timeout: 15000 });
-      if (!res || !res.ok()) return null;
-      const length = Number(res.headers()["content-length"]);
-      if (Number.isFinite(length) && length > MAX_FILE) return null;
-      const sizes = await res
-        .request()
-        .sizes()
-        .catch(() => null);
-      if (!sizes || sizes.responseBodySize > MAX_FILE) return null;
-      const buf = await res.body();
-      return { buf, type: res.headers()["content-type"] || "" };
-    });
-  } catch {
-    return null;
-  } finally {
-    await page.close().catch(() => {});
-  }
+  return guardedGet(url, { max: MAX_FILE, onRefuse: (u, reason) => session.refuse(u, reason) });
 }
 
 /** Download a binary into the run folder. */
@@ -517,9 +515,12 @@ export async function download(
     )
   )
     return null;
-  let ext = (
-    url.split("?")[0].match(/\.(png|jpe?g|webp|avif|gif|svg|ico)$/i)?.[1] || ""
-  ).toLowerCase();
+  // What the bytes are wins over the address: image CDNs send WebP or AVIF under a .png name.
+  let ext =
+    sniffImage(got.buf) ||
+    (
+      url.split("?")[0].match(/\.(png|jpe?g|webp|avif|gif|svg|ico)$/i)?.[1] || ""
+    ).toLowerCase();
   if (!ext)
     ext = ct.includes("svg")
       ? "svg"
@@ -653,6 +654,8 @@ export interface ExtractResult {
     src?: string;
     w: number;
     h: number;
+    nw?: number;
+    nh?: number;
     bg: string;
   }[];
   favicons: { href: string; sizes: string; type: string; rel: string }[];

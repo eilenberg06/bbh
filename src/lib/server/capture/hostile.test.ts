@@ -51,6 +51,8 @@ function routes(req: http.IncomingMessage, res: http.ServerResponse) {
 			return res.writeHead(302, { location: `${inside}/after-redirect` }).end();
 		case '/redirects':
 			return html(page('<img src="/hop" width="300" height="300"><iframe src="/hop"></iframe>', '<link rel="icon" href="/hop">'));
+		case '/leave':
+			return html(page('<p>Off it goes.</p>', `<script>setTimeout(()=>{location.href="${inside}/via-location"},300)</script>`));
 		case '/loop':
 			return res.writeHead(302, { location: '/loop' }).end();
 		case '/big':
@@ -126,7 +128,6 @@ async function capture(url: string) {
 	const started = Date.now();
 	await runBrand(id, { url });
 	const events = readEvents(id).events;
-	if (process.env.H_DEBUG) console.log(url, JSON.stringify(events.filter((e) => e.type === "error" || e.type === "finding").slice(-4)));
 	const runFolder = path.join(dir, 'captures', id);
 	const brandFile = path.join(runFolder, 'brand.json');
 	const files = fs.readdirSync(runFolder, { recursive: true }).map(String);
@@ -180,6 +181,23 @@ live('a capture of a hostile or broken site', () => {
 		const home = await capture(`http://127.0.0.1:${A}/hop`);
 		expect(home.brand).toBeNull();
 		expect(home.error).toMatch(/could not be read: it led on to an address the capture does not open/);
+		expect(internalHits).toEqual([]);
+	});
+
+	it('stays off this machine when a page sends itself there by script', { timeout: 120_000 }, async () => {
+		await capture(`http://127.0.0.1:${A}/leave`);
+		expect(internalHits).toEqual([]);
+	});
+
+	it('follows a real public redirect no further than the public web', { timeout: 120_000 }, async () => {
+		setResolver();
+		try {
+			const r = await capture(`https://postman-echo.com/redirect-to?url=${encodeURIComponent(`http://127.0.0.1:${B}/from-public-redirect`)}`);
+			expect(r.brand).toBeNull();
+			expect(r.error).toMatch(/could not be read: it led on to an address the capture does not open \(127\.0\.0\.1/);
+		} finally {
+			setResolver(async (host) => (host === 'rebind.example' ? ['127.0.0.1'] : ['93.184.216.34']));
+		}
 		expect(internalHits).toEqual([]);
 	});
 

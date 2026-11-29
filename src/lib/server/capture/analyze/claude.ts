@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { askJson, llmAvailable, modelName, type ImageType, type Part } from "../../llm/index.ts";
 import type { Declared } from "./declared";
+import { sniffImage } from "../crawl/crawl.ts";
 
 /**
  * The model that answered the last analysis, for the capture's record. A live binding: `run.ts`
@@ -74,15 +75,23 @@ export async function analyseBrand(input: {
     content.push({ type: "text", text: `Screenshot of ${s.page} (first screen, 1440px wide):` });
     content.push({ type: "image", mediaType: "image/jpeg", data: fs.readFileSync(path.join(input.runDir, s.file)).toString("base64") });
   }
+  const pictures: Part[] = [];
   for (const im of input.images) {
-    const ext = im.file.split(".").pop()!.toLowerCase();
-    const mt: ImageType | null = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : null;
-    if (!mt) continue;
-    const buf = fs.readFileSync(path.join(input.runDir, im.file));
-    if (buf.length > 3_500_000) continue;
-    content.push({ type: "text", text: `Key image from the site${im.alt ? ` (alt: "${im.alt}")` : ""}:` });
-    content.push({ type: "image", mediaType: mt, data: buf.toString("base64") });
+    let buf: Buffer;
+    try {
+      buf = fs.readFileSync(path.join(input.runDir, im.file));
+    } catch {
+      continue;
+    }
+    // The bytes decide, not the name: CDNs send AVIF or WebP under a .jpg address, and a model
+    // refuses the whole request over one picture it cannot read.
+    const kind = sniffImage(buf);
+    const mt: ImageType | null = kind === "png" ? "image/png" : kind === "webp" ? "image/webp" : kind === "gif" ? "image/gif" : kind === "jpg" ? "image/jpeg" : null;
+    if (!mt || buf.length > 3_500_000) continue;
+    pictures.push({ type: "text", text: `Key image from the site${im.alt ? ` (alt: "${im.alt}")` : ""}:` });
+    pictures.push({ type: "image", mediaType: mt, data: buf.toString("base64") });
   }
+  content.push(...pictures);
   const copy = input.copyByPage
     .map((p) => `PAGE ${p.page}\nHeadlines:\n${p.headlines.map((h) => `- ${h}`).join("\n")}\nButtons: ${p.buttons.join(" | ")}\nBody:\n${p.body.map((b) => `- ${b}`).join("\n")}`)
     .join("\n\n");
@@ -103,13 +112,21 @@ Describe this brand for a designer joining the team:
 - brand_name: the brand's name as it writes it.
 Write plainly, no marketing language.`,
   });
-  return structured<Analysis>({
-    label: "capture analysis",
-    system: "You are a senior brand designer auditing a company's live website. You are precise, concrete and allergic to generic descriptions.",
-    content,
-    schema: ANALYSIS_SCHEMA,
-    effort: "low",
-  });
+  const ask = (parts: Part[]) =>
+    structured<Analysis>({
+      label: "capture analysis",
+      system: "You are a senior brand designer auditing a company's live website. You are precise, concrete and allergic to generic descriptions.",
+      content: parts,
+      schema: ANALYSIS_SCHEMA,
+      effort: "low",
+    });
+  try {
+    return await ask(content);
+  } catch (e) {
+    // Once more without the site's own pictures (the screenshots are ours and always readable).
+    if (!pictures.length || !/image|400|invalid/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    return await ask(content.filter((part) => !pictures.includes(part)));
+  }
 }
 
 // ---------------- declared spec from guideline text ----------------

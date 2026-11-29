@@ -11,6 +11,9 @@ import type {
   MotionValue,
   Evidence,
 } from "../types";
+import fs from "fs";
+import path from "path";
+import { fontInfo, familyStem, type FontInfo } from "../fontinfo.ts";
 import { fromKey, toHex, flatten, deltaE, hueFamily, isChromatic, toOklch, parseColor, type RGBA } from "../color";
 
 let idc = 0;
@@ -140,9 +143,12 @@ function assignColorRoles(entries: Entry<ColorValue>[], clusters: ColorCluster[]
     }
     return best;
   };
-  pick(entries, (e) => e.value.usage.background, "background");
+  const bg = pick(entries, (e) => e.value.usage.background, "background");
+  // The text colour is what most running text is set in on the page colour: white text on dark
+  // bands of a light site is not it, so a colour that cannot be read on the page counts for little.
+  // It is picked before the surface, so a dark ink that also fills a band stays the text colour.
+  pick(entries, (e) => e.value.usage.text * (bg && contrast(rgb(e), rgb(bg)) < 3 ? 0.02 : 1), "text");
   pick(entries.filter((e) => !isChromatic(rgb(e))), (e) => e.value.usage.background * (e.value.share > 0.02 ? 1 : 0), "surface");
-  pick(entries, (e) => e.value.usage.text, "text");
   const chroma = entries.filter((e) => isChromatic(rgb(e)));
   const primary = pick(chroma, (e) => (byHex.get(e.value.hex)?.interactive || 0) * 3 + e.value.share, "primary");
   const pH = primary ? toOklch(rgb(primary)).H : null;
@@ -163,6 +169,16 @@ function assignColorRoles(entries: Entry<ColorValue>[], clusters: ColorCluster[]
 }
 
 const fromKeyHex = (hex: string): RGBA => parseColor(hex)!;
+
+const lum = (c: RGBA) => {
+  const f = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+};
+/** WCAG contrast ratio of two colours. */
+export const contrast = (a: RGBA, b: RGBA) => {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
 
 export function familySummary(entries: Entry<ColorValue>[]): string {
   const fam: Record<string, Entry<ColorValue>[]> = {};
@@ -193,15 +209,20 @@ export interface FontFile {
   file: string;
 }
 
-export function mapFontFiles(pages: RawPage[], cssTexts: Map<string, string>, fonts: Map<string, CapturedFont>): FontFile[] {
+/**
+ * The font files the pages registered, per family, weight and style. With `runDir` each file is
+ * read: where the @font-face rule leaves the weight at 400 (as sites do that register every weight
+ * as a family of its own), a static file's own weight and style are taken instead.
+ */
+export function mapFontFiles(pages: RawPage[], cssTexts: Map<string, string>, fonts: Map<string, CapturedFont>, runDir?: string): FontFile[] {
   const faces: { family: string; src: string; weight: string; style: string; base: string }[] = [];
   for (const p of pages) faces.push(...p.fontFaces);
   for (const [base, css] of cssTexts) {
     for (const block of css.match(/@font-face\s*{[^}]*}/g) || []) {
-      const fam = block.match(/font-family\s*:\s*([^;]+);?/)?.[1]?.replace(/["']/g, "").trim();
-      const src = block.match(/src\s*:\s*([^;]+);?/)?.[1];
+      const fam = block.match(/font-family\s*:\s*([^;}]+);?/)?.[1]?.replace(/["']/g, "").trim();
+      const src = block.match(/src\s*:\s*([^;}]+);?/)?.[1];
       if (!fam || !src) continue;
-      faces.push({ family: fam, src, weight: block.match(/font-weight\s*:\s*([^;]+)/)?.[1]?.trim() || "400", style: block.match(/font-style\s*:\s*([^;]+)/)?.[1]?.trim() || "normal", base });
+      faces.push({ family: fam, src, weight: block.match(/font-weight\s*:\s*([^;}]+)/)?.[1]?.trim() || "400", style: block.match(/font-style\s*:\s*([^;}]+)/)?.[1]?.trim() || "normal", base });
     }
   }
   const out: FontFile[] = [];
@@ -216,16 +237,111 @@ export function mapFontFiles(pages: RawPage[], cssTexts: Map<string, string>, fo
       }
       const cap = fonts.get(abs);
       if (cap) {
-        const k = `${f.family}|${f.weight}|${f.style}`;
+        let { weight, style } = f;
+        const info = runDir ? readFontInfo(path.join(runDir, cap.file)) : null;
+        // Only where the rule left the weight at its default: a site that declares 100 or 700 means it.
+        if (info && !info.variable && /^(400|normal)$/.test(weight.trim())) {
+          weight = String(info.weight);
+          if (info.italic) style = "italic";
+        }
+        const k = `${f.family}|${weight}|${style}`;
         if (!seen.has(k)) {
           seen.add(k);
-          out.push({ family: f.family, weight: f.weight, style: f.style, file: cap.file });
+          out.push({ family: f.family, weight, style, file: cap.file });
         }
         break;
       }
     }
   }
   return out;
+}
+
+const infoCache = new Map<string, FontInfo | null>();
+function readFontInfo(file: string): FontInfo | null {
+  if (!infoCache.has(file)) {
+    let info: FontInfo | null = null;
+    try {
+      info = fontInfo(fs.readFileSync(file));
+    } catch {
+      // gone or unreadable
+    }
+    infoCache.set(file, info);
+  }
+  return infoCache.get(file)!;
+}
+
+/**
+ * One typeface registered under several names (a family per weight, the same name in two cases:
+ * "FuturaRS20_EL_Light", "FuturaRS20_EL_Bold", "FuturaRS20_el_light") becomes one family, and each
+ * name's text is counted at the weight its file really has. Rewrites the pages' rendered families,
+ * text styles, buttons and font faces, and the files' family names, in place, before the families
+ * are summed up. Names that differ in more than weight and style words stay apart.
+ */
+export function unifyFamilies(pages: RawPage[], files: FontFile[]): void {
+  const names = new Set<string>();
+  for (const p of pages) {
+    for (const fam of Object.keys(p.fontsUsed)) names.add(fam);
+    for (const s of p.textStyles) names.add(s.family);
+    for (const b of p.buttons) names.add(b.family);
+  }
+  for (const f of files) names.add(f.family);
+  const chars = new Map<string, number>();
+  for (const p of pages) for (const [fam, v] of Object.entries(p.fontsUsed)) chars.set(fam, (chars.get(fam) || 0) + v.chars);
+  const groups = new Map<string, string[]>();
+  for (const n of names) {
+    const { key } = familyStem(n);
+    if (!key) continue;
+    groups.set(key, [...(groups.get(key) || []), n]);
+  }
+  const alias = new Map<string, { family: string; weight?: number; italic?: boolean }>();
+  for (const members of groups.values()) {
+    const stems = members.map((m) => ({ m, ...familyStem(m) }));
+    // Only names that carry a weight or style word are merged (or renamed when alone).
+    if (!stems.some((x) => x.weight !== undefined || x.italic !== undefined)) continue;
+    const lead = [...stems].sort((a, b) => (chars.get(b.m) || 0) - (chars.get(a.m) || 0))[0];
+    for (const x of stems) {
+      // The weight of a name: its one static file, else the word in its name.
+      const own = files.filter((f) => f.family === x.m);
+      const fileWeight = own.length === 1 && /^\d+$/.test(own[0].weight) ? Number(own[0].weight) : undefined;
+      alias.set(x.m, { family: lead.stem, weight: fileWeight ?? x.weight, italic: x.italic || (own.length === 1 && own[0].style === "italic") || undefined });
+    }
+  }
+  if (!alias.size) return;
+  const as = (fam: string, weight: number) => {
+    const a = alias.get(fam);
+    return a ? { family: a.family, weight: a.weight ?? weight } : { family: fam, weight };
+  };
+  for (const p of pages) {
+    const used: RawPage["fontsUsed"] = {};
+    for (const [fam, v] of Object.entries(p.fontsUsed)) {
+      const a = alias.get(fam);
+      const name = a?.family ?? fam;
+      const into = (used[name] ||= { chars: 0, weights: {}, loaded: v.loaded, stack: v.stack });
+      into.chars += v.chars;
+      into.loaded ||= v.loaded;
+      for (const [w, n] of Object.entries(v.weights)) {
+        const real = String(a?.weight ?? w);
+        into.weights[real] = (into.weights[real] || 0) + n;
+      }
+    }
+    p.fontsUsed = used;
+    for (const s of p.textStyles) Object.assign(s, as(s.family, s.weight));
+    for (const b of p.buttons) Object.assign(b, as(b.family, b.weight));
+    for (const f of p.fontFaces) {
+      const a = alias.get(f.family);
+      if (a) {
+        f.family = a.family;
+        if (a.weight) f.weight = String(a.weight);
+      }
+    }
+  }
+  for (const f of files) {
+    const a = alias.get(f.family);
+    if (!a) continue;
+    f.family = a.family;
+    if (a.weight && f.weight === "400") f.weight = String(a.weight);
+    if (a.italic) f.style = "italic";
+  }
 }
 
 export const cssFamilyName = (family: string) => `bo-${family.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
@@ -457,38 +573,70 @@ const EASE_NAMES: Record<string, string> = {
   linear: "linear",
 };
 
+/**
+ * Durations and easings. Transitions (what a hover or a click changes) come first, by how often
+ * they are set; entrance animations (what runs once as the page appears) are their own entries,
+ * role "entrance", so a fade-in on 132 elements does not pass for the site's interaction speed.
+ * Counts in the evidence are per page.
+ */
 export function motionEntries(pages: RawPage[]) {
-  const d = new Map<number, { count: number; props: Record<string, number>; pages: Set<string> }>();
-  const e = new Map<string, { count: number; pages: Set<string> }>();
+  type Acc = { count: number; props: Record<string, number>; pages: Map<string, number> };
+  const d = new Map<number, Acc>();
+  const anim = new Map<number, Acc>();
+  const e = new Map<string, { count: number; pages: Map<string, number> }>();
+  const add = (into: Map<number, Acc>, ms: number, n: number, props: Record<string, number>, page: string) => {
+    const a: Acc = into.get(ms) || { count: 0, props: {}, pages: new Map() };
+    a.count += n;
+    for (const [k, c] of Object.entries(props)) a.props[k] = (a.props[k] || 0) + c;
+    a.pages.set(page, (a.pages.get(page) || 0) + n);
+    into.set(ms, a);
+  };
   for (const p of pages) {
     for (const [ms, v] of Object.entries(p.durations)) {
-      const a = d.get(Number(ms)) || { count: 0, props: {}, pages: new Set() };
-      a.count += v.count;
-      for (const [k, n] of Object.entries(v.props)) a.props[k] = (a.props[k] || 0) + n;
-      a.pages.add(p.url);
-      d.set(Number(ms), a);
+      // Older captures counted animations here as the property "animation".
+      const { animation, ...props } = v.props;
+      const n = v.count - (animation || 0);
+      if (n > 0) add(d, Number(ms), n, props, p.url);
+      if (animation) add(anim, Number(ms), animation, { animation }, p.url);
+    }
+    for (const a of p.animations || []) {
+      if (!(a.duration > 0 && a.duration < 5000) || a.iterations === Infinity || (a.iterations as unknown) === null) continue;
+      add(anim, Math.round(a.duration), 1, { animation: 1 }, p.url);
+      if (a.easing && a.easing !== "linear") {
+        const x = e.get(a.easing) || { count: 0, pages: new Map() };
+        x.count += 0.25; // an entrance easing counts for less than an interaction's
+        x.pages.set(p.url, (x.pages.get(p.url) || 0) + 1);
+        e.set(a.easing, x);
+      }
     }
     for (const [k, n] of Object.entries(p.easings)) {
       if (k === "linear") continue;
-      const a = e.get(k) || { count: 0, pages: new Set() };
+      const a = e.get(k) || { count: 0, pages: new Map() };
       a.count += n;
-      a.pages.add(p.url);
+      a.pages.set(p.url, (a.pages.get(p.url) || 0) + n);
       e.set(k, a);
     }
   }
   const propName = (p: string) => (p === "animation" ? "entrance animations" : p === "all" ? "all properties" : p.replace(/-/g, " "));
-  const durations: Entry<MotionValue>[] = [...d.entries()]
-    .sort((a, b) => b[1].count - a[1].count)
-    .slice(0, 4)
-    .sort((a, b) => a[0] - b[0])
-    .map(([ms, v]) => {
-      const topProp = Object.entries(v.props).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
-      return { id: nid("dur"), value: { value: `${ms}ms`, ms, name: propName(topProp) }, role: ms <= 200 ? "micro" : ms <= 450 ? "standard" : "expressive", source: "observed", confidence: Math.min(0.9, 0.4 + v.count / 60), evidence: [...v.pages].slice(0, 4).map((u) => ({ page: u, where: `transition / animation on ${Object.keys(v.props).slice(0, 3).map(propName).join(", ")}`, count: v.count })) };
-    });
+  const entry = (ms: number, v: Acc, entrance: boolean): Entry<MotionValue> => {
+    const topProp = Object.entries(v.props).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+    return {
+      id: nid("dur"),
+      value: { value: `${ms}ms`, ms, name: entrance ? "entrance animations" : propName(topProp) },
+      role: entrance ? "entrance" : ms <= 200 ? "micro" : ms <= 450 ? "standard" : "expressive",
+      source: "observed",
+      confidence: Math.min(0.9, 0.4 + v.count / 60),
+      evidence: [...v.pages.entries()].slice(0, 4).map(([u, n]) => ({ page: u, where: entrance ? `entrance animation on ${n} element${n === 1 ? "" : "s"}` : `transition on ${Object.keys(v.props).slice(0, 3).map(propName).join(", ")}`, count: n })),
+    };
+  };
+  const top = (m: Map<number, Acc>, n: number) => [...m.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, n);
+  const transitions = top(d, 4).map(([ms, v]) => entry(ms, v, false));
+  const entrances = top(anim, transitions.length >= 3 ? 1 : 2).map(([ms, v]) => entry(ms, v, true));
+  const durations: Entry<MotionValue>[] = [...transitions, ...entrances];
   const easings: Entry<MotionValue>[] = [...e.entries()]
     .sort((a, b) => b[1].count - a[1].count)
     .slice(0, 3)
-    .map(([k, v]) => ({ id: nid("ease"), value: { value: k, name: EASE_NAMES[k] || "custom curve" }, role: "easing", source: "observed", confidence: Math.min(0.9, 0.4 + v.count / 40), evidence: [...v.pages].slice(0, 4).map((u) => ({ page: u, where: "transition-timing-function / animation easing", count: v.count })) }));
+    .map(([k, v]) => ({ id: nid("ease"), value: { value: k, name: EASE_NAMES[k] || "custom curve" }, role: "easing", source: "observed", confidence: Math.min(0.9, 0.4 + v.count / 40), evidence: [...v.pages.entries()].slice(0, 4).map(([u, n]) => ({ page: u, where: "transition-timing-function / animation easing", count: n })) }));
   return { durations, easings };
 }
 
@@ -555,7 +703,10 @@ export function cardEntry(pages: RawPage[]): Entry<CardValue> | null {
       g.pages.add(p.url);
       groups.set(k, g);
     }
-  const score = (g: { c: RawCard; count: number; pages: Set<string> }) => Math.min(g.count, 8) + g.pages.size * 2 + (g.c.radius > 0 ? 3 : 0) + (g.c.borderColor || g.c.shadow ? 3 : 0);
+  // A card has an edge of its own: rounded corners, a border or a shadow. A block that only differs
+  // from the page by its colour (a half-width section, a band) is a card only when nothing else is.
+  const score = (g: { c: RawCard; count: number; pages: Set<string> }) =>
+    Math.min(g.count, 8) + g.pages.size * 2 + (g.c.radius > 0 ? 6 : 0) + (g.c.borderColor || g.c.shadow ? 4 : 0) - (g.c.radius === 0 && !g.c.borderColor && !g.c.shadow ? 8 : 0) - (g.c.w >= 560 && g.c.radius === 0 ? 4 : 0);
   const best = [...groups.values()].sort((a, b) => score(b) - score(a))[0];
   if (!best) return null;
   const c = best.c;

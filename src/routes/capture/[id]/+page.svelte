@@ -22,7 +22,7 @@
 						? ', but reading it failed: read it again there.'
 						: ', being read now.'}
 			</p>
-			<a href={at('/studio')} class="flex h-7 shrink-0 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+			<a href={at('/studio')} class="flex h-7 shrink-0 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-on-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
 				Open the studio
 			</a>
 		{:else}
@@ -33,7 +33,7 @@
 				{#if form?.message}<span class="mt-1 block text-ink" role="alert">{form.message}</span>{/if}
 			</p>
 			<form method="POST" action="?/continue" class="shrink-0">
-				<button class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+				<button class="flex h-7 items-center rounded-[7px] bg-ink px-3 text-[12px] font-medium text-on-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
 					Continue with this brand in the studio
 				</button>
 			</form>

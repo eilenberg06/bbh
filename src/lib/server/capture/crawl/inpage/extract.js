@@ -381,14 +381,9 @@
       const t = anim.effect && anim.effect.getTiming ? anim.effect.getTiming() : null;
       if (!t) continue;
       const d = typeof t.duration === "number" ? t.duration : 0;
+      // Kept apart from the transitions: an entrance animation runs once per element as the page
+      // appears, a transition is how the site answers a hover or a click.
       animations.push({ name: anim.animationName || anim.constructor.name, duration: Math.round(d), easing: t.easing, iterations: t.iterations });
-      if (d > 0 && d < 5000) {
-        const dk = Math.round(d);
-        durations[dk] = durations[dk] || { count: 0, props: {} };
-        durations[dk].count++;
-        durations[dk].props["animation"] = (durations[dk].props["animation"] || 0) + 1;
-        if (t.easing && t.easing !== "linear") easings[t.easing] = (easings[t.easing] || 0) + 1;
-      }
     }
   } catch (e) {}
 
@@ -430,9 +425,32 @@
       const d = dst[idx];
       if (!d || !d.setAttribute) return;
       const cs = getComputedStyle(s);
+      // currentColor means "the text colour around me", which an SVG shown on its own does not
+      // have: write down the colour the site shows it in.
+      for (const attr of ["fill", "stroke", "color", "stop-color", "flood-color"]) {
+        const v = d.getAttribute(attr);
+        if (v && /currentcolor/i.test(v)) d.setAttribute(attr, cs.color);
+      }
       if (s !== svg && cs.fill && cs.fill !== "none" && !cs.fill.startsWith("url")) d.setAttribute("fill", cs.fill);
       if (cs.stroke && cs.stroke !== "none" && !cs.stroke.startsWith("url")) d.setAttribute("stroke", cs.stroke);
     });
+    // <use href="#logo-symbol"> points at a symbol elsewhere in the page (a sprite): copy what it
+    // points at into the logo, or the logo is an empty frame once it leaves the page.
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    const copied = new Set();
+    for (const use of Array.from(clone.querySelectorAll("use"))) {
+      const ref = (use.getAttribute("href") || use.getAttribute("xlink:href") || "").trim();
+      if (!ref.startsWith("#") || copied.has(ref)) continue;
+      copied.add(ref);
+      let target = null;
+      try {
+        target = document.getElementById(ref.slice(1));
+      } catch (e) {}
+      if (target && !clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) defs.appendChild(target.cloneNode(true));
+    }
+    if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
+    // An SVG written inside HTML has no namespace of its own; outside the page it needs one.
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     const r = svg.getBoundingClientRect();
     if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
     clone.removeAttribute("class");
@@ -470,7 +488,7 @@
     const r = el.getBoundingClientRect();
     const bg = effectiveBg(el);
     if (el.tagName.toLowerCase() === "svg") logos.push({ score: s, svg: serializeSvg(el), w: r.width, h: r.height, bg: key(bg) });
-    else logos.push({ score: s, src: el.currentSrc || el.src, w: r.width, h: r.height, bg: key(bg) });
+    else logos.push({ score: s, src: el.currentSrc || el.src, w: r.width, h: r.height, nw: el.naturalWidth || 0, nh: el.naturalHeight || 0, bg: key(bg) });
   }
   logos.sort((a, b) => b.score - a.score);
 

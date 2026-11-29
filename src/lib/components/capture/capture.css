@@ -13,11 +13,28 @@
 	--line-strong: #d4d4d4;
 	--ink: #161616;
 	--ink-2: #555555;
-	--muted: #8a8a8a;
-	--faint: #b8b8b8;
+	/* Both readable on the tiles and the chrome (4.5:1 or more on #f4f4f4). */
+	--muted: #636363;
+	--faint: #707070;
+	--on-ink: #ffffff;
+}
+
+/* ?mode=dark (set by the capture layout): the tool's chrome turns dark; the brand's tiles keep their colours. */
+:root:has(.capture-dark) {
+	--chrome-bg: #141414;
+	--tile: #1d1d1d;
+	--line: #2e2e2e;
+	--line-strong: #3a3a3a;
+	--ink: #ededed;
+	--ink-2: #c2c2c2;
+	--muted: #9e9e9e;
+	--faint: #8f8f8f;
+	--on-ink: #141414;
+	color-scheme: dark;
 }
 
 @theme inline {
+	--color-on-ink: var(--on-ink);
 	--color-chrome: var(--chrome-bg);
 	--color-tile: var(--tile);
 	--color-line: var(--line);

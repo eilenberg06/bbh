@@ -1,16 +1,26 @@
-# bbh
+# Brand studio
 
-Big Berlin Hackathon
+Big Berlin Hack. A place where a company takes its brand from "we have a website and a PDF" or "we have an idea" to a complete, signed-off design system: a public brand kit, files for every tool a team uses, and an MCP server Claude builds with. Many brands share one server; each lives under its own address, `/b/<slug>/...`.
 
-## Voice logo generator (proof of concept)
+## What it does
 
-Talk to an agent about an existing startup or a fresh idea. It asks a few short questions, puts three logo ideas on screen (one of them always a stylised, geometric mark), draws the one you pick, checks its own drawing and redraws it if needed. Once you like it, it offers animation options A to C; you pick some or describe your own, all of them are built at once, and you can improve any of them or approve one.
+In the order a customer meets it:
 
-- **Gradium** turns your speech into text and the agent's replies into speech.
-- **Claude** (Anthropic, `claude-opus-5-5`) is the agent's brain, designs the stylised mark, reviews every drawing, and writes the SVG animation.
-- **F13 Espresso** draws the logo mark as SVG. It draws real things, not logos, so the agent gives it one concrete subject ("a red fox, sitting") and the page sets the company name beside the drawing.
+1. **Sign in by invitation.** Accounts are by invite only. Our team (the admins) makes invite links at `/admin`; the people of a brand invite colleagues from their team page. Everyone signs in with email and password; admins also type a one-time code sent to their phone.
+2. **Start a brand, or bring one.** At `/` a signed-in person sees their brands and starts a new one at `/new` (a name and an address). The brand's start page offers two ways in: "We have a brand" or "We have an idea".
+3. **Collect sources.** Whatever the brand already has: its website (and a brand-guideline site), PDFs, logos, pictures, videos, font files, social profiles, texts. Each is read in the background. A website is opened in a real browser and measured; a PDF gives its text, fonts, named colours and pages; a social profile gives the name, bio, pictures and their colours, and where a login wall stops it, a note says what to upload instead.
+4. **Adopt.** What was read becomes the brand's decisions, each marked with where it came from: the brand's own colours, typefaces, corner radius, surface, motion, logo, and, with a model, the strategy, values, voice and imagery from its words. What the material answers clearly is decided; what it answers unclearly is put up as options; what it does not answer stays open.
+5. **Review with alternatives.** The review lists what is missing, unclear or wrong (text that is hard to read, a font that cannot be loaded, a logo that vanishes on dark, a value every company claims), each with the evidence and ready-made ways out to pick from. A brand from an idea goes through the same decisions with three options at every step: strategy, values, fonts, colours, roundness, surface, motion, voice, imagery, logo.
+6. **The gates, through to sign-off.** The way is cut into gates: Collect, one per decision, Assets, and Sign-off. When everything before it is passed, the person signs the design system off.
+7. **The brand kit.** `/b/<slug>/kit` is the brand as a website: story, logos, colours, typography, voice, imagery, motion, every interface component in the brand's look, the brand at work (landing page, social post, slide, business card), downloads, and how to build with it. It is public once the brand is signed off.
+8. **The exports.** `brand.json`, a shadcn/ui theme, design tokens (W3C, Tokens Studio, CSS, SCSS, Tailwind, Swift, Kotlin, Android), a logo pack with favicons and app icons, component registries for React, Svelte and Vue, plain CSS and HTML, a PDF and Markdown guideline, files for coding agents (`llms.txt`, rules, a Claude skill), and a Claude Design design system.
+9. **Building with it over MCP.** Each brand has a read-only MCP server for coding agents: the design system in one answer, tokens, components, assets, the voice, and checks that say what in a piece of code or copy is off brand.
 
-### Run
+All of this works from the studio (`/b/<slug>/studio`, by clicking or by talking to its own agent) and from Claude over MCP; both use the same tools and the same stored brand.
+
+Also here: the voice logo generator that started the project, at `/voice`. You talk to an agent, it puts three logo ideas on screen, draws the one you pick with F13, reviews its own drawing, and animates it.
+
+## Run it locally
 
 ```bash
 npm install
@@ -20,103 +30,120 @@ npm install
 cp .env.example .env
 ```
 
-Fill in the three keys in `.env`, then:
+```bash
+npx playwright install chromium
+```
+
+The browser is needed for reading websites, videos and social profiles, and for the PDF and picture exports.
+
+### Keys
+
+All are optional; each one only turns on what needs it. `.env.example` describes every variable.
+
+| Variable | What it is for |
+|---|---|
+| `GEMINI_API_KEY` | The model: the studio's agent, reading strategy, values, voice and imagery out of material, the website analysis, reviewing and animating logos, the voice page's agent. With it, a brand from an idea can also get its first pictures (`GEMINI_IMAGE_MODEL`) |
+| `ANTHROPIC_API_KEY` | Claude as the model instead, used only when no Gemini key is set |
+| `ESPRESSO_API_KEY` | F13 Espresso, which draws logo marks. Expires 48 hours after it is issued |
+| `GRADIUM_API_KEY` | Speech, for the voice page and for talking to the studio's agent |
+| `ADMIN_EMAILS` | Our team, as `email:+phone` pairs, comma-separated. These people are admins across all brands |
+| `VONAGE_API_KEY`, `VONAGE_API_SECRET` | Vonage Verify, which sends the admins' sign-in code. Without them no admin can sign in; other accounts are not affected |
+| `MCP_KEY` | A secret that signs upload and capture-file links so they survive a restart. Without it, a new secret each start |
+| `DATA_DIR` | Where everything is stored; default `./data` |
+
+Without any model key the product still works by clicking; the parts that need a model say so.
+
+### The first admin, and invites
+
+1. Put your email and phone in `ADMIN_EMAILS`, and the Vonage key and secret in `.env`.
+2. Start the server:
 
 ```bash
 npm run dev
 ```
 
-Open the page in Chrome, press **Start talking** and allow the microphone. Typing in the text box works too, with or without voice.
+3. Open `http://localhost:5173/signup`, open "On our team? Make your account here.", and make your account with the email from the list. You get a code by SMS; type it in. Your account exists from then on, and every later sign-in asks for a code again.
+4. At `http://localhost:5173/admin`, make an invite link for each customer. They sign up with it.
+5. At `http://localhost:5173/new`, start a brand. Its team page (`/b/<slug>/team`) invites colleagues into it.
 
-### Good to know
-
-- The F13 key expires 48 hours after it was issued.
-- Voice is hands-free but half-duplex: the microphone is muted while the agent thinks or speaks, so you cannot interrupt it yet.
-- Speech-to-text can mishear names ("Brewly" came back as "Browley" in testing). Correct it by voice or type the name.
-- End-of-turn sensitivity is set by three constants at the top of `src/lib/voice.ts`.
-- A logo takes longer now: each drawing is reviewed, and redrawn up to two more times if the reviewer finds problems. The caption shows each drawing and the verdict.
-- The brain runs at low effort to keep turns quick. For faster replies, change `MODEL` (for example to `claude-haiku-5-5`); `MODEL` now lives in `src/lib/server/claude.ts`.
-- If a safety classifier declines a request, the Anthropic API retries it on a fallback model (`fallbacks: "default"` in `src/lib/server/claude.ts`).
-- `/api/gradium-token` hands a speech token to anyone who can reach the server, and `/api/chat` spends your Anthropic credit. Fine locally; add auth before deploying.
-
-### MCP server (proof of concept)
-
-The agent's five tools are also offered over MCP, at `http://localhost:5173/mcp` while the app runs. To add it to Claude Code:
+To try the sign-in without Vonage, run the stand-in in a second terminal. It accepts the key `test-key` and the secret `test-secret`, and its code is always `123456`:
 
 ```bash
-claude mcp add --transport http bbh-logo http://localhost:5173/mcp
+node src/lib/server/accounts/verify-standin.ts 4010
 ```
-
-- Same tools and inputs as the voice agent. They are defined once in `src/lib/server/tools.ts`.
-- `draw_logo` and `animate_logo` wait until the result is ready, then return a preview image and a link to the SVG file. Both can take a minute or more (not yet measured with the real Claude API); if your MCP client gives up earlier, raise its tool timeout.
-- What was drawn is kept in memory only, shared by everyone connected, and gone after a restart. It is separate from the web page.
-- No login, and it spends your Anthropic and F13 credit. It only answers on `localhost`.
-
-### Brand builder for a fresh idea (branch `fresh-design-onboarding`)
-
-Over the same MCP endpoint, Claude can lead you from an idea to a design system: strategy, values, fonts, colours, roundness, surface, motion, tone of voice, imagery, logo. You get three options at every step and pick; the result is a page at `/brand` with exports.
-
-1. Connect the MCP server (see above) and start with the prompt `fresh-brand`. In Claude Code it appears as a slash command of the server.
-2. Bring what you have: notes, a pitch, images, PDFs. Claude reads them first and only asks for what is missing.
-3. Each step puts three options on a page such as `http://localhost:5173/brand/options/colors`. Tell Claude which one you want.
-4. At the end, `http://localhost:5173/brand` shows the brand. From there: `brand.json`, the logo as SVG and PNG, the page as one HTML file, and a shadcn/ui theme you install with
 
 ```bash
-npx shadcn@latest add http://localhost:5173/brand/export/theme.json
+VONAGE_BASE_URL=http://127.0.0.1:4010/v2/verify VONAGE_API_KEY=test-key VONAGE_API_SECRET=test-secret ADMIN_EMAILS=you@example.com:+4915100000000 npm run dev
 ```
 
-- The visual system follows shadcn/ui: its colour roles for light and dark, radius, fonts, shadows.
-- Fonts come from a fixed set of 13 systems. Colours are computed from a brand colour, a harmony and a grey temperature, and checked for contrast.
-- There is one brand at a time, kept in `./data` (or `DATA_DIR`). Starting a new one discards the old one and its logos.
-- Not tried yet in a real MCP client. To host it, see **Deploy on Railway** below.
+Followed on an empty data folder with this stand-in, these steps end with a signed-in admin and one brand at `/b/<slug>/start`.
 
-### Existing brands: capture and Claude Design
+### Production build
 
-For a company that already has clear branding, nothing is built from scratch. The app opens its website and its brand-guideline site in a real browser (Chromium via Playwright). It measures colour, type, shape, motion, logos, imagery and copy, reads the declared guidelines and compares the two. Guideline values win; where the site disagrees, the result holds open questions for the brand team.
+```bash
+npm run build
+```
 
-- **First time locally:** install the browser once with `npx playwright install chromium`. The Docker image already has it.
-- **On the web:** `http://localhost:5173/capture`. Paste `telli.com` and `brand.telli.com`. Progress streams live, then a board shows the brand. Every item opens its evidence: which page, where on it, how often.
-- **Over MCP** (same endpoint as above):
-  - `capture_brand` starts a capture; `get_capture_status` follows it.
-  - `get_captured_brand` returns the result with entry ids; `curate_capture` records the name, exclusions and answers to the open questions.
-  - `export_claude_design` writes a **Claude Design design system**: index, `tokens.json`, `tokens.css`, a README brand book, Button, Card and Cover previews, fonts, logos and imagery. It also returns the exact Artifact tool calls that publish it; `record_asset_uploads` follows the asset uploads.
-- **Export links:** the exported files are downloaded through signed links that expire after a day, because they include the brand's (usually licensed) font files.
-- **Storage:** captures are kept in `DATA_DIR/captures/<id>/`, next to the brand builder's files.
-- **Without `ANTHROPIC_API_KEY`:** tone of voice, the imagery description and Claude's signature moves are left out; the board says so.
+```bash
+ORIGIN=http://localhost:3000 node --env-file=.env build
+```
 
-### Deploy on Railway
+Without `ORIGIN` the server believes it is `https://localhost`, and the addresses in tool replies and exports are wrong.
 
-The `Dockerfile` builds the whole app (voice page, brand builder, capture, MCP) into one container. It's based on Playwright's image, so the capture's Chromium matches `playwright@1.65.1`. `railway.json` tells Railway to use it, checks `/health`, and runs a single instance.
+## Deploy on Railway
 
-1. In Railway, **New Project → Deploy from GitHub repo**, pick this repository and the branch `fresh-design-onboarding`.
-2. **Add a volume** to the service with mount path `/data`. The brand, its logos and all captures live there; without it they are gone after every deployment.
-3. Under **Variables**, set `MCP_KEY` (a long random secret, e.g. `openssl rand -hex 24`), `ANTHROPIC_API_KEY`, and if the voice page and logos are used, `GRADIUM_API_KEY` and `ESPRESSO_API_KEY`. Railway sets `PORT`. `DATA_DIR=/data` is set by the image.
-4. **Settings → Networking → Generate Domain.** The public address comes from Railway's forwarded headers, so `ORIGIN` is not needed.
-5. Give the service at least 1 GB of memory, since a capture runs a full Chromium.
+The `Dockerfile` builds the whole app into one container, on Playwright's image so the browser matches `playwright@1.65.1`. `railway.json` uses it, checks `/health` and runs one instance.
 
-Connect MCP clients to `https://<your-app>.up.railway.app/mcp/<MCP_KEY>`. Plain `/mcp` only answers on localhost.
+1. **New Project, Deploy from GitHub repo**, with this repository.
+2. **Add a volume** mounted at `/data`. Accounts, brands, sources and captures all live there; without it they are gone after every deployment. The image sets `DATA_DIR=/data`.
+3. **Variables:** `ADMIN_EMAILS`, `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `MCP_KEY` (a long random secret, for example from `openssl rand -hex 24`), `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`), and `ESPRESSO_API_KEY` and `GRADIUM_API_KEY` if logos and speech are used. Railway sets `PORT`.
+4. **Settings, Networking, Generate Domain** (or your own domain). The image sets `PROTOCOL_HEADER` and `HOST_HEADER`, so the public address comes from Railway's forwarded headers and `ORIGIN` is not needed. It also sets `ADDRESS_HEADER` and `XFF_DEPTH`, so the sign-in limits count each visitor's own address and not the proxy's.
+5. Give the service at least 1 GB of memory: reading a website or rendering a PDF runs a full Chromium.
 
-- **Claude Code:**
+**Why one instance:** everything is stored as files on the one volume, and the server keeps some state in memory (who is a member of which brand, work that is running, the one-turn-at-a-time rule of each studio, the sign-in limits). A second instance would not see the first one's. Moving to more instances means moving storage to a database first.
 
-  ```bash
-  claude mcp add --transport http bbh https://<your-app>.up.railway.app/mcp/<MCP_KEY>
-  ```
+Nothing has been deployed to Railway yet.
 
-- **claude.ai:** Settings → Connectors → Add custom connector, with the same address.
+## Connect Claude
 
-On a public address the pages (`/`, `/brand`, `/capture`) have no login: anyone who has the address can start a capture or spend your Anthropic and Gradium credit through `/api/chat`. Keep the address to yourself or add auth before sharing it.
+Each brand has two secret MCP addresses, shown on its team page (`/b/<slug>/team`) with Copy and Renew:
 
-### Where things are
+- **Edit:** `https://<your-domain>/b/<slug>/mcp/<edit key>`, every tool. Claude can collect sources, adopt, review, decide and sign off with the person.
+- **Build:** `https://<your-domain>/b/<slug>/mcp/<build key>/build`, read only. For coding agents that build with the brand.
 
-| File | What it does |
+Anyone with an address can use it, so treat it like a password; Renew stops the old one at once. For Claude Code:
+
+```bash
+claude mcp add --transport http my-brand https://<your-domain>/b/<slug>/mcp/<edit key>
+```
+
+In claude.ai, add it as a custom connector with the same address (claude.ai cannot reach a server on `localhost`).
+
+On the edit server, start with the prompt `brand-onboarding`: it asks whether there is a brand already or an idea, and leads from there. `existing-brand` and `fresh-brand` go straight into one way; on the build server, `build-on-brand` starts a piece of work. The method's skills are served too, and the tool `get_guide` returns them for hosts that do not load MCP skills.
+
+No real MCP host has been connected to this version yet.
+
+## Where things are
+
+| Path | What it is |
 |---|---|
-| `src/lib/server/tools.ts` | The tools, shared by the agent and MCP: `show_ideas`, `draw_logo`, `show_animation_ideas`, `animate_logo`, `approve_animation` |
-| `src/lib/server/brain.ts` | Agent prompt and the conversation |
-| `src/lib/server/mcp.ts`, `src/lib/server/board.ts` | MCP server, and the state and work behind it |
-| `src/routes/mcp/` | MCP endpoint and the SVG files it links to |
-| `src/lib/server/logo.ts` | Draw, review and redraw loop; the animator |
-| `src/lib/server/providers/f13.ts` | F13 Espresso call |
-| `src/routes/api/` | `chat`, `logo`, `animate`, `gradium-token` endpoints |
-| `src/lib/voice.ts` | Microphone, speech-to-text, turn detection, speech playback |
-| `src/routes/+page.svelte` | The one page |
-| `src/env.ts` | Declares the three environment variables |
+| `src/hooks.server.ts`, `src/hooks.ts`, `src/lib/brands.ts` | Who is asking, which brand an address names, who may see it |
+| `src/lib/server/brands/` | The brand context, the registry of brands (`meta.json` per brand), the access rules |
+| `src/lib/server/accounts/` | Accounts, sessions, invites, the admin list, the Vonage code step, sign-in limits |
+| `src/routes/` | `/`, `/signin`, `/signup`, `/join`, `/new`, `/account`, `/admin`, `/voice`; the brand routes (`start`, `studio`, `kit`, `brand`, `capture`, `sources`, `upload`, `team`, `mcp`), served under `/b/<slug>/` |
+| `src/lib/server/tools.ts`, `src/lib/server/call.ts` | The shared list of tools, and running one from inside the server |
+| `src/lib/server/intake/` | Sources and their readers (`extractors/`) |
+| `src/lib/server/capture/` | Reading a website with Playwright |
+| `src/lib/server/adopt/` | Turning what was read into decisions (`adopters/`) |
+| `src/lib/server/audit/`, `src/lib/gates.ts` | The review (`rules/`), its tools, the gates and the sign-off |
+| `src/lib/server/brand-tools/`, `src/lib/server/draft.ts` | The step-by-step brand builder |
+| `src/lib/server/exports/`, `src/lib/server/export.ts` | Every export (`formats/`) |
+| `src/lib/server/build/` | The build tools and their MCP server |
+| `src/lib/server/mcp.ts`, `src/lib/server/method.ts`, `skills/` | The MCP server, the method's prompts and skills |
+| `src/lib/server/llm/` | The model layer: Gemini first, Claude second |
+| `src/lib/server/studio/`, `src/lib/components/studio/` | The studio's agent and its panels |
+| `src/lib/components/kit/`, `src/routes/kit/` | The brand kit |
+| `src/lib/server/logo.ts`, `src/lib/server/board.ts`, `src/lib/voice.ts` | The logo pipeline (draw, review, animate) and the voice page's speech |
+| `fixtures/`, `scripts/` | Test brands, and the scripts that run a server against them |
+
+`CLAUDE.md` is the detailed hand-off: how the parts fit, what was decided, and exactly what was tried and what was not.

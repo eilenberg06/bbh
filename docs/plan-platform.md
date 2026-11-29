@@ -1,5 +1,14 @@
 # Plan: the whole way, from "customer starts" to "design system in use"
 
+> **Status: built.** Every package below was built, checked by its agent and merged, followed by
+> two integration passes. Beyond this plan, the decisions further down added the model layer
+> (Gemini first, Claude second), accounts with invites and the admins' Vonage code step, the real
+> gates with the sign-off, generated pictures for a fresh brand, and many brands under
+> `/b/<slug>/...` with secret MCP addresses per brand (designed in `docs/plan-brands.md`). The
+> addresses written below (`/studio`, `/kit`, `/mcp/build`) now live under a brand's prefix, and
+> the open questions at the end are decided. This file is kept as the record of how the work was
+> cut; `CLAUDE.md` has the state, what was tried and what is open.
+
 Built on `fresh-design-onboarding`. That branch already has the brand builder for a fresh idea
 (MCP), the capture of an existing brand's website, the brand page with exports, and the voice logo
 page. This plan joins them into one product and adds what is missing.

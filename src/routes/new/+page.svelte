@@ -24,7 +24,8 @@
 	let edited = $state(Boolean(form?.slug));
 	let busy = $state(false);
 
-	const suggested = $derived(name.trim() ? slugify(name) : '');
+	// A name with nothing for an address in it ("!") suggests nothing: the server says what is missing.
+	const suggested = $derived(slugify(name) !== 'brand' || /brand/i.test(name) ? slugify(name) : '');
 	const shown = $derived(edited ? slug : suggested);
 	const errorOf = (field: string) => (form?.field === field ? form.message : undefined);
 

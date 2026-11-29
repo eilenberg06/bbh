@@ -30,7 +30,7 @@ export type LogoStory = {
 };
 
 /** The versions whose colours differ from the logo's, measured as well. */
-const VERSIONS = ['logo-on-dark.svg', 'logo-mono-black.svg', 'logo-mono-white.svg'];
+const VERSIONS = ['logo-on-light.svg', 'logo-on-dark.svg', 'logo-on-primary.svg', 'logo-mono-black.svg', 'logo-mono-white.svg'];
 
 export const load: PageServerLoad = async ({ parent }) => {
 	const { draft, exports } = await parent();

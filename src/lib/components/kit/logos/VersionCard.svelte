@@ -44,9 +44,14 @@
 			<span>{fileName}</span>
 			{#if version.size}<span>{version.size}</span>{/if}
 		</p>
-		<div class="no-print flex flex-wrap items-center gap-2">
-			<Button {href} download={fileName} variant="outline" size="sm">Download</Button>
-			<CopyButton text="{origin}{href}" label="Copy address" />
-		</div>
+		{#if version.unavailable}
+			<!-- The pack could not make it (a one-colour version of a raster logo): say why, offer nothing broken. -->
+			<p class="text-sm text-muted-foreground"><span class="font-medium text-foreground">Not in the pack:</span> {version.unavailable}</p>
+		{:else}
+			<div class="no-print flex flex-wrap items-center gap-2">
+				<Button {href} download={fileName} variant="outline" size="sm">Download</Button>
+				<CopyButton text="{origin}{href}" label="Copy address" />
+			</div>
+		{/if}
 	</div>
 </article>

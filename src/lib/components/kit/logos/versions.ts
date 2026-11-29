@@ -23,7 +23,9 @@ export type VersionInfo = {
 export const KNOWN: Record<string, VersionInfo> = {
 	'logo.svg': { ground: 'light', use: 'The master file, at any size. Use it wherever SVG works.' },
 	'logo.png': { ground: 'light', size: '1024 wide', use: 'Where SVG does not work: documents, slides, email.' },
+	'logo-on-light.svg': { ground: 'light', use: 'On light backgrounds, with any part that would vanish there set in the text colour.' },
 	'logo-on-dark.svg': { ground: 'dark', use: 'On dark backgrounds and photographs.' },
+	'logo-on-primary.svg': { ground: 'brand', use: 'On the brand colour: the logo as it is where it reads there, else in one colour.' },
 	'logo-mono-black.svg': { ground: 'light', use: 'In one colour: print, stamps, engraving, light backgrounds.' },
 	'logo-mono-white.svg': { ground: 'dark', use: 'In one colour, knocked out of dark or busy backgrounds.' },
 	'favicon.svg': { ground: 'light', use: 'The icon in browser tabs.' },
@@ -49,18 +51,21 @@ const PICTURE = /\.(svg|png|ico|jpe?g|webp|gif)$/i;
 export const available = (entry: ExportEntry | undefined): entry is ExportEntry => Boolean(entry && !entry.unavailable);
 
 /**
- * The versions to show: every known one that is available, in the known order, then any other
- * available export of the logo group (a version added later still appears), without the pack and
- * the animated logo.
+ * The versions to show: every known one in the known order, then any other export of the logo
+ * group (a version added later still appears), without the pack and the animated logo. A version
+ * the pack could not make (a one-colour version of a raster logo) is listed with its reason and
+ * no preview or download, so the page says why it is missing instead of showing a broken tile.
+ * Before the logo itself can be had there is nothing to list.
  */
 export function versionsOf(exports: ExportEntry[]): Version[] {
-	const usable = exports.filter((entry) => available(entry) && entry.file !== PACK && entry.file !== ANIMATED);
-	const known = Object.keys(KNOWN).flatMap((file) => usable.filter((entry) => entry.file === file));
-	const others = usable.filter((entry) => entry.group === 'logo' && !(entry.file in KNOWN));
+	if (!available(exports.find((entry) => entry.file === 'logo.svg')) && !exports.some((entry) => entry.group === 'logo' && available(entry))) return [];
+	const listed = exports.filter((entry) => entry.file !== PACK && entry.file !== ANIMATED && (entry.file in KNOWN || entry.group === 'logo'));
+	const known = Object.keys(KNOWN).flatMap((file) => listed.filter((entry) => entry.file === file));
+	const others = listed.filter((entry) => !(entry.file in KNOWN));
 	return [...known, ...others].map((entry) => ({
 		...entry,
 		...(KNOWN[entry.file] ?? { ground: 'light', use: entry.what }),
-		preview: PICTURE.test(entry.file)
+		preview: available(entry) && PICTURE.test(entry.file)
 	}));
 }
 
@@ -93,9 +98,11 @@ export function headTags(exports: ExportEntry[], absolute: (href: string) => str
  * brand colour the one-colour version that matches the text there comes first.
  */
 export function candidatesFor(ground: Ground, brandTextIsLight: boolean): string[] {
-	if (ground === 'light') return ['logo.svg', 'logo-mono-black.svg'];
+	if (ground === 'light') return ['logo.svg', 'logo-on-light.svg', 'logo-mono-black.svg'];
 	if (ground === 'dark') return ['logo-on-dark.svg', 'logo.svg', 'logo-mono-white.svg'];
-	return brandTextIsLight ? ['logo.svg', 'logo-mono-white.svg', 'logo-mono-black.svg'] : ['logo.svg', 'logo-mono-black.svg', 'logo-mono-white.svg'];
+	// The pack's version made for the brand colour first: it is the logo as it is where that reads.
+	const mono = brandTextIsLight ? ['logo-mono-white.svg', 'logo-mono-black.svg'] : ['logo-mono-black.svg', 'logo-mono-white.svg'];
+	return ['logo-on-primary.svg', 'logo.svg', ...mono];
 }
 
 /** Where a logo is placed on one ground of the Logos page: which file, and the ground it is shown on. */

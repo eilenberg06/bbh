@@ -48,7 +48,7 @@ describe('clear space and smallest size', () => {
 });
 
 describe('versionsOf', () => {
-	it('shows only what can be had, in the known order', () => {
+	it('lists the known versions in order, one that cannot be had with its reason', () => {
 		const exports = [
 			entry('brand.json', undefined, 'data'),
 			entry('logo.png'),
@@ -59,9 +59,11 @@ describe('versionsOf', () => {
 			entry('logos.zip')
 		];
 		const versions = versionsOf(exports);
-		expect(versions.map((v) => v.file)).toEqual(['logo.svg', 'logo.png', 'og-image.png']);
-		expect(versions[2].wide).toBe(true);
-		expect(versions.every((v) => v.preview)).toBe(true);
+		expect(versions.map((v) => v.file)).toEqual(['logo.svg', 'logo.png', 'favicon.ico', 'og-image.png']);
+		expect(versions[3].wide).toBe(true);
+		// One the pack could not make is listed with its reason, without a preview to break.
+		expect(versions[2]).toMatchObject({ unavailable: 'not made yet', preview: false });
+		expect(versions.filter((v) => !v.unavailable).every((v) => v.preview)).toBe(true);
 	});
 
 	it('keeps a logo export it does not know, and leaves other groups out', () => {
@@ -115,6 +117,12 @@ describe('place', () => {
 		const all = { 'logo.svg': reads(0.93, 0.7, 0.03), 'logo-mono-black.svg': reads(1, 0, 0) };
 		const comfortable = { 'logo.svg': reads(0.6, 0.5, 0), 'logo-mono-black.svg': reads(1, 0, 0) };
 		expect(place('light', candidatesFor('light', true), all, ENOUGH, comfortable).file).toBe('logo.svg');
+	});
+
+	it('takes the pack’s version made for the brand colour first, and the one made for light after the logo', () => {
+		const all = { 'logo.svg': reads(0.2, 0, 0.1), 'logo-on-light.svg': reads(1, 0, 0), 'logo-on-primary.svg': reads(0, 0, 1), 'logo-mono-white.svg': reads(0, 1, 1) };
+		expect(place('brand', candidatesFor('brand', true), all, ENOUGH, all).file).toBe('logo-on-primary.svg');
+		expect(place('light', candidatesFor('light', true), all, ENOUGH, all).file).toBe('logo-on-light.svg');
 	});
 
 	it('says so when nothing reads, and moves the logo to the ground where it does', () => {

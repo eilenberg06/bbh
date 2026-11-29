@@ -31,8 +31,8 @@
 				/>
 				<figcaption class="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
 					{size.width} px
-					{#if !size.ok}<span class="rounded-sm bg-destructive/10 px-1 text-destructive">too small</span>{/if}
-					{#if size.width === smallest.screen}<span class="rounded-sm bg-primary/10 px-1 text-primary">smallest</span>{/if}
+					{#if !size.ok}<span class="rounded-sm border border-destructive px-1 text-foreground">too small</span>{/if}
+					{#if size.width === smallest.screen}<span class="rounded-sm border border-primary px-1 text-foreground">smallest</span>{/if}
 				</figcaption>
 			</figure>
 		{/each}

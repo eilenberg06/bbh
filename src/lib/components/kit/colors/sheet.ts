@@ -226,6 +226,22 @@ const PAIRS: { text: Token | 'white'; on: Token; use: string; largeOnly?: boolea
 	{ text: 'ring', on: 'background', use: 'The focus ring (a shape: 3 to 1 is enough)', largeOnly: true }
 ];
 
+/** What a pair from the palette's checks is for, from its roles: "Text on the error colour". */
+function pairUse(text: Token, on: Token): string {
+	const surface: Partial<Record<Token, string>> = {
+		background: 'the page',
+		card: 'a card',
+		popover: 'a menu',
+		primary: 'the brand colour',
+		secondary: 'a secondary fill',
+		accent: 'the accent fill',
+		muted: 'a quiet fill',
+		destructive: 'the error colour'
+	};
+	const what = text.endsWith('foreground') ? (text === 'muted-foreground' ? 'Quiet text' : 'Text') : `--${text}`;
+	return `${what} on ${surface[on] ?? `--${on}`}`;
+}
+
 /**
  * Roughly how much of a screen each role covers; every role not listed counts 1. The same weights
  * as the shares in `brand.json` (`WEIGHT` in `src/lib/server/export.ts`), so the two agree.
@@ -342,11 +358,18 @@ export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet |
 		});
 	}
 
-	const pairs = (mode: Mode): Pair[] =>
-		PAIRS.map(({ text, on, use, largeOnly = false }) => {
+	// The page's own pairs, then every pair the palette checks that is not among them (the palette's
+	// owner adds pairs, such as text on the error red), so the table never falls behind `checks`.
+	const pairs = (mode: Mode): Pair[] => {
+		const listed = new Set(PAIRS.map(({ text, on }) => `${text} ${on}`));
+		const checked = (palette.checks ?? [])
+			.filter((check) => check.mode === mode && !listed.has(`${check.text} ${check.on}`) && listed.add(`${check.text} ${check.on}`))
+			.map(({ text, on }) => ({ text: text as Token | 'white', on, use: pairUse(text, on), largeOnly: false }));
+		return [...PAIRS, ...checked].map(({ text, on, use, largeOnly = false }) => {
 			const ratio = contrastOf(at(mode, text), at(mode, on));
 			return { text, on, use, textCss: at(mode, text), onCss: at(mode, on), ratio, level: levelOf(ratio), largeOnly };
 		});
+	};
 
 	const given = palette.recipe.anchor.toUpperCase();
 	const used = hex(palette.light.primary).toUpperCase();

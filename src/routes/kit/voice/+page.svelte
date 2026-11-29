@@ -90,7 +90,7 @@
 			{/if}
 
 			<Section id="samples" title="In its own words" note="The same three lines every voice is asked to write: a headline, the paragraph under it, and the button that ends it.">
-				<Samples {voice} name={draft.name} />
+				<Samples {voice} name={draft.name} lang={draft.language} />
 				{#if shownReason || from}
 					<p class="mt-6 max-w-[62ch] text-sm/6 text-muted-foreground">
 						{#if shownReason}Picked as “{shownReason.title}”{shownReason.reason ? `: ${shownReason.reason}` : '.'}{/if}
@@ -100,7 +100,7 @@
 			</Section>
 
 			<Section id="rules" title="Rules to write by" note="Each trait of the voice, as a rule, cut into what to do and what not to.">
-				<Rules traits={voice.traits} />
+				<Rules traits={voice.traits} lang={draft.language} />
 			</Section>
 		{/if}
 

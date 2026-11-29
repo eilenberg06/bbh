@@ -61,9 +61,9 @@
 {#if images && videos || sourcesWithMedia.length > 1}
 	<div class="no-print mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
 		{#if images && videos}
-			<button type="button" class={chip(filter === 'all')} aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All <span class="opacity-70">{items.length}</span></button>
-			<button type="button" class={chip(filter === 'image')} aria-pressed={filter === 'image'} onclick={() => (filter = 'image')}>Pictures <span class="opacity-70">{images}</span></button>
-			<button type="button" class={chip(filter === 'video')} aria-pressed={filter === 'video'} onclick={() => (filter = 'video')}>Films <span class="opacity-70">{videos}</span></button>
+			<button type="button" class={chip(filter === 'all')} aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>All <span>{items.length}</span></button>
+			<button type="button" class={chip(filter === 'image')} aria-pressed={filter === 'image'} onclick={() => (filter = 'image')}>Pictures <span>{images}</span></button>
+			<button type="button" class={chip(filter === 'video')} aria-pressed={filter === 'video'} onclick={() => (filter = 'video')}>Films <span>{videos}</span></button>
 		{/if}
 		{#if sourcesWithMedia.length > 1}
 			<label class="ms-auto flex items-center gap-2 text-sm text-muted-foreground">
@@ -86,7 +86,7 @@
 			<figure class="overflow-hidden rounded-lg border-(length:--border-width) border-border bg-card text-card-foreground shadow-sm">
 				<button
 					type="button"
-					class="group relative block w-full cursor-zoom-in bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					class="group relative block w-full cursor-zoom-in bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
 					onclick={() => view(index)}
 					aria-label={`Open ${item.kind === 'video' ? 'film' : 'picture'}: ${item.title}`}
 				>

@@ -17,7 +17,7 @@
 <ul class="grid">
 	{#each scale.steps as step (step.id)}
 		<li class="border-t border-border first:border-t-0">
-			<CopyButton text={stepCss(step, fonts)} class="group grid w-full gap-x-6 gap-y-2 rounded-md px-2 py-4 transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:grid-cols-[11rem_1fr] sm:items-baseline">
+			<CopyButton text={stepCss(step, fonts)} class="group grid w-full gap-x-6 gap-y-2 rounded-md px-2 py-4 transition-colors outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring sm:grid-cols-[11rem_1fr] sm:items-baseline">
 				{#snippet children(copied)}
 					<span class="grid gap-0.5">
 						<span class="flex items-baseline justify-between gap-2 sm:block">

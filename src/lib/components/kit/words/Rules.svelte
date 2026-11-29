@@ -7,12 +7,12 @@
 	 * what to do and what not to (together they are the rule as written, so it is not repeated).
 	 * A side the rule says nothing about is left out, rather than being filled in.
 	 */
-	let { traits }: { traits: Voice['traits'] } = $props();
+	let { traits, lang }: { traits: Voice['traits']; /** The language the rules are written in. */ lang?: string } = $props();
 
 	const rules = $derived(traits.map((trait) => ({ ...trait, ...ruleParts(trait.description) })));
 </script>
 
-<ol class="grid border-b border-border">
+<ol {lang} class="grid border-b border-border">
 	{#each rules as { trait, dos, donts }, i (i)}
 		<li class="grid gap-x-10 gap-y-4 border-t border-border py-8 break-inside-avoid @3xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
 			<div>

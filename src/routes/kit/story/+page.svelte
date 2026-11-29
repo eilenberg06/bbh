@@ -28,6 +28,8 @@
 	const strategyFrom = $derived(whereFrom(draft?.origins?.strategy, data.sources, team()));
 	const valuesFrom = $derived(whereFrom(draft?.origins?.values, data.sources, team()));
 	const values = $derived(draft?.chosen.values ?? []);
+	// The brand's own words are marked with their language, so they are read out and hyphenated right.
+	const lang = $derived(draft?.language);
 	const slug = $derived(fileSlug(draft?.name ?? ''));
 	const story = $derived(draft ? storyText(draft, !team()) : '');
 	const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -82,7 +84,7 @@
 			<Section id="purpose" title="Purpose" note="Why the brand exists, beyond what it sells.">
 				{#if s.purpose}
 					<blockquote class="border-s-2 border-primary ps-5 @3xl:ps-8">
-						<p class="heading max-w-[26ch] text-3xl/[1.15] text-pretty @3xl:text-5xl/[1.08]">{s.purpose}</p>
+						<p {lang} class="heading max-w-[26ch] text-3xl/[1.15] text-pretty @3xl:text-5xl/[1.08]">{s.purpose}</p>
 					</blockquote>
 				{:else}
 					{@render notYet('purpose')}
@@ -92,20 +94,20 @@
 			<Section id="direction" title="Mission, vision, audience" note="What it does every day, the world it works towards, and the people it does it for.">
 				<div class="border-b border-border">
 					<Entry label="Mission">
-						{#if s.mission}<p class="max-w-[60ch] text-xl/8 text-pretty">{s.mission}</p>{:else}{@render notYet('mission')}{/if}
+						{#if s.mission}<p {lang} class="max-w-[60ch] text-xl/8 text-pretty">{s.mission}</p>{:else}{@render notYet('mission')}{/if}
 					</Entry>
 					<Entry label="Vision">
-						{#if s.vision}<p class="max-w-[60ch] text-xl/8 text-pretty">{s.vision}</p>{:else}{@render notYet('vision')}{/if}
+						{#if s.vision}<p {lang} class="max-w-[60ch] text-xl/8 text-pretty">{s.vision}</p>{:else}{@render notYet('vision')}{/if}
 					</Entry>
 					<Entry label="Audience">
-						{#if s.audience}<p class="max-w-[60ch] text-xl/8 text-pretty">{s.audience}</p>{:else}{@render notYet('audience')}{/if}
+						{#if s.audience}<p {lang} class="max-w-[60ch] text-xl/8 text-pretty">{s.audience}</p>{:else}{@render notYet('audience')}{/if}
 					</Entry>
 				</div>
 			</Section>
 
 			<Section id="positioning" title="Positioning" note={team() ? `Where ${draft.name} stands, and next to whom.` : `Where ${draft.name} stands.`}>
 				{#if s.positioning}
-					<p class="max-w-[60ch] text-xl/8 text-pretty">{s.positioning}</p>
+					<p {lang} class="max-w-[60ch] text-xl/8 text-pretty">{s.positioning}</p>
 				{:else}
 					{@render notYet('positioning')}
 				{/if}
@@ -121,7 +123,7 @@
 
 			<Section id="personality" title="Personality" note="If {draft.name} were a person, this is how it would come across.">
 				{#if s.personality?.length}
-					<ul class="flex flex-wrap items-baseline gap-x-8 gap-y-2 @3xl:gap-x-10">
+					<ul {lang} class="flex flex-wrap items-baseline gap-x-8 gap-y-2 @3xl:gap-x-10">
 						{#each s.personality as trait, i (i)}
 							<li class="heading max-w-full min-w-0 text-3xl/tight wrap-break-word hyphens-auto @3xl:text-4xl/tight">{trait}</li>
 						{/each}
@@ -140,7 +142,7 @@
 				{#if draft.stale.includes('values')}
 					<p class="mb-4 text-sm/6 text-muted-foreground">Marked for a second look: the strategy changed after these were approved.</p>
 				{/if}
-				<Values {values} />
+				<Values {values} {lang} />
 			{:else if draft.candidates.length}
 				<Missing title="{draft.candidates.length} candidates are waiting to be approved." view="values" tool="set_values">
 					Five or six of them become the values: {list(draft.candidates.map((candidate) => candidate.value))}.

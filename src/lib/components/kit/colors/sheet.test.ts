@@ -185,3 +185,17 @@ describe('a dark-first brand', () => {
 		expect(colourSheet(fresh)!.brand.find((colour) => colour.token === 'background')!.family).not.toBe('black');
 	});
 });
+
+describe('the contrast pairs', () => {
+	it('show every pair the palette checks, without a fixed list', () => {
+		const palette = { ...fresh.chosen.colors!, checks: [...fresh.chosen.colors!.checks, { mode: 'light' as const, text: 'foreground' as const, on: 'muted' as const, ratio: 1, pass: true }] };
+		const sheet = colourSheet({ ...fresh, chosen: { ...fresh.chosen, colors: palette } })!;
+		const added = sheet.pairs.light.find((pair) => pair.text === 'foreground' && pair.on === 'muted')!;
+		expect(added.use).toBe('Text on a quiet fill');
+		// Measured here, not copied from the check.
+		expect(added.ratio).toBeGreaterThan(4.5);
+		expect(sheet.pairs.dark.some((pair) => pair.text === 'foreground' && pair.on === 'muted')).toBe(false);
+		const keys = sheet.pairs.light.map((pair) => `${pair.text} ${pair.on}`);
+		expect(new Set(keys).size).toBe(keys.length);
+	});
+});

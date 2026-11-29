@@ -24,12 +24,12 @@
 
 <div class="grid gap-8 lg:grid-cols-[3fr_2fr] lg:gap-12">
 	<div class="grid content-start gap-5">
-		<p class="heading text-2xl/[1.25] sm:text-3xl/[1.2]">{imagery.summary}</p>
+		<p lang={draft.language} class="heading text-2xl/[1.25] sm:text-3xl/[1.2]">{imagery.summary}</p>
 		<Origin {draft} area="imagery" {sources} />
 	</div>
 	<div class="grid content-start gap-6">
 		{#if imagery.attributes.length}
-			<ol class="grid">
+			<ol lang={draft.language} class="grid">
 				{#each imagery.attributes as attribute, i (i)}
 					<li class="flex items-baseline gap-3 border-t border-border py-2.5">
 						<span class="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>

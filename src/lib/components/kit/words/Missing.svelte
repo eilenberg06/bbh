@@ -43,7 +43,7 @@
 		{#if children}<div class="mt-2 max-w-[62ch] text-base/7 text-pretty text-muted-foreground">{@render children()}</div>{/if}
 		{#if team()}<p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
 			<a
-				class="no-print inline-flex h-9 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+				class="no-print inline-flex h-9 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 				{href}>{where}</a
 			>
 			{#if tool}

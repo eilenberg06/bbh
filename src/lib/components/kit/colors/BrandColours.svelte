@@ -35,7 +35,7 @@
 					>
 						<span class="flex items-start justify-between gap-2">
 							<span class="heading text-xl/tight">{colour.name}</span>
-							<span class="eyebrow opacity-75">{NAMES[own]}</span>
+							<span class="eyebrow">{NAMES[own]}</span>
 						</span>
 						<span class="font-mono text-sm" aria-live="polite">{copied ? 'Copied' : colour[own].hex}</span>
 					</span>
@@ -44,7 +44,7 @@
 			<CopyButton text={colour[other].hex} class="block w-full">
 				{#snippet children(copied)}
 					<span class="flex h-11 items-center justify-between gap-2 px-4 [print-color-adjust:exact]" style:background-color={colour[other].css} style:color={colour.ink[other]}>
-						<span class="eyebrow opacity-75">{NAMES[other]}</span>
+						<span class="eyebrow">{NAMES[other]}</span>
 						<span class="font-mono text-xs" aria-live="polite">{copied ? 'Copied' : colour[other].hex}</span>
 					</span>
 				{/snippet}

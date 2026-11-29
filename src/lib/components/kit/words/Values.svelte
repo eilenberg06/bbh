@@ -6,7 +6,7 @@
 	 * it means in a readable measure, its keywords set small. A real table on wide screens; on a
 	 * phone each value becomes a block of its own instead of scrolling sideways.
 	 */
-	let { values }: { values: Value[] } = $props();
+	let { values, lang }: { values: Value[]; /** The language the values are written in. */ lang?: string } = $props();
 </script>
 
 <table class="block w-full border-collapse text-start @3xl:table">
@@ -19,7 +19,7 @@
 			<th class="w-[24%] pb-3 text-start font-medium" scope="col">Keywords</th>
 		</tr>
 	</thead>
-	<tbody class="block @3xl:table-row-group">
+	<tbody {lang} class="block @3xl:table-row-group">
 		{#each values as { value, meaning, keywords }, i (i)}
 			<tr class="block border-t border-border py-5 break-inside-avoid @3xl:table-row @3xl:py-0">
 				<td class="block align-baseline font-mono text-xs text-muted-foreground tabular-nums @3xl:table-cell @3xl:py-6">{String(i + 1).padStart(2, '0')}</td>

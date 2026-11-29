@@ -36,6 +36,7 @@
 			<div class="grid gap-1 md:grid-cols-[7rem_1fr] md:gap-6">
 				<span class="eyebrow pt-[0.35em] text-muted-foreground">{s.name}</span>
 				<p
+					lang={draft.language}
 					class={['min-w-0 break-words text-pretty', line.id === 'caption' ? 'text-muted-foreground uppercase' : '', s.role === 'body' ? 'max-w-[65ch]' : line.id === 'display' ? 'max-w-[20ch]' : 'max-w-[34ch]']}
 					style="{styleOfStep(s)}{line.id === 'caption' ? ';letter-spacing:0.06em' : ''}"
 				>

@@ -119,5 +119,7 @@ export const QUOTA = {
 		const set = Number.parseInt(text ?? '', 10);
 		return Number.isFinite(set) && set > 0 ? set : 10;
 	},
-	openInvitesPerBrand: 20
+	openInvitesPerBrand: 20,
+	/** New accounts the brand invites of one account may bring in a day (each invite opens a sign-up). */
+	newAccountsPerDay: 20
 };

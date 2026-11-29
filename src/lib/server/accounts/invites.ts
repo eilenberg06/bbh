@@ -13,7 +13,8 @@ import { JsonFile } from './json-file.ts';
  */
 
 export const INVITE_DAYS = 14;
-const INVITE_MS = INVITE_DAYS * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INVITE_MS = INVITE_DAYS * DAY_MS;
 
 export type Invite = {
 	id: string;
@@ -34,11 +35,14 @@ export type Invite = {
 	 * brand, or who left it, must not be added back by the invite they once came with.
 	 */
 	joinedAt?: number;
+	/** Set when the invite made a new account (not when someone with an account joined with it), for the daily limit. */
+	newAccount?: true;
 	revokedAt?: number;
 };
 
 export type InviteState = 'open' | 'used' | 'expired' | 'revoked';
-export type InviteRefusal = 'unknown' | Exclude<InviteState, 'open'>;
+/** `minted`: the invite's maker has brought in as many new accounts today as one account may. */
+export type InviteRefusal = 'unknown' | Exclude<InviteState, 'open'> | 'minted';
 export type InviteCheck = { ok: true; invite: Invite } | { ok: false; reason: InviteRefusal };
 
 type Invites = { invites: Invite[] };
@@ -60,7 +64,23 @@ export const inviteLink = (origin: string, token: string) => `${origin}/signup?i
  * Makes an invite. The token is returned this once and exists nowhere else afterwards: show the
  * link to the person who made it, and do not store it.
  */
-export async function createInvite(input: { createdBy: string; email?: string; brand?: string }): Promise<{ token: string; invite: Invite }> {
+/** `createInvite` with an `openLimit` the brand has reached: it holds that many open invites already. */
+export class InviteLimitReached extends Error {
+	constructor(readonly limit: number) {
+		super(`This brand has ${limit} open invites already.`);
+	}
+}
+
+/**
+ * `openLimit`: how many open invites the brand may hold, counted in the same step that adds this
+ * one, so invites asked for at once cannot pass it together (throws `InviteLimitReached`).
+ */
+export async function createInvite(input: {
+	createdBy: string;
+	email?: string;
+	brand?: string;
+	openLimit?: number;
+}): Promise<{ token: string; invite: Invite }> {
 	const token = randomBytes(24).toString('base64url');
 	const now = Date.now();
 	const invite: Invite = {
@@ -72,7 +92,13 @@ export async function createInvite(input: { createdBy: string; email?: string; b
 		...(input.email?.trim() ? { email: normalizeEmail(input.email) } : {}),
 		...(input.brand !== undefined ? { brand: input.brand } : {})
 	};
-	await invitesFile.update((all) => void all.invites.push(invite));
+	await invitesFile.update((all) => {
+		if (input.openLimit !== undefined) {
+			const open = all.invites.filter((one) => one.brand === input.brand && stateOf(one, now) === 'open').length;
+			if (open >= input.openLimit) throw new InviteLimitReached(input.openLimit);
+		}
+		all.invites.push(invite);
+	});
 	return { token, invite };
 }
 
@@ -97,13 +123,22 @@ export async function readInvite(token: string | null | undefined): Promise<Invi
  * Uses an invite for an account, once: of two sign-ups with one link at the same moment, only one
  * gets it. Returns the invite (with its `brand`) on success.
  */
-export async function useInvite(token: string, accountId: string): Promise<InviteCheck> {
+export async function useInvite(token: string, accountId: string, options: { newAccount?: { perDay?: number } } = {}): Promise<InviteCheck> {
 	const now = Date.now();
-	return invitesFile.update((all) => {
+	return invitesFile.update((all): InviteCheck => {
 		const found = find(all, token);
 		const checked = check(found, now);
-		if (checked.ok) Object.assign(checked.invite, { usedAt: now, usedBy: accountId });
-		return checked.ok ? { ok: true, invite: { ...checked.invite } } : checked;
+		if (!checked.ok) return checked;
+		const limit = options.newAccount?.perDay;
+		// Counted in the same step that uses the invite: sign-ups sent at once cannot pass the limit together.
+		if (limit !== undefined) {
+			const today = all.invites.filter(
+				(one) => one.createdBy === checked.invite.createdBy && one.newAccount && (one.usedAt ?? 0) > now - DAY_MS
+			).length;
+			if (today >= limit) return { ok: false, reason: 'minted' };
+		}
+		Object.assign(checked.invite, { usedAt: now, usedBy: accountId, ...(options.newAccount ? { newAccount: true } : {}) });
+		return { ok: true, invite: { ...checked.invite } };
 	});
 }
 
@@ -114,6 +149,7 @@ export async function releaseInvite(token: string, accountId: string): Promise<v
 		if (found?.usedBy === accountId) {
 			delete found.usedAt;
 			delete found.usedBy;
+			delete found.newAccount;
 		}
 	});
 }
@@ -153,5 +189,6 @@ export const INVITE_REFUSED: Record<InviteRefusal | 'missing', string> = {
 	unknown: 'This invite link is not valid. Check that you copied all of it, or ask for a new one.',
 	expired: `This invite has run out (invites last ${INVITE_DAYS} days). Ask for a new one.`,
 	used: 'This invite has already been used. If you used it, sign in instead.',
-	revoked: 'This invite was withdrawn. Ask for a new one.'
+	revoked: 'This invite was withdrawn. Ask for a new one.',
+	minted: 'The person who invited you has brought in as many new accounts today as one account may. Try again tomorrow, or ask our team.'
 };

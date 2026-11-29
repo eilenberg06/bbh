@@ -6,7 +6,7 @@
  * and holds no scripts, event attributes or outside references.
  */
 import type { HTMLAttributes } from "vue"
-import { computed, useId } from "vue"
+import { computed } from "vue"
 import { brand } from "@/lib/brand-content"
 import { cn } from "@/lib/utils"
 
@@ -41,9 +41,14 @@ const props = withDefaults(
   { variant: "auto", showName: false },
 )
 
-// useId is unique per instance; ids in an SVG want letters, digits and dashes only.
-const id = (useId() ?? "logo").replace(/[^a-zA-Z0-9_-]/g, "")
-const drawing = (svg: string, copy: string) => svg.replaceAll("__bl__", `bl-${id}-${copy}-`)
+// The drawing as a picture (a data: address), never as markup on the page. The one-colour
+// version is a mask the current text colour shows through.
+const picture = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll("__bl__", "bl-"))}`
+const drawing = (svg: string) => {
+  const src = picture(svg)
+  const mono = svg === LOGO?.mono
+  return { src, mono, mask: `url("${src}") center / contain no-repeat` }
+}
 
 // Which drawing shows in light mode and which in dark: a dark logo turns to one colour in dark
 // mode, a light one in light mode.
@@ -55,10 +60,10 @@ const dark = computed(() =>
 )
 const marks = computed(() => {
   if (!LOGO) return []
-  if (light.value === dark.value) return [{ key: "a", svg: drawing(LOGO[light.value], "a"), class: "" }]
+  if (light.value === dark.value) return [{ key: "a", ...drawing(LOGO[light.value]), class: "" }]
   return [
-    { key: "l", svg: drawing(LOGO[light.value], "l"), class: "dark:hidden" },
-    { key: "d", svg: drawing(LOGO[dark.value], "d"), class: "hidden dark:block" },
+    { key: "l", ...drawing(LOGO[light.value]), class: "dark:hidden" },
+    { key: "d", ...drawing(LOGO[dark.value]), class: "hidden dark:block" },
   ]
 })
 </script>
@@ -80,15 +85,24 @@ const marks = computed(() => {
     :aria-label="props.showName ? undefined : brand.name"
     :class="cn('inline-flex h-8 items-center gap-[0.4em] text-2xl', props.class)"
   >
-    <!-- Only the logo that was checked at export time is ever put in here. -->
-    <span
-      v-for="mark in marks"
-      :key="mark.key"
-      aria-hidden="true"
-      :class="cn('block h-full shrink-0 [&>svg]:block [&>svg]:size-full', mark.class)"
-      :style="{ aspectRatio: LOGO.ratio }"
-      v-html="mark.svg"
-    />
+    <!-- An <img> of the checked drawing, or for one colour a mask the text colour shows through:
+         nothing in the file is ever markup on the page. -->
+    <template v-for="mark in marks" :key="mark.key">
+      <span
+        v-if="mark.mono"
+        aria-hidden="true"
+        :class="cn('block h-full shrink-0 bg-current', mark.class)"
+        :style="{ aspectRatio: LOGO.ratio, mask: mark.mask, WebkitMask: mark.mask }"
+      />
+      <img
+        v-else
+        alt=""
+        aria-hidden="true"
+        :src="mark.src"
+        :class="cn('block h-full w-auto shrink-0', mark.class)"
+        :style="{ aspectRatio: LOGO.ratio }"
+      >
+    </template>
     <span
       v-if="props.showName && !LOGO.named"
       :class="cn('font-heading leading-none font-semibold tracking-tight whitespace-nowrap', props.nameClass)"

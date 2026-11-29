@@ -337,9 +337,22 @@ function resvg(svg: string, options: Omit<ResvgRenderOptions, 'font'> = {}, file
 	});
 }
 
-/** Renders an SVG to PNG at a given width (height follows), transparent unless the SVG paints a background. */
-export function renderPng(svg: string, width: number, files?: FontFile[]): Uint8Array {
-	return resvg(svg, { fitTo: { mode: 'width', value: width } }, files).render().asPng();
+/**
+ * Renders an SVG to PNG with its longer side `size` pixels (the other follows), transparent unless
+ * the SVG paints a background. The longer side, not the width: a logo one unit wide and three
+ * hundred tall fitted by its width would be a picture of 1024 by 307,200 pixels, gigabytes for
+ * one request.
+ */
+export function renderPng(svg: string, size: number, files?: FontFile[]): Uint8Array {
+	// The proportions from the root's own size or view box; parsing the drawing a second time only
+	// when it names neither.
+	const root = attrsOf(svg.match(/<svg\b[^>]*>/)?.[0]?.slice(4) ?? '');
+	const box = get(root, 'viewBox')?.trim().split(/[\s,]+/).map(Number);
+	const width = num(get(root, 'width')) ?? (box?.length === 4 ? box[2] : undefined);
+	const height = num(get(root, 'height')) ?? (box?.length === 4 ? box[3] : undefined);
+	const natural = width && height && width > 0 && height > 0 ? { width, height } : resvg(svg, {}, files);
+	const tall = natural.height > natural.width;
+	return resvg(svg, { fitTo: tall ? { mode: 'height', value: size } : { mode: 'width', value: size } }, files).render().asPng();
 }
 
 /** The area the drawing actually covers, in the logo's own units, strokes included. */
@@ -566,6 +579,10 @@ const readsOn = (art: Art, ground: string, needed = READABLE, asItIs = false) =>
 /** The share of a version that may merge into its ground by `onGround`'s measure (the reviewer's figure). */
 const MAY_MERGE = 0.08;
 
+/** The brand's own logo on its own light page ground: this contrast over this share of its area (see `groundVersion`). */
+const OWN_LIGHT = 1.8;
+const OWN_LIGHT_AREA = 0.85;
+
 /** The contrast the version for the dark ground needs: dark modes are read in dim rooms, and greys there look muted. */
 const DARK_READABLE = 4.5;
 
@@ -615,8 +632,12 @@ export function groundVersion(
 	art: Art,
 	ground: string,
 	ink: string,
-	needed = READABLE
+	needed = READABLE,
+	ownLight = false
 ): { art?: Art; how?: 'as is' | 'inked' | 'mono'; unavailable?: string } {
+	// The rule every part shares: the brand's own logo reads on its own light page when 85% of its
+	// area differs from the ground by 1.8 to 1 or more, so a vivid orange mark on cream stays itself.
+	if (ownLight && readability(art, ground, OWN_LIGHT).area >= OWN_LIGHT_AREA) return { art, how: 'as is' };
 	if (readsOn(art, ground, needed, true)) return { art, how: 'as is' };
 	if (isRaster(art))
 		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on ${ground}: ask for the vector original (SVG)` };
@@ -674,7 +695,7 @@ export function forLightGround(svg: string, colors: Palette): string {
 	try {
 		const art = parseArt(svg);
 		const { light, onLight } = grounds(colors);
-		const version = groundVersion(art, light, onLight);
+		const version = groundVersion(art, light, onLight, READABLE, true);
 		return version.art && version.how !== 'as is' ? serialize(version.art) : svg;
 	} catch {
 		return svg;
@@ -702,7 +723,7 @@ export function variantGaps(svg: string, colors: Palette): Partial<Record<Varian
 	}
 	const forDark = groundVersion(art, dark, onDark, DARK_READABLE);
 	if (forDark.unavailable) out['logo-on-dark.svg'] = forDark.unavailable;
-	const forLight = groundVersion(art, light, onLight);
+	const forLight = groundVersion(art, light, onLight, READABLE, true);
 	if (forLight.unavailable) out['logo-on-light.svg'] = forLight.unavailable;
 	const forPrimary = primaryVersion(art, colors);
 	if (forPrimary.unavailable) out['logo-on-primary.svg'] = forPrimary.unavailable;
@@ -1084,7 +1105,7 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		['logo-on-dark.svg', ground.dark, ground.onDark, DARK_READABLE],
 		['logo-on-light.svg', ground.light, ground.onLight, READABLE]
 	] as const) {
-		const version = groundVersion(art, against, ink, needed);
+		const version = groundVersion(art, against, ink, needed, file === 'logo-on-light.svg');
 		if (version.art) out[file] = groundFile(version.art, file === 'logo-on-dark.svg' ? 'dark' : 'light');
 		else leave(file, version.unavailable!);
 	}

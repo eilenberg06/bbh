@@ -81,3 +81,18 @@ describe('a logo that sets the name itself', () => {
 		expect(inlineLogo(mark, 'Lumen & Rye')?.named).toBe(false);
 	});
 });
+
+describe('the logo components put the drawing in as a picture', () => {
+	it('never as markup: no innerHTML, v-html, {@html} or dangerouslySetInnerHTML, a data: address instead', () => {
+		for (const file of [
+			'src/lib/server/exports/react/templates/brand-logo.tsx.txt',
+			'src/lib/server/exports/frameworks/svelte/brand-logo.svelte.txt',
+			'src/lib/server/exports/frameworks/vue/BrandLogo.vue.txt',
+			'src/lib/server/exports/frameworks/html/brand-logo.js.txt'
+		]) {
+			const code = readFileSync(file, 'utf8');
+			expect(code, file).not.toMatch(/innerHTML|v-html|\{@html|dangerouslySetInnerHTML/);
+			expect(code, file).toContain('data:image/svg+xml;charset=utf-8,');
+		}
+	});
+});

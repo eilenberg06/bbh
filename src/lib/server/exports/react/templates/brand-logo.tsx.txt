@@ -37,16 +37,30 @@ export type BrandLogoProps = Omit<React.ComponentProps<"span">, "children"> & {
   nameClassName?: string
 }
 
+/**
+ * The drawing as a picture, never as markup on the page: an <img> of a data: address, so nothing
+ * in the file can reach the page around it. The one-colour version is a mask the current text
+ * colour shows through, so it still follows `text-*` classes.
+ */
 function Drawing({ svg, className }: { svg: string; className?: string }) {
-  // useId gives ":r1:" or "«r1»"; ids in an SVG want letters, digits and dashes only.
-  const id = React.useId().replace(/[^a-zA-Z0-9_-]/g, "")
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll("__bl__", "bl-"))}`
+  if (svg === LOGO?.mono) {
+    const mask = `url("${src}") center / contain no-repeat`
+    return (
+      <span
+        aria-hidden="true"
+        className={cn("block h-full shrink-0 bg-current", className)}
+        style={{ aspectRatio: LOGO?.ratio, mask, WebkitMask: mask }}
+      />
+    )
+  }
   return (
-    <span
+    <img
+      alt=""
       aria-hidden="true"
-      className={cn("block h-full shrink-0 [&>svg]:block [&>svg]:size-full", className)}
+      src={src}
+      className={cn("block h-full w-auto shrink-0", className)}
       style={{ aspectRatio: LOGO?.ratio }}
-      // Only the logo that was checked at export time is ever put in here.
-      dangerouslySetInnerHTML={{ __html: svg.replaceAll("__bl__", `bl-${id}-`) }}
     />
   )
 }

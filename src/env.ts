@@ -78,7 +78,7 @@ export const variables = defineEnvVars({
 	},
 	CAPTURE_ALLOW_LOCAL: {
 		schema: optional,
-		description: 'Tests only, never on a server customers use: 1 lets captures and social profiles open loopback and private addresses (the local fixture site). Off: only public addresses'
+		description: 'Tests only, never on a server customers use: 1 lets a capture open loopback on the ports of its own start and guideline addresses (the local fixture site); a list of ports (4173,4174) opens exactly those. Other private addresses stay closed. Off: only public addresses'
 	},
 	CHROMIUM_PATH: {
 		schema: optional,

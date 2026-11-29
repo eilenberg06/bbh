@@ -6,7 +6,7 @@ import { MAX_TEXT } from '../extract.ts';
 import { runDir } from '../../capture/runs.ts';
 import { captureEnded, captureState, startCapture } from '../../capture/tools.ts';
 import { buildExtract } from '../website/extract.ts';
-import { checkOpenable } from '../address.ts';
+import { isPublicAddress } from '../../capture/address.ts';
 import { plainReason } from '../website/failure.ts';
 
 /**
@@ -36,7 +36,13 @@ export const extractor: Extractor = {
 		let id: string;
 		if (source.captureId && (given?.state === 'running' || given?.state === 'done')) id = source.captureId;
 		else {
-			for (const address of [source.url, source.guidelineUrl]) if (address) await checkOpenable(address);
+			// The same check the capture makes, so both say the same thing and both let a test run's
+			// own local site through (`CAPTURE_ALLOW_LOCAL`). Made here too so nothing starts first.
+			const own = [source.url, source.guidelineUrl].filter(Boolean) as string[];
+			for (const address of own) {
+				const verdict = await isPublicAddress(address, own);
+				if (!verdict.public) throw new Error(address === source.url ? verdict.reason : `The guideline address: ${verdict.reason}`);
+			}
 			id = startCapture(source.url, source.guidelineUrl);
 			await context.patch({ captureId: id });
 		}

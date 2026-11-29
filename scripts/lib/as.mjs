@@ -24,6 +24,8 @@ export function asFetch(address, init = {}) {
 	const url = /^https?:/.test(address) ? address : `${brand}${address}`;
 	const headers = new Headers(rest.headers);
 	if (cookie) headers.set('cookie', cookie);
+	// A change sent with a session must come from this site: say so, as a browser would.
+	if (rest.method && !/^(GET|HEAD)$/i.test(rest.method) && !headers.has('origin')) headers.set('origin', new URL(url).origin);
 	return fetch(url, { ...rest, headers });
 }
 

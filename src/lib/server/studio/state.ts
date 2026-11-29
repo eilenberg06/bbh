@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { converter } from 'culori';
 import { nextStep, type Draft } from '#lib/brand.ts';
 import { completeness, gateStates } from '#lib/gates.ts';
-import type { BoardView, StudioState } from '#lib/studio.ts';
-import type { LogoGrounds } from '#lib/studio/logo.ts';
+import type { BoardView, LogoGrounds, StudioState } from '#lib/studio.ts';
 import { audit } from '../audit/index.ts';
 import { board, file } from '../board.ts';
 import { guide, loadDraft } from '../draft.ts';
@@ -89,6 +88,15 @@ async function logoAddress(n: number | undefined): Promise<string | null> {
 	}
 }
 
+/**
+ * Where the work is: the next undecided step, or, once everything is decided, the first decision
+ * marked for a second look (as `guide()` in `draft.ts` says it), before Finish.
+ */
+export function nextOf(draft: Draft): StudioState['next'] {
+	const next = nextStep(draft);
+	return next === 'done' && draft.stale?.length ? draft.stale[0] : next;
+}
+
 export async function studioState(): Promise<StudioState> {
 	const draft = (await loadDraft()) ?? null;
 	const sources = await listSources();
@@ -99,7 +107,7 @@ export async function studioState(): Promise<StudioState> {
 		findings,
 		gates: draft ? gateStates(draft, findings, sources) : [],
 		completeness: draft ? completeness(draft, findings, sources) : 0,
-		next: draft ? nextStep(draft) : 'start',
+		next: draft ? nextOf(draft) : 'start',
 		guide: guide(draft ?? undefined, { sources, findings }),
 		board: await boardView(draft).catch(() => ({ ideas: [], logos: [] })),
 		logo: await logoAddress(draft?.chosen.logo),

@@ -1,5 +1,5 @@
 import { VIEW_NAMES, type View } from '#lib/studio.ts';
-import type { ShownMessage } from '#lib/studio/chat.ts';
+import type { ShownMessage } from '#lib/studio.ts';
 import { audit } from '../audit/index.ts';
 import { loadDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
@@ -151,7 +151,7 @@ export function guardFor(name: string, input: Record<string, unknown>, said: str
 
 /** What the model is told about a call that now waits for the person. */
 export const waitingNote = (sentence: string) =>
-	`Not run: this waits for the person. The chat shows them “${sentence}” with “Do it” and “No”; you will hear the answer at the start of the next turn. Do not call it again and do not say it is done. Say in a few words that it waits for their click.`;
+	`Not run: this waits for the person. The chat shows them “${sentence}” with “Do it” and “No”; you will hear the answer at the start of the next turn. Do not call it again and do not say it is done. Say in a few words that it waits for their click on the card below your reply.`;
 
 /** What the model hears at the next turn about the person's answer. */
 export function answeredNote(entry: { tool: string; sentence: string; state: string; outcome?: string }): string {

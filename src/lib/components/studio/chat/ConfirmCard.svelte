@@ -4,7 +4,7 @@
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import type { Confirmation } from '#lib/studio/chat.ts';
+	import type { Confirmation } from '#lib/studio.ts';
 
 	/**
 	 * A call the assistant may not make on its own (publishing, removing, choosing for the person;

@@ -5,7 +5,7 @@
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import type { ShownLogo } from '#lib/studio/logo.ts';
+	import type { BoardLogo } from '#lib/studio.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import Backdrops from './logo/Backdrops.svelte';
 	import Ideas from './logo/Ideas.svelte';
@@ -78,7 +78,7 @@
 					{look}
 					name={imported(chosen) ? undefined : draft.name}
 					size="sm"
-					grounds={chosen as ShownLogo}
+					grounds={chosen}
 				/>
 			{:else if chosenN !== undefined}
 				<p class="text-sm text-muted-foreground">Logo {chosenN} is on record, but its drawing is not on the board any more. Choose another below.</p>

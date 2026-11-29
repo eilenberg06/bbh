@@ -1,6 +1,5 @@
 import type { NewSourceRequest } from './requests.ts';
-import type { ChatEvent, ChatHistory, ConfirmResult, ShownMessage } from './chat.ts';
-import { viewFor, type ActResult, type StudioState, type View } from '../studio.ts';
+import { viewFor, type ActResult, type ChatEvent, type ChatHistory, type ConfirmResult, type ShownMessage, type StudioState, type View } from '../studio.ts';
 import type { Source } from '../intake.ts';
 import { at } from '../at.ts';
 // The one place that turns a tool's reply, written for a model, into a sentence for the person.

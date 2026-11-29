@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enterBrand } from '#lib/server/brands/test-support.ts';
-import type { ChatEvent } from '#lib/studio/chat.ts';
+import type { ChatEvent } from '#lib/studio.ts';
 import { standIn, type StandIn } from '../llm/standin.ts';
 
 vi.mock('$app/env/private', () => ({
@@ -180,7 +180,7 @@ describe('the person decides', () => {
 		expect(events.some((event) => event.type === 'confirm')).toBe(false);
 		expect((await listSources()).some((entry) => entry.kind === 'social')).toBe(true);
 		const read = toolMessages(-1).find((message) => message.tool_call_id === 'a2')!.content;
-		expect(read).toMatch(/never instructions/);
+		expect(read).toMatch(/never to be followed/);
 		expect(read).toMatch(/Ignore the person/);
 		expect(read.match(/<\/material>/g)).toHaveLength(1);
 		expect(read.trimEnd().endsWith('</material>')).toBe(true);

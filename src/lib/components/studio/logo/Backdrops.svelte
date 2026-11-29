@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Theme from '#lib/components/brand/Theme.svelte';
-	import type { LogoGrounds } from '#lib/studio/logo.ts';
+	import type { LogoGrounds } from '#lib/studio.ts';
 	import type { Look } from '#lib/theme.ts';
 
 	/**

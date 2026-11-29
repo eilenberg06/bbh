@@ -1,4 +1,4 @@
-import type { Confirmation, ShownMessage } from '#lib/studio/chat.ts';
+import type { Confirmation, ShownMessage } from '#lib/studio.ts';
 import type { History } from '../llm/index.ts';
 import { readJson, remove, writeJson } from '../store.ts';
 

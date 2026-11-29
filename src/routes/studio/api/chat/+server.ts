@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { NO_MODEL } from '#lib/server/llm/index.ts';
 import { agentAvailable, answering, startTurn } from '#lib/server/studio/brain.ts';
 import { forgetConversation, loadConversation } from '#lib/server/studio/history.ts';
-import type { ChatEvent, ChatHistory } from '#lib/studio/chat.ts';
+import type { ChatEvent, ChatHistory } from '#lib/studio.ts';
 import type { RequestHandler } from './$types';
 
 /**

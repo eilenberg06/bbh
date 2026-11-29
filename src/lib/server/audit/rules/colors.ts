@@ -348,8 +348,22 @@ const how = (action: FixAction | undefined) =>
 			? ` It is on the table as option ${action.input.label}.`
 			: ' Puts it on the table as option A, beside two further directions; the person picks with choose.';
 
+/**
+ * A brand that exists and has its colours decided: its palette is its own, read from its material.
+ * A way out for it never computes new palettes (an accent would turn into the brand colour, a
+ * deeper shade would replace Klarna's pink); it says what the answer means and leaves it to the person.
+ */
+export const ownPalette = (draft: Draft) => draft.path === 'existing' && draft.chosen.colors !== undefined;
+
 /** An alternative that makes `anchor` the brand colour. */
 function asBrandColour(context: AuditContext, label: string, anchor: string, title: string, note: string): Alternative {
+	if (ownPalette(context.draft))
+		return {
+			label,
+			title,
+			note: `${note} The palette stays as it was read; only if ${hexOf(anchor)} should really lead the interface, put palettes on it on the table with propose_colors.`,
+			swatches: [hexOf(anchor)]
+		};
 	const recipe = recipeWith(context.draft, anchor);
 	const palette = computed(recipe);
 	const action = wayTo(context, { title, reason: note, recipe });
@@ -503,20 +517,38 @@ const contrast: Rule = {
 						detail: `Below 4.5 to 1: ${failed.map((f) => `${plain(f.text)} on ${plain(f.on)} (${hexOf(sheet[f.text])} on ${hexOf(sheet[f.on])}) is ${f.ratio} to 1`).join('; ')}.`,
 						evidence: [`the chosen palette, ${mode} mode`],
 						fix: 'Put a repaired palette on the table with propose_colors (the server makes every pair pass) and let the person pick it with choose.',
+						todo: `Take the repaired palette: the same brand colour, with every text readable in ${mode} mode.`,
 						alternatives: repaired(context, palette)
 					})
 				);
 
 			// Links and link buttons are the brand colour as text on the page; the palette's maths only promises that in dark mode.
 			const links = ratio(sheet.primary, sheet.background);
+			const own = ownPalette(context.draft);
 			if (links < AA)
 				findings.push(
-					finding(`colors-links:${mode}`, 'wrong', 'should', {
+					// For a brand that exists, a light brand colour is the brand (Klarna's pink): the answer is
+					// which colour links take, never another brand colour, so it is a remark with that advice.
+					finding(`colors-links:${mode}`, 'wrong', own ? 'nice' : 'should', {
 						title: `Links in the brand colour are hard to read in ${mode} mode`,
 						detail: `The brand colour ${hexOf(sheet.primary)} as text on the page ${hexOf(sheet.background)} is ${links} to 1, below 4.5. Links and link buttons use it.`,
 						evidence: [`the chosen palette, ${mode} mode`],
-						fix: 'Pick a deeper brand colour (propose_colors), or use the text colour for links and keep the brand colour for filled buttons.',
-						alternatives: deeper(context, palette)
+						fix: own
+							? 'Set links in the text colour and keep the brand colour for filled buttons and surfaces; accept this finding once that is agreed.'
+							: 'Pick a deeper brand colour (propose_colors), or use the text colour for links and keep the brand colour for filled buttons.',
+					todo: own
+						? 'Set links in the text colour and keep the brand colour for buttons and surfaces.'
+						: 'Pick a deeper brand colour, or set links in the text colour and keep the brand colour for buttons.',
+						alternatives: own
+							? [
+									{
+										label: 'A',
+										title: 'Links in the text colour',
+										note: `Links and link buttons take the text colour ${hexOf(sheet.foreground)}, underlined; ${hexOf(sheet.primary)} stays for filled buttons and surfaces, where its own text colour reads.`,
+										swatches: [hexOf(sheet.foreground), hexOf(sheet.primary)]
+									}
+								]
+							: deeper(context, palette)
 					})
 				);
 
@@ -528,6 +560,7 @@ const contrast: Rule = {
 						detail: `The error red ${hexOf(sheet.destructive)} on the page ${hexOf(sheet.background)} is ${error} to 1, below 4.5.`,
 						evidence: [`the chosen palette, ${mode} mode`],
 						fix: 'Put the palette through the server again with propose_colors; it keeps the error red readable on the page.',
+						todo: 'Take the repaired palette, which keeps error messages readable on the page.',
 						alternatives: repaired(context, palette)
 					})
 				);
@@ -552,6 +585,8 @@ function deeperAnchor(palette: Palette): string | undefined {
 }
 
 function deeper(context: AuditContext, palette: Palette): Alternative[] {
+	// An existing brand's colour is not ours to darken; what goes on it is the question there.
+	if (ownPalette(context.draft)) return [];
 	const anchor = deeperAnchor(palette);
 	if (!anchor) return [];
 	return [
@@ -580,11 +615,14 @@ const brand: Rule = {
 		// Too grey: a grey anchor, or a primary hardly further from the greys than they are from each other.
 		const greyTwin = `oklch(${primary.l} ${muted.c} ${muted.h})`;
 		const fromGreys = gap(palette.light.primary, greyTwin);
-		if (anchor.c < GREY || fromGreys < NOT_GREY) {
-			const candidates = brandColours(seenColours(context)).filter((seen) => !isBrand(palette, seen.hex)).slice(0, 2);
-			const stronger = anchor.c >= GREY ? hexOf(`oklch(${anchor.l} ${Math.max(anchor.c * 2.2, 0.11)} ${anchor.h})`) : undefined;
+		const own = ownPalette(context.draft);
+		const candidates = brandColours(seenColours(context)).filter((seen) => !isBrand(palette, seen.hex)).slice(0, 2);
+		// A brand that exists and shows no colour of its own is black and white on purpose (Prufrock):
+		// nothing to say. If its material does show a colour, that is worth a remark.
+		if ((anchor.c < GREY || fromGreys < NOT_GREY) && !(own && !candidates.length)) {
+			const stronger = anchor.c >= GREY && !own ? hexOf(`oklch(${anchor.l} ${Math.max(anchor.c * 2.2, 0.11)} ${anchor.h})`) : undefined;
 			findings.push(
-				finding('colors-brand-grey', 'unclear', 'should', {
+				finding('colors-brand-grey', 'unclear', own ? 'nice' : 'should', {
 					title: anchor.c < GREY ? 'The brand colour is a grey' : 'The brand colour is hard to tell from the greys',
 					detail:
 						anchor.c < GREY
@@ -592,6 +630,7 @@ const brand: Rule = {
 							: `The brand colour ${hexOf(palette.light.primary)} is only ${fromGreys.toFixed(3)} away from a grey of the same lightness (it needs at least ${NOT_GREY}): next to the borders and muted surfaces, buttons hardly read as the brand.`,
 					evidence: ['the chosen palette, light mode'],
 					fix: 'Ask the person whether the brand is meant to be greyscale. If so, accept this finding (accept_finding); if not, propose palettes with a real colour as the anchor (propose_colors).',
+					todo: own ? 'Say whether the brand is black and white on purpose, or whether one of the colours its material shows should lead.' : 'Say whether the brand is meant to be black and white; if not, pick a brand colour with a real hue.',
 					alternatives: [
 						{
 							label: 'A',
@@ -616,13 +655,15 @@ const brand: Rule = {
 		}
 
 		// Too light: white text does not read on the brand colour, so the server put dark text on it.
-		if (ratio('#FFFFFF', palette.light.primary) < AA && anchor.c >= GREY)
+		// For a brand that exists, the light colour is the brand's own and dark text on it is how it is worn.
+		if (ratio('#FFFFFF', palette.light.primary) < AA && anchor.c >= GREY && !own)
 			findings.push(
 				finding('colors-brand-light', 'unclear', 'nice', {
 					title: 'The brand colour is too light for white text',
 					detail: `White on ${hexOf(palette.light.primary)} is ${ratio('#FFFFFF', palette.light.primary)} to 1, so buttons carry dark text (${hexOf(palette.light['primary-foreground'])}). That works, and it is a look: a light, loud button instead of a solid one.`,
 					evidence: ['the chosen palette, light mode'],
 					fix: 'Show the person a button in the brand colour. If dark text is right, accept this finding; if white text is wanted, propose a deeper brand colour with propose_colors.',
+					todo: 'Look at a button in the brand colour: keep the dark text on it, or pick a deeper brand colour for white text.',
 					alternatives: deeper(context, palette)
 				})
 			);
@@ -637,6 +678,7 @@ const brand: Rule = {
 						detail: `The brand colour ${hexOf(sheet.primary)} is ${apart.toFixed(3)} from the page ${hexOf(sheet.background)}; a filled button needs at least ${VISIBLE}, the difference a border line has.`,
 						evidence: [`the chosen palette, ${mode} mode`],
 						fix: 'Put a repaired palette on the table with propose_colors and let the person pick it.',
+						todo: `Take the repaired palette, in which buttons stand out from the page in ${mode} mode.`,
 						alternatives: repaired(context, palette)
 					})
 				);
@@ -650,6 +692,7 @@ const brand: Rule = {
 					detail: `The error red and the brand colour are too alike in ${words(close.map((mode) => `${mode} mode`))} (${close.map((mode) => `${hexOf(palette[mode].destructive)} and ${hexOf(palette[mode].primary)}`).join('; ')}): a warning and a button cannot be told apart.`,
 					evidence: close.map((mode) => `the chosen palette, ${mode} mode`),
 					fix: 'Put the palette through the server again with propose_colors; it moves the error red away from the brand colour.',
+					todo: 'Take the repaired palette, in which errors no longer look like the brand colour.',
 					alternatives: repaired(context, palette)
 				})
 			);
@@ -674,11 +717,24 @@ const near: Rule = {
 				const apart = gap(a.hex, b.hex);
 				if (apart < SAME || apart >= HAIR) continue;
 				if (asked.some((line) => line.includes(a.hex) && line.includes(b.hex))) continue;
+				// The palette is built on one of the two and a person picked it: the question is answered.
+				// A palette read from the material only shows which one the site uses most, so it still asks.
+				const settled = Boolean(palette) && [a, b].some((entry) => isBrand(palette, entry.hex, SAME * 2));
+				if (settled && context.draft.origins?.colors?.from !== 'captured') continue;
 				const matters =
-					isBrand(palette, a.hex) || isBrand(palette, b.hex) || [a, b].some((entry) => entry.named || entry.roles.includes('primary') || entry.share >= 0.01);
-				const pick = (entry: Seen, label: string) => {
+					(isBrand(palette, a.hex) || isBrand(palette, b.hex) || [a, b].some((entry) => entry.named || entry.roles.includes('primary') || entry.share >= 0.01));
+				const pick =(entry: Seen, label: string) => {
 					if (palette && isBrand(palette, entry.hex, SAME * 2))
 						return { label, title: `It is ${called(entry)}`, note: 'The palette already uses it; keep the palette and accept this finding.', swatches: [entry.hex] };
+					const other = entry === a ? b : a;
+					// An existing brand's palette stays as read: the answer only says which hex is the colour.
+					if (ownPalette(context.draft))
+						return {
+							label,
+							title: `It is ${called(entry)}`,
+							note: `${entry.hex} is the one meant and ${other.hex} is drift: write ${entry.hex} wherever the colour is named, and accept this finding.${isBrand(palette, other.hex, SAME * 2) ? ` The palette is built on ${other.hex}; to move it to ${entry.hex}, put palettes on the table with propose_colors.` : ''}`,
+							swatches: [entry.hex, other.hex]
+						};
 					return asBrandColour(
 						context,
 						label,
@@ -693,6 +749,7 @@ const near: Rule = {
 						detail: `${called(a)} and ${called(b)} differ by ${apart.toFixed(3)}, too little to be two colours on purpose and enough to show side by side. One of them is meant.`,
 						evidence: [...a.evidence.slice(0, 2), ...b.evidence.slice(0, 2)],
 						fix: 'Ask the person which one is the brand colour (the guideline usually knows). If the palette has the wrong one, put palettes with the right one on the table with propose_colors.',
+						todo: `Say which of the two is the colour meant: ${a.hex} or ${b.hex}.`,
 						alternatives: [pick(a, 'A'), pick(b, 'B')]
 					})
 				);
@@ -714,12 +771,43 @@ const count: Rule = {
 		}
 		if (groups.length <= MOST) return [];
 		const leads = groups.map((members) => members[0]);
+		const palette = context.draft.chosen.colors;
+		// A brand that exists with its palette decided: one colour already leads; the question is only
+		// what the others are for, and the answer changes nothing in the palette.
+		if (palette && ownPalette(context.draft)) {
+			const lead = hexOf(palette.light.primary);
+			const others = leads.filter((seen) => !isBrand(palette, seen.hex, ONE_COLOUR));
+			return [
+				finding('colors-count', 'unclear', 'nice', {
+					title: `The material shows ${others.length} more colours besides the brand colour`,
+					detail: `The palette is built on ${lead}. Also seen: ${others.map((seen) => `${hueName(seen.color)} ${called(seen)}`).join(', ')}. The theme has one brand colour and works out its accent and chart colours from it, so these stay outside it unless the brand says what each is for.`,
+					evidence: others.flatMap((seen) => seen.evidence.slice(0, 1)),
+					fix: 'Ask the person what the other colours are for (illustration, campaigns, a product line, nothing any more) and accept this finding with the answer.',
+					todo: 'Say what the other colours are for: illustration, campaigns, a product line, or nothing any more.',
+					alternatives: [
+						{
+							label: 'A',
+							title: `${lead} leads, the others are accents`,
+							note: 'The palette stays as it is; the other colours are for illustration and campaigns, outside the interface. Accept this finding.',
+							swatches: [lead, ...others.slice(0, 3).map((seen) => seen.hex)]
+						},
+						{
+							label: 'B',
+							title: 'The others are no longer in use',
+							note: 'They are left over from earlier work; the brand drops them. Accept this finding.',
+							swatches: others.slice(0, 4).map((seen) => seen.hex)
+						}
+					]
+				})
+			];
+		}
 		return [
 			finding('colors-count', 'unclear', 'should', {
 				title: `The material uses ${groups.length} brand colours; a design system holds about ${MOST}`,
 				detail: `Seen: ${leads.map((seen) => `${hueName(seen.color)} ${called(seen)}`).join(', ')}. The theme carries one brand colour (buttons, links, focus) and works out its accent and chart colours from it, so the others have no place unless the brand says what each is for.`,
 				evidence: leads.flatMap((seen) => seen.evidence.slice(0, 1)),
 				fix: 'Ask the person which colour leads and what the others are for (campaigns, a product line, nothing any more). Build the palette on the lead with propose_colors.',
+				todo: 'Say which colour leads and what the others are for.',
 				alternatives: leads
 					.slice(0, 3)
 					.map((seen, index) =>
@@ -771,6 +859,7 @@ const conflicts: Rule = {
 						detail: `${conflict.question}${settled ? ` The palette uses ${isBrand(palette, guide, SAME * 2) ? guide : site}; if that is the answer, accept this finding.` : ''}`,
 						evidence,
 						fix: 'Ask the person which one is right; the guideline usually wins. If the palette should change, put palettes with that colour on the table with propose_colors.',
+						todo: 'Say which is right, the guideline or the site; the guideline usually wins.',
 						alternatives: [
 							pick(guide, 'A', `As the guideline says: ${guide}`, 'The guideline is the brand as it is meant; the site drifted.'),
 							pick(site, 'B', `As the site shows: ${site}`, 'The site is the brand as people see it; the guideline is out of date.')
@@ -784,6 +873,7 @@ const conflicts: Rule = {
 						detail: conflict.question,
 						evidence,
 						fix: 'Ask the person whether these colours are still part of the brand. Accept this finding with the answer; a colour that is in use can become the brand colour with propose_colors.',
+						todo: 'Say whether these colours are still part of the brand, or reserved for campaigns, or no longer in use.',
 						alternatives: [
 							{ label: 'A', title: 'Reserved for campaigns', note: 'Part of the brand, but not of the interface: leave them out of the palette.', swatches: declared },
 							{ label: 'B', title: 'No longer in use', note: 'Drop them; the guideline is older than the site.', swatches: declared }
@@ -797,6 +887,7 @@ const conflicts: Rule = {
 					detail: conflict.question,
 					evidence,
 					fix: 'Ask the person whether it belongs to the brand. If it leads, build the palette on it with propose_colors; otherwise accept this finding.',
+					todo: 'Say whether this colour belongs to the brand, or was one page or campaign.',
 					alternatives: value
 						? [
 								{ label: 'A', title: 'Leave it out', note: 'A colour of one page or campaign, not of the brand.', swatches: [value] },
@@ -823,12 +914,19 @@ const named: Rule = {
 			.filter(({ nearest }) => nearest >= IN_PALETTE);
 		if (!missing.length) return [];
 		const colours = missing.filter(({ seen }) => seen.color.c >= CHROMATIC);
+		// A person picked a palette built on one of the named colours: the lead is settled, and the
+		// theme has no place for the others (campaign, product line). A remark then; for a palette read
+		// from the material, a guideline colour left out is still worth asking about.
+		const leads =
+			context.draft.origins?.colors?.from !== 'captured' &&
+			seenColours(context).some((seen) => seen.named && seen.color.c >= CHROMATIC && isBrand(palette, seen.hex));
 		return [
-			finding('colors-named', 'unclear', colours.length ? 'should' : 'nice', {
+			finding('colors-named', 'unclear', colours.length && !leads ? 'should' : 'nice', {
 				title: `${plural(missing.length, 'colour')} the material names ${missing.length === 1 ? 'is' : 'are'} not in the palette`,
 				detail: `${missing.map(({ seen, nearest }) => `${called(seen)} (nearest colour of the palette is ${nearest.toFixed(3)} away)`).join('; ')}.${colours.length < missing.length ? ' A named page or text colour can only be matched closely: the palette works out its greys from the grey temperature.' : ''}`,
 				evidence: missing.flatMap(({ seen }) => seen.evidence.slice(0, 1)),
 				fix: 'Ask the person whether these colours belong in the system. To build on one, propose palettes with it as the anchor (propose_colors); to leave them out, accept this finding.',
+				todo: context.draft.path === 'existing' ? 'Say whether these colours belong in the design system, or stay outside it.' : 'Say whether these colours should be in the palette, or stay out of it.',
 				alternatives: [
 					{ label: 'A', title: 'Leave them out', note: 'Keep the palette; the named colours are not part of the interface.' },
 					...colours
@@ -848,7 +946,8 @@ const competitor: Rule = {
 	check(context) {
 		const { draft } = context;
 		const palette = draft.chosen.colors;
-		if (!palette) return [];
+		// A brand that exists is not told to change its colour because a competitor wears a similar one.
+		if (!palette || draft.path === 'existing') return [];
 		const primary = lch(palette.light.primary);
 		if (!primary || primary.c < CHROMATIC) return [];
 		const close = rivals(draft).filter(
@@ -870,6 +969,7 @@ const competitor: Rule = {
 				detail: `The brand colour ${hexOf(palette.light.primary)} is ${hueName(primary)}, like ${words(close.map((rival) => `${rival.name}'s ${rival.word}`))}.${recorded === 'close' ? ' The palette was proposed as close to the category, so this may be the plan.' : ` The palette was proposed as "${recorded}", which this contradicts.`}${captured ? ' It is the brand\'s own colour, read from its material.' : ''}`,
 				evidence: close.map((rival) => `strategy, competitor ${rival.name}: ${rival.word}`),
 				fix: 'Show the person the brand colour beside the competitors. To stand apart, put palettes further from the category on the table with propose_colors.',
+				todo: 'Look at the brand colour beside the competitors: keep it close to them on purpose, or pick one further away.',
 				alternatives: [
 					{ label: 'A', title: 'Keep it', note: 'Close to the category on purpose: accept this finding.', swatches: [...new Set([hexOf(palette.light.primary), ...close.map((rival) => rival.hex)])].slice(0, 4) },
 					...options.slice(1).map((option, index) => {
@@ -888,4 +988,32 @@ const competitor: Rule = {
 	}
 };
 
-export const rules: Rule[] = [contrast, brand, near, count, conflicts, named, competitor];
+const darkSite: Rule = {
+	id: 'colors-dark-site',
+	area: 'colors',
+	check({ draft, captured }) {
+		const palette = draft.chosen.colors;
+		if (!palette || !captured) return [];
+		const page = captured.colors.filter((entry) => entry.role === 'background').sort((a, b) => b.value.share - a.value.share)[0];
+		const seen = page && lch(page.value.hex);
+		const light = lch(palette.light.background);
+		// Most of the site sits on a dark page, while the kit and the exports open in light mode.
+		if (!seen || !light || page.value.share < 0.5 || seen.l > 0.35 || light.l < 0.6) return [];
+		const site = place(captured.meta.url);
+		return [
+			finding('colors-dark-site', 'unclear', 'should', {
+				title: 'The site is dark, but the kit opens in light mode',
+				detail: `${Math.round(page.value.share * 100)}% of ${site} sits on ${hexOf(page.value.hex)}, a dark page; the palette's light mode (page ${hexOf(palette.light.background)}) is what the kit, the components and the exports show first. The dark mode (page ${hexOf(palette.dark.background)}) is the one that looks like the brand.`,
+				evidence: page.evidence.slice(0, 2).map((evidence) => `${place(evidence.page)}: ${evidence.where}`),
+				fix: 'Ask the person whether the brand is dark first. No tool sets the mode a kit opens in yet; until then show the kit with ?mode=dark and accept this finding with the answer.',
+				todo: 'Say whether the brand is dark first; until the kit can open in dark mode, show it in dark mode by hand.',
+				alternatives: [
+					{ label: 'A', title: 'Dark first', note: 'The brand lives on dark ground: show and hand over the dark mode first (the kit with ?mode=dark).', swatches: [hexOf(palette.dark.background), hexOf(palette.dark.primary)] },
+					{ label: 'B', title: 'Both are fine', note: 'The site is dark, but the brand works on light ground too. Accept this finding.', swatches: [hexOf(palette.light.background), hexOf(palette.light.primary)] }
+				]
+			})
+		];
+	}
+};
+
+export const rules: Rule[] = [contrast, brand, near, count, conflicts, named, competitor, darkSite];

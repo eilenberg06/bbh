@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { View } from '#lib/studio.ts';
-	import type { ShownMessage } from '#lib/studio/chat.ts';
+	import type { ShownMessage } from '#lib/studio.ts';
 	import ConfirmCard from './ConfirmCard.svelte';
 	import { blocks, type Run } from './text.ts';
 	import ToolLine from './ToolLine.svelte';

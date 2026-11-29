@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { answerConfirmation } from '#lib/server/studio/brain.ts';
 import { studioState } from '#lib/server/studio/state.ts';
-import type { ConfirmResult } from '#lib/studio/chat.ts';
+import type { ConfirmResult } from '#lib/studio.ts';
 import type { RequestHandler } from './$types';
 
 /**

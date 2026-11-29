@@ -5,7 +5,7 @@
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import type { ShownLogo } from '#lib/studio/logo.ts';
+	import type { BoardLogo } from '#lib/studio.ts';
 	import type { Look } from '#lib/theme.ts';
 	import Animations from './Animations.svelte';
 	import Backdrops from './Backdrops.svelte';
@@ -25,7 +25,7 @@
 		look,
 		chosen,
 		drawing
-	}: { studio: Studio; logo: ShownLogo; look: Look; chosen: boolean; drawing?: Drawing } = $props();
+	}: { studio: Studio; logo: BoardLogo; look: Look; chosen: boolean; drawing?: Drawing } = $props();
 
 	const review = $derived(reviewLine(logo));
 	const fromMaterial = $derived(imported(logo));

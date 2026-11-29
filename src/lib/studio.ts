@@ -24,6 +24,17 @@ export type BoardLogo = {
 	attempts: { subject: string; drawn: boolean; clean: boolean; problems: string }[];
 	animationIdeas: { label: string; motion: string; pitch: string }[];
 	animations: { label: string; motion: string; built: boolean; approved: boolean; url: string | null }[];
+} & LogoGrounds;
+
+/**
+ * How a drawn logo goes on the brand colour, measured on the server by `onGrounds` in
+ * `server/logo.ts`, so the Logo panel shows the version that is used there.
+ */
+export type LogoGrounds = {
+	/** `one colour`: on the brand colour the mark stands in one colour, as the logo pack's avatar does. */
+	onPrimary?: 'as is' | 'one colour';
+	/** Whether that one colour (the brand's `primary-foreground`) is light or dark. */
+	onPrimaryInk?: 'light' | 'dark';
 };
 
 export type BoardView = {
@@ -99,8 +110,35 @@ export type ChatMessage = {
 	at: string;
 };
 
-/** `GET /studio/api/chat` */
-export type ChatHistory = { messages: ChatMessage[]; available: boolean };
+/**
+ * A tool call the studio's assistant may not make on its own (`server/studio/confirm.ts`): shown in
+ * the chat with "Do it" and "No"; only the person's click runs it.
+ */
+export type Confirmation = {
+	/** Unique in the conversation. */
+	id: string;
+	tool: string;
+	input: Record<string, unknown>;
+	/** What will happen, in one plain sentence. */
+	sentence: string;
+	state: 'waiting' | 'done' | 'failed' | 'declined';
+	/** What the tool said once the person clicked "Do it". */
+	outcome?: string;
+};
+
+/** A message as the page shows it and the server stores it. */
+export type ShownMessage = ChatMessage & {
+	/** Why the reply broke off, if it did after some of it was written. */
+	failed?: string;
+	/** Tool calls of this reply that wait for (or got) the person's answer. */
+	confirm?: Confirmation[];
+};
+
+/** `GET /studio/api/chat`. `answering`: a reply is being written right now (a reloaded page follows it). */
+export type ChatHistory = { messages: ShownMessage[]; available: boolean; answering: boolean };
+
+/** `POST /studio/api/chat/confirm` with `{ id, yes }` answers this. */
+export type ConfirmResult = { confirm: Confirmation; isError: boolean; text: string; state: StudioState };
 
 /**
  * `POST /studio/api/chat` with `{ text }` answers as a stream of server-sent events, each a JSON
@@ -110,5 +148,6 @@ export type ChatEvent =
 	| { type: 'text'; delta: string }
 	| { type: 'tool'; name: string; input: Record<string, unknown> }
 	| { type: 'tool_result'; name: string; text: string; isError: boolean }
+	| { type: 'confirm'; confirm: Confirmation }
 	| { type: 'done' }
 	| { type: 'error'; message: string };

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enterBrand } from '#lib/server/brands/test-support.ts';
-import type { ChatEvent } from '#lib/studio/chat.ts';
+import type { ChatEvent } from '#lib/studio.ts';
 import { standIn, type StandIn } from '../llm/standin.ts';
 
 const env = vi.hoisted(() => ({ GEMINI_API_KEY: 'test' as string | undefined }));

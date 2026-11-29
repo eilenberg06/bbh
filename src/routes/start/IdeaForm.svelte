@@ -18,7 +18,7 @@
 
 	// The name the brand already goes by is filled in, so it is not asked for twice; a brand in progress is replaced under a new one.
 	// svelte-ignore state_referenced_locally
-	let name = $state(studio.state.draft ? '' : known);
+	let name = $state(studio.state.draft?.name ? '' : known);
 	let idea = $state('');
 	let discard = $state(false);
 	let problem = $state('');

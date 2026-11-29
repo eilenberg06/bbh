@@ -14,8 +14,10 @@
 	 * with Space anywhere in the guide while the keyboard is on nothing that Space would work.
 	 * Above it one line says what is going on: listening and the words heard, thinking, the reply's
 	 * sentence, or what went wrong; an act the assistant asks the person to confirm stands there
-	 * as a card with "Do it" and "No". It sits at the bottom centre; on a small screen at the
-	 * right, above the bar a row of options sticks to the bottom. Only where the server has a model
+	 * as a card with "Do it" and "No". It floats at the bottom centre; on a small screen it has a
+	 * slim bar of its own along the bottom instead, because there a floating button would cover
+	 * the full-width button of whatever screen is open: the page keeps room for the bar, and a row
+	 * of options sticks its own button above it (`--talk-room`). Only where the server has a model
 	 * and the browser a microphone.
 	 */
 	let { guide, screen }: { guide: Guide; /** The open screen's key: what was said about the last one does not follow into the next. */ screen: string } = $props();
@@ -52,6 +54,8 @@
 	});
 
 	let button = $state<HTMLButtonElement>();
+	/** The pointer is over the button or the keyboard on it: the hint says how it works. */
+	let near = $state(false);
 	/** Which pointer holds the button, so another finger lifting does not end the turn. */
 	let pointer: number | null = null;
 	/** Space held outside the button. */
@@ -121,16 +125,18 @@
 <svelte:document onvisibilitychange={() => document.hidden && letGo()} />
 
 {#if shown}
-	<!-- The button is first in the page's order and the line stands above it. Nothing here takes a click but the controls themselves. -->
+	<!-- Room for the bar at the end of the page on a small screen, so it never hides the last line. -->
+	<div class="h-16 shrink-0 md:hidden" aria-hidden="true"></div>
+
 	<div
-		class="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col-reverse items-center gap-2 px-4 max-md:bottom-[7.75rem] max-md:items-end"
+		class="fixed inset-x-0 bottom-0 z-20 flex justify-center max-md:h-16 max-md:items-center max-md:border-t max-md:border-border max-md:bg-background/95 max-md:backdrop-blur-sm md:pointer-events-none md:bottom-4"
 		data-talk={talk.status}
 	>
 		<button
 			bind:this={button}
 			type="button"
 			class={[
-				'peer pointer-events-auto inline-flex size-14 shrink-0 touch-none items-center justify-center rounded-full border-(length:--border-width) shadow-md transition-all outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring',
+				'pointer-events-auto inline-flex size-12 shrink-0 touch-none items-center justify-center rounded-full border-(length:--border-width) shadow-md transition-all outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring md:size-14',
 				listening
 					? 'border-primary bg-primary text-primary-foreground ring-4 ring-ring motion-safe:scale-110'
 					: 'border-border bg-card text-card-foreground hover:bg-secondary hover:text-secondary-foreground'
@@ -141,11 +147,13 @@
 			onpointerdown={press}
 			onpointerup={lift}
 			onpointercancel={lift}
-			onpointerleave={leave}
+			onpointerleave={(event) => ((near = false), leave(event))}
+			onpointerenter={() => (near = true)}
 			onlostpointercapture={lift}
 			onkeydown={keyDown}
 			onkeyup={keyUp}
-			onblur={() => pointer === null && talk.up()}
+			onfocus={(event) => (near = event.currentTarget.matches(':focus-visible'))}
+			onblur={() => ((near = false), pointer === null && talk.up())}
 			oncontextmenu={(event) => event.preventDefault()}
 		>
 			{#if working}
@@ -155,49 +163,61 @@
 			{/if}
 		</button>
 
-		{#if !line && !cards.length}
-			<!-- The button's name says the same to a screen reader. -->
-			<p
-				class="rounded-full bg-card px-3 py-1.5 text-sm text-card-foreground opacity-0 shadow-md transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100"
-				aria-hidden="true"
-			>
-				Hold to talk
-			</p>
-		{/if}
-
-		<p
-			class={[
-				'pointer-events-auto max-w-md rounded-lg border-(length:--border-width) border-border bg-card px-3 py-2 text-sm break-words text-card-foreground shadow-md',
-				!line && 'sr-only',
-				talk.problem && 'text-destructive'
-			]}
-			aria-live="polite"
-		>
-			{line}{#if listening && talk.heard}<span class="block text-muted-foreground">{talk.heard}</span>{/if}
-		</p>
-
-		{#each cards as card (card.id)}
-			<div
-				class="pointer-events-auto flex max-w-md flex-wrap items-center gap-3 rounded-lg border-(length:--border-width) border-border bg-card p-3 text-sm text-card-foreground shadow-md"
-				role="group"
-				aria-label="The assistant asks"
-			>
-				<p class="min-w-0 flex-1 basis-60 break-words">{card.sentence}</p>
-				<div class="flex gap-2">
-					<Button
-						size="sm"
-						disabled={answering !== null || working}
-						onclick={async () => {
-							answering = card.id;
-							await talk.answer(card, true);
-							answering = null;
-						}}
-					>
-						{#if answering === card.id}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />{:else}<Check aria-hidden="true" />{/if}Do it
-					</Button>
-					<Button size="sm" variant="ghost" disabled={answering !== null || working} onclick={() => talk.answer(card, false)}>No</Button>
+		<!-- What is going on, above the button. Only the controls in it take a click. -->
+		<div class="pointer-events-none absolute inset-x-0 bottom-full flex flex-col items-center gap-2 px-4 pb-2">
+			{#each cards as card (card.id)}
+				<div
+					class="pointer-events-auto flex max-w-md flex-wrap items-center gap-3 rounded-lg border-(length:--border-width) border-border bg-card p-3 text-sm text-card-foreground shadow-md"
+					role="group"
+					aria-label="The assistant asks"
+				>
+					<p class="min-w-0 flex-1 basis-60 break-words">{card.sentence}</p>
+					<div class="flex gap-2">
+						<Button
+							size="sm"
+							disabled={answering !== null || working}
+							onclick={async () => {
+								answering = card.id;
+								await talk.answer(card, true);
+								answering = null;
+							}}
+						>
+							{#if answering === card.id}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />{:else}<Check aria-hidden="true" />{/if}Do it
+						</Button>
+						<Button size="sm" variant="ghost" disabled={answering !== null || working} onclick={() => talk.answer(card, false)}>No</Button>
+					</div>
 				</div>
-			</div>
-		{/each}
+			{/each}
+
+			<p
+				class={[
+					'pointer-events-auto max-w-md rounded-lg border-(length:--border-width) border-border bg-card px-3 py-2 text-sm break-words text-card-foreground shadow-md',
+					!line && 'sr-only',
+					talk.problem && 'text-destructive'
+				]}
+				aria-live="polite"
+			>
+				{line}{#if listening && talk.heard}<span class="block text-muted-foreground">{talk.heard}</span>{/if}
+			</p>
+
+			{#if !line && !cards.length}
+				<!-- The button's name says the same to a screen reader. -->
+				<p
+					class={['rounded-full bg-card px-3 py-1.5 text-sm text-card-foreground shadow-md transition-opacity', near ? 'opacity-100' : 'opacity-0']}
+					aria-hidden="true"
+				>
+					Hold to talk
+				</p>
+			{/if}
+		</div>
 	</div>
 {/if}
+
+<style>
+	/* While the microphone's bar is on a small screen, what sticks to the bottom sticks above it. */
+	@media (width < 48rem) {
+		:global(body:has([data-talk])) {
+			--talk-room: 4rem;
+		}
+	}
+</style>

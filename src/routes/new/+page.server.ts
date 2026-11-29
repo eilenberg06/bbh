@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { slugify } from '#lib/brands.ts';
 import { requireUser } from '#lib/server/accounts/guard.ts';
 import { inMode } from '#lib/server/accounts/pages.ts';
-import { createBrand, slugProblem } from '#lib/server/brands/registry.ts';
+import { QUOTA } from '#lib/server/accounts/config.ts';
+import { brandsMadeBy, createBrand, slugProblem } from '#lib/server/brands/registry.ts';
 import { slugFormProblem, tidySlug } from '#lib/components/front/slug.ts';
 import { modeOf } from '../account/forms.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -31,12 +32,19 @@ export const actions: Actions = {
 		const typed = tidySlug(text(form, 'slug', 200));
 		if (!name) return fail(400, { field: 'name' as const, message: 'Give the brand a name. A working name is fine.', name, slug: typed });
 		if (name.length > 80) return fail(400, { field: 'name' as const, message: 'Keep the name under 80 characters.', name, slug: typed });
+		if (!user.admin && (await brandsMadeBy(user.id)) >= QUOTA.brandsPerAccount)
+			return fail(429, {
+				field: 'form' as const,
+				message: `You have started ${QUOTA.brandsPerAccount} brands, as many as one account may. Ask our team if you need more.`,
+				name,
+				slug: typed
+			});
 		const slug = typed || slugify(name);
 		const problem = slugFormProblem(slug) ?? (await slugProblem('', slug));
 		if (problem) return fail(400, { field: 'slug' as const, message: problem, name, slug });
-		// The registry makes the slug from what it is given; a checked slug comes back as it is
-		// (or with -2 if another request took it a moment ago).
-		const brand = await createBrand({ name: slug, createdBy: user.id });
+		// A checked slug comes back as it is (or with -2 if another request took it a moment ago);
+		// the name is kept with the brand, so its card and its pages are called by it at once.
+		const brand = await createBrand({ name, slug, createdBy: user.id });
 		console.log(`[front] ${user.email} made the brand ${brand.slug} ("${name}").`);
 		redirect(303, inMode(event.url, `/b/${brand.slug}/start`));
 	}

@@ -28,6 +28,12 @@ export type Invite = {
 	brand?: string;
 	usedAt?: number;
 	usedBy?: string;
+	/**
+	 * When the brand of a used invite made its account a member. Noted so the catch-up for a
+	 * sign-up that stopped halfway (`brand-invite.ts`) acts only once: someone removed from the
+	 * brand, or who left it, must not be added back by the invite they once came with.
+	 */
+	joinedAt?: number;
 	revokedAt?: number;
 };
 
@@ -109,6 +115,14 @@ export async function releaseInvite(token: string, accountId: string): Promise<v
 			delete found.usedAt;
 			delete found.usedBy;
 		}
+	});
+}
+
+/** Notes that a used invite has made its account a member of its brand (see `joinedAt`). */
+export async function noteJoined(id: string): Promise<void> {
+	await invitesFile.update((all) => {
+		const found = all.invites.find((invite) => invite.id === id);
+		if (found?.usedAt && !found.joinedAt) found.joinedAt = Date.now();
 	});
 }
 

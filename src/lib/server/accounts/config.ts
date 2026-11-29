@@ -102,3 +102,22 @@ export function vonageSettings(): VonageSettings {
 		...(VONAGE_WHATSAPP_FROM ? { whatsappFrom: VONAGE_WHATSAPP_FROM.replace(/[^\d]/g, '') } : {})
 	};
 }
+
+/**
+ * How many brands one customer may start, and how many open invites a brand may hold: each brand
+ * spends model and drawing credit, and each invite opens a sign-up. Our team is not limited.
+ * `MAX_BRANDS_PER_ACCOUNT` changes the first (default 10).
+ */
+export const QUOTA = {
+	get brandsPerAccount(): number {
+		let text: string | undefined;
+		try {
+			text = env.MAX_BRANDS_PER_ACCOUNT;
+		} catch {
+			// Not declared (a test's stand-in for the settings): the default.
+		}
+		const set = Number.parseInt(text ?? '', 10);
+		return Number.isFinite(set) && set > 0 ? set : 10;
+	},
+	openInvitesPerBrand: 20
+};

@@ -34,3 +34,15 @@ export function withParams(url: Address, path: string, change: Record<string, st
 	const query = keptParams(url, change).toString();
 	return query ? `${path}?${query}` : path;
 }
+
+/**
+ * Whether a page after a form must be loaded afresh rather than in place: the voice page has a
+ * look of its own, and arriving there in place would keep the styled pages' stylesheet on it.
+ */
+export function loadsAfresh(location: string): boolean {
+	try {
+		return /^\/voice(\/|$)/.test(new URL(location, 'http://this.site').pathname);
+	} catch {
+		return false;
+	}
+}

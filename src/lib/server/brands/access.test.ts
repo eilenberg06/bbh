@@ -22,11 +22,35 @@ describe('decideAccess', () => {
 	it('1. lets a sub-request of the same brand keep its access, whoever it is', async () => {
 		expect(await decideAccess(ask({ inherited: 'member' }))).toEqual({ access: 'member' });
 		expect(await decideAccess(ask({ inherited: 'public', routeId: '/brand/standalone' }))).toEqual({ access: 'public' });
+		expect(await decideAccess(ask({ inherited: 'public', routeId: '/kit/print', pathname: '/b/halde/kit/print' }))).toEqual({ access: 'public' });
+	});
+
+	it('1. keeps a render for the public to what the public may read and the pages renders come from', async () => {
+		const render = { inherited: 'public' as const, isPublished: async () => true };
+		expect(await decideAccess(ask({ ...render, routeId: '/studio/api/state', pathname: '/b/halde/studio/api/state' }))).toEqual({
+			refuse: 'sign-in'
+		});
+		expect(await decideAccess(ask({ ...render, routeId: '/sources/[id]/[...path]', pathname: '/b/halde/sources/s/guide.pdf' }))).toEqual({
+			refuse: 'sign-in'
+		});
+		expect(await decideAccess(ask({ ...render, routeId: '/brand/standalone', method: 'POST' }))).toEqual({ refuse: 'unauthorized' });
+		expect(await decideAccess(ask({ ...render, routeId: '/kit/colors', pathname: '/b/halde/kit/colors' }))).toEqual({ access: 'public' });
+		// A member's render keeps what a member may open.
+		expect(await decideAccess(ask({ inherited: 'member', routeId: '/studio/api/state' }))).toEqual({ access: 'member' });
 	});
 
 	it('3. leaves signed addresses to their route', async () => {
 		expect(await decideAccess(ask({ routeId: '/upload/[token]', method: 'POST' }))).toEqual({ access: 'link' });
 		expect(await decideAccess(ask({ routeId: '/capture/files/[id]/[...path]' }))).toEqual({ access: 'link' });
+	});
+
+	it('3. answers a link that is not this brand’s like a brand that does not exist, except to its people', async () => {
+		const forged = { routeId: '/upload/[token]', linkValid: async () => false };
+		expect(await decideAccess(ask(forged))).toEqual({ refuse: 'sign-in' });
+		expect(await decideAccess(ask({ ...forged, user: person }))).toEqual({ refuse: 'not-found' });
+		expect(await decideAccess(ask({ ...forged, user: person, isMember: async () => true }))).toEqual({ access: 'member' });
+		expect(await decideAccess(ask({ ...forged, user: admin }))).toEqual({ access: 'admin' });
+		expect(await decideAccess(ask({ routeId: '/upload/[token]', linkValid: async () => true }))).toEqual({ access: 'link' });
 	});
 
 	it('4. lets our team and the brand’s people in, everywhere and for every method', async () => {

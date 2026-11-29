@@ -45,7 +45,7 @@ export async function summarize(meta: BrandMeta, visit: Visit): Promise<BrandSum
 	const base: BrandSummary = {
 		id: meta.id,
 		slug: meta.slug,
-		name: meta.slug,
+		name: meta.name || meta.slug,
 		started: false,
 		logo: null,
 		passed: 0,
@@ -63,7 +63,7 @@ export async function summarize(meta: BrandMeta, visit: Visit): Promise<BrandSum
 			const svg = draft.chosen.logo === undefined ? undefined : await file(`logo-${draft.chosen.logo}.svg`).catch(() => undefined);
 			return {
 				...base,
-				name: draft.name || meta.slug,
+				name: draft.name || base.name,
 				started: true,
 				logo: svg && svg.length <= LOGO_LIMIT ? `data:image/svg+xml,${encodeURIComponent(svg)}` : null,
 				passed: gates.filter((gate) => gate.passed).length,
@@ -94,13 +94,13 @@ export async function memberEmails(id: string): Promise<{ accountId: string; ema
 	);
 }
 
-/** A brand's name as its draft has it, or its slug while it has none; read straight from the folder, outside any brand. */
+/** A brand's name as its draft has it, or as typed at `/new` while it has none; read straight from the folder, outside any brand. */
 export async function brandName(meta: BrandMeta): Promise<string> {
 	try {
 		const draft = JSON.parse(await readFile(path.join(brandDir(meta.id), 'draft.json'), 'utf8')) as { name?: unknown };
-		return typeof draft.name === 'string' && draft.name.trim() ? draft.name : meta.slug;
+		return typeof draft.name === 'string' && draft.name.trim() ? draft.name : meta.name || meta.slug;
 	} catch {
-		return meta.slug;
+		return meta.name || meta.slug;
 	}
 }
 

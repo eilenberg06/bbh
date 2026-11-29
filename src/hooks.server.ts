@@ -3,11 +3,16 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { TEST_SESSION } from '$app/env/private';
-import { globalRoute, isGlobalRoute, mcpRoute, splitBrandPath, type Access, type BrandMeta } from '#lib/brands.ts';
+import { dev } from '$app/env';
+import * as privateEnv from '$app/env/private';
+import { SLUG, globalRoute, isGlobalRoute, mcpRoute, splitBrandPath, type Access, type BrandMeta } from '#lib/brands.ts';
+import { catchUpInvites } from '#lib/server/accounts/brand-invite.ts';
 import { hereOf, readSession, signInAddress, type User } from '#lib/server/accounts/guard.ts';
+import { COOKIE } from '#lib/server/accounts/sessions.ts';
 import { decideAccess, refusalFor, type Refusal } from '#lib/server/brands/access.ts';
 import { maybeBrand, runInBrand } from '#lib/server/brands/context.ts';
+import { verifyFileUrl } from '#lib/server/capture/files.ts';
+import { checkUploadLink } from '#lib/server/intake/upload-links.ts';
 import { brandBySlug, brandDir, brandOfMcpKey, isMemberOf, migrateRootBrand, openRegistry } from '#lib/server/brands/registry.ts';
 
 /**
@@ -35,9 +40,32 @@ export const init: ServerInit = async () => {
 const TEST_COOKIE = 'bbh_test';
 const TEST_USER: User = { id: 'test-admin', email: 'test-admin@localhost', admin: true };
 
+// Read through the module object: `TEST_SESSION_IN_BUILD` is declared in `src/env.ts` by the
+// infrastructure, and must type-check before and after it arrives there.
+const env = privateEnv as unknown as Record<string, string | undefined>;
+/** A setting, or undefined when it is not declared (a test's stand-in for the module may not have it). */
+function setting(name: string): string | undefined {
+	try {
+		return env[name];
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Whether the test session may count at all: under the dev server, or in a production build only
+ * when `TEST_SESSION_IN_BUILD=1` says so as well (`scripts/with-server.mjs --build`). A
+ * `TEST_SESSION` left on a host by mistake then opens nothing.
+ */
+function testSessionAllowed(): boolean {
+	if (setting('TEST_SESSION_IN_BUILD') === '1') return true;
+	return dev && process.env.NODE_ENV !== 'production';
+}
+
 /** The test session of `scripts/with-server.mjs`: only when TEST_SESSION is set, and only with its exact value. */
 function isTestSession(event: RequestEvent): boolean {
-	const expected = Buffer.from(TEST_SESSION ?? '');
+	if (!testSessionAllowed()) return false;
+	const expected = Buffer.from(setting('TEST_SESSION') ?? '');
 	const given = Buffer.from(event.cookies.get(TEST_COOKIE) ?? '');
 	return expected.length >= 16 && expected.length === given.length && timingSafeEqual(expected, given);
 }
@@ -71,6 +99,23 @@ async function isPublished(brand: BrandMeta): Promise<boolean> {
 	}
 }
 
+/** Whether a signed address (an upload page, a capture file) carries this brand's signature; checked inside the brand, as the signature names it. */
+async function linkValid(event: RequestEvent, brand: BrandMeta, routeId: string): Promise<boolean> {
+	const context = { brand, dir: brandDir(brand.id), access: 'link' as const, user: null, origin: event.url.origin, fetch: event.fetch };
+	return runInBrand(context, async () => {
+		try {
+			if (routeId.startsWith('/upload/')) return (await checkUploadLink(event.params.token ?? '')).state !== 'invalid';
+			const rel = event.params.path ?? '';
+			return (
+				rel.startsWith('design-system/') &&
+				verifyFileUrl(event.params.id ?? '', rel, event.url.searchParams.get('exp'), event.url.searchParams.get('sig'))
+			);
+		} catch {
+			return false;
+		}
+	});
+}
+
 /** The brand an address names and why the asker may see it, or a refusal (thrown). */
 async function enter(event: RequestEvent, slug: string, rest: string, routeId: string): Promise<{ brand: BrandMeta; access: Access }> {
 	const user = event.locals.user;
@@ -85,8 +130,6 @@ async function enter(event: RequestEvent, slug: string, rest: string, routeId: s
 	}
 	const named = await brandBySlug(slug);
 	if (!named) refuse(event, refusalFor(user, method));
-	// A former slug leads on to the new address; a form, a script or an MCP client is served directly.
-	if (!named.current && (method === 'GET' || method === 'HEAD')) redirect(308, `/b/${named.brand.slug}${rest}${event.url.search}`);
 	const brand = named.brand;
 	const outer = maybeBrand();
 	const decision = await decideAccess({
@@ -95,14 +138,67 @@ async function enter(event: RequestEvent, slug: string, rest: string, routeId: s
 		pathname: event.url.pathname,
 		user,
 		inherited: event.isSubRequest && outer?.brand.id === brand.id ? outer.access : undefined,
-		isMember: () => (user ? isMemberOf(brand.id, user.id) : Promise.resolve(false)),
-		isPublished: () => isPublished(brand)
+		isMember: async () => {
+			if (!user) return false;
+			if (await isMemberOf(brand.id, user.id)) return true;
+			// A sign-up that stopped between using this brand's invite and joining it is completed
+			// here, whichever of the brand's addresses the person opens first.
+			return (await catchUpInvites(user.id)).some((joined) => joined.id === brand.id);
+		},
+		isPublished: () => isPublished(brand),
+		linkValid: () => linkValid(event, brand, routeId)
 	});
+	// Refused the same way as for a slug that does not exist, a former one included.
 	if ('refuse' in decision) refuse(event, decision.refuse);
+	// A former slug leads on to the new address, but only for someone who may open it there: to
+	// anyone else it is a brand that does not exist. A form, a script or an MCP client is served directly.
+	if (!named.current && (method === 'GET' || method === 'HEAD')) redirect(308, `/b/${brand.slug}${rest}${event.url.search}`);
 	return { brand, access: decision.access };
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+/** `/b/Halde/kit` is `/b/halde/kit`: slugs are lower case, and a typed or pasted address may not be. */
+function lowerCased(url: URL): string | undefined {
+	const match = /^\/b\/([^/]+)(.*)$/.exec(url.pathname);
+	if (!match || match[1] === match[1].toLowerCase() || !SLUG.test(match[1].toLowerCase())) return undefined;
+	return `/b/${match[1].toLowerCase()}${match[2]}${url.search}`;
+}
+
+/**
+ * A change sent with someone's session must come from this site's own pages. SvelteKit checks the
+ * origin of form posts only, and only in a build; a `fetch` with JSON, plain text or no content
+ * type would otherwise rest on the cookie's SameSite alone, which does not hold against script on
+ * this same site (the public kit is on it). The MCP addresses carry no cookie, and the server's own
+ * requests (`event.fetch`) cannot be made from outside.
+ */
+function fromElsewhere(event: RequestEvent): boolean {
+	const method = event.request.method;
+	if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || event.isSubRequest) return false;
+	if (!event.cookies.get(COOKIE)) return false;
+	const origin = event.request.headers.get('origin');
+	if (origin) return origin !== event.url.origin;
+	return event.request.headers.get('sec-fetch-site') !== 'same-origin';
+}
+
+/** No page of this site may be shown inside another's frame (the team page renews keys; the studio signs off). */
+function unframed(response: Response): Response {
+	try {
+		if (!response.headers.has('x-frame-options')) response.headers.set('x-frame-options', 'DENY');
+		const policy = response.headers.get('content-security-policy');
+		if (!policy) response.headers.set('content-security-policy', "frame-ancestors 'none'");
+		else if (!/frame-ancestors/i.test(policy)) response.headers.set('content-security-policy', `${policy}; frame-ancestors 'none'`);
+	} catch {
+		// A response whose headers cannot change (one passed through as it came) is left as it is.
+	}
+	return response;
+}
+
+export const handle: Handle = async (input) => unframed(await answer(input));
+
+const answer: Handle = async ({ event, resolve }) => {
+	const method = event.request.method;
+	if (fromElsewhere(event)) error(403, 'This request came from another site.');
+	const lower = method === 'GET' || method === 'HEAD' ? lowerCased(event.url) : undefined;
+	if (lower) redirect(308, lower);
 	await readWho(event);
 	const routeId = event.route.id;
 	const split = splitBrandPath(event.url.pathname);
@@ -112,7 +208,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (routeId === null) return resolve(event);
 		const open = globalRoute(routeId);
 		if (open === undefined) refuse(event, 'not-found');
-		if (open === 'user' && !event.locals.user) refuse(event, refusalFor(null, event.request.method));
+		// The voice page's endpoints are called by script: 401, not the sign-in page, which a script cannot use.
+		if (open === 'user' && !event.locals.user) refuse(event, routeId.startsWith('/api/') ? 'unauthorized' : refusalFor(null, event.request.method));
 		return resolve(event);
 	}
 	if (routeId === null) return resolve(event);

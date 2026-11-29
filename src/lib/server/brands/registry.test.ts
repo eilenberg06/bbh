@@ -32,7 +32,7 @@ describe('the scan', () => {
 		const brands = await registry.listBrands();
 		expect(brands.map((brand) => brand.slug).sort()).toEqual(['demo', 'other']);
 		const meta = metaOf('demo');
-		expect(meta).toMatchObject({ id: 'demo', slug: 'demo', formerSlugs: [], createdBy: 'folder', members: [] });
+		expect(meta).toMatchObject({ id: 'demo', slug: 'demo', name: 'demo', formerSlugs: [], createdBy: 'folder', members: [] });
 		expect(meta.mcp.edit).toHaveLength(32);
 		expect(meta.mcp.build).not.toBe(meta.mcp.edit);
 	});
@@ -52,6 +52,13 @@ describe('the scan', () => {
 		expect((await registry.brandOfMcpKey('e'.repeat(32)))?.brand.id).toBe('first');
 	});
 
+	it('names a folder without meta.json after its draft, else after the folder', async () => {
+		mkdirSync(path.join(data.dir, 'brands', 'seeded'), { recursive: true });
+		writeFileSync(path.join(data.dir, 'brands', 'seeded', 'draft.json'), JSON.stringify({ name: 'Lumen & Rye' }));
+		expect((await registry.brandById('seeded'))?.name).toBe('Lumen & Rye');
+		expect(metaOf('seeded').name).toBe('Lumen & Rye');
+	});
+
 	it('is empty for an empty data folder', async () => {
 		expect(await registry.listBrands()).toEqual([]);
 		expect(await registry.brandBySlug('demo')).toBeUndefined();
@@ -68,6 +75,15 @@ describe('brands, slugs and members', () => {
 		expect(existsSync(path.join(data.dir, 'brands', 'lumen-rye-2', 'meta.json'))).toBe(true);
 		expect(await registry.membersOf(one.id)).toMatchObject([{ accountId: 'acc-1' }]);
 		expect((await registry.brandsOf('acc-2')).map((brand) => brand.id)).toEqual(['lumen-and-rye', 'lumen-rye-2']);
+	});
+
+	it('keeps the name typed at creation, with the slug asked for', async () => {
+		const made = await registry.createBrand({ name: '  Café Nordlicht  ', slug: 'nordlicht', createdBy: 'acc-1' });
+		expect(made).toMatchObject({ id: 'nordlicht', slug: 'nordlicht', name: 'Café Nordlicht' });
+		expect(metaOf('nordlicht').name).toBe('Café Nordlicht');
+		expect((await registry.createBrand({ name: 'Nordlicht', slug: 'nordlicht', createdBy: 'acc-2' })).slug).toBe('nordlicht-2');
+		registry.resetRegistry();
+		expect((await registry.brandById('nordlicht'))?.name).toBe('Café Nordlicht');
 	});
 
 	it('changes a slug, keeps the old one for this brand only, and never hands it out again', async () => {

@@ -407,7 +407,7 @@
       for (const rule of Array.from(list)) {
         if (rule.style) for (let k = 0; k < rule.style.length; k++) if (rule.style[k].startsWith("--")) varNames.add(rule.style[k]);
         if (rule.type === 7) keyframes.push(rule.name);
-        if (rule.type === 5) fontFaces.push({ family: rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim(), src: rule.style.getPropertyValue("src"), weight: rule.style.getPropertyValue("font-weight") || "400", style: rule.style.getPropertyValue("font-style") || "normal", base: sheet.href || location.href });
+        if (rule.type === 5 && fontFaces.length < 400) fontFaces.push({ family: rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim(), src: rule.style.getPropertyValue("src"), weight: rule.style.getPropertyValue("font-weight") || "400", style: rule.style.getPropertyValue("font-style") || "normal", base: sheet.href || location.href });
         if (rule.cssRules) walk(rule.cssRules);
       }
     };
@@ -463,7 +463,7 @@
     if (r.width > 400) s -= 2;
     return s;
   };
-  const cand = [...Array.from(document.querySelectorAll("svg")), ...Array.from(document.querySelectorAll("img"))].filter((el) => info.has(el) || el.tagName === "svg");
+  const cand = [...Array.from(document.querySelectorAll("svg")).slice(0, 1500), ...Array.from(document.querySelectorAll("img")).slice(0, 1500)].filter((el) => info.has(el) || el.tagName === "svg");
   for (const el of cand) {
     const s = logoScore(el);
     if (s < 5) continue;
@@ -491,11 +491,15 @@
     const bi = i.cs.backgroundImage;
     if (bi && bi.includes("url(") && i.r.area > 80000) {
       const m = bi.match(/url\(["']?([^"')]+)["']?\)/);
-      if (m && !m[1].startsWith("data:") && !/\.svg/i.test(m[1])) images.push({ src: new URL(m[1], location.href).href, alt: "", w: Math.round(i.r.rw), h: Math.round(i.r.rh), area: i.r.area, y: i.r.y, nw: 0, nh: 0, css: true });
+      let abs = null;
+      try {
+        abs = m ? new URL(m[1], location.href).href : null;
+      } catch (e) {}
+      if (abs && !m[1].startsWith("data:") && !/\.svg/i.test(m[1])) images.push({ src: abs, alt: "", w: Math.round(i.r.rw), h: Math.round(i.r.rh), area: i.r.area, y: i.r.y, nw: 0, nh: 0, css: true });
     }
   }
 
-  const links = Array.from(document.querySelectorAll("a[href]")).map((a) => ({ href: a.href, text: (a.innerText || "").trim().slice(0, 60), nav: !!a.closest("header,nav") }));
+  const links = Array.from(document.querySelectorAll("a[href]")).slice(0, 3000).map((a) => ({ href: a.href, text: (a.innerText || "").trim().slice(0, 60), nav: !!a.closest("header,nav") }));
   const headings = Array.from(document.querySelectorAll("h1,h2,h3")).map((h) => (h.innerText || "").trim()).filter(Boolean).slice(0, 80);
   const meta = (n) => {
     const m = document.querySelector(`meta[name="${n}"], meta[property="${n}"]`);
@@ -513,9 +517,9 @@
     fontsUsed,
     fontFaces,
     loadedFonts: Array.from(loadedFamilies),
-    copy,
-    buttons,
-    cards,
+    copy: { headlines: copy.headlines.slice(0, 300), buttons: copy.buttons.slice(0, 300), body: copy.body.slice(0, 300) },
+    buttons: buttons.slice(0, 400),
+    cards: cards.slice(0, 400),
     radii,
     shadows,
     spacing,

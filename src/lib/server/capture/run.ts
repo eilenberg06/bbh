@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
-import { launchBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
+import { launchGuardedBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
 import {
   aggregateColors,
   colorEntries,
@@ -24,11 +24,17 @@ import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
 import { NOTE_FAILED, NOTE_NO_KEY } from "#lib/brand-json.ts";
 import { emit, runDir } from "./runs";
+import { isPublicAddress } from "./address.ts";
+import { takeTurn } from "./queue.ts";
+import { currentBrand } from "../brands/context.ts";
+import { checkedSvg } from "../logo.ts";
 import { isChromatic, parseColor, plural, hexDelta, toOklch } from "./color";
 import { brandName, logoLabel, taglineOf } from "../intake/website/name.ts";
 import { PAGE_TEXT, SITE_FILE, socialHandles, type SiteFacts } from "../intake/website/site.ts";
 
 const MAX_SITE_PAGES = 5;
+/** The longest a whole capture may take; then it stops with a sentence that says so. */
+export const DEADLINE = 4 * 60_000;
 const MAX_GUIDE_PAGES = 10;
 
 export async function runBrand(id: string, input: RunInput) {
@@ -39,17 +45,56 @@ export async function runBrand(id: string, input: RunInput) {
   const find = (s: string, text: string, extra: Partial<Extract<RunEvent, { type: "finding" }>> = {}) => send({ type: "finding", step: s, text, ...extra });
   const host = shortUrl(input.url);
 
-  const browser = await launchBrowser();
+  // The start and guideline addresses are checked before anything opens: a capture reads the
+  // public web only, never this machine or its network (every later request is checked by Session).
+  for (const address of [input.url, input.guidelineUrl].filter(Boolean) as string[]) {
+    const verdict = await isPublicAddress(address);
+    if (!verdict.public) {
+      send({ type: "error", message: address === input.url ? verdict.reason : `The guideline address: ${verdict.reason}` });
+      return;
+    }
+  }
+
+  // A turn among the captures of this server (two at a time, one per brand).
+  let waited = false;
+  const release = await takeTurn(currentBrand().brand.id, (ahead) => {
+    waited = true;
+    step("queue", ahead ? `Waiting for other captures to finish (${ahead} ahead)` : "Waiting for another capture to finish");
+  });
+  if (waited) step("queue", "Our turn", "done");
+
+  let guarded: Awaited<ReturnType<typeof launchGuardedBrowser>>;
+  // Refusals by the proxy land in the session's list once it exists.
+  const early: { url: string; reason: string }[] = [];
+  let sink: (url: string, reason: string) => void = (url, reason) => void early.push({ url, reason });
+  try {
+    guarded = await launchGuardedBrowser((url, reason) => sink(url, reason));
+  } catch (e) {
+    release();
+    send({ type: "error", message: errMsg(e) });
+    return;
+  }
+  const browser = guarded.browser;
   const session = new Session(browser, dir);
-  await session.init();
+  for (const r of early) session.refuse(r.url, r.reason);
+  sink = (url, reason) => session.refuse(url, reason);
+  // The whole capture ends within DEADLINE: closing the browser ends whatever still waits on it.
+  let expired = false;
+  const deadline = setTimeout(() => {
+    expired = true;
+    void browser.close().catch(() => {});
+  }, DEADLINE);
   const pageEvent = (p: RawPage) => send({ type: "page", url: p.url, title: p.title, kind: p.kind, thumb: p.thumb });
   // What could not be opened, kept for the website reader's notes (site.json).
   const skipped: string[] = [];
 
   try {
+    await session.init();
     // 1. Homepage
     step("open", `Opening ${host}`);
-    const home = await capturePage(session, input.url, "site", dir, 0);
+    const home = await capturePage(session, input.url, "site", dir, 0).catch((e) => {
+      throw new Error(`${cap(host)} could not be read: ${plainError(e)}.`);
+    });
     pageEvent(home);
     find("open", `Rendered “${clip(home.title, 60)}”, ${home.docH.toLocaleString("en")}px tall`);
     step("open", `Opened ${host}`, "done");
@@ -77,6 +122,8 @@ export async function runBrand(id: string, input: RunInput) {
     });
     sitePages.sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
     step("pages", `Read ${plural(sitePages.length, "page")} on ${host}`, "done");
+    if (session.refused.length)
+      find("pages", `Kept the browser off ${plural(session.refused.length, "address")} outside the public web (${clip(session.refused[0].url, 60)}: ${session.refused[0].reason})`);
 
     // 3. Colours
     step("colour", "Measuring colour by screen area");
@@ -207,8 +254,8 @@ export async function runBrand(id: string, input: RunInput) {
       const pickL = [...declared.logos].sort((a, b) => logoRank(b.name) - logoRank(a.name));
       for (const l of pickL.slice(0, 2)) {
         const svg = await fetchText(session, l.url);
-        if (svg && svg.includes("<svg")) {
-          logos.push({ id: nid("logo"), value: { svg: sanitizeSvg(svg), src: l.url, kind: /mark/i.test(l.name) && !/word/i.test(l.name) ? "mark" : "wordmark", onDark: /light|white|negative/i.test(l.name) }, role: /mark/i.test(l.name) && !/word/i.test(l.name) ? "logomark" : "primary logo", label: l.name, source: "declared", confidence: 0.95, evidence: [{ page: l.page, where: `download link “${l.name}”` }] });
+        if (svg && svg.includes("<svg") && safeSvg(svg)) {
+          logos.push({ id: nid("logo"), value: { svg: safeSvg(svg)!, src: l.url, kind: /mark/i.test(l.name) && !/word/i.test(l.name) ? "mark" : "wordmark", onDark: /light|white|negative/i.test(l.name) }, role: /mark/i.test(l.name) && !/word/i.test(l.name) ? "logomark" : "primary logo", label: l.name, source: "declared", confidence: 0.95, evidence: [{ page: l.page, where: `download link “${l.name}”` }] });
         }
       }
     }
@@ -310,11 +357,18 @@ export async function runBrand(id: string, input: RunInput) {
     fs.writeFileSync(path.join(dir, "brand.json"), JSON.stringify(brand, null, 2));
     send({ type: "done", durationMs: Date.now() - t0 });
   } catch (e) {
-    console.error(e);
-    send({ type: "error", message: errMsg(e) });
+    if (!expired) console.error(e);
+    send({
+      type: "error",
+      message: expired
+        ? `The capture took longer than ${DEADLINE / 60_000} minutes and was stopped: the site answered too slowly or never finished loading. Try again later, or start from a single page of the site.`
+        : errMsg(e),
+    });
   } finally {
+    clearTimeout(deadline);
     await session.close();
-    await browser.close().catch(() => {});
+    await guarded.close();
+    release();
   }
 
   // ---- helpers bound to this run ----
@@ -357,21 +411,29 @@ export async function runBrand(id: string, input: RunInput) {
   }
 
   async function grabObservedLogo(p: RawPage): Promise<Entry<LogoValue> | null> {
-    const l = p.logos[0];
-    if (!l) return null;
-    let svg = l.svg ? sanitizeSvg(l.svg) : undefined;
-    let file: string | undefined;
-    if (!svg && l.src) {
-      if (/\.svg(\?|$)/i.test(l.src)) {
-        const t = await fetchText(session, l.src);
-        if (t && t.includes("<svg")) svg = sanitizeSvg(t);
+    // The best-scored candidate that yields a clean SVG or a picture; an SVG that fails the check
+    // (scripts, outside references) is never kept, not even as a file.
+    for (const l of p.logos.slice(0, 3)) {
+      let svg = l.svg ? safeSvg(l.svg) : undefined;
+      let file: string | undefined;
+      if (!svg && !l.svg && l.src) {
+        if (/\.svg(\?|$)/i.test(l.src) || /^data:image\/svg/i.test(l.src)) {
+          const t = /^https?:/i.test(l.src) ? await fetchText(session, l.src) : null;
+          if (t && t.includes("<svg")) svg = safeSvg(t);
+        } else file = (await download(session, l.src, dir, "assets")) || undefined;
+        if (file?.endsWith(".svg")) {
+          const t = fs.readFileSync(path.join(dir, file), "utf8");
+          fs.rmSync(path.join(dir, file), { force: true });
+          file = undefined;
+          svg = safeSvg(t);
+        }
       }
-      if (!svg) file = (await download(session, l.src, dir, "assets")) || undefined;
+      if (!svg && !file) continue;
+      const bgc = l.bg.split(",").map(Number);
+      const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
+      return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo (${Math.round(l.w)}×${Math.round(l.h)}px)` }] };
     }
-    if (!svg && !file) return null;
-    const bgc = l.bg.split(",").map(Number);
-    const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
-    return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo (${Math.round(l.w)}×${Math.round(l.h)}px)` }] };
+    return null;
   }
 
   async function grabFavicon(p: RawPage): Promise<string | null> {
@@ -380,7 +442,17 @@ export async function runBrand(id: string, input: RunInput) {
     if (!sorted.length) sorted.push({ href: new URL("/favicon.ico", p.url).href, sizes: "", type: "", rel: "icon" });
     for (const f of sorted.slice(0, 3)) {
       const file = await download(session, f.href, dir, "assets");
-      if (file) return file;
+      if (!file) continue;
+      if (file.endsWith(".svg")) {
+        // An SVG favicon is kept only if it passes the same check as a logo.
+        const clean = safeSvg(fs.readFileSync(path.join(dir, file), "utf8"));
+        if (!clean) {
+          fs.rmSync(path.join(dir, file), { force: true });
+          continue;
+        }
+        fs.writeFileSync(path.join(dir, file), clean);
+      }
+      return file;
     }
     return null;
   }
@@ -486,14 +558,35 @@ function logoRank(name: string) {
   return (/logo|wordmark/.test(n) ? 3 : 0) + (/dark|black|positive|primary/.test(n) ? 2 : 0) - (/mark/.test(n) && !/word/.test(n) ? 2 : 0) - (/light|white|negative|mono/.test(n) ? 1 : 0);
 }
 
-function sanitizeSvg(svg: string) {
-  return svg
-    .replace(/<\?xml[^>]*>/g, "")
-    .replace(/<!DOCTYPE[^>]*>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/(href|xlink:href)="javascript:[^"]*"/gi, "")
-    .trim();
+/**
+ * A logo SVG from the site, if it passes the same check as every SVG the product keeps
+ * (`checkedSvg`: it parses, no scripts, event attributes or outside references); else undefined.
+ */
+function safeSvg(svg: string): string | undefined {
+  try {
+    return checkedSvg(svg.replace(/<\?xml[^>]*>/g, "").replace(/<!DOCTYPE[^>]*>/gi, "").trim(), "logo");
+  } catch {
+    return undefined;
+  }
+}
+
+/** A failure in plain words: the browser's codes for the usual ones, anything else as it came. */
+export function plainError(e: unknown): string {
+  const m = errMsg(e);
+  const known: [RegExp, string][] = [
+    [/ERR_NAME_NOT_RESOLVED|ENOTFOUND/, "the address could not be found; check its spelling"],
+    [/ERR_CONNECTION_REFUSED|ECONNREFUSED/, "nothing answered at that address"],
+    [/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE/, "the site closed the connection"],
+    [/ERR_CERT|ERR_SSL/, "the site's certificate is not valid, so it was not read"],
+    [/ERR_TOO_MANY_REDIRECTS/, "the site keeps redirecting and never shows a page"],
+    [/ERR_BLOCKED_BY_CLIENT/, "the address leads to a private network or this server, which a capture does not open"],
+    [/ERR_UNSAFE_PORT/, "the browser does not open addresses on that port"],
+    [/ERR_ABORTED/, "the page stopped loading (it may have started a download instead of showing a page)"],
+    [/Timeout \d+ms exceeded|ERR_TIMED_OUT|took longer than/, "the site did not answer in time"],
+    [/(page|context|browser) has been closed|Target closed/i, "the page stopped responding"],
+  ];
+  const hit = known.find(([re]) => re.test(m));
+  return hit ? hit[1] : m.replace(/^page\.\w+:\s*/, "").replace(/\.$/, "");
 }
 
 function cleanName(n: string) {

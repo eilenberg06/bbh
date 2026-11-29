@@ -1,0 +1,18 @@
+{
+  "id": "reson8",
+  "slug": "reson8",
+  "name": "Reson8",
+  "formerSlugs": [],
+  "createdBy": "test-admin",
+  "createdAt": "2026-11-29T11:33:25.363Z",
+  "members": [
+    {
+      "accountId": "test-admin",
+      "addedAt": "2026-11-29T11:33:25.363Z"
+    }
+  ],
+  "mcp": {
+    "edit": "arGCx_MchCnsrn7d-HnkNfTv28Mf8KRC",
+    "build": "ywz01aVr1-A1A97VgBC2CnCTdBNbWuXB"
+  }
+}

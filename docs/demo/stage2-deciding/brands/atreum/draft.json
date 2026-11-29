@@ -1,0 +1,1378 @@
+{
+  "name": "Atreum",
+  "idea": "Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.",
+  "material": "Adopted from: atreum.de.",
+  "path": "existing",
+  "createdAt": "2026-11-29T11:35:08.501Z",
+  "strategy": {
+    "purpose": "Einzel- und Kleinkanzleien ohne Sekretariat von den 40 % Routineaufgaben zu entlasten, damit Anwältinnen und Anwälte sich auf die eigentliche Anwaltsarbeit konzentrieren können.",
+    "mission": "Atreum bietet KI-native Kanzleisoftware im Browser für Einzel- und Kleinkanzleien zur Verwaltung von Anfragen, Akten, Mail und Fristen. Die KI bereitet die Arbeit vor, während die Anwältinnen und Anwälte entscheiden.",
+    "audience": "Einzel- und Kleinkanzleien ohne Sekretariat, bei denen Routineaufgaben wie das händische Zuordnen von Mails, beA-Nachrichten, Papierpost und Fristen direkt bei den Anwältinnen und Anwälten liegen.",
+    "positioning": "Für Einzel- und Kleinkanzleien ist Atreum eine KI-native Anwaltssoftware, die direkt im Browser läuft – auf dem Mac ohne Windows, Parallels oder Installation – und Routinearbeit vorbereitet, während die Entscheidung bei den Anwältinnen und Anwälten bleibt.",
+    "personality": [
+      "sachlich",
+      "direkt",
+      "pragmatisch",
+      "respektvoll"
+    ],
+    "vision": "Eine Anwaltschaft, in der auch die kleinste Kanzlei ohne Sekretariat so vorbereitet arbeitet wie eine große: Routine erledigt sich im Hintergrund, und die Zeit gehört den Mandanten.",
+    "competitors": [
+      {
+        "name": "RA-MICRO",
+        "colors": "blue",
+        "note": "Established German law-office software, installed on Windows"
+      },
+      {
+        "name": "DATEV Anwalt",
+        "colors": "green",
+        "note": "Part of the DATEV suite, built for larger offices with staff"
+      },
+      {
+        "name": "Advoware",
+        "colors": "unknown",
+        "note": "Classic law-office software for small firms, Windows-based"
+      }
+    ]
+  },
+  "candidates": [],
+  "options": {
+    "colors": [
+      {
+        "label": "A",
+        "title": "Blue on white",
+        "reason": "Keeps blue #2F4C8F as the brand colour (the buttons of atreum.de and 1% of the screen on atreum.de). The page is white #F5F6F8 with near-black #1F2430 text. Dark blue #1F3054 is the further colour. Dark mode is built on the brand's own near-black #1F2430 with white #F5F6F8 text. Main buttons are filled #2F4C8F, while the most-used brand colour is #1F3054. Which one signals “act here”?",
+        "value": {
+          "recipe": {
+            "anchor": "#2F4C8F",
+            "harmony": "monochrome",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(0.973 0.003 264.542)",
+            "foreground": "oklch(0.261 0.024 267.11)",
+            "card": "oklch(1 0 0)",
+            "card-foreground": "oklch(0.261 0.024 267.11)",
+            "popover": "oklch(1 0 0)",
+            "popover-foreground": "oklch(0.261 0.024 267.11)",
+            "primary": "oklch(0.431 0.116 264.45)",
+            "primary-foreground": "oklch(0.975 0.007 260.732)",
+            "secondary": "oklch(0.931 0.014 268.488)",
+            "secondary-foreground": "oklch(0.261 0.024 267.11)",
+            "muted": "oklch(0.943 0.003 264.45)",
+            "muted-foreground": "oklch(0.5 0.029 267.11)",
+            "accent": "oklch(0.953 0.022 263.806)",
+            "accent-foreground": "oklch(0.314 0.069 263.806)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.931 0.014 268.488)",
+            "input": "oklch(0.646 0.014 268.488)",
+            "ring": "oklch(0.625 0.116 264.45)",
+            "chart-1": "oklch(0.431 0.116 264.45)",
+            "chart-2": "oklch(0.314 0.069 263.806)",
+            "chart-3": "oklch(0.651 0.075 264.45)",
+            "chart-4": "oklch(0.534 0.045 263.806)",
+            "chart-5": "oklch(0.82 0.089 264.45)"
+          },
+          "dark": {
+            "background": "oklch(0.261 0.024 267.11)",
+            "foreground": "oklch(0.973 0.003 264.542)",
+            "card": "oklch(0.311 0.029 267.11)",
+            "card-foreground": "oklch(0.973 0.003 264.542)",
+            "popover": "oklch(0.311 0.029 267.11)",
+            "popover-foreground": "oklch(0.973 0.003 264.542)",
+            "primary": "oklch(0.666 0.116 264.45)",
+            "primary-foreground": "oklch(0.261 0.024 267.11)",
+            "secondary": "oklch(0.361 0.029 267.11)",
+            "secondary-foreground": "oklch(0.973 0.003 264.542)",
+            "muted": "oklch(0.361 0.029 267.11)",
+            "muted-foreground": "oklch(0.73 0.009 264.45)",
+            "accent": "oklch(0.331 0.031 263.806)",
+            "accent-foreground": "oklch(0.699 0.069 263.806)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.391 0.029 267.11)",
+            "input": "oklch(0.576 0.029 267.11)",
+            "ring": "oklch(0.625 0.116 264.45)",
+            "chart-1": "oklch(0.666 0.116 264.45)",
+            "chart-2": "oklch(0.539 0.069 263.806)",
+            "chart-3": "oklch(0.816 0.075 264.45)",
+            "chart-4": "oklch(0.42 0.116 264.45)",
+            "chart-5": "oklch(0.87 0.063 264.45)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 14.35,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 15.51,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 15.51,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 7.66,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 12.65,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.08,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 5.56,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 11.39,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.53,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.53,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 14.35,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 12.17,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 12.17,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 5.04,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 10.05,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 4.56,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 6.51,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 4.5,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 5.43,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 5.43,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened the focus ring in light mode so it stands out (3 to 1) from the page and cards.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Dark mode uses a lighter version of the brand colour (#7092DB) so it stands out on the dark page and carries dark text.",
+            "Lightened the muted text in dark mode so it is readable on the muted colour.",
+            "Lightened the focus ring in dark mode so it stands out (3 to 1) from the page and cards.",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        },
+        "origin": {
+          "from": "captured",
+          "sources": [
+            "website-b5c371c3"
+          ],
+          "confidence": 0.6,
+          "note": "brand colour #2F4C8F (the buttons of atreum.de and 1% of the screen on atreum.de); page #F5F6F8; text #1F2430; further colours #1F3054; read as monochrome, neutral greys"
+        }
+      },
+      {
+        "label": "B",
+        "title": "With #1F3054",
+        "reason": "Main buttons are filled #2F4C8F, while the most-used brand colour is #1F3054. Which one signals “act here”? This takes dark blue #1F3054 as the brand colour instead (15% of the screen on atreum.de).",
+        "value": {
+          "recipe": {
+            "anchor": "#1F3054",
+            "harmony": "monochrome",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(0.973 0.003 264.542)",
+            "foreground": "oklch(0.261 0.024 267.11)",
+            "card": "oklch(1 0 0)",
+            "card-foreground": "oklch(0.261 0.024 267.11)",
+            "popover": "oklch(1 0 0)",
+            "popover-foreground": "oklch(0.261 0.024 267.11)",
+            "primary": "oklch(0.314 0.069 263.806)",
+            "primary-foreground": "oklch(0.985 0.006 263.806)",
+            "secondary": "oklch(0.931 0.014 268.488)",
+            "secondary-foreground": "oklch(0.261 0.024 267.11)",
+            "muted": "oklch(0.943 0.003 263.806)",
+            "muted-foreground": "oklch(0.5 0.029 267.11)",
+            "accent": "oklch(0.953 0.022 264.45)",
+            "accent-foreground": "oklch(0.431 0.116 264.45)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.931 0.014 268.488)",
+            "input": "oklch(0.646 0.014 268.488)",
+            "ring": "oklch(0.625 0.069 263.806)",
+            "chart-1": "oklch(0.314 0.069 263.806)",
+            "chart-2": "oklch(0.431 0.116 264.45)",
+            "chart-3": "oklch(0.534 0.045 263.806)",
+            "chart-4": "oklch(0.651 0.075 264.45)",
+            "chart-5": "oklch(0.82 0.089 263.806)"
+          },
+          "dark": {
+            "background": "oklch(0.261 0.024 267.11)",
+            "foreground": "oklch(0.973 0.003 264.542)",
+            "card": "oklch(0.311 0.029 267.11)",
+            "card-foreground": "oklch(0.973 0.003 264.542)",
+            "popover": "oklch(0.311 0.029 267.11)",
+            "popover-foreground": "oklch(0.973 0.003 264.542)",
+            "primary": "oklch(0.664 0.069 263.806)",
+            "primary-foreground": "oklch(0.261 0.024 267.11)",
+            "secondary": "oklch(0.361 0.029 267.11)",
+            "secondary-foreground": "oklch(0.973 0.003 264.542)",
+            "muted": "oklch(0.361 0.029 267.11)",
+            "muted-foreground": "oklch(0.73 0.009 263.806)",
+            "accent": "oklch(0.331 0.045 264.45)",
+            "accent-foreground": "oklch(0.701 0.116 264.45)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.391 0.029 267.11)",
+            "input": "oklch(0.576 0.029 267.11)",
+            "ring": "oklch(0.625 0.069 263.806)",
+            "chart-1": "oklch(0.664 0.069 263.806)",
+            "chart-2": "oklch(0.541 0.116 264.45)",
+            "chart-3": "oklch(0.814 0.045 263.806)",
+            "chart-4": "oklch(0.75 0.1 263.806)",
+            "chart-5": "oklch(0.42 0.1 263.806)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 14.35,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 15.51,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 15.51,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 12.48,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 12.65,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.08,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 5.56,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 7.18,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.53,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.53,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 14.35,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 12.17,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 12.17,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 5.02,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 10.05,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 4.55,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 6.5,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 4.55,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 5.43,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 5.43,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened the focus ring in light mode so it stands out (3 to 1) from the page and cards.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Dark mode uses a lighter version of the brand colour (#7E93BE) so it stands out on the dark page and carries dark text.",
+            "Lightened the muted text in dark mode so it is readable on the muted colour.",
+            "Lightened the focus ring in dark mode so it stands out (3 to 1) from the page and cards.",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        },
+        "origin": {
+          "from": "captured",
+          "sources": [
+            "website-b5c371c3"
+          ],
+          "confidence": 0.6,
+          "note": "With #1F3054: brand colour #2F4C8F (the buttons of atreum.de and 1% of the screen on atreum.de); page #F5F6F8; text #1F2430; further colours #1F3054; read as monochrome, neutral greys"
+        }
+      },
+      {
+        "label": "C",
+        "title": "Computed from #2F4C8F",
+        "reason": "The whole palette worked out from blue #2F4C8F with a monochrome harmony and neutral greys, the way a new brand's colours are made: the brand colour stays, page, text and surfaces are the system's own.",
+        "value": {
+          "recipe": {
+            "anchor": "#2F4C8F",
+            "harmony": "monochrome",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(1 0 0)",
+            "foreground": "oklch(0.145 0.005 264.45)",
+            "card": "oklch(1 0 0)",
+            "card-foreground": "oklch(0.145 0.005 264.45)",
+            "popover": "oklch(1 0 0)",
+            "popover-foreground": "oklch(0.145 0.005 264.45)",
+            "primary": "oklch(0.431 0.116 264.45)",
+            "primary-foreground": "oklch(0.985 0.006 264.45)",
+            "secondary": "oklch(0.955 0.013 264.45)",
+            "secondary-foreground": "oklch(0.26 0.06 264.45)",
+            "muted": "oklch(0.965 0.003 264.45)",
+            "muted-foreground": "oklch(0.5 0.012 264.45)",
+            "accent": "oklch(0.955 0.021 264.45)",
+            "accent-foreground": "oklch(0.26 0.07 264.45)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.92 0.004 264.45)",
+            "input": "oklch(0.665 0.004 264.45)",
+            "ring": "oklch(0.64 0.116 264.45)",
+            "chart-1": "oklch(0.82 0.089 264.45)",
+            "chart-2": "oklch(0.7 0.116 264.45)",
+            "chart-3": "oklch(0.58 0.116 264.45)",
+            "chart-4": "oklch(0.47 0.116 264.45)",
+            "chart-5": "oklch(0.37 0.116 264.45)"
+          },
+          "dark": {
+            "background": "oklch(0.145 0.005 264.45)",
+            "foreground": "oklch(0.985 0.002 264.45)",
+            "card": "oklch(0.205 0.006 264.45)",
+            "card-foreground": "oklch(0.985 0.002 264.45)",
+            "popover": "oklch(0.205 0.006 264.45)",
+            "popover-foreground": "oklch(0.985 0.002 264.45)",
+            "primary": "oklch(0.611 0.116 264.45)",
+            "primary-foreground": "oklch(0.16 0.03 264.45)",
+            "secondary": "oklch(0.285 0.013 264.45)",
+            "secondary-foreground": "oklch(0.96 0.018 264.45)",
+            "muted": "oklch(0.269 0.007 264.45)",
+            "muted-foreground": "oklch(0.708 0.009 264.45)",
+            "accent": "oklch(0.285 0.023 264.45)",
+            "accent-foreground": "oklch(0.96 0.018 264.45)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.3 0.008 264.45)",
+            "input": "oklch(0.505 0.009 264.45)",
+            "ring": "oklch(0.6 0.116 264.45)",
+            "chart-1": "oklch(0.87 0.063 264.45)",
+            "chart-2": "oklch(0.75 0.116 264.45)",
+            "chart-3": "oklch(0.63 0.116 264.45)",
+            "chart-4": "oklch(0.52 0.116 264.45)",
+            "chart-5": "oklch(0.42 0.116 264.45)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 19.8,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 19.8,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 19.8,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 7.87,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 13.64,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.41,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 6.01,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 13.68,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 18.95,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 17.15,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 17.15,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 5.06,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 12.79,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.85,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 7.64,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 12.81,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 6.93,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 6.93,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened the focus ring in light mode so it stands out (3 to 1) from the page and cards.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        }
+      }
+    ],
+    "fonts": [
+      {
+        "label": "A",
+        "title": "Instrument Serif",
+        "reason": "A narrow serif over a calm sans keeps the considered, lawyerly tone of the current headlines with faces that are free to use everywhere.",
+        "value": {
+          "id": "instrument",
+          "character": "premium",
+          "heading": {
+            "family": "Instrument Serif",
+            "weights": [
+              400
+            ],
+            "fallback": "ui-serif, Georgia, serif"
+          },
+          "body": {
+            "family": "Instrument Sans",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "IBM Plex Mono",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "contemporary",
+            "refined",
+            "design-led"
+          ],
+          "note": "A narrow, current serif over a calm sans."
+        }
+      },
+      {
+        "label": "B",
+        "title": "Fraunces",
+        "reason": "A warmer serif with more character, for a firm that wants to sound personal rather than institutional.",
+        "value": {
+          "id": "fraunces",
+          "character": "premium",
+          "heading": {
+            "family": "Fraunces",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-serif, Georgia, serif"
+          },
+          "body": {
+            "family": "Space Grotesk",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "JetBrains Mono",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "editorial",
+            "approachable",
+            "warm"
+          ],
+          "note": "A warm serif with character over a clear sans."
+        }
+      },
+      {
+        "label": "C",
+        "title": "Geist",
+        "reason": "One plain sans for everything: the software speaks, the typography steps back.",
+        "value": {
+          "id": "minimal",
+          "character": "modern",
+          "heading": {
+            "family": "Geist",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "body": {
+            "family": "Geist",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "Geist Mono",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "modern",
+            "minimal"
+          ],
+          "note": "One family for everything. Very reduced."
+        }
+      }
+    ]
+  },
+  "chosen": {
+    "fonts": {
+      "id": "captured",
+      "character": "modern",
+      "heading": {
+        "family": "Zodiak",
+        "weights": [
+          500
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "source": "files",
+        "files": [
+          {
+            "url": "/sources/website-b5c371c3/fonts/a0a29b9973be.woff2",
+            "weight": "100 900",
+            "style": "normal",
+            "format": "woff2"
+          }
+        ]
+      },
+      "body": {
+        "family": "Satoshi",
+        "weights": [
+          400,
+          500,
+          600,
+          700
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "source": "files",
+        "files": [
+          {
+            "url": "/sources/website-b5c371c3/fonts/193b70c8866a.woff2",
+            "weight": "300 900",
+            "style": "normal",
+            "format": "woff2"
+          }
+        ]
+      },
+      "mono": {
+        "family": "Geist Mono",
+        "weights": [
+          400,
+          500
+        ],
+        "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      },
+      "moods": [],
+      "note": "Measured: Zodiak for headings, Satoshi for text (83% of the text)."
+    },
+    "roundness": {
+      "id": "captured",
+      "title": "Medium corners, 6 px",
+      "note": "Measured: cards 8 px, buttons 6 px, secondary buttons 6 px, other parts 4 px.",
+      "radius": "0.35rem"
+    },
+    "surface": {
+      "id": "captured",
+      "title": "Soft shadows",
+      "note": "Measured: soft shadows on cards without borders.",
+      "borderWidth": "1px",
+      "shadow": {
+        "sm": "inset 0 1px 2px 0 rgba(255, 255, 255, 0.31), 0 2px 4px 0 rgba(0, 0, 0, 0.17), 0 4px 8px 0 rgba(0, 0, 0, 0.08)",
+        "md": "inset 0 1.5px 3px 0 rgba(255, 255, 255, 0.31), 0 3px 6px 0 rgba(0, 0, 0, 0.17), 0 6px 12px 0 rgba(0, 0, 0, 0.08)",
+        "lg": "inset 0 4px 8px 0 rgba(255, 255, 255, 0.31), 0 8px 16px 0 rgba(0, 0, 0, 0.17), 0 16px 32px 0 rgba(0, 0, 0, 0.08)"
+      }
+    },
+    "motion": {
+      "id": "captured",
+      "title": "180 ms, starting quickly and settling gently",
+      "note": "Measured: 180 ms, starting quickly and settling gently. Entrances take 700 ms.",
+      "duration": "180ms",
+      "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "entrance": {
+        "duration": "700ms",
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+      }
+    },
+    "voice": {
+      "traits": [
+        {
+          "trait": "Klare Aufgabenteilung",
+          "description": "Ziehe eine deutliche Grenze zwischen Vorbereitung durch die KI und juristischer Entscheidung durch die Kanzlei. Versprich niemals, dass die KI eigenständig Rechtsentscheidungen trifft oder Schriftsätze einreicht."
+        },
+        {
+          "trait": "Sachlich direkt",
+          "description": "Benenne technische Fakten und Arbeitsabläufe in kurzen, klaren Sätzen ohne Werbefloskeln. Verzichte auf Superlative, Ausrufezeichen und Hype-Begriffe."
+        },
+        {
+          "trait": "Praxisnah konkret",
+          "description": "Verwende die tatsächliche Alltagssprache deutscher Kanzleien mit konkreten Begriffen wie beA, Papierpost, Fristenbuch oder Kündigungsschutzklage. Bleibe bei realen Arbeitsabläufen statt abstrakter Produktivitätsversprechen."
+        },
+        {
+          "trait": "Förmlich auf Augenhöhe",
+          "description": "Sprich Leserinnen und Leser konsequent mit „Sie“ an und bleibe respektvoll, ohne steife Behördensprache zu verwenden. Vermeide sowohl das Duzen als auch einen belehrenden Ton."
+        }
+      ],
+      "samples": {
+        "headline": "Ihre KI-native Anwaltssoftware",
+        "body": "Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.",
+        "button": "Beta anfragen"
+      }
+    },
+    "imagery": {
+      "summary": "Produktfotografie im Querformat zeigt ein MacBook auf einem hellen Schreibtisch mit einer geöffneten Akte der browserbasierten Atreum-Oberfläche. Die Darstellung wirkt aufgeräumt, sachlich und alltagsnah, ohne Personen im Bild.",
+      "attributes": [
+        "Fotografie eines Arbeitsplatzes ohne Personen",
+        "MacBook als zentrales Motiv auf einem hellen Schreibtisch",
+        "Echte Produktansicht einer geöffneten Akte im Browser",
+        "Querformat"
+      ]
+    },
+    "logo": 1,
+    "values": [
+      {
+        "value": "Entlastung",
+        "meaning": "Die Software nimmt wiederkehrende Verwaltungsaufgaben ab, damit mehr Zeit für die eigentliche juristische Arbeit bleibt.",
+        "keywords": [
+          "aufgeräumt",
+          "fokussiert",
+          "leicht",
+          "strukturiert"
+        ]
+      },
+      {
+        "value": "Einfachheit",
+        "meaning": "Die Anwendung funktioniert direkt im Browser und erspart Mac-Nutzenden Umwege über Windows, Parallels oder lokale Installationen.",
+        "keywords": [
+          "direkt",
+          "unaufgeregt",
+          "offen",
+          "schnörkellos"
+        ]
+      },
+      {
+        "value": "Sorgfalt",
+        "meaning": "Entwürfe, Fristen und rechtliche Hinweise werden nachvollziehbar in der Akte festgehalten und nicht ohne Freigabe eingereicht.",
+        "keywords": [
+          "genau",
+          "vorsichtig",
+          "geordnet",
+          "transparent"
+        ]
+      },
+      {
+        "value": "Privatsphäre",
+        "meaning": "Der Schutz sensibler Kanzleidaten und Sicherheit stehen bei der Nutzung der Software an oberster Stelle.",
+        "keywords": [
+          "geschützt",
+          "ruhig",
+          "seriös",
+          "verlässlich"
+        ]
+      },
+      {
+        "value": "Eigenständigkeit",
+        "meaning": "Atreum ist gezielt für Einzel- und Kleinkanzleien gebaut, die ohne eigenes Sekretariat arbeiten.",
+        "keywords": [
+          "unabhängig",
+          "pragmatisch",
+          "fokussiert",
+          "direkt"
+        ]
+      },
+      {
+        "value": "Entscheidungsfreiheit",
+        "meaning": "Die KI übernimmt die Vorbereitung, doch die rechtliche Prüfung und finale Entscheidung bleiben immer bei den Anwältinnen und Anwälten.",
+        "keywords": [
+          "souverän",
+          "klar",
+          "zurückhaltend",
+          "verbindlich"
+        ]
+      }
+    ],
+    "colors": {
+      "recipe": {
+        "anchor": "#2F4C8F",
+        "harmony": "monochrome",
+        "neutral": "neutral",
+        "distance": "between"
+      },
+      "light": {
+        "background": "oklch(0.973 0.003 264.542)",
+        "foreground": "oklch(0.261 0.024 267.11)",
+        "card": "oklch(1 0 0)",
+        "card-foreground": "oklch(0.261 0.024 267.11)",
+        "popover": "oklch(1 0 0)",
+        "popover-foreground": "oklch(0.261 0.024 267.11)",
+        "primary": "oklch(0.431 0.116 264.45)",
+        "primary-foreground": "oklch(0.975 0.007 260.732)",
+        "secondary": "oklch(0.931 0.014 268.488)",
+        "secondary-foreground": "oklch(0.261 0.024 267.11)",
+        "muted": "oklch(0.943 0.003 264.45)",
+        "muted-foreground": "oklch(0.5 0.029 267.11)",
+        "accent": "oklch(0.953 0.022 263.806)",
+        "accent-foreground": "oklch(0.314 0.069 263.806)",
+        "destructive": "oklch(0.577 0.235 27.325)",
+        "border": "oklch(0.931 0.014 268.488)",
+        "input": "oklch(0.646 0.014 268.488)",
+        "ring": "oklch(0.625 0.116 264.45)",
+        "chart-1": "oklch(0.431 0.116 264.45)",
+        "chart-2": "oklch(0.314 0.069 263.806)",
+        "chart-3": "oklch(0.651 0.075 264.45)",
+        "chart-4": "oklch(0.534 0.045 263.806)",
+        "chart-5": "oklch(0.82 0.089 264.45)"
+      },
+      "dark": {
+        "background": "oklch(0.261 0.024 267.11)",
+        "foreground": "oklch(0.973 0.003 264.542)",
+        "card": "oklch(0.311 0.029 267.11)",
+        "card-foreground": "oklch(0.973 0.003 264.542)",
+        "popover": "oklch(0.311 0.029 267.11)",
+        "popover-foreground": "oklch(0.973 0.003 264.542)",
+        "primary": "oklch(0.666 0.116 264.45)",
+        "primary-foreground": "oklch(0.261 0.024 267.11)",
+        "secondary": "oklch(0.361 0.029 267.11)",
+        "secondary-foreground": "oklch(0.973 0.003 264.542)",
+        "muted": "oklch(0.361 0.029 267.11)",
+        "muted-foreground": "oklch(0.73 0.009 264.45)",
+        "accent": "oklch(0.331 0.031 263.806)",
+        "accent-foreground": "oklch(0.699 0.069 263.806)",
+        "destructive": "oklch(0.704 0.187 22.216)",
+        "border": "oklch(0.391 0.029 267.11)",
+        "input": "oklch(0.576 0.029 267.11)",
+        "ring": "oklch(0.625 0.116 264.45)",
+        "chart-1": "oklch(0.666 0.116 264.45)",
+        "chart-2": "oklch(0.539 0.069 263.806)",
+        "chart-3": "oklch(0.816 0.075 264.45)",
+        "chart-4": "oklch(0.42 0.116 264.45)",
+        "chart-5": "oklch(0.87 0.063 264.45)"
+      },
+      "checks": [
+        {
+          "mode": "light",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 14.35,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 15.51,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 15.51,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 7.66,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 12.65,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 5.08,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 5.56,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 11.39,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "background",
+          "on": "destructive",
+          "ratio": 4.53,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "destructive",
+          "on": "background",
+          "ratio": 4.53,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 14.35,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 12.17,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 12.17,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 5.04,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 10.05,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 4.56,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 6.51,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 4.5,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "background",
+          "on": "destructive",
+          "ratio": 5.43,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "destructive",
+          "on": "background",
+          "ratio": 5.43,
+          "pass": true
+        }
+      ],
+      "adjusted": [
+        "Darkened the focus ring in light mode so it stands out (3 to 1) from the page and cards.",
+        "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+        "Dark mode uses a lighter version of the brand colour (#7092DB) so it stands out on the dark page and carries dark text.",
+        "Lightened the muted text in dark mode so it is readable on the muted colour.",
+        "Lightened the focus ring in dark mode so it stands out (3 to 1) from the page and cards.",
+        "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+      ]
+    }
+  },
+  "reasons": {
+    "fonts": {
+      "title": "Zodiak and Satoshi",
+      "reason": "On atreum.de, Zodiak sets the headings and Satoshi the running text (Zodiak: 17% of the text, weight 500; Satoshi: 83% of the text, weights 400, 500, 600 and 700). Zodiak and Satoshi are not on Google Fonts; they load from the brand's own font files (Zodiak: one file, kept with atreum.de; Satoshi: one file, kept with atreum.de). Check that the brand's licence covers their use beyond the website. No monospace was seen, so Geist Mono comes from the closest preset (Geist and Geist)."
+    },
+    "roundness": {
+      "title": "Medium corners, 6 px",
+      "reason": "Measured on atreum.de: cards 8 px, buttons 6 px, secondary buttons 6 px, other parts 4 px, other parts 10 px, pill-shaped parts pill-shaped. Cards are drawn with the xl step (1.4 times the radius), so the radius is 0.35rem (5.6 px): sm 3.4 px, md 4.5 px, lg 5.6 px, xl 7.8 px. On that scale: cards 8 px as xl, buttons 6 px as md, secondary buttons 6 px as md, other parts 4 px as md, other parts 10 px as 2xl."
+    },
+    "surface": {
+      "title": "Soft shadows",
+      "reason": "Cards on atreum.de have no border and a soft shadow (0 1px 2px at 31% and 0 2px 4px at 19% and 0 4px 8px at 8%); 4 shadow styles in all. That shadow is the sm step here (shadcn draws cards with shadow-sm); md and lg are the same shadow larger. It keeps its own colour, at most as deep as the soft preset, so it lifts cards in light mode and sinks out of sight on a dark page instead of glowing. Lost: cards there have no border, but one line width serves every border here, so cards get the 1 px line that fields and outline buttons need."
+    },
+    "motion": {
+      "title": "180 ms, starting quickly and settling gently",
+      "reason": "Hovering sections on atreum.de fades them in 180 ms, on one curve, cubic-bezier(0.16, 1, 0.3, 1), starting quickly and settling gently. Things appear as a page opens over 700 ms. Also seen: 150, 200 and 300 ms. These lie close enough to be one scale."
+    },
+    "voice": {
+      "title": "Atreum's own voice",
+      "reason": "Read from how the brand writes. The headline, body and button are the brand's own words."
+    },
+    "imagery": {
+      "title": "Atreum's pictures",
+      "reason": "Read from 1 picture description and the reading of the site's screenshots."
+    },
+    "colors": {
+      "title": "Blue on white",
+      "reason": "Keeps blue #2F4C8F as the brand colour (the buttons of atreum.de and 1% of the screen on atreum.de). The page is white #F5F6F8 with near-black #1F2430 text. Dark blue #1F3054 is the further colour. Dark mode is built on the brand's own near-black #1F2430 with white #F5F6F8 text. Main buttons are filled #2F4C8F, while the most-used brand colour is #1F3054. Which one signals “act here”?"
+    }
+  },
+  "stale": [],
+  "language": "de",
+  "origins": {
+    "strategy": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.45,
+      "note": "Stated in the material: mission, audience and positioning. Read between the lines, to confirm: purpose and personality. For example purpose: \"der Aufgaben in einer Kanzlei sind Routine. Ohne Sekretariat bleibt diese Arbeit bei Ihnen\"; mission: \"Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.\"; audience: \"Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.\". Written with the person: vision and competitors."
+    },
+    "fonts": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.9,
+      "note": "Zodiak for headings, Satoshi for text (83% of the text) on atreum.de"
+    },
+    "roundness": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.7,
+      "note": "cards 8 px, buttons 6 px, secondary buttons 6 px, pill-shaped parts pill-shaped on atreum.de"
+    },
+    "surface": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.65,
+      "note": "soft shadow 0 1px 2px at 31% and 0 2px 4px at 19% and 0 4px 8px at 8% on cards on atreum.de"
+    },
+    "motion": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.95,
+      "note": "180 ms, cubic-bezier(0.16, 1, 0.3, 1) on atreum.de, seen on hover"
+    },
+    "voice": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.45,
+      "note": "Read from how the brand writes. Traits: Klare Aufgabenteilung, Sachlich direkt, Praxisnah konkret, Förmlich auf Augenhöhe. The headline, body and button are the brand's own words."
+    },
+    "imagery": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.45,
+      "note": "Read from 1 picture description and the reading of the site's screenshots. Fotografie eines Arbeitsplatzes ohne Personen, MacBook als zentrales Motiv auf einem hellen Schreibtisch, Echte Produktansicht einer geöffneten Akte im Browser, Querformat."
+    },
+    "logo": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 0.5,
+      "note": "The favicon found in atreum.de: vector, 32 by 32; made for a light ground. 1 other logo file found."
+    },
+    "colors": {
+      "from": "captured",
+      "sources": [
+        "website-b5c371c3"
+      ],
+      "confidence": 1,
+      "note": "brand colour #2F4C8F (the buttons of atreum.de and 1% of the screen on atreum.de); page #F5F6F8; text #1F2430; further colours #1F3054; read as monochrome, neutral greys"
+    }
+  },
+  "accepted": [
+    "captured-unsure:strategy",
+    "colors-conflict:q-88",
+    "colors-near:121d36-16233f",
+    "capture-conflicts:q-87",
+    "captured-unsure:logo",
+    "logo-contrast:dark",
+    "competitors-colors",
+    "type-scale",
+    "logo-contrast:brand"
+  ],
+  "acceptedBy": {
+    "captured-unsure:strategy": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:34.253Z"
+    },
+    "colors-conflict:q-88": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:34.474Z"
+    },
+    "colors-near:121d36-16233f": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:34.695Z"
+    },
+    "capture-conflicts:q-87": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:34.938Z"
+    },
+    "captured-unsure:logo": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:35.196Z"
+    },
+    "logo-contrast:dark": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:35.419Z"
+    },
+    "competitors-colors": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:35.645Z"
+    },
+    "type-scale": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:35.897Z"
+    },
+    "logo-contrast:brand": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:42:01.164Z"
+    }
+  }
+}

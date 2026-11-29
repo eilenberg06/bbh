@@ -1,0 +1,3523 @@
+{
+  "meta": {
+    "id": "reson8-dev-mx1rgcvd",
+    "name": "Reson8",
+    "url": "https://reson8.dev/",
+    "createdAt": "2026-11-29T11:34:34.803Z",
+    "durationMs": 68618,
+    "pages": [
+      {
+        "url": "https://www.reson8.dev/",
+        "title": "Reson8 — Voice AI that speaks your language",
+        "kind": "site",
+        "screenshot": "shots/site-0-full.jpg",
+        "thumb": "shots/site-0-view.jpg"
+      },
+      {
+        "url": "https://www.reson8.dev/blog",
+        "title": "Blog | Reson8",
+        "kind": "site",
+        "screenshot": "shots/site-2-full.jpg",
+        "thumb": "shots/site-2-view.jpg"
+      },
+      {
+        "url": "https://www.reson8.dev/pricing",
+        "title": "Pricing | Reson8",
+        "kind": "site",
+        "screenshot": "shots/site-1-full.jpg",
+        "thumb": "shots/site-1-view.jpg"
+      },
+      {
+        "url": "https://www.reson8.dev/rumble-2-flash-open",
+        "title": "Reson8",
+        "kind": "site",
+        "screenshot": "shots/site-3-full.jpg",
+        "thumb": "shots/site-3-view.jpg"
+      },
+      {
+        "url": "https://www.reson8.dev/get-started",
+        "title": "Get Started with Reson8 | Realtime Speech-to-Text API",
+        "kind": "site",
+        "screenshot": "shots/site-5-full.jpg",
+        "thumb": "shots/site-5-view.jpg"
+      },
+      {
+        "url": "https://www.reson8.dev/wiki",
+        "title": "The Speech Recognition Wiki | Reson8",
+        "kind": "site",
+        "screenshot": "shots/site-4-full.jpg",
+        "thumb": "shots/site-4-view.jpg"
+      }
+    ],
+    "analysis": {
+      "by": "model",
+      "model": "gemini-4-neon"
+    }
+  },
+  "logos": [
+    {
+      "id": "logo-1e",
+      "value": {
+        "file": "assets/82444d9f5c5c.png",
+        "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6a841894b002f467b8b2fe5d_Reson8LOGO.png",
+        "kind": "wordmark",
+        "onDark": true,
+        "alt": "Reson8"
+      },
+      "role": "primary logo",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "header logo, shown at 150×25px, the file is 628×105px"
+        }
+      ]
+    }
+  ],
+  "colors": [
+    {
+      "id": "color-1",
+      "value": {
+        "hex": "#0C0C0C",
+        "share": 0.4372214426322177,
+        "family": "black",
+        "usage": {
+          "background": 0.4286783779544892,
+          "text": 0.008027256870205078,
+          "border": 0.00045298848060770227,
+          "graphic": 0.00006281932691544627
+        }
+      },
+      "role": "background",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div border, div text, li text",
+          "count": 119,
+          "share": 0.7455319362618895
+        },
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "svg fill, div border, div background",
+          "count": 18,
+          "share": 0.741955602598016
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "div text, div border, svg fill",
+          "count": 35,
+          "share": 0.45345552903050357
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "interactive span text, svg fill, div border",
+          "count": 33,
+          "share": 0.28322667090329107
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div border, div text, p text",
+          "count": 180,
+          "share": 0.07003253847262757
+        }
+      ]
+    },
+    {
+      "id": "color-2",
+      "value": {
+        "hex": "#F7F7F8",
+        "share": 0.19375489214752692,
+        "family": "white",
+        "usage": {
+          "background": 0.19358385054985255,
+          "text": 0.00017104159767435316,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "surface",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "p text, span text, div background",
+          "count": 45,
+          "share": 0.6831947282789497
+        },
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "section background, interactive button background",
+          "count": 12,
+          "share": 0.54660927062591
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div background",
+          "count": 1,
+          "share": 0.06324012306391434
+        }
+      ],
+      "label": "merged 3 near-identical values"
+    },
+    {
+      "id": "color-4",
+      "value": {
+        "hex": "#FFFFFF",
+        "share": 0.09753308272259081,
+        "family": "white",
+        "usage": {
+          "background": 0.06384699134242919,
+          "text": 0.010624933329485891,
+          "border": 0.00009812614509916623,
+          "graphic": 0.022963031905576574
+        }
+      },
+      "role": "text",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "header background, page background, interactive a text",
+          "count": 4,
+          "share": 0.40340669758643044
+        },
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "interactive a text, svg fill, div border",
+          "count": 31,
+          "share": 0.0879729195444824
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "div border, svg fill, div text",
+          "count": 62,
+          "share": 0.048780860526771615
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "interactive span text, svg stroke, div text",
+          "count": 108,
+          "share": 0.042205954027010266
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "interactive h3 text, interactive a text, interactive span text",
+          "count": 50,
+          "share": 0.035135057492883634
+        }
+      ]
+    },
+    {
+      "id": "color-a",
+      "value": {
+        "hex": "#6A88FF",
+        "share": 0.003027251527008895,
+        "family": "blue",
+        "usage": {
+          "background": 0.003027251527008895,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "primary",
+      "source": "observed",
+      "confidence": 0.6121090061080355,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "interactive button background",
+          "count": 1,
+          "share": 0.020999021073838213
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div background",
+          "count": 2,
+          "share": 0.0001917396152240537
+        }
+      ]
+    },
+    {
+      "id": "color-8",
+      "value": {
+        "hex": "#D5CDFB",
+        "share": 0.011670057545234504,
+        "family": "purple",
+        "usage": {
+          "background": 0.011665647223235563,
+          "text": 0.000004410321998940312,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "primary tint",
+      "source": "observed",
+      "confidence": 0.8466802301809381,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "div background",
+          "count": 1,
+          "share": 0.04221336727959365
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "div background",
+          "count": 1,
+          "share": 0.01206516819807109
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div background",
+          "count": 1,
+          "share": 0.009662213415753138
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div background",
+          "count": 1,
+          "share": 0.008650737818534038
+        },
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "interactive a background",
+          "count": 1,
+          "share": 0.0004173060321629813
+        }
+      ]
+    },
+    {
+      "id": "color-9",
+      "value": {
+        "hex": "#CAD2F8",
+        "share": 0.0031241365111694818,
+        "family": "purple",
+        "usage": {
+          "background": 0.0031183297075003226,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.000005806803669159025
+        }
+      },
+      "role": "primary tint",
+      "source": "observed",
+      "confidence": 0.612496546044678,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "interactive a background, span background, svg fill",
+          "count": 4,
+          "share": 0.013879540483766564
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "span background",
+          "count": 1,
+          "share": 0.003994707547209905
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-b",
+      "value": {
+        "hex": "#FFA1F2",
+        "share": 0.0006308134972048391,
+        "family": "pink",
+        "usage": {
+          "background": 0,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.0006308134972048391
+        }
+      },
+      "role": "accent",
+      "source": "observed",
+      "confidence": 0.5525232539888194,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "gradient on span",
+          "count": 8,
+          "share": 0.004415694480433874
+        }
+      ]
+    },
+    {
+      "id": "color-c",
+      "value": {
+        "hex": "#A1ECFF",
+        "share": 0.0004074549359778486,
+        "family": "blue",
+        "usage": {
+          "background": 0,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.0004074549359778486
+        }
+      },
+      "role": "accent",
+      "source": "observed",
+      "confidence": 0.5516298197439115,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "gradient on span",
+          "count": 18,
+          "share": 0.00285218455184494
+        }
+      ]
+    },
+    {
+      "id": "color-3",
+      "value": {
+        "hex": "#111111",
+        "share": 0.13308107309977385,
+        "family": "black",
+        "usage": {
+          "background": 0.13308107309977385,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "interactive a background",
+          "count": 15,
+          "share": 0.6521645284772243
+        },
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "interactive input background, interactive select background, textarea background",
+          "count": 6,
+          "share": 0.10353739999852754
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "div background",
+          "count": 6,
+          "share": 0.06070795857622155
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div background",
+          "count": 2,
+          "share": 0.05757881232322184
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-5",
+      "value": {
+        "hex": "#000000",
+        "share": 0.061324094951127915,
+        "family": "black",
+        "usage": {
+          "background": 0.061324094951127915,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.7952963798045117,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "section background",
+          "count": 1,
+          "share": 0.4292686646578954
+        }
+      ]
+    },
+    {
+      "id": "color-6",
+      "value": {
+        "hex": "#F1F1F3",
+        "share": 0.02500667293761746,
+        "family": "white",
+        "usage": {
+          "background": 0.02500667293761746,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.7000266917504698,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div background",
+          "count": 8,
+          "share": 0.07117223234000954
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div background",
+          "count": 3,
+          "share": 0.05193723911165635
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-7",
+      "value": {
+        "hex": "#1E1E1E",
+        "share": 0.024137918635540316,
+        "family": "black",
+        "usage": {
+          "background": 0.02405600137702944,
+          "text": 0,
+          "border": 0.0000819172585108762,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.7465516745421613,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div background",
+          "count": 2,
+          "share": 0.13043650846062782
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "interactive a background, div background",
+          "count": 7,
+          "share": 0.01897775058928914
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "a border",
+          "count": 60,
+          "share": 0.0005734208095761334
+        }
+      ],
+      "label": "merged 3 near-identical values"
+    }
+  ],
+  "cssVariables": [
+    {
+      "name": "--_theme---background",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---font-family",
+      "value": "Montserrat, Arial, sans-serif",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---font-size",
+      "value": "clamp(1 * 1rem, ((1 - ((1 - 1) / (85  - 20) * 20)) * 1rem + ((1 - 1) / (85  - 20)) * 100vw), 1 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---line-height",
+      "value": "1.4",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---font-weight",
+      "value": "400",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---letter-spacing",
+      "value": "0em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--body-family",
+      "value": "Montserrat, Arial, sans-serif",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--gutter",
+      "value": "clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--8",
+      "value": "clamp(2.5 * 1rem, ((2.5 - ((4 - 2.5) / (85  - 20) * 20)) * 1rem + ((4 - 2.5) / (85  - 20)) * 100vw), 4 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--radius--main",
+      "value": "1.25rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---background-2",
+      "value": "#141414",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--column-count",
+      "value": "12",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--column-width",
+      "value": "calc((min(calc(85 * 1rem + clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem) * 2), 100% - clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_responsive---large",
+      "value": "1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_responsive---medium",
+      "value": "0",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_responsive---small",
+      "value": "0",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_responsive---xsmall",
+      "value": "0",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--6",
+      "value": "clamp(2 * 1rem, ((2 - ((2.5 - 2) / (85  - 20) * 20)) * 1rem + ((2.5 - 2) / (85  - 20)) * 100vw), 2.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--main",
+      "value": "clamp(4 * 1rem, ((4 - ((6 - 4) / (85  - 20) * 20)) * 1rem + ((6 - 4) / (85  - 20)) * 100vw), 6 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--5",
+      "value": "clamp(1.75 * 1rem, ((1.75 - ((2 - 1.75) / (85  - 20) * 20)) * 1rem + ((2 - 1.75) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--max-width--small",
+      "value": "50rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--margin",
+      "value": "clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_gap---size",
+      "value": "clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_column-count---value",
+      "value": "1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---background-skeleton",
+      "value": "color-mix(in lab, currentcolor 10%, transparent)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--3",
+      "value": "clamp(.875 * 1rem, ((.875 - ((1 - .875) / (85  - 20) * 20)) * 1rem + ((1 - .875) / (85  - 20)) * 100vw), 1 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--border-width--main",
+      "value": "1px",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-family",
+      "value": "Pitchsans, Arial, sans-serif",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-secondary",
+      "value": "#fff9",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-bold",
+      "value": "700",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---margin-bottom",
+      "value": "clamp(1.25 * 1rem, ((1.25 - ((1.5 - 1.25) / (85  - 20) * 20)) * 1rem + ((1.5 - 1.25) / (85  - 20)) * 100vw), 1.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---text-wrap",
+      "value": "pretty",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--2",
+      "value": "clamp(.625 * 1rem, ((.625 - ((.75 - .625) / (85  - 20) * 20)) * 1rem + ((.75 - .625) / (85  - 20)) * 100vw), .75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--none",
+      "value": "0px",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--small",
+      "value": "clamp(2.5 * 1rem, ((2.5 - ((4 - 2.5) / (85  - 20) * 20)) * 1rem + ((4 - 2.5) / (85  - 20)) * 100vw), 4 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--large",
+      "value": "clamp(5 * 1rem, ((5 - ((7.5 - 5) / (85  - 20) * 20)) * 1rem + ((7.5 - 5) / (85  - 20)) * 100vw), 7.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--page-top",
+      "value": "clamp(7 * 1rem, ((7 - ((8.5 - 7) / (85  - 20) * 20)) * 1rem + ((8.5 - 7) / (85  - 20)) * 100vw), 8.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---section-space--xlarge",
+      "value": "clamp(6 * 1rem, ((6 - ((8.75 - 6) / (90 - 20) * 20)) * 1rem + ((8.75 - 6) / (90 - 20)) * 100vw), 8.75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--1",
+      "value": "clamp(.375 * 1rem, ((.375 - ((.5 - .375) / (85  - 20) * 20)) * 1rem + ((.5 - .375) / (85  - 20)) * 100vw), .5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--max-width--main",
+      "value": "calc(85 * 1rem + clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem) * 2)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--max-width--full",
+      "value": "100%",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--cs-foreground",
+      "value": "#6a88ff",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---line-height--xsmall",
+      "value": ".92",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--finance-bg",
+      "value": "#d6f366",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--transparent",
+      "value": "transparent",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black-20",
+      "value": "#0c0c0c33",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--cs-bg",
+      "value": "#cad3f8",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---margin-top",
+      "value": "clamp(1.25 * 1rem, ((1.25 - ((1.5 - 1.25) / (85  - 20) * 20)) * 1rem + ((1.5 - 1.25) / (85  - 20)) * 100vw), 1.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---trim-top",
+      "value": ".36em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---trim-bottom",
+      "value": ".31em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--7",
+      "value": "clamp(2.25 * 1rem, ((2.25 - ((3 - 2.25) / (85  - 20) * 20)) * 1rem + ((3 - 2.25) / (85  - 20)) * 100vw), 3 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---line-height--small",
+      "value": "1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---line-height--medium",
+      "value": "1.1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---line-height--large",
+      "value": "1.3",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---line-height--huge",
+      "value": "1.4",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---letter-spacing--tight",
+      "value": "-.06em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---letter-spacing--normal",
+      "value": "0em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---heading-accent<deleted|variable-25bd0d95-1867-08bf-9f2f-eabc649f971e>",
+      "value": "color-mix(in srgb, #c6fb50, black 20%)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_spacing---space--4",
+      "value": "clamp(1.25 * 1rem, ((1.25 - ((1.5 - 1.25) / (85  - 20) * 20)) * 1rem + ((1.5 - 1.25) / (85  - 20)) * 100vw), 1.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-regular",
+      "value": "400",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-medium",
+      "value": "500",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--radius--small",
+      "value": ".75rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--radius--round",
+      "value": "100vw",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---border",
+      "value": "#ffffff1a",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--text-large",
+      "value": "clamp(1.125 * 1rem, ((1.125 - ((1.25 - 1.125) / (85  - 20) * 20)) * 1rem + ((1.25 - 1.125) / (85  - 20)) * 100vw), 1.25 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_trigger---on",
+      "value": "1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_trigger---off",
+      "value": "0",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_button-style---text",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_button-style---text-hover",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_button-style---background",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_button-style---border",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-link--border",
+      "value": "#ffffff1a",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-link--text",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-link--text-hover",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white-50",
+      "value": "#ffffff80",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--finance-foreground",
+      "value": "#1e4b27",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--button-size--medium",
+      "value": "3rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--button-size--large",
+      "value": "5rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_state---false",
+      "value": "0",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_state---true",
+      "value": "1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--focus--offset-inner",
+      "value": "calc(.125rem * -1)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--max-width-outer",
+      "value": "calc(85 * 1rem + clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem) * 2)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--spacing-outer-horizontal",
+      "value": "clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--automotive-bg",
+      "value": "#d5cdfb",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--radius",
+      "value": ".75rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---nav--background",
+      "value": "#141414",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--max-width-inner",
+      "value": "calc(85 * 1rem + clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem) * 2)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--height-total",
+      "value": "calc(4rem  + clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem))",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--spacing-outer-vertical",
+      "value": "clamp(1 * 1rem, ((1 - ((2 - 1) / (85  - 20) * 20)) * 1rem + ((2 - 1) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--height",
+      "value": "4rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--hamburger-thickness",
+      "value": "1px",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--hamburger-gap",
+      "value": "clamp(.625 * 1rem, ((.625 - ((.75 - .625) / (85  - 20) * 20)) * 1rem + ((.75 - .625) / (85  - 20)) * 100vw), .75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--spacing-inner-horizontal",
+      "value": "clamp(1.75 * 1rem, ((1.75 - ((2 - 1.75) / (85  - 20) * 20)) * 1rem + ((2 - 1.75) / (85  - 20)) * 100vw), 2 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--text-small",
+      "value": "clamp(.88 * 1rem, ((.88 - ((.88 - .88) / (85  - 20) * 20)) * 1rem + ((.88 - .88) / (85  - 20)) * 100vw), .88 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--focus--offset-outer",
+      "value": ".1875rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--focus--width",
+      "value": ".125rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--radius--xsmall",
+      "value": ".5rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-link--border-hover",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black-70",
+      "value": "#0c0c0cb3",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--neutral-900",
+      "value": "#1c1c1c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--neutral-800",
+      "value": "#292929",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--neutral-950",
+      "value": "#141414",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--healthcare-bg",
+      "value": "#f4b6d2",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--legal-bg",
+      "value": "#ffc3a1",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white-20",
+      "value": "#fff3",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---text-tertiary",
+      "value": "#ffffff1a",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h4",
+      "value": "clamp(1.5 * 1rem, ((1.5 - ((1.75 - 1.5) / (85  - 20) * 20)) * 1rem + ((1.75 - 1.5) / (85  - 20)) * 100vw), 1.75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--healthcare-bg-60",
+      "value": "#f4b6d299",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--healthcare-foreground",
+      "value": "#661733",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--finance-bg-60",
+      "value": "#d6f36699",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-semibold",
+      "value": "600",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white-10",
+      "value": "#ffffff1a",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---selection--text",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white-70",
+      "value": "#ffffffb3",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h6",
+      "value": "clamp(1.25 * 1rem, ((1.25 - ((1.25 - 1.25) / (85  - 20) * 20)) * 1rem + ((1.25 - 1.25) / (85  - 20)) * 100vw), 1.25 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h2",
+      "value": "clamp(2 * 1rem, ((2 - ((3.25 - 2) / (85  - 20) * 20)) * 1rem + ((3.25 - 2) / (85  - 20)) * 100vw), 3.25 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--text-main",
+      "value": "clamp(1 * 1rem, ((1 - ((1 - 1) / (85  - 20) * 20)) * 1rem + ((1 - 1) / (85  - 20)) * 100vw), 1 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h5",
+      "value": "clamp(1.375 * 1rem, ((1.375 - ((1.5 - 1.375) / (85  - 20) * 20)) * 1rem + ((1.5 - 1.375) / (85  - 20)) * 100vw), 1.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--white-60",
+      "value": "#fff9",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--automotive-foreground",
+      "value": "#aa7ce9",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_text-style---text-transform",
+      "value": "none",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--viewport-max",
+      "value": "85",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--site--viewport-min",
+      "value": "20",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---selection--background",
+      "value": "color-mix(in srgb, white, transparent 40%)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--radius--large",
+      "value": "2rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--brand-text-o20",
+      "value": "color-mix(in srgb, #0c0c0c 20%, transparent)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-primary--background",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-primary--border",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black-60",
+      "value": "#0c0c0c99",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black-50",
+      "value": "#0c0c0c80",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-primary--text",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--black-8",
+      "value": "#0c0c0c14",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-primary--text-hover",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--background",
+      "value": "transparent",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--border",
+      "value": "#ffffff80",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--text",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--background-hover",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--border-hover",
+      "value": "white",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_theme---button-secondary--text-hover",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--nav--banner-height",
+      "value": "2.4rem",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-trim-top",
+      "value": ".36em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font--primary-trim-bottom",
+      "value": ".31em",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h3",
+      "value": "clamp(1.75 * 1rem, ((1.75 - ((2.75 - 1.75) / (85  - 20) * 20)) * 1rem + ((2.75 - 1.75) / (85  - 20)) * 100vw), 2.75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--h1",
+      "value": "clamp(2.25 * 1rem, ((2.25 - ((3.75 - 2.25) / (85  - 20) * 20)) * 1rem + ((3.75 - 2.25) / (85  - 20)) * 100vw), 3.75 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---font-size--display",
+      "value": "clamp(3 * 1rem, ((3 - ((7.5 - 3) / (85  - 20) * 20)) * 1rem + ((7.5 - 3) / (85  - 20)) * 100vw), 7.5 * 1rem)",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---text-transform--none",
+      "value": "none",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---text-transform--uppercase",
+      "value": "uppercase",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---text-transform--capitalize",
+      "value": "capitalize",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--_typography---text-transform--lowercase",
+      "value": "lowercase",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--swatch--brand-text<deleted|variable-58223b69-87fe-dde7-b8dd-33ab7457ae33>",
+      "value": "#0c0c0c",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--corner-cut",
+      "value": "8px",
+      "page": "https://www.reson8.dev/"
+    },
+    {
+      "name": "--bg",
+      "value": "#FFFFFF",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--surface",
+      "value": "#F6F6F6",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--surface-2",
+      "value": "#EEEEEE",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--border",
+      "value": "rgba(12,12,12,.1)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--border-strong",
+      "value": "rgba(12,12,12,.2)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--text",
+      "value": "#0C0C0C",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--text-2",
+      "value": "rgba(12,12,12,.7)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--text-3",
+      "value": "rgba(12,12,12,.5)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--accent",
+      "value": "#476CFF",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--accent-soft",
+      "value": "rgba(71,108,255,.12)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--lavender",
+      "value": "#CAD2F8",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--on-accent",
+      "value": "#FFFFFF",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--inverse-bg",
+      "value": "#0C0C0C",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--inverse-text",
+      "value": "#FFFFFF",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--said",
+      "value": "rgba(30,75,39,.1)",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--said-text",
+      "value": "#1E4B27",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--font-title",
+      "value": "\"Pitch Sans\",\"Montserrat\",ui-sans-serif,system-ui,sans-serif",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--font-body",
+      "value": "\"Montserrat\",ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",sans-serif",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--font-mono",
+      "value": "ui-monospace,\"SF Mono\",Menlo,Consolas,monospace",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--header-h",
+      "value": "64px",
+      "page": "https://www.reson8.dev/wiki"
+    },
+    {
+      "name": "--radius",
+      "value": "16px",
+      "page": "https://www.reson8.dev/wiki"
+    }
+  ],
+  "typography": {
+    "families": [
+      {
+        "id": "font-d",
+        "value": {
+          "family": "Montserrat",
+          "cssFamily": "bo-montserrat",
+          "weights": [
+            400,
+            500,
+            600,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/56a0cda3f08d.woff2",
+              "weight": "100 900",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "100",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "200",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "300",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "400",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "500",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "600",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "700",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "800",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/76393105b494.woff2",
+              "weight": "900",
+              "style": "italic"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "100",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "200",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "300",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "400",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "500",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "600",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "700",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "800",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/49e242afe593.woff2",
+              "weight": "900",
+              "style": "normal"
+            }
+          ],
+          "usage": "body & UI",
+          "share": 0.7999130572241543
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "rendered text",
+            "count": 2217
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "rendered text",
+            "count": 2284
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "rendered text",
+            "count": 3136
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "rendered text",
+            "count": 4568
+          },
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "rendered text",
+            "count": 91
+          }
+        ]
+      },
+      {
+        "id": "font-e",
+        "value": {
+          "family": "Pitchsans",
+          "cssFamily": "bo-pitchsans",
+          "weights": [
+            400,
+            600,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/ed1d2351f687.woff2",
+              "weight": "700",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/a221b5cfc914.woff2",
+              "weight": "600",
+              "style": "normal"
+            }
+          ],
+          "usage": "headlines, body & UI",
+          "share": 0.1375671830540626
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "rendered text",
+            "count": 1435
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "rendered text",
+            "count": 169
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "rendered text",
+            "count": 1120
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "rendered text",
+            "count": 588
+          },
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "rendered text",
+            "count": 169
+          }
+        ]
+      },
+      {
+        "id": "font-f",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "weights": [
+            400,
+            600,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/a221b5cfc914.woff2",
+              "weight": "600",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/ed1d2351f687.woff2",
+              "weight": "700",
+              "style": "normal"
+            }
+          ],
+          "usage": "headlines",
+          "share": 0.06251975972178311
+        },
+        "role": "display",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "rendered text",
+            "count": 1060
+          },
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "rendered text",
+            "count": 90
+          },
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "rendered text",
+            "count": 432
+          }
+        ]
+      }
+    ],
+    "styles": [
+      {
+        "id": "type-g",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 88,
+          "weight": 600,
+          "lineHeight": 81,
+          "letterSpacing": -0.06,
+          "transform": "none",
+          "color": "#0C0C0C",
+          "sample": "The wiki"
+        },
+        "role": "Heading 1",
+        "source": "observed",
+        "confidence": 0.88,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "h1 elements",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "type-h",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 28,
+          "weight": 600,
+          "lineHeight": 29.4,
+          "letterSpacing": -0.05,
+          "transform": "none",
+          "color": "#FFFFFF",
+          "sample": "Rumble-2 is now live on"
+        },
+        "role": "Heading 2",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "h3 elements",
+            "count": 29
+          }
+        ]
+      },
+      {
+        "id": "type-i",
+        "value": {
+          "family": "Pitchsans",
+          "cssFamily": "bo-pitchsans",
+          "size": 24,
+          "weight": 600,
+          "lineHeight": 22.1,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#0C0C0C",
+          "sample": "How do plans and credits work?"
+        },
+        "role": "Heading 3",
+        "source": "observed",
+        "confidence": 0.81,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "h3 elements",
+            "count": 13
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "h3 elements",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "type-j",
+        "value": {
+          "family": "Pitchsans",
+          "cssFamily": "bo-pitchsans",
+          "size": 20,
+          "weight": 600,
+          "lineHeight": 18.4,
+          "letterSpacing": 0,
+          "transform": "uppercase",
+          "color": "#FFFFFF",
+          "sample": "adapts to your vocabulary"
+        },
+        "role": "Heading 4",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "h3 elements",
+            "count": 14
+          }
+        ]
+      },
+      {
+        "id": "type-k",
+        "value": {
+          "family": "Montserrat",
+          "cssFamily": "bo-montserrat",
+          "size": 16,
+          "weight": 400,
+          "lineHeight": 22.4,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#0C0C0C",
+          "sample": "Generic speech engines fail on domain‑specific language. Reson8 gets the words right that others get wrong."
+        },
+        "role": "Body",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "body elements",
+            "count": 39
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "body elements",
+            "count": 4
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "body elements",
+            "count": 22
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "body elements",
+            "count": 22
+          },
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "body elements",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "id": "type-l",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 11,
+          "weight": 600,
+          "lineHeight": 15.4,
+          "letterSpacing": 0.12,
+          "transform": "uppercase",
+          "color": "#476CFF",
+          "sample": "Launch"
+        },
+        "role": "Eyebrow",
+        "source": "observed",
+        "confidence": 0.73,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "link elements",
+            "count": 15
+          }
+        ]
+      },
+      {
+        "id": "type-1d",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 12,
+          "weight": 700,
+          "lineHeight": null,
+          "letterSpacing": 0.03,
+          "transform": "uppercase",
+          "color": "#0C0C0C",
+          "sample": "FOUNDATIONS"
+        },
+        "role": "Button",
+        "source": "observed",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "button \"FOUNDATIONS\"",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "type-m",
+        "value": {
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 11,
+          "weight": 600,
+          "lineHeight": 15.4,
+          "letterSpacing": 0.12,
+          "transform": "uppercase",
+          "color": "#476CFF",
+          "sample": "Launch"
+        },
+        "role": "Link",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "link elements",
+            "count": 15
+          }
+        ]
+      }
+    ],
+    "scale": {
+      "id": "scale-n",
+      "value": {
+        "sizes": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          20,
+          24,
+          28,
+          30,
+          40,
+          44,
+          52,
+          56,
+          60,
+          88
+        ],
+        "base": 16,
+        "ratio": 1.168,
+        "ratioName": "Minor third"
+      },
+      "role": "type scale",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "font sizes of rendered text",
+          "count": 32
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "font sizes of rendered text",
+          "count": 18
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "font sizes of rendered text",
+          "count": 38
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "font sizes of rendered text",
+          "count": 32
+        }
+      ]
+    }
+  },
+  "shape": {
+    "radii": [
+      {
+        "id": "radius-o",
+        "value": {
+          "px": 6,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "div, input, select",
+            "count": 51
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "div, input, select",
+            "count": 51
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "div, input, select",
+            "count": 51
+          },
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "div, input, select",
+            "count": 51
+          }
+        ]
+      },
+      {
+        "id": "radius-p",
+        "value": {
+          "px": 8,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "div, a",
+            "count": 56
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "div, a",
+            "count": 56
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "div, a",
+            "count": 56
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "div, a",
+            "count": 56
+          }
+        ]
+      },
+      {
+        "id": "radius-q",
+        "value": {
+          "px": 12,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.875,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "img, button, div",
+            "count": 19
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "img, button, div",
+            "count": 19
+          },
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "img, button, div",
+            "count": 19
+          }
+        ]
+      },
+      {
+        "id": "radius-r",
+        "value": {
+          "px": 20,
+          "label": "round"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "div, section, a",
+            "count": 40
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "div, section, a",
+            "count": 40
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "div, section, a",
+            "count": 40
+          },
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "div, section, a",
+            "count": 40
+          }
+        ]
+      },
+      {
+        "id": "radius-s",
+        "value": {
+          "px": 9999,
+          "label": "pill"
+        },
+        "role": "pill",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "i, span, a",
+            "count": 54
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "i, span, a",
+            "count": 54
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "i, span, a",
+            "count": 54
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "i, span, a",
+            "count": 54
+          }
+        ]
+      }
+    ],
+    "shadows": [],
+    "spacing": [
+      {
+        "id": "space-t",
+        "value": {
+          "px": 8
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 255
+          }
+        ]
+      },
+      {
+        "id": "space-u",
+        "value": {
+          "px": 10
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 43
+          }
+        ]
+      },
+      {
+        "id": "space-v",
+        "value": {
+          "px": 12
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 196
+          }
+        ]
+      },
+      {
+        "id": "space-w",
+        "value": {
+          "px": 16
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 355
+          }
+        ]
+      },
+      {
+        "id": "space-x",
+        "value": {
+          "px": 20
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 141
+          }
+        ]
+      },
+      {
+        "id": "space-y",
+        "value": {
+          "px": 24
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 174
+          }
+        ]
+      },
+      {
+        "id": "space-z",
+        "value": {
+          "px": 28
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 82
+          }
+        ]
+      },
+      {
+        "id": "space-10",
+        "value": {
+          "px": 32
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "padding, gap and margin values",
+            "count": 143
+          }
+        ]
+      }
+    ],
+    "baseUnit": 4
+  },
+  "motion": {
+    "durations": [
+      {
+        "id": "dur-11",
+        "value": {
+          "value": "200ms",
+          "ms": 200,
+          "name": "border top color",
+          "trigger": "hover",
+          "plays": 3,
+          "easing": "ease"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "seen on hovering 3 cards",
+            "count": 3
+          },
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "transition on all properties, transform, border color",
+            "count": 42
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "transition on all properties, transform, border color",
+            "count": 51
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "transition on all properties, transform, border color",
+            "count": 38
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "transition on all properties, transform, border color",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "id": "dur-12",
+        "value": {
+          "value": "150ms",
+          "ms": 150,
+          "name": "color"
+        },
+        "role": "micro",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "transition on color",
+            "count": 102
+          }
+        ]
+      },
+      {
+        "id": "dur-13",
+        "value": {
+          "value": "300ms",
+          "ms": 300,
+          "name": "opacity",
+          "trigger": "hover",
+          "plays": 8,
+          "easing": "cubic-bezier(0.165, 0.84, 0.44, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "seen on hovering 6 links and 2 cards",
+            "count": 8
+          },
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "transition on transform, background color, opacity",
+            "count": 17
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "transition on transform, background color, opacity",
+            "count": 24
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "transition on transform, background color, opacity",
+            "count": 9
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "transition on transform, background color, opacity",
+            "count": 9
+          }
+        ]
+      },
+      {
+        "id": "dur-14",
+        "value": {
+          "value": "265ms",
+          "ms": 265,
+          "name": "opacity",
+          "trigger": "hover",
+          "plays": 6,
+          "easing": "cubic-bezier(0.165, 0.84, 0.44, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "seen on hovering 6 links",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "dur-15",
+        "value": {
+          "value": "200ms",
+          "ms": 200,
+          "name": "entrance animations"
+        },
+        "role": "entrance",
+        "source": "observed",
+        "confidence": 0.43333333333333335,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "entrance animation on 2 elements",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "dur-16",
+        "value": {
+          "value": "400ms",
+          "ms": 400,
+          "name": "scroll reveal",
+          "trigger": "scroll",
+          "plays": 3,
+          "easing": "cubic-bezier(0.165, 0.84, 0.44, 1)"
+        },
+        "role": "reveal",
+        "source": "observed",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "entrance on scroll, seen on 2 sections",
+            "count": 2
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "entrance on scroll, seen on 1 section",
+            "count": 1
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "entrance waiting off screen on 1 element",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "easings": [
+      {
+        "id": "ease-17",
+        "value": {
+          "value": "ease",
+          "name": "ease (browser default)"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "transition-timing-function / animation easing",
+            "count": 55
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "transition-timing-function / animation easing",
+            "count": 66
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "transition-timing-function / animation easing",
+            "count": 38
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "transition-timing-function / animation easing",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "id": "ease-18",
+        "value": {
+          "value": "cubic-bezier(0.165, 0.84, 0.44, 1)",
+          "name": "custom curve"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "transition-timing-function / animation easing",
+            "count": 36
+          },
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "transition-timing-function / animation easing",
+            "count": 9
+          },
+          {
+            "page": "https://www.reson8.dev/pricing",
+            "where": "transition-timing-function / animation easing",
+            "count": 9
+          },
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "transition-timing-function / animation easing",
+            "count": 9
+          }
+        ]
+      },
+      {
+        "id": "ease-19",
+        "value": {
+          "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+          "name": "expressive ease-out (quint)"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.40625,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "transition-timing-function / animation easing",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "libraries": [
+      "gsap",
+      "ScrollTrigger",
+      "lenis",
+      "swiper"
+    ],
+    "reducedMotion": true
+  },
+  "components": {
+    "buttons": [
+      {
+        "id": "button-1a",
+        "value": {
+          "text": "FOUNDATIONS",
+          "background": "#CAD2F8",
+          "color": "#0C0C0C",
+          "borderColor": null,
+          "borderWidth": 0,
+          "radius": 8,
+          "paddingX": 10,
+          "paddingY": 0,
+          "height": 28,
+          "family": "Pitch Sans",
+          "cssFamily": "bo-pitch-sans",
+          "size": 12,
+          "weight": 700,
+          "letterSpacing": 0.03,
+          "transform": "uppercase",
+          "shadow": null
+        },
+        "role": "primary button",
+        "label": "FOUNDATIONS · DOMAIN ADAPTATION",
+        "source": "observed",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "button \"FOUNDATIONS\"",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "button-1b",
+        "value": {
+          "text": "Diarization",
+          "background": "#1C1C1C",
+          "color": "#FFFFFF",
+          "borderColor": null,
+          "borderWidth": 0,
+          "radius": 10,
+          "paddingX": 16,
+          "paddingY": 8,
+          "height": 40,
+          "family": "Montserrat",
+          "cssFamily": "bo-montserrat",
+          "size": 16,
+          "weight": 400,
+          "letterSpacing": 0,
+          "transform": "none",
+          "shadow": null
+        },
+        "role": "secondary button",
+        "label": "Diarization · Multilingual · Language detection · Pattern recognition",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button \"Diarization\"",
+            "count": 5
+          }
+        ]
+      }
+    ],
+    "card": {
+      "id": "card-1c",
+      "value": {
+        "background": "#F1F1F3",
+        "borderColor": "#DBDBDC",
+        "borderWidth": 1,
+        "radius": 20,
+        "shadow": null,
+        "padding": 24,
+        "canvas": "#F7F7F8"
+      },
+      "role": "card",
+      "source": "observed",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "card-like container (312×503px)",
+          "count": 8
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "card-like container (312×503px)",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "assets": {
+    "favicon": "assets/4c98589b32e1.png",
+    "images": [
+      {
+        "id": "img-1j",
+        "value": {
+          "file": "images/69eae2ba97fa.webp",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6ae74f393d74b3f343f849af_3f57bee5d9caa783a5fede052914c42f_Green%20fill.webp",
+          "alt": "",
+          "width": 2010,
+          "height": 1218
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "background image shown at 2010×1218px"
+          }
+        ]
+      },
+      {
+        "id": "img-1m",
+        "value": {
+          "file": "images/8668b0e38457.png",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6af18b6d5b34a2ad9b788fd0_Berry_BG.png",
+          "alt": "",
+          "width": 1608,
+          "height": 974
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "background image shown at 1608×974px"
+          }
+        ]
+      },
+      {
+        "id": "img-1l",
+        "value": {
+          "file": "images/dd1486f0aedf.png",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6a86c766b7cbaae47bbad1d5_b8633e1fdf838cfa9fb729fff786cff4_BG.png",
+          "alt": "",
+          "width": 1360,
+          "height": 284
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "background image shown at 1360×284px"
+          }
+        ]
+      },
+      {
+        "id": "img-1i",
+        "value": {
+          "file": "images/e872a1d4a7b0.png",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6af2e7096b394544d2dd18a2_Frame%201321314919-p-800.png",
+          "alt": "Rumble-2 written in white on a deep berry background",
+          "width": 606,
+          "height": 317
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "image shown at 606×317px"
+          }
+        ]
+      },
+      {
+        "id": "img-1k",
+        "value": {
+          "file": "images/368fa5e8abde.png",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6b04300b17757a8009e26369_VAPI-p-800.png",
+          "alt": "Reson8 Rumble-2 now live on Vapi",
+          "width": 602,
+          "height": 315
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "image shown at 602×315px"
+          }
+        ]
+      },
+      {
+        "id": "img-1h",
+        "value": {
+          "file": "images/c537eef01db5.png",
+          "src": "https://cdn.prod.website-files.com/69778521592ea18711e43ecf/6afac2c027e021fd8c13edf6_Frame%201321314926-p-800.png",
+          "alt": "Reson8 x Bonnie",
+          "width": 602,
+          "height": 315
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "image shown at 602×315px"
+          }
+        ]
+      }
+    ]
+  },
+  "copy": {
+    "headlines": [
+      {
+        "id": "copy-1n",
+        "value": "OPEN",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "headline at 485px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1o",
+        "value": "The speech recognition wiki",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "headline at 88px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1p",
+        "value": "Speech recognition that adapts to your customer support language in seconds",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 60px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1q",
+        "value": "Blog",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/blog",
+            "where": "headline at 60px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1r",
+        "value": "Everything you need to know before download",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "headline at 56px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1s",
+        "value": "Small model, big ears",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "headline at 56px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1t",
+        "value": "The model is yours. Are you ready 2 Rumble?",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "headline at 56px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1u",
+        "value": "For the rooms where every word matters",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/rumble-2-flash-open",
+            "where": "headline at 56px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1v",
+        "value": "Built for production",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1w",
+        "value": "An endpoint for any audio",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1x",
+        "value": "Healthcare voice engine",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1y",
+        "value": "No tradeoffs between accuracy and speed",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1z",
+        "value": "Rumble-2, for production",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-20",
+        "value": "Rumble-2-Flash, for builders",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "headline at 52px"
+          }
+        ]
+      }
+    ],
+    "buttons": [
+      {
+        "id": "copy-21",
+        "value": "Models",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "copy-22",
+        "value": "Multilingual",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-23",
+        "value": "Pattern recognition",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-24",
+        "value": "Model customization",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-25",
+        "value": "Language detection",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-26",
+        "value": "Diarization",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-27",
+        "value": "Book a Call",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/get-started",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-28",
+        "value": "Search the wiki",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-29",
+        "value": "Try for free",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-2a",
+        "value": "Search articles and terms",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/wiki",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "body": [
+      {
+        "id": "copy-2b",
+        "value": "Medication names, order numbers, addresses, or case references - all transcribed accurately. Adapts from a text upload or in real-time, no audio samples or fine tuning.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2c",
+        "value": "English, Dutch, French, German, Italian, Polish, (Brazilian) Portuguese, Spanish, Swedish, Frisian.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2d",
+        "value": "Built for regulated industries, with 100% GPU processing in EU, zero data retention, and no customer data used for training. ISO 27001 certified, GDPR and EU AI Act compliant.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2e",
+        "value": "Batch transcription for the highest accuracy on complete audio files",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2f",
+        "value": "Streaming transcription for live conversations and dictation",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2g",
+        "value": "Turn-aware transcription with barge-in detection for voice agents",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2h",
+        "value": "Industry-leading accuracy for enterprises, across 50+ languages.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2i",
+        "value": "Available on Prerecorded, Realtime, and Turns.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2j",
+        "value": "Zero data retention, runs on our own GPUs in the Netherlands.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2k",
+        "value": "Includes automatic language detection and custom models. Diarization available.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2l",
+        "value": "Transcription from €0.01 per hour of audio, or free to run yourself.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-2m",
+        "value": "Our fastest model: an hour of audio in seconds, not minutes.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://www.reson8.dev/",
+            "where": "paragraph"
+          }
+        ]
+      }
+    ]
+  },
+  "voice": [
+    {
+      "id": "voice-7m",
+      "value": {
+        "trait": "Plain-spoken and engineering-led",
+        "description": "Writes directly to developers about messy, real-world audio constraints without hype or jargon.",
+        "quotes": [
+          {
+            "text": "Transcribing clean audio is easy, phone calls are not. The audio is squashed and noisy, with fast-talking people on opposite sides of the globe.",
+            "page": "https://www.reson8.dev/rumble-2-flash-open"
+          },
+          {
+            "text": "A working reference for people who build with speech: how recognition works, how to measure it, how to make it understand specialist language, and how to run it on European terms.",
+            "page": "https://www.reson8.dev/wiki"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "quote: “Transcribing clean audio is easy, phone calls are not. The audio is squashed an…”"
+        },
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "quote: “A working reference for people who build with speech: how recognition works, ho…”"
+        }
+      ]
+    },
+    {
+      "id": "voice-7n",
+      "value": {
+        "trait": "Candid and benchmark-driven",
+        "description": "Names competitors openly, admits when a larger model scores higher, and grounds pricing and accuracy claims in concrete numbers.",
+        "quotes": [
+          {
+            "text": "It got about 92% of the words right. That’s on par with NVIDIA’s newest speech model, which is 60 times bigger, and ahead of Mistral, IBM, Cartesia, Deepgram, ElevenLabs and AssemblyAI. One model does better: Alibaba’s Qwen3-ASR 1.7B, more than three times our size.",
+            "page": "https://www.reson8.dev/rumble-2-flash-open"
+          },
+          {
+            "text": "What 1,000 hours actually costs",
+            "page": "https://www.reson8.dev/pricing"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "quote: “It got about 92% of the words right. That’s on par with NVIDIA’s newest speech …”"
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "quote: “What 1,000 hours actually costs”"
+        }
+      ]
+    },
+    {
+      "id": "voice-7o",
+      "value": {
+        "trait": "Explicitly European and privacy-first",
+        "description": "Treats EU-only GPU infrastructure, zero data retention, and regional European languages as core product features rather than compliance footnotes.",
+        "quotes": [
+          {
+            "text": "Built for regulated industries, with 100% GPU processing in EU, zero data retention, and no customer data used for training. ISO 27001 certified, GDPR and EU AI Act compliant.",
+            "page": "https://www.reson8.dev/"
+          },
+          {
+            "text": "Depth in the languages Europe actually speaks.",
+            "page": "https://www.reson8.dev/wiki"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "quote: “Built for regulated industries, with 100% GPU processing in EU, zero data reten…”"
+        },
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "quote: “Depth in the languages Europe actually speaks.”"
+        }
+      ]
+    },
+    {
+      "id": "voice-7p",
+      "value": {
+        "trait": "Punchy and unpretentious",
+        "description": "Uses short, rhythmic headlines and light, dry wit to make technical releases feel approachable.",
+        "quotes": [
+          {
+            "text": "Small model, big ears",
+            "page": "https://www.reson8.dev/rumble-2-flash-open"
+          },
+          {
+            "text": "Licence Apache 2.0 Download it, run it, fine-tune it. It’s yours.",
+            "page": "https://www.reson8.dev/rumble-2-flash-open"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "quote: “Small model, big ears”"
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "quote: “Licence Apache 2.0 Download it, run it, fine-tune it. It’s yours.”"
+        }
+      ]
+    }
+  ],
+  "imagery": {
+    "id": "imagery-7q",
+    "value": {
+      "summary": "Reson8 avoids stock photography completely, relying instead on abstract, soft-edged gradient washes (burgundy, periwinkle blue, forest green, lime) with subtle film grain and bold geometric brand shapes set on #0C0C0C dark canvases. Where motion appears, such as the Rumble-2-Flash launch page, moody textured footage is masked inside colossal display typography rather than shown as conventional scenes.",
+      "attributes": [
+        "abstract colour gradients",
+        "subtle film grain",
+        "no stock photography",
+        "geometric brand marks",
+        "dark-mode canvases",
+        "masked video typography"
+      ]
+    },
+    "role": "imagery style",
+    "source": "observed",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "page": "https://www.reson8.dev/",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://www.reson8.dev/blog",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://www.reson8.dev/pricing",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://www.reson8.dev/rumble-2-flash-open",
+        "where": "screenshot + key images"
+      }
+    ]
+  },
+  "signatureMoves": [
+    {
+      "id": "move-7r",
+      "value": {
+        "title": "Pitch Sans headlines with inline highlight blocks",
+        "description": "Display copy is set in Pitch Sans (up to 88px with tight -0.06em tracking) and wraps key phrases or model names in flat pastel highlight rectangles (#D5CDFB on the homepage live-typing cursor, bright pink on Rumble-2 in the blog), evoking terminal selection and real-time transcription."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-7s",
+      "value": {
+        "title": "Sharp dark-to-light page polarity",
+        "description": "Product, blog, and launch pages live on near-black #0C0C0C backgrounds, while the Pricing page flips to a crisp #F7F7F8 off-white surface with thin borders and #6A88FF accents to signal clarity and commercial transparency."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-7t",
+      "value": {
+        "title": "Oversized circular emblem and masked-type hero",
+        "description": "The two-tone periwinkle (#6A88FF and #CAD2F8) circular geometric mark scales from a small nav icon up to a half-viewport hero graphic on the homepage, while the open-weights launch page fills a full-width OPEN wordmark with scrolling film footage."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-7u",
+      "value": {
+        "title": "Lavender announcement ribbon with dark pill CTA",
+        "description": "Top-level pages are crowned by a full-width #D5CDFB banner carrying plain-text release news paired with a contrasting #0C0C0C rounded button and diagonal arrow."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    }
+  ],
+  "guidelineRules": [],
+  "conflicts": [
+    {
+      "id": "q-7v",
+      "topic": "colour",
+      "question": "4 near-black values (#0C0C0C, #111111, #000000, #1E1E1E) are in use. Is one of them the intended black, and the rest drift?",
+      "observed": "#0C0C0C #111111 #000000 #1E1E1E",
+      "related": [
+        "color-1",
+        "color-3",
+        "color-5",
+        "color-7"
+      ],
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "div border, div text, li text",
+          "count": 119,
+          "share": 0.7455319362618895
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "interactive a background",
+          "count": 15,
+          "share": 0.6521645284772243
+        },
+        {
+          "page": "https://www.reson8.dev/rumble-2-flash-open",
+          "where": "section background",
+          "count": 1,
+          "share": 0.4292686646578954
+        },
+        {
+          "page": "https://www.reson8.dev/pricing",
+          "where": "div background",
+          "count": 2,
+          "share": 0.13043650846062782
+        }
+      ]
+    },
+    {
+      "id": "q-7w",
+      "topic": "shape",
+      "question": "Corners come in 4 sizes (6, 8, 12, 20px plus pills). Which radius is the rule for cards and inputs?",
+      "related": [],
+      "evidence": []
+    },
+    {
+      "id": "q-7x",
+      "topic": "colour",
+      "question": "Main buttons are filled #CAD2F8, while the most-used brand colour is #6A88FF. Which one signals “act here”?",
+      "observed": "#CAD2F8 #6A88FF",
+      "related": [
+        "button-1a",
+        "color-a"
+      ],
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/wiki",
+          "where": "button \"FOUNDATIONS\"",
+          "count": 2
+        },
+        {
+          "page": "https://www.reson8.dev/get-started",
+          "where": "interactive button background",
+          "count": 1,
+          "share": 0.020999021073838213
+        }
+      ]
+    },
+    {
+      "id": "q-7y",
+      "topic": "type",
+      "question": "3 typefaces render on the site (Montserrat, Pitchsans, Pitch Sans). Are all of them part of the brand, or are some product or embed fonts?",
+      "related": [
+        "font-d",
+        "font-e",
+        "font-f"
+      ],
+      "evidence": [
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "rendered text",
+          "count": 2217
+        },
+        {
+          "page": "https://www.reson8.dev/",
+          "where": "rendered text",
+          "count": 1435
+        },
+        {
+          "page": "https://www.reson8.dev/blog",
+          "where": "rendered text",
+          "count": 1060
+        }
+      ]
+    }
+  ]
+}

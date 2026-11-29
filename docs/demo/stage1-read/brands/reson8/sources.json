@@ -1,0 +1,256 @@
+[
+  {
+    "id": "website-55bbc3cf",
+    "kind": "website",
+    "addedAt": "2026-11-29T11:33:26.104Z",
+    "status": "read",
+    "name": "reson8.dev",
+    "url": "https://reson8.dev/",
+    "captureId": "reson8-dev-mx1rgcvd",
+    "extract": {
+      "summary": "reson8.dev: 6 pages read; 12 colours, 3 typefaces (Montserrat, Pitchsans, Pitch Sans), 1 logo, 6 pictures.",
+      "text": "# Reson8 — Voice AI that speaks your language (/)\nRumble-2-Flash is now open weights, Apache 2.0.\n\nRead the announcement\nREAD THE ANNOUNCEMENT\nMODELS\nRESOURCES\nPRICING\nBOOK A CALL\nTRY FOR FREE\nlog in\nLOG IN\nSpeech recognition that adapts to your\ncustomer support\nlanguage in seconds\nTry for free\nTRY FOR FREE\nBook a call\nBOOK A CALL\nBuilt for production\nWhen accuracy, reliability and privacy are non-negotiable.\nAccurate on domain‑specific language\n\nMedication names, order numbers, addresses, or case references - all transcribed accurately. Adapts from a text upload or in real-time, no audio samples or fine tuning.\n\nNative-grade transcription across European languages\n\nEnglish, Dutch, French, German, Italian, Polish, (Brazilian) Portuguese, Spanish, Swedish, Frisian.\n\nEU native, zero data retention\n\nBuilt for regulated industries, with 100% GPU processing in EU, zero data retention, and no customer data used for training. ISO 27001 certified, GDPR and EU AI Act compliant.\n\nView trust center\nVIEW TRUST CENTER\nAn endpoint for any audio\nPRERECORDED\n\nBatch transcription for the highest accuracy on complete audio files\n\nREALTIME\n\nStreaming transcription for live conversations and dictation\n\nTURNS\n\nTurn-aware transcription with barge-in detection for voice agents\n\nMultilingual\nPattern recognition\nModel customization\nLanguage detection\nDiarization\nHealthcare voice engine\nHEALTHCARE\nAUTOMOTIVE\nLEGAL\nFINANCE\nCUSTOMER SERVICE\nSUPPORTS 50,000+ MEDICAL TERMS WITH NO LATENCY IMPACT\nRELIABLE TRANSCRIPTION IN REAL-WORLD DRIVING CONDITIONS\nACCURATE RECOGNITION ACROSS COMPLEX LEGAL VOCABULARY\nHIGH PRECISION FOR NUMBERS, TICKERS, AND FINANCIAL ENTITIES\nCLEAR INTENT DETECTION AT SCALE\nNo tradeoffs between\naccuracy and speed\nGeneric speech engines fail on domain‑specific language.\nReson8 gets the words right that others get wrong.\nADAPTS TO YOUR VOCABULARY\nUNDERSTANDS YOUR IDENTIFIERS\nLOW LATENCY IN PRODUCTION\n\nNEW\n\nRumble-2,\nfor production\n\nIndustry-leading accuracy for enterprises, across 50+ languages.\n\nAvailable on Prerecorded, Realtime, and Turns.\n\nZero data retention, runs on our own GPUs in the Netherlands.\n\nIncludes automatic language detection and custom models. Diarization available.\n\nexplore rumble-2\nEXPLORE RUMBLE-2\n\nNEW\n\nRumble-2-Flash,\nfor builders\n\nTranscription from €0.01 per hour of audio, or free to run yourself.\n\nOur fastest model: an hour of audio in seconds, not minutes.\n\nCovers 40+ languages.\n\nHosted inference via our API, or open weights under Apache 2.0.\n\nRead the announcement\nREAD THE ANNOUNCEMENT\nView on Hugging Face\nVIEW ON HUGGING FACE\nPRICING\n\nFrom pilots to production deployments\n\nBuild\n€0\n/ mo\nFree credits equivalent to\n~12 h Prerecorded\nor ~8 h Realtime / Turns\n1 concurrent connection\nBasic support\nNo card required, upgrade any time\nGet started\nGET STARTED\nLaunch\n€20\n/ mo\nCredits equivalent to\n~125 h Prerecorded\nor ~83 h Realtime / Turns\n20 concurrent connections\nStandard support\nExtra usage at the same rates, no cap\nGet started\nGET STARTED\nRECOMMENDED\nScale\n€100\n/ mo\nCredits equivalent to\n~714 h Prerecorded\nor ~476 h Realtime / Turns\n100 concurrent connections\nPriority support\nExtra usage at the same rates, no cap\n12.5% lower rates versus Launch plan\nGet started\nGET STARTED\nEnterprise\nCustom\nVolume pricing\nAnnual contracts\nfrom €10k / year\nCustom concurrency\nDedicated support and SLA\nCommitted volume, custom rates\nOn-prem / VPC deployment\nTalk to us\nTALK TO US\nView pricing breakdown\nVIEW PRICING BREAKDOWN\nFrequently asked questions\nWHAT IS RESON8?\nWHICH LANGUAGES DOES RESON8 SUPPORT?\nHOW ACCURATE IS RESON8 ON REAL-WORLD AUDIO?\nCAN RESON8 HANDLE MULTIPLE LANGUAGES IN THE SAME CONVERSATION?\nCAN RESON8 TELL SPEAKERS APART?\nWHICH ENDPOINT SHOULD I USE?\nDO YOU TRAIN ON CUSTOMER AUDIO?\nHOW LONG DO YOU KEEP AUDIO AND TRANSCRIPTS?\nIS RESON8 GDPR-COMPLIANT AND SUITABLE FOR REGULATED INDUSTRIES?\nHOW DO I GET STARTED?\nCAN I RUN RESON8 ON MY OWN HARDWARE?\nVOICE AI\nTHAT SPEAKS\nYOUR LANGUAGE\nTry for Free\nTRY FOR FREE\nBook a call\nBOOK A CALL\nFooter\nCONTACT\nPRIVACY\nTERMS\nSECURITY\nCAREERS\nWIKI\n© RESONATE LABS B.V. ALL RIGHTS RESERVED. AMSTERDAM, THE NETHERLANDS\n\n# Blog | Reson8 (/blog)\nRumble-2-Flash is now open weights, Apache 2.0.\n\nSee Rumble-2\nSEE RUMBLE-2\nMODELS\nRESOURCES\nPRICING\nBook a call\nBOOK A CALL\nTry for free\nTRY FOR FREE\nlog in\nLOG IN\nBlog\n\nEngineering insights from the Reson8 team\n\nLAUNCH\nMeet Rumble-2\n\nOur most accurate speech-to-text model, now live in 50+ languages. Lowest streaming WER and p95 latency on English, and ahead of medical-specific models.\n\nNovember 10, 2026\nINTEGRATION\nRumble-2 is now live on Vapi\n\nSpeech-to-text built for phone calls, one config change away for Vapi voice agents. 49ms p95 time to final segment on Coval and turn detection based on what was said.\n\nNovember 23, 2026\nCUSTOMER STORY\nHow Bonnie captures phone numbers and email addresses during calls\n\nA voice agent for more than 1,000 restaurants that no longer cuts callers off mid-sentence and gets contact details right the first time, on the call.\n\nNovember 16, 2026\nLAUNCH\nMeet Rumble-2-flash\n\nOur smallest, fastest and most affordable model yet. It understands 40+ languages, starting at €0.01 per hour of audio, and it's live today.\n\nNovember 3, 2026\nGUIDE\nHow to benchmark speech-to-text on your own audio\n\nWhat to measure, how to make your test set sound like production, why reference transcripts are less reliable than you think, and how much audio you need.\n\nNovember 2, 2026\nCUSTOMER STORY\nHow Autoscriber gets medical terminology and dosages right\n\nMedication names, dosages and readings that come back right in four languages, with 62% lower word error rate on mixed-language audio and transcripts five times faster.\n\nOctober 30, 2026\nNEWS\nReson8 featured in Sifted AI 100 2026\n\n#82 on Sifted's ranking of Europe's most promising AI startups in 2026. Founded this year, and at 10 people the leanest company on the list.\n\nOctober 15, 2026\nCUSTOMER STORY\nHow Jack & Jill improved Jack's conversations by halving turns per call\n\nEnd-of-turn detection that lets candidates finish their thought, with 50% longer utterances and full rollout 15 days after the first meeting.\n\nSeptember 24, 2026\nCUSTOMER STORY\nHow SafeGPT keeps Dutch care and government audio in the Netherlands\n\nNo cloud provider in the processing chain, no audio retained, and inference on hardware Reson8 owns and runs in a Dutch data center.\n\nAugust 27, 2026\nCUSTOMER STORY\nHow VEED keeps subtitles in sync to the word\n\nWord-level timestamps precise enough to display on and to edit on, tuned to the way VEED benchmarks every provider it runs.\n\nAugust 18, 2026\nENGINEERING\nKeeping audio in the EU: why we run our own GPUs\n\nAn EU region only answers where your audio sits. Owning the hardware in the Netherlands answers who owns it, whose law applies and what is kept.\n\nAugust 15, 2026\nCUSTOMER STORY\nHow Obsidian gets the numbers right\n\nAccurate transcription of adviser meetings, with Reson8 self-hosted in Obsidian's own AWS environment.\n\nAugust 12, 2026\nPRODUCT\nIntroducing Patterns\n\nBias the model toward the structured identifiers your transcripts depend on — order codes, invoice numbers, licence plates — and cut identifier error by up to 81%.\n\nJune 22, 2026\nPRODUCT\nIntroducing the Turns endpoint\n\nEager, accurate turn detection for voice agents, with native barge-in — so your agent knows when to listen, when to speak, and when to get out of the way.\n\nJune 10, 2026\nBENCHMARKS\nIntroducing Resonant-1 and Resonant-1-flash\n#1\nOPEN ASR LEADERBOARD\n6.51%\nAVERAGE WER\n1438x\nREALTIME (FLASH)\n\nTwo frontier speech models trained with reinforcement learning, served via Violin — our inference engine built for speech.\n\nApril 8, 2026\nFooter\nCONTACT\nPRIVACY\nTERMS\nSECURITY\nCAREERS\nWIKI\n© RESONATE LABS B.V. ALL RIGHTS RESERVED. AMSTERDAM, THE NETHERLANDS\n\n# Pricing | Reson8 (/pricing)\nRumble-2-Flash is now open weights, Apache 2.0.\n\nSee Rumble-2\nSEE RUMBLE-2\nMODELS\nRESOURCES\nPRICING\nBook a call\nBOOK A CALL\nTry for free\nTRY FOR FREE\nlog in\nLOG IN\n\nPRICING\n\nFrom pilots to production deployments\n\nRumble-2 from €0.14 an hour.\n\nBuild\n€0\n/ mo\nFree credits equivalent to\n~12 h Prerecorded\nor ~8 h Realtime / Turns\n1 concurrent connection\nBasic support\nNo card required, upgrade any time\nGet started\nGET STARTED\nLaunch\n€20\n/ mo\nCredits equivalent to\n~125 h Prerecorded\nor ~83 h Realtime / Turns\n20 concurrent connections\nStandard support\nExtra usage at the same rates, no cap\nGet started\nGET STARTED\nRECOMMENDED\nScale\n€100\n/ mo\nCredits equivalent to\n~714 h Prerecorded\nor ~476 h Realtime / Turns\n100 concurrent connections\nPriority support\nExtra usage at the same rates, no cap\n12.5% lower rates versus Launch plan\nGet started\nGET STARTED\nEnterprise\nCustom\nVolume pricing\nAnnual contracts\nfrom €10k / year\nCustom concurrency\nDedicated support and SLA\nCommitted volume, custom rates\nOn-prem / VPC deployment\nTalk to us\nTALK TO US\n\nRates per hour\n\nBuild\n\n€0 / mo\n\nLaunch\n\n€20 / mo\n\nScale\n\n€100 / mo\n\nEnterprise\n\nCustom\n\nRUMBLE-2\n\nIndustry-leading accuracy, built for production. 50+ languages, custom terminology, zero data retention, and EU-only processing.\n\nPrerecorded\n\nCovered by\nfree credits\n\n€0.16/ h\n\n€0.0027 / min\n\n€0.14/ h\n−12.5%\n\n€0.0023 / min\n\nCustom\n\nRealtime / Turns\n\nSame rate on both\n\nCovered by\nfree credits\n\n€0.24/ h\n\n€0.0040 / min\n\n€0.21/ h\n−12.5%\n\n€0.0035 / min\n\nCustom\n\nDiarization\n\nAdd-on\n\nCovered by\nfree credits\n\n+€0.024/ h\n\n€0.00040 / min\n\n+€0.021/ h\n−12.5%\n\n€0.00035 / min\n\nCustom\n\nRUMBLE-2-FLASH\n\nOur fastest, smallest model. For testing and non-critical workloads.\n\nAlso free to self-host as open weights. Check it on Hugging Face.\n\nPrerecorded\n\nCovered by\nfree credits\n\n€0.0114/ h\n\n€0.00019 / min\n\n€0.01/ h\n−12.5%\n\n€0.00017 / min\n\nAvailable,\noutside SLA\n\nAll prices excl. VAT. Billed per second.\n\nALL-IN PRICE\n\nWhat 1,000 hours actually costs\n\nTranscription with speaker diarization and custom terminology where supported, at each provider's public list price. Custom terminology, zero data retention, no training on your data and EU-only processing are always included with Rumble-2.\n\nWe don't just perform on price, but on accuracy as well.\n\nCheck out the benchmarks\nCHECK OUT THE BENCHMARKS\nPrerecorded\n\nReson8\n\nRumble-2 (Scale plan)\n\n€0\n\nMistral\n\nVoxtral Small Transcribe 3 ¹\n\n€0\n+0%\n\nSpeechmatics\n\nMelia 1 ⁴\n\n€0\n+0%\n\nElevenLabs\n\nScribe v2 ¹\n\n€0\n+0%\n\nOpenAI\n\ngpt-transcribe ⁵\n\n€0\n+0%\n\nAssemblyAI\n\nUniversal-3.5 Pro\n\n€0\n+0%\n\nDeepgram\n\nNova-3 Monolingual\n\n€0\n+0%\n\nZoom\n\nScribe API Pro (Batch)\n\n€0\n+0%\n\nAWS\n\nTranscribe (Batch)\n\n€0\n+0%\n\nMicrosoft\n\nAzure LLM Speech ¹\n\n€0\n+0%\n\nGoogle Cloud\n\nV2 Standard ¹\n\n€0\n+0%\n\nRumble-2: €140 transcription + €21 diarization + €0 custom terminology.\n\nRealtime / Turns\n\nReson8\n\nRumble-2 (Scale plan)\n\n€0\n\nSpeechmatics\n\nLinden 1 ²\n\n€0\n+0%\n\nGradium\n\nSTT ¹ ³\n\n€0\n+0%\n\nCartesia\n\nInk-2 ¹ ³\n\n€0\n+0%\n\nMistral\n\nVoxtral Mini Realtime 3 ¹\n\n€0\n+0%\n\nElevenLabs\n\nScribe v2 Realtime ¹\n\n€0\n+0%\n\nDeepgram\n\nNova-3 Monolingual ²\n\n€0\n+0%\n\nAssemblyAI\n\nUniversal-3.6 Pro Realtime\n\n€0\n+0%\n\nAWS\n\nTranscribe (Streaming)\n\n€0\n+0%\n\nOpenAI\n\ngpt-live-transcribe ⁵\n\n€0\n+0%\n\nMicrosoft\n\nAzure Speech\n\n€0\n+0%\n\nRumble-2: €210 transcription + €21 diarization + €0 custom terminology.\n\nPublic list prices checked on 28 Oct 2026, excl. VAT. One current model per provider at its public self-serve rate, excluding negotiated enterprise and training opt-in discounts.\nSubscription plans and billing terms are noted. USD prices converted at the ECB reference rate of 27 Oct 2026 (€1 = $1.115).\n¹ No separate diarization price listed. ² Promotional rate. ³ Plan-based pricing: Gradium L plan billed monthly, Cartesia Scale plan. ⁴ Custom terminology not offered. ⁵ Diarization not offered.\nPercentages show how much more each provider costs than Rumble-2 on the Scale plan.\n\n\nFrequently asked questions\n\nHow do plans and credits work?\nDo unused credits roll over?\nWhat happens if I use more than my included credits?\nWhat’s included in the Build plan?\nHow is usage billed?\nAre prices including VAT?\nDo I pay extra for custom terminology?\nWhat’s the difference between Rumble-2 and Rumble-2-Flash?\nIs Rumble-2-Flash covered by an SLA?\nDo Realtime and Turns cost the same?\nWhere is my data processed?\nHow did you calculate the provider comparison?\nWhen should I talk to you about Enterprise?\nVOICE AI\nTHAT SPEAKS\nYOUR LANGUAGE\nTry for Free\nTRY FOR FREE\nBook a call\nBOOK A CALL\nFooter\nCONTACT\nPRIVACY\nTERMS\nSECURITY\nCAREERS\nWIKI\n© RESONATE LABS B.V. ALL RIGHTS RESERVED. AMSTERDAM, THE NETHERLANDS\n\n# Reson8 (/rumble-2-flash-open)\nOPEN\nRumble-2-Flash. Open weights.\n\n0.5B parameters · Apache 2.0\n\nDownload\nDOWNLOAD\nContact sales\nCONTACT SALES\nSCROLL TO PLAY THE FILM\nApache 2.0\nDownload it, run it, fine-tune it. It’s Yours.\nPause film\nPAUSE FILM\n00:00 / 00:56\nSound on\nSOUND ON\nEvery voice deserves to be understood. Now the model is yours.\nDownload\nDOWNLOAD\nContact sales for Enterprise\nCONTACT SALES FOR ENTERPRISE\nSCROLL DOWN TO READ ABOUT OPEN WEIGHTS\nMODELS\nRESOURCES\nPRICING\nPause film\nPAUSE FILM\nMODELS\nRESOURCES\nPRICING\nBook a call\nBOOK A CALL\nTry for free\nTRY FOR FREE\nlog in\nLOG IN\nEverything you need to know before download\nParameters\n0.5B parameters\nOne of the smallest models on the Hugging Face Open ASR Leaderboard\nLicence\nApache 2.0\nDownload it, run it, fine-tune it. It’s yours.\nLanguages\n40+\nAvailable on\nHugging Face\nDownload now.\nWER\n6.96%\nAvg. WER across 9 languages, Open ASR (HF)\nSmall model, big ears\n\nWe wanted to see how small a model could be without the accuracy falling off. The target was a model small enough to run on everything, from voice notes to full call archives, while still holding up on complex, noisy audio.\n\nThe main challenge: real phone calls\n\nTranscribing clean audio is easy, phone calls are not. The audio is squashed and noisy, with fast-talking people on opposite sides of the globe. So we ran rumble-2-flash on AppTek’s call-centre test, scored with AppTek’s own script.\n\nIt got about 92% of the words right. That’s on par with NVIDIA’s newest speech model, which is 60 times bigger, and ahead of Mistral, IBM, Cartesia, Deepgram, ElevenLabs and AssemblyAI. One model does better: Alibaba’s Qwen3-ASR 1.7B, more than three times our size.\n\nReal phone calls, 14 English accents\nWords missed in every 100. Shorter is better. AppTek call-centre test, 302 hours.\nQwen3-ASR 1.7B\nAlibaba\n7.4\nNemotron 3.5 Transcribe (30B)\nNVIDIA\n7.78\nRumble-2-Flash Open (0.5B)\nReson8\n7.86\nInk-2\nCartesia\n8\nQwen3-ASR 0.6B\nAlibaba\n8.7\nVoxtral Small Transcribe 3.0\nMistral\n9.12\nFlux\nDeepgram\n10\nGranite Speech 5.0 (2B)\nIBM\n11.07\nScribe v2 Realtime\nElevenLabs\n12\nU3.5 Pro Realtime\nAssemblyAI\n13\n0\n2\n4\n6\n8\n10\n12\n14\nWe ran it, official AppTek scorer\nFrom the AppTek paper (accent average)\nLive (streaming), from Cartesia’s Ink-2 post, rounded\nAccuracy for its size\n\nOn the Open ASR Leaderboard multilingual track, Rumble-2-Flash averages a 6.96% error rate across Chinese, German, French, Italian, Spanish, Portuguese, Hindi, Dutch and English. That's better than Meta's omniASR-LLM 7B, a model 15x larger, and ahead of Whisper large-v3. On the English track it averages 6.6% WER.\n\n11 open-weight models, 9 languages (1 above 12% not shown). Average error rate against model size. Higher up is lower error.\n\n4%\n6%\n8%\n10%\n12%\n0.5B\n1B\n2B\n5B\n10B\n20B\n40B\nQwen3-ASR 1.7B\nAlibaba · 2.04B\nQwen3-ASR 0.6B\nAlibaba · 0.78B\nNemotron 3.5 Transcribe\nNVIDIA · 33.7B\nomniASR-LLM 7B\nMeta · 7.8B\nWhisper large-v3\nOpenAI · 1.55B\nRumble-2-Flash Open\n0.5B · 6.96%\nModel size, billions of parameters (log scale)\n– – Best score for each size    ● Other open models\n\nAverage over Chinese, German, French, Italian, Spanish, Portuguese, Hindi, Dutch and English.\nHugging Face Open ASR Leaderboard, 13 November 2026. Chinese is scored by character error rate.\n\nThe best score for its size\n\nSpeed\n\nRumble-2-Flash is also fast. Its throughput depends on how full the batches are: on the larger datasets in HF's Open ASR Leaderboard, where batches stay full, it reaches over 7,000 RTFx. That's an hour of audio in about half a second.\n\nLanguages around the globe\n\nLarge models are mostly trained on English and a handful of major languages, and their error rates climb quickly outside that group.\n\nWe compared Rumble-2-Flash with OpenAI’s Whisper Large V3, a model three times its size, on ten of these languages. Rumble-2-Flash averages 17.6% WER, compared with 39.8% for Whisper, which is less than half the errors. The gap is widest where other models struggle most: 13% vs. 72% in Maltese, 26% vs. 74% in Bangla, and 13% vs. 42% in Basque.\n\nRumble-2-Flash Open, 0.5B\nWhisper Large V3, 1.55B · Word error rate, lower is better\nMaltese\n13%\n72%\nBangla\n26%\n74%\nAlbanian\n22%\n52%\nBasque\n13%\n42%\nAfrikaans\n20%\n33%\nLithuanian\n18%\n28%\nIcelandic\n26%\n36%\nLatvian\n12%\n20%\nMacedonian\n12%\n18%\nCroatian\n10%\n12%\n0%\n10%\n20%\n30%\n40%\n50%\n60%\n70%\n80%\nWhat you need to know about benchmarking\n\nSpeech tests compare what a model writes with what a person typed out, and people make mistakes too. They mishear, or write “twenty” where the model wrote “20”, and the test counts that as wrong.\n\nThat’s how anyone’s scores should be read, ours included. If you’re evaluating speech-to-text for your own product, test it on your own audio.\n\nHow to Benchmark Guide\nHOW TO BENCHMARK GUIDE\nThe model is yours.\nAre you ready 2 Rumble?\n1\nRun it\n\nLaptop, on-prem server, device or your own cloud. Open weights so audio never has to leave your hardware.\n\n2\nOwn it\n\nLicensed under Apache 2.0. Use it commercially, build it into your product.\n\n3\nShape it\n\nFine-tune for your needs, accents, terminology or language. Small enough to train without a cluster.\n\nFor the rooms where every word matters\n\nEven in a busy meeting or a noisy room, Rumble-2-Flash open weights gets around 9 in 10 words right. That’s plenty for a voice note. In a doctor’s appointment, a board meeting or a voice agent serving millions of callers, one wrong word in that last 1 in 10 can change a diagnosis or a decision. That’s what Rumble-2 is for: the most accurate model we’ve trained so far.\n\nRumble-2\nRUMBLE-2\nSpeaker diarization\nEnd-of-turn detection\nAutomatic language detection\nReal time and prerecorded audio\nTailored to your vocabulary (up to 50K terms)\nOur own GPUs in the Netherlands\nZero Data Retention\nNo training on customer data\nVOICE AI\nTHAT SPEAKS YOUR LANGUAGE\nDownload Rumble-⁠2-⁠Flash\nDOWNLOAD RUMBLE-⁠2-⁠FLASH\nContact sales\nCONTACT SALES\nFooter\nCONTACT\nPRIVACY\nTERMS\nSECURITY\nCAREERS\nWIKI\n© RESONATE LABS B.V. ALL RIGHTS RESERVED. AMSTERDAM, THE NETHERLANDS\n\n# Get Started with Reson8 | Realtime Speech-to-Text API (/get-started)\nRumble-2-Flash is now open weights, Apache 2.0.\n\nSee Rumble-2\nSEE RUMBLE-2\nMODELS\nRESOURCES\nPRICING\nBook a call\nBOOK A CALL\nTry for free\nTRY FOR FREE\nlog in\nLOG IN\nFULL NAME\nWORK EMAIL\nCOMPANY\nCOUNTRY\nSelect...\nUnited States\nUnited Kingdom\nCanada\nAustralia\nGermany\nFrance\nNetherlands\nIndia\nSingapore\nUnited Arab Emirates\nOther\nMONTHLY AUDIO VOLUME (optional)\nSelect...\nLess than 100 hours / month\n100–1,000 hours / month\n1,000–10,000 hours / month\nMore than 10,000 hours / month\nNot sure yet\nHOW CAN WE HELP?\nWEBSITE\nBOOK A CALL\nFooter\nCONTACT\nPRIVACY\nTERMS\nSECURITY\nCAREERS\nWIKI\n© RESONATE LABS B.V. ALL RIGHTS RESERVED. AMSTERDAM, THE NETHERLANDS\n\n# The Speech Recognition Wiki | Reson8 (/wiki)\nWiki\nSearch the wiki\n⌘K\nGLOSSARY\nRESON8\nTRY FOR FREE\nThe speech recognition wiki\n\nA working reference for people who build with speech: how recognition works, how to measure it, how to make it understand specialist language, and how to run it on European terms.\n\nSearch articles and terms\n⌘K\n102\narticles\n10\nsections\n364\nglossary terms\n10\nEuropean languages covered\nFOUNDATIONS\nFoundations\n\nStart here. What speech AI is, and how the pieces fit.\n\nWhat is speech recognition?\nASR, from sound wave to text.\nWhat is voice AI?\nEvery system that listens, understands or speaks.\nVoice AI vs speech AI vs conversational AI\nThree overlapping terms, untangled.\nA brief history of speech recognition\nFrom Audrey to transformers in seventy years.\nHow speech-",
+      "facts": {
+        "name": "Reson8",
+        "tagline": "Voice AI that speaks your language",
+        "description": "Speech-to-text that adapts to your vocabulary in real time. Purpose-built for European languages.",
+        "handles": [
+          "linkedin.com/company/reson8labs",
+          "x.com/reson8_official"
+        ]
+      },
+      "colors": [
+        {
+          "hex": "#0c0c0c",
+          "share": 0.4372214426322177,
+          "where": "background, 44% of the screen"
+        },
+        {
+          "hex": "#f7f7f8",
+          "share": 0.19375489214752692,
+          "where": "surface, 19% of the screen"
+        },
+        {
+          "hex": "#ffffff",
+          "share": 0.09753308272259081,
+          "where": "text, 9.8% of the screen"
+        },
+        {
+          "hex": "#6a88ff",
+          "share": 0.003027251527008895,
+          "where": "primary, 0.3% of the screen"
+        },
+        {
+          "hex": "#d5cdfb",
+          "share": 0.011670057545234504,
+          "where": "primary tint, 1.2% of the screen"
+        },
+        {
+          "hex": "#cad2f8",
+          "share": 0.0031241365111694818,
+          "where": "primary tint, 0.3% of the screen"
+        },
+        {
+          "hex": "#ffa1f2",
+          "share": 0.0006308134972048391,
+          "where": "accent, 0.1% of the screen"
+        },
+        {
+          "hex": "#a1ecff",
+          "share": 0.0004074549359778486,
+          "where": "accent, 0.0% of the screen"
+        },
+        {
+          "hex": "#111111",
+          "share": 0.13308107309977385,
+          "where": "neutral, 13% of the screen"
+        },
+        {
+          "hex": "#000000",
+          "share": 0.061324094951127915,
+          "where": "neutral, 6.1% of the screen"
+        },
+        {
+          "hex": "#f1f1f3",
+          "share": 0.02500667293761746,
+          "where": "neutral, 2.5% of the screen"
+        },
+        {
+          "hex": "#1e1e1e",
+          "share": 0.024137918635540316,
+          "where": "neutral, 2.4% of the screen"
+        }
+      ],
+      "fonts": [
+        {
+          "family": "Montserrat",
+          "weights": [
+            400,
+            500,
+            600,
+            700
+          ],
+          "where": "body & UI, 80% of the text",
+          "role": "body",
+          "share": 0.7999130572241543,
+          "file": "fonts/49e242afe593.woff2"
+        },
+        {
+          "family": "Pitchsans",
+          "weights": [
+            400,
+            600,
+            700
+          ],
+          "where": "headlines, body & UI, 14% of the text",
+          "role": "heading",
+          "share": 0.1375671830540626,
+          "file": "fonts/ed1d2351f687.woff2"
+        },
+        {
+          "family": "Pitch Sans",
+          "weights": [
+            400,
+            600,
+            700
+          ],
+          "where": "headlines, 6.3% of the text",
+          "role": "heading",
+          "share": 0.06251975972178311,
+          "file": "fonts/a221b5cfc914.woff2"
+        }
+      ],
+      "logos": [
+        {
+          "file": "logos/logo-1.png",
+          "kind": "wordmark",
+          "format": "raster",
+          "width": 628,
+          "height": 105,
+          "onDark": true
+        },
+        {
+          "file": "logos/favicon.png",
+          "kind": "favicon",
+          "format": "raster",
+          "width": 256,
+          "height": 256
+        }
+      ],
+      "images": [
+        {
+          "file": "images/69eae2ba97fa.webp",
+          "width": 2010,
+          "height": 1218,
+          "where": "/, background image shown at 2010×1218px"
+        },
+        {
+          "file": "images/8668b0e38457.png",
+          "width": 1608,
+          "height": 974,
+          "where": "/, background image shown at 1608×974px"
+        },
+        {
+          "file": "images/dd1486f0aedf.png",
+          "width": 1360,
+          "height": 284,
+          "where": "/, background image shown at 1360×284px"
+        },
+        {
+          "file": "images/e872a1d4a7b0.png",
+          "width": 606,
+          "height": 317,
+          "alt": "Rumble-2 written in white on a deep berry background",
+          "where": "/blog, image shown at 606×317px"
+        },
+        {
+          "file": "images/368fa5e8abde.png",
+          "width": 602,
+          "height": 315,
+          "alt": "Reson8 Rumble-2 now live on Vapi",
+          "where": "/blog, image shown at 602×315px"
+        },
+        {
+          "file": "images/c537eef01db5.png",
+          "width": 602,
+          "height": 315,
+          "alt": "Reson8 x Bonnie",
+          "where": "/blog, image shown at 602×315px"
+        }
+      ],
+      "copy": {
+        "headlines": [
+          "OPEN",
+          "The speech recognition wiki",
+          "Speech recognition that adapts to your customer support language in seconds",
+          "Blog",
+          "Everything you need to know before download",
+          "Small model, big ears",
+          "The model is yours. Are you ready 2 Rumble?",
+          "For the rooms where every word matters",
+          "Built for production",
+          "An endpoint for any audio",
+          "Healthcare voice engine",
+          "No tradeoffs between accuracy and speed",
+          "Rumble-2, for production",
+          "Rumble-2-Flash, for builders"
+        ],
+        "body": [
+          "Medication names, order numbers, addresses, or case references - all transcribed accurately. Adapts from a text upload or in real-time, no audio samples or fine tuning.",
+          "English, Dutch, French, German, Italian, Polish, (Brazilian) Portuguese, Spanish, Swedish, Frisian.",
+          "Built for regulated industries, with 100% GPU processing in EU, zero data retention, and no customer data used for training. ISO 27001 certified, GDPR and EU AI Act compliant.",
+          "Batch transcription for the highest accuracy on complete audio files",
+          "Streaming transcription for live conversations and dictation",
+          "Turn-aware transcription with barge-in detection for voice agents",
+          "Industry-leading accuracy for enterprises, across 50+ languages.",
+          "Available on Prerecorded, Realtime, and Turns.",
+          "Zero data retention, runs on our own GPUs in the Netherlands.",
+          "Includes automatic language detection and custom models. Diarization available.",
+          "Transcription from €0.01 per hour of audio, or free to run yourself.",
+          "Our fastest model: an hour of audio in seconds, not minutes."
+        ],
+        "buttons": [
+          "Models",
+          "Multilingual",
+          "Pattern recognition",
+          "Model customization",
+          "Language detection",
+          "Diarization",
+          "Book a Call",
+          "Search the wiki",
+          "Try for free",
+          "Search articles and terms",
+          "FOUNDATIONS"
+        ]
+      },
+      "radii": [
+        8,
+        9999,
+        6,
+        20,
+        12,
+        10
+      ],
+      "motion": {
+        "durations": [
+          200,
+          150,
+          300,
+          265,
+          400
+        ],
+        "easings": [
+          "ease",
+          "cubic-bezier(0.165, 0.84, 0.44, 1)",
+          "cubic-bezier(0.22, 1, 0.36, 1)"
+        ]
+      },
+      "notes": [
+        "The pages hold more words than are kept: only the first 20,000 characters are in this extract.",
+        "No guideline site was given, so everything here is as measured on the website, not as the brand declares it.",
+        "The logo on the site is a picture, not a vector. Upload the SVG of the logo to use it at every size.",
+        "4 questions where the site disagrees with itself or with its guidelines, listed on the capture board: 4 near-black values (#0C0C0C, #111111, #000000, #1E1E1E) are in use. Is one of them the intended black, and the rest drift? Corners come in 4 sizes (6, 8, 12, 20px plus pills). Which radius is the rule for cards and inputs? Main buttons are filled #CAD2F8, while the most-used brand colour is #6A88FF. Which one signals “act here”?"
+      ]
+    }
+  }
+]

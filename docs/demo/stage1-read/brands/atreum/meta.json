@@ -1,0 +1,18 @@
+{
+  "id": "atreum",
+  "slug": "atreum",
+  "name": "Atreum",
+  "formerSlugs": [],
+  "createdBy": "test-admin",
+  "createdAt": "2026-11-29T11:33:25.340Z",
+  "members": [
+    {
+      "accountId": "test-admin",
+      "addedAt": "2026-11-29T11:33:25.340Z"
+    }
+  ],
+  "mcp": {
+    "edit": "cUa9kTncJtqzKK4LdU4EAKfCodCKY81Z",
+    "build": "UIiE2K6wrc89hjMyQUJXoj5ywRyNaXqu"
+  }
+}

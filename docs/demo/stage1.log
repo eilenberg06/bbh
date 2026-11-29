@@ -1,0 +1,19 @@
+new atreum 200 {"type":"redirect","status":303,"location":"/b/atreum/start"}
+new code 200 {"type":"redirect","status":303,"location":"/b/code/start"}
+new reson8 200 {"type":"redirect","status":303,"location":"/b/reson8/start"}
+atreum add_source: Added:
+- website-b5c371c3 (Website, "atreum.de"): queued (waiting to be read)
+  Address: https://atreum.de/
+Next: One source is still being read: call list_sources again in a little while.
+code add_source: Added:
+- website-6781190c (Website, "code.berlin"): queued (waiting to be read)
+  Address: https://code.berlin/en
+Next: One source is still being read: call list_sources again in a little while.
+reson8 add_source: Added:
+- website-55bbc3cf (Website, "reson8.dev"): queued (waiting to be read)
+  Address: https://reson8.dev/
+Next: One source is still being read: call list_sources again in a little while.
+code read 46s  ["The pages hold more words than are kept: only the first 20,000 characters are in this extract.","No guideline site was given, so everything here is as measured on the website, not as the brand declares it.","3 questions where the site disagrees with itself or with its guidelines, listed on the capture board: 5 near-black values (#000000, #404040, #111111, #444444, #4B4C4C) are in use. Is one of them the intended black, and the rest drift? Corners come in 4 sizes (2, 4, 5, 8px plus pills). Which radius is the rule for cards and inputs? Main buttons are filled #C9FE6E, while the most-used brand colour is #8170EF. Which one signals “act here”?"]
+reson8 read 71s  ["The pages hold more words than are kept: only the first 20,000 characters are in this extract.","No guideline site was given, so everything here is as measured on the website, not as the brand declares it.","The logo on the site is a picture, not a vector. Upload the SVG of the logo to use it at every size.","4 questions where the site disagrees with itself or with its guidelines, listed on the capture board: 4 near-black values (#0C0C0C, #111111, #000000, #1E1E1E) are in use. Is one of them the intended black, and the rest drift? Corners come in 4 sizes (6, 8, 12, 20px plus pills). Which radius is the rule for cards and inputs? Main buttons are filled #CAD2F8, while the most-used brand colour is #6A88FF. Which one signals “act here”?"]
+atreum read 86s  ["No guideline site was given, so everything here is as measured on the website, not as the brand declares it.","No logo was found in the header of the homepage. Upload the logo as a file.","2 questions where the site disagrees with itself or with its guidelines, listed on the capture board: Corners come in 4 sizes (4, 6, 8, 10px plus pills). Which radius is the rule for cards and inputs? Main buttons are filled #2F4C8F, while the most-used brand colour is #1F3054. Which one signals “act here”?","Not read: most of the site: only 2 pages of atreum.de could be read, so colours, type and words rest on little, because it could not be opened."]
+all 86s

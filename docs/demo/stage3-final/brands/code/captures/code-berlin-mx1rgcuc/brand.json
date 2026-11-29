@@ -1,0 +1,3698 @@
+{
+  "meta": {
+    "id": "code-berlin-mx1rgcuc",
+    "name": "CODE",
+    "url": "https://code.berlin/en",
+    "createdAt": "2026-11-29T11:34:10.595Z",
+    "durationMs": 44445,
+    "pages": [
+      {
+        "url": "https://code.berlin/en/",
+        "title": "Study at CODE University of Applied Sciences | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-0-full.jpg",
+        "thumb": "shots/site-0-view.jpg"
+      },
+      {
+        "url": "https://code.berlin/en/guides/",
+        "title": "Guides | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-3-full.jpg",
+        "thumb": "shots/site-3-view.jpg"
+      },
+      {
+        "url": "https://code.berlin/en/international-focus/",
+        "title": "International Focus | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-2-full.jpg",
+        "thumb": "shots/site-2-view.jpg"
+      },
+      {
+        "url": "https://code.berlin/en/executive-education/",
+        "title": "Executive Education | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-4-full.jpg",
+        "thumb": "shots/site-4-view.jpg"
+      },
+      {
+        "url": "https://code.berlin/en/blog/",
+        "title": "Blog | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-1-full.jpg",
+        "thumb": "shots/site-1-view.jpg"
+      },
+      {
+        "url": "https://code.berlin/en/info-material/",
+        "title": "Get Info Material | CODE",
+        "kind": "site",
+        "screenshot": "shots/site-5-full.jpg",
+        "thumb": "shots/site-5-view.jpg"
+      }
+    ],
+    "analysis": {
+      "by": "model",
+      "model": "gemini-4-neon"
+    }
+  },
+  "logos": [
+    {
+      "id": "logo-3z",
+      "value": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"191\" height=\"32\" viewBox=\"0 0 191 32\" fill=\"none\">\n<path d=\"M16.0245 24.2963C11.687 24.2963 8.19295 20.5037 8.19295 15.8815C8.19295 11.2593 11.687 7.46667 16.0245 7.46667C18.0727 7.46667 20.0004 8.41481 21.4463 9.83704L26.9886 4.5037C23.9764 1.77778 20.1209 0 15.7835 0C7.10859 0 0 7.11111 0 16C0 24.7704 7.10859 32 15.7835 32C20.1209 32 24.0969 30.2222 26.8681 27.3778L21.3258 22.0444C20.0004 23.4667 18.0727 24.2963 16.0245 24.2963ZM38.796 0.711111L23.4945 15.4074L23.0126 15.8815L38.796 31.1704L44.2179 25.9556L33.4947 16L44.2179 5.92593L38.796 0.711111ZM81.0862 1.06667H70.7245V30.8148H81.2066C90.7249 30.8148 97.5925 25.1259 97.5925 16C97.5925 6.75556 90.7249 1.06667 81.0862 1.06667ZM81.0862 24.1778H78.556V7.82222H81.0862C86.6284 7.82222 89.5201 11.3778 89.5201 16C89.5201 20.3852 86.3875 24.1778 81.0862 24.1778ZM123.617 7.82222V1.06667H101.207V30.8148H123.617V24.1778H109.039V19.0815H123.256V12.4444H109.039V7.82222H123.617ZM51.5674 0.711111L46.1456 5.92593L56.8687 16L46.1456 25.9556L51.5674 31.1704L67.3509 15.8815L66.869 15.4074L51.5674 0.711111Z\" fill=\"white\"/>\n<path d=\"M180.304 30.0279C179.878 30.0279 179.483 29.9489 179.119 29.791C178.754 29.6271 178.44 29.4115 178.174 29.1443L178.637 28.616C178.853 28.8407 179.106 29.0228 179.396 29.1625C179.693 29.2961 179.998 29.3629 180.313 29.3629C180.714 29.3629 181.026 29.2748 181.248 29.0987C181.471 28.9166 181.582 28.6797 181.582 28.3882C181.582 28.1818 181.535 28.0178 181.443 27.8964C181.356 27.7749 181.236 27.6717 181.082 27.5866C180.934 27.5016 180.764 27.4166 180.572 27.3316L179.702 26.9581C179.511 26.8792 179.319 26.7759 179.128 26.6484C178.943 26.5209 178.785 26.3569 178.656 26.1565C178.532 25.9561 178.47 25.7102 178.47 25.4187C178.47 25.1151 178.551 24.8448 178.711 24.608C178.878 24.3651 179.106 24.1768 179.396 24.0432C179.687 23.9036 180.014 23.8337 180.378 23.8337C180.742 23.8337 181.079 23.9036 181.387 24.0432C181.696 24.1768 181.958 24.353 182.174 24.5716L181.758 25.0635C181.573 24.8873 181.366 24.7507 181.137 24.6535C180.915 24.5503 180.662 24.4987 180.378 24.4987C180.038 24.4987 179.764 24.5776 179.554 24.7355C179.35 24.8934 179.248 25.106 179.248 25.3732C179.248 25.5614 179.298 25.7193 179.396 25.8468C179.501 25.9683 179.631 26.0685 179.785 26.1474C179.94 26.2264 180.097 26.2992 180.258 26.366L181.119 26.7304C181.353 26.8276 181.563 26.946 181.748 27.0857C181.94 27.2192 182.091 27.3862 182.202 27.5866C182.313 27.781 182.369 28.0269 182.369 28.3245C182.369 28.6403 182.286 28.9287 182.119 29.1898C181.952 29.4449 181.715 29.6483 181.406 29.8001C181.097 29.9519 180.73 30.0279 180.304 30.0279Z\" fill=\"white\"/>\n<path d=\"M173.272 29.9185V23.943H176.773V24.5807H174.041V26.4571H176.347V27.1038H174.041V29.2718H176.865V29.9185H173.272Z\" fill=\"white\"/>\n<path d=\"M169.816 30.0279C169.309 30.0279 168.856 29.9064 168.454 29.6635C168.059 29.4145 167.744 29.0593 167.51 28.5977C167.281 28.1362 167.167 27.5806 167.167 26.9308C167.167 26.2871 167.284 25.7345 167.519 25.273C167.754 24.8114 168.075 24.4562 168.482 24.2072C168.89 23.9582 169.35 23.8337 169.862 23.8337C170.232 23.8337 170.559 23.9096 170.843 24.0615C171.127 24.2072 171.356 24.3772 171.529 24.5716L171.112 25.0635C170.951 24.8934 170.769 24.7568 170.566 24.6535C170.362 24.5503 170.13 24.4987 169.871 24.4987C169.488 24.4987 169.152 24.5989 168.862 24.7993C168.578 24.9936 168.356 25.2699 168.195 25.6282C168.041 25.9865 167.964 26.4146 167.964 26.9126C167.964 27.4105 168.041 27.8447 168.195 28.2152C168.349 28.5795 168.565 28.8619 168.843 29.0623C169.127 29.2627 169.461 29.3629 169.843 29.3629C170.134 29.3629 170.393 29.3022 170.621 29.1807C170.85 29.0593 171.06 28.8953 171.251 28.6888L171.677 29.1625C171.436 29.4358 171.164 29.6483 170.862 29.8001C170.559 29.9519 170.211 30.0279 169.816 30.0279Z\" fill=\"white\"/>\n<path d=\"M161.061 29.9185V23.943H161.857L164.052 27.6959L164.709 28.9348H164.746C164.728 28.6311 164.706 28.3184 164.681 27.9965C164.663 27.6686 164.653 27.3468 164.653 27.031V23.943H165.385V29.9185H164.589L162.385 26.1565L161.727 24.9268H161.69C161.715 25.2244 161.737 25.531 161.755 25.8468C161.78 26.1626 161.792 26.4784 161.792 26.7941V29.9185H161.061Z\" fill=\"white\"/>\n<path d=\"M155.714 29.9185V23.943H159.215V24.5807H156.483V26.4571H158.789V27.1038H156.483V29.2718H159.307V29.9185H155.714Z\" fill=\"white\"/>\n<path d=\"M152.819 29.9185V23.943H153.587V29.9185H152.819Z\" fill=\"white\"/>\n<path d=\"M149.362 30.0279C148.856 30.0279 148.402 29.9064 148.001 29.6635C147.606 29.4145 147.291 29.0593 147.056 28.5977C146.828 28.1362 146.714 27.5806 146.714 26.9308C146.714 26.2871 146.831 25.7345 147.065 25.273C147.3 24.8114 147.621 24.4562 148.029 24.2072C148.436 23.9582 148.896 23.8337 149.408 23.8337C149.779 23.8337 150.106 23.9096 150.39 24.0615C150.674 24.2072 150.902 24.3772 151.075 24.5716L150.658 25.0635C150.498 24.8934 150.316 24.7568 150.112 24.6535C149.908 24.5503 149.677 24.4987 149.418 24.4987C149.035 24.4987 148.698 24.5989 148.408 24.7993C148.124 24.9936 147.902 25.2699 147.741 25.6282C147.587 25.9865 147.51 26.4146 147.51 26.9126C147.51 27.4105 147.587 27.8447 147.741 28.2152C147.896 28.5795 148.112 28.8619 148.39 29.0623C148.674 29.2627 149.007 29.3629 149.39 29.3629C149.68 29.3629 149.939 29.3022 150.168 29.1807C150.396 29.0593 150.606 28.8953 150.797 28.6888L151.223 29.1625C150.983 29.4358 150.711 29.6483 150.408 29.8001C150.106 29.9519 149.757 30.0279 149.362 30.0279Z\" fill=\"white\"/>\n<path d=\"M143.341 30.0279C142.915 30.0279 142.52 29.9489 142.156 29.791C141.792 29.6271 141.477 29.4115 141.211 29.1443L141.674 28.616C141.891 28.8407 142.144 29.0228 142.434 29.1625C142.73 29.2961 143.036 29.3629 143.351 29.3629C143.752 29.3629 144.064 29.2748 144.286 29.0987C144.508 28.9166 144.619 28.6797 144.619 28.3882C144.619 28.1818 144.573 28.0178 144.48 27.8964C144.394 27.7749 144.273 27.6717 144.119 27.5866C143.971 27.5016 143.801 27.4166 143.61 27.3316L142.739 26.9581C142.548 26.8792 142.357 26.7759 142.165 26.6484C141.98 26.5209 141.823 26.3569 141.693 26.1565C141.569 25.9561 141.508 25.7102 141.508 25.4187C141.508 25.1151 141.588 24.8448 141.749 24.608C141.915 24.3651 142.144 24.1768 142.434 24.0432C142.724 23.9036 143.051 23.8337 143.415 23.8337C143.78 23.8337 144.116 23.9036 144.425 24.0432C144.733 24.1768 144.996 24.353 145.212 24.5716L144.795 25.0635C144.61 24.8873 144.403 24.7507 144.175 24.6535C143.952 24.5503 143.699 24.4987 143.415 24.4987C143.076 24.4987 142.801 24.5776 142.591 24.7355C142.387 24.8934 142.286 25.106 142.286 25.3732C142.286 25.5614 142.335 25.7193 142.434 25.8468C142.539 25.9683 142.668 26.0685 142.823 26.1474C142.977 26.2264 143.134 26.2992 143.295 26.366L144.156 26.7304C144.391 26.8276 144.601 26.946 144.786 27.0857C144.977 27.2192 145.128 27.3862 145.24 27.5866C145.351 27.781 145.406 28.0269 145.406 28.3245C145.406 28.6403 145.323 28.9287 145.156 29.1898C144.99 29.4449 144.752 29.6483 144.443 29.8001C144.135 29.9519 143.767 30.0279 143.341 30.0279Z\" fill=\"white\"/>\n<path d=\"M185.748 18.9877V13.0122H187.267C188.205 13.0122 188.918 13.2703 189.406 13.7865C189.894 14.2966 190.137 15.0253 190.137 15.9727C190.137 16.9261 189.894 17.6669 189.406 18.1953C188.924 18.7236 188.224 18.9877 187.304 18.9877H185.748ZM186.517 18.3683H187.211C187.921 18.3683 188.452 18.1588 188.804 17.7398C189.162 17.3147 189.341 16.7257 189.341 15.9727C189.341 15.2197 189.162 14.6427 188.804 14.242C188.452 13.8351 187.921 13.6317 187.211 13.6317H186.517V18.3683Z\" fill=\"white\"/>\n<path d=\"M180.402 18.9877V13.0122H183.902V13.6499H181.17V15.5263H183.476V16.1731H181.17V18.341H183.995V18.9877H180.402Z\" fill=\"white\"/>\n<path d=\"M177.506 18.9877V13.0122H178.275V18.9877H177.506Z\" fill=\"white\"/>\n<path d=\"M172.54 18.9877V13.0122H173.308V18.341H175.966V18.9877H172.54Z\" fill=\"white\"/>\n<path d=\"M166.832 18.9877V13.0122H168.563C169.02 13.0122 169.418 13.0669 169.758 13.1762C170.098 13.2855 170.363 13.4707 170.554 13.7318C170.746 13.9869 170.841 14.333 170.841 14.7703C170.841 15.3958 170.635 15.8603 170.221 16.1639C169.807 16.4676 169.267 16.6194 168.6 16.6194H167.6V18.9877H166.832ZM167.6 16H168.508C169.039 16 169.431 15.9028 169.684 15.7085C169.943 15.5081 170.073 15.1954 170.073 14.7703C170.073 14.3391 169.937 14.0416 169.665 13.8776C169.4 13.7076 169.002 13.6225 168.471 13.6225H167.6V16Z\" fill=\"white\"/>\n<path d=\"M161.124 18.9877V13.0122H162.855C163.312 13.0122 163.71 13.0669 164.05 13.1762C164.39 13.2855 164.655 13.4707 164.846 13.7318C165.038 13.9869 165.133 14.333 165.133 14.7703C165.133 15.3958 164.927 15.8603 164.513 16.1639C164.099 16.4676 163.559 16.6194 162.893 16.6194H161.892V18.9877H161.124ZM161.892 16H162.8C163.331 16 163.723 15.9028 163.976 15.7085C164.235 15.5081 164.365 15.1954 164.365 14.7703C164.365 14.3391 164.229 14.0416 163.957 13.8776C163.692 13.7076 163.294 13.6225 162.763 13.6225H161.892V16Z\" fill=\"white\"/>\n<path d=\"M156.67 15.6447L156.383 16.5556H158.207L157.92 15.6447C157.809 15.3107 157.704 14.9798 157.605 14.6519C157.507 14.3179 157.408 13.9778 157.309 13.6317H157.272C157.18 13.9778 157.084 14.3179 156.985 14.6519C156.886 14.9798 156.781 15.3107 156.67 15.6447ZM154.818 18.9877L156.874 13.0122H157.744L159.8 18.9877H158.976L158.402 17.1659H156.189L155.605 18.9877H154.818Z\" fill=\"white\"/>\n<path d=\"M148.268 18.9877V13.0122H151.769V13.6499H149.037V15.6721H151.352V16.3097H149.037V18.9877H148.268Z\" fill=\"white\"/>\n<path d=\"M143.897 19.097C143.391 19.097 142.94 18.9695 142.545 18.7145C142.156 18.4594 141.85 18.0981 141.628 17.6305C141.412 17.1629 141.304 16.6103 141.304 15.9727C141.304 15.335 141.412 14.7885 141.628 14.333C141.85 13.8715 142.156 13.5193 142.545 13.2764C142.94 13.0274 143.391 12.9029 143.897 12.9029C144.409 12.9029 144.86 13.0274 145.249 13.2764C145.638 13.5193 145.943 13.8715 146.166 14.333C146.388 14.7885 146.499 15.335 146.499 15.9727C146.499 16.6103 146.388 17.1629 146.166 17.6305C145.943 18.0981 145.638 18.4594 145.249 18.7145C144.86 18.9695 144.409 19.097 143.897 19.097ZM143.897 18.4321C144.261 18.4321 144.576 18.3319 144.841 18.1315C145.113 17.925 145.323 17.6396 145.471 17.2752C145.619 16.9048 145.693 16.4706 145.693 15.9727C145.693 15.2318 145.53 14.6458 145.203 14.2146C144.875 13.7835 144.44 13.5679 143.897 13.5679C143.354 13.5679 142.918 13.7835 142.591 14.2146C142.264 14.6458 142.1 15.2318 142.1 15.9727C142.1 16.4706 142.174 16.9048 142.323 17.2752C142.471 17.6396 142.681 17.925 142.952 18.1315C143.224 18.3319 143.539 18.4321 143.897 18.4321Z\" fill=\"white\"/>\n<path d=\"M188.213 8.05695V5.74327L186.388 2.08145H187.213L188 3.76662C188.099 3.98523 188.194 4.20081 188.287 4.41335C188.386 4.6259 188.484 4.84451 188.583 5.0692H188.62C188.725 4.84451 188.83 4.6259 188.935 4.41335C189.04 4.20081 189.139 3.98523 189.231 3.76662L190.009 2.08145H190.815L188.991 5.74327V8.05695H188.213Z\" fill=\"white\"/>\n<path d=\"M183.189 8.05695V2.71908H181.356V2.08145H185.801V2.71908H183.967V8.05695H183.189Z\" fill=\"white\"/>\n<path d=\"M179.035 8.05695V2.08145H179.803V8.05695H179.035Z\" fill=\"white\"/>\n<path d=\"M175.31 8.16625C174.884 8.16625 174.489 8.08731 174.125 7.92942C173.761 7.76546 173.446 7.54988 173.18 7.28268L173.643 6.75436C173.86 6.97905 174.113 7.16123 174.403 7.3009C174.699 7.4345 175.005 7.5013 175.32 7.5013C175.721 7.5013 176.033 7.41324 176.255 7.23714C176.477 7.05496 176.588 6.81812 176.588 6.52663C176.588 6.32016 176.542 6.1562 176.449 6.03475C176.363 5.9133 176.242 5.81006 176.088 5.72504C175.94 5.64003 175.77 5.55501 175.579 5.46999L174.708 5.09652C174.517 5.01758 174.326 4.91434 174.134 4.78682C173.949 4.65929 173.792 4.49533 173.662 4.29493C173.539 4.09453 173.477 3.84859 173.477 3.5571C173.477 3.25347 173.557 2.98324 173.718 2.7464C173.884 2.5035 174.113 2.31524 174.403 2.18164C174.693 2.04197 175.02 1.97214 175.384 1.97214C175.749 1.97214 176.085 2.04197 176.394 2.18164C176.702 2.31524 176.965 2.49135 177.181 2.70997L176.764 3.20185C176.579 3.02574 176.372 2.88911 176.144 2.79195C175.921 2.68871 175.668 2.63709 175.384 2.63709C175.045 2.63709 174.77 2.71604 174.56 2.87393C174.357 3.03182 174.255 3.24436 174.255 3.51156C174.255 3.69981 174.304 3.8577 174.403 3.98523C174.508 4.10668 174.637 4.20688 174.792 4.28582C174.946 4.36477 175.103 4.43764 175.264 4.50444L176.125 4.8688C176.36 4.96596 176.57 5.08438 176.755 5.22405C176.946 5.35765 177.098 5.52465 177.209 5.72504C177.32 5.91937 177.375 6.16531 177.375 6.46287C177.375 6.77865 177.292 7.0671 177.125 7.32823C176.959 7.58328 176.721 7.78671 176.412 7.93853C176.104 8.09035 175.736 8.16625 175.31 8.16625Z\" fill=\"white\"/>\n<path d=\"M168.016 8.05695V2.08145H169.915C170.328 2.08145 170.696 2.13611 171.017 2.24541C171.338 2.34865 171.588 2.52476 171.767 2.77373C171.952 3.01664 172.045 3.34457 172.045 3.75751C172.045 4.21903 171.921 4.5925 171.674 4.87791C171.427 5.15725 171.094 5.34854 170.674 5.45178L172.221 8.05695H171.35L169.887 5.53376H168.785V8.05695H168.016ZM168.785 4.91435H169.804C170.279 4.91435 170.643 4.82022 170.896 4.63197C171.149 4.43764 171.276 4.14616 171.276 3.75751C171.276 3.36278 171.149 3.08648 170.896 2.92859C170.643 2.7707 170.279 2.69175 169.804 2.69175H168.785V4.91435Z\" fill=\"white\"/>\n<path d=\"M162.67 8.05695V2.08145H166.171V2.71908H163.439V4.59553H165.745V5.24227H163.439V7.41021H166.263V8.05695H162.67Z\" fill=\"white\"/>\n<path d=\"M158.553 8.05695L156.608 2.08145H157.432L158.405 5.30604C158.516 5.65825 158.611 5.98921 158.692 6.29892C158.778 6.60255 158.88 6.93047 158.997 7.28269H159.034C159.145 6.93047 159.244 6.60255 159.331 6.29892C159.417 5.98921 159.513 5.65825 159.618 5.30604L160.59 2.08145H161.377L159.451 8.05695H158.553Z\" fill=\"white\"/>\n<path d=\"M154.546 8.05695V2.08145H155.314V8.05695H154.546Z\" fill=\"white\"/>\n<path d=\"M148.087 8.05695V2.08145H148.884L151.078 5.83436L151.736 7.07318H151.773C151.754 6.76955 151.733 6.4568 151.708 6.13495C151.69 5.80703 151.68 5.48518 151.68 5.1694V2.08145H152.412V8.05695H151.615L149.412 4.29494L148.754 3.06522H148.717C148.742 3.36278 148.763 3.66945 148.782 3.98523C148.807 4.30101 148.819 4.61679 148.819 4.93257V8.05695H148.087Z\" fill=\"white\"/>\n<path d=\"M143.814 8.16626C143.4 8.16626 143.026 8.08428 142.693 7.92032C142.366 7.75636 142.107 7.48612 141.915 7.10962C141.724 6.73311 141.628 6.22604 141.628 5.58841V2.08145H142.397V5.60663C142.397 6.08637 142.458 6.46591 142.582 6.74526C142.712 7.01853 142.881 7.21285 143.091 7.32823C143.307 7.44361 143.548 7.5013 143.814 7.5013C144.085 7.5013 144.329 7.44361 144.545 7.32823C144.761 7.21285 144.931 7.01853 145.054 6.74526C145.184 6.46591 145.249 6.08637 145.249 5.60663V2.08145H145.99V5.58841C145.99 6.22604 145.894 6.73311 145.703 7.10962C145.511 7.48612 145.252 7.75636 144.925 7.92032C144.598 8.08428 144.227 8.16626 143.814 8.16626Z\" fill=\"white\"/>\n</svg>",
+        "src": "https://code.berlin/code-university-of-applied-sciences.svg",
+        "kind": "wordmark",
+        "onDark": true
+      },
+      "role": "primary logo",
+      "source": "observed",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "header logo, shown at 191×32px"
+        }
+      ]
+    }
+  ],
+  "colors": [
+    {
+      "id": "color-2n",
+      "value": {
+        "hex": "#FFFFFF",
+        "share": 0.43078216984922013,
+        "family": "white",
+        "usage": {
+          "background": 0.41942814183573235,
+          "text": 0.011214823970291323,
+          "border": 0.00007597063918768753,
+          "graphic": 0.00006323340400882694
+        }
+      },
+      "role": "background",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "a border, section background, strong text",
+          "count": 64,
+          "share": 0.5971438846493865
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "interactive input background, interactive select background, a border",
+          "count": 18,
+          "share": 0.4848368182808031
+        },
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "svg stroke, interactive h3 text, interactive span text",
+          "count": 236,
+          "share": 0.4421154864966872
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "div background, section background, span text",
+          "count": 15,
+          "share": 0.41289216394376416
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "svg stroke, a border, interactive h3 text",
+          "count": 20,
+          "share": 0.2880823728225444
+        }
+      ]
+    },
+    {
+      "id": "color-2o",
+      "value": {
+        "hex": "#F4F4F4",
+        "share": 0.35895294515626064,
+        "family": "white",
+        "usage": {
+          "background": 0.34595684343898214,
+          "text": 0.012405284164801016,
+          "border": 0.0005591078916232414,
+          "graphic": 0.00003170966085429947
+        }
+      },
+      "role": "surface",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "div border, svg stroke, section background",
+          "count": 13,
+          "share": 0.6996914858143387
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "svg stroke, div text, interactive a text",
+          "count": 20,
+          "share": 0.5317515960927169
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "svg stroke, div text, interactive a text",
+          "count": 16,
+          "share": 0.43803827989107735
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "div background, p text, interactive a text",
+          "count": 14,
+          "share": 0.39944591885396835
+        },
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "interactive p text, svg stroke, div text",
+          "count": 92,
+          "share": 0.1558509042934229
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-2s",
+      "value": {
+        "hex": "#444444",
+        "share": 0.02081705779850862,
+        "family": "grey",
+        "usage": {
+          "background": 0,
+          "text": 0.020740627177993645,
+          "border": 0.00007107708690626231,
+          "graphic": 0.000005353533608713265
+        }
+      },
+      "role": "text",
+      "source": "observed",
+      "confidence": 0.8832682311940345,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "interactive a text, p text, div text",
+          "count": 54,
+          "share": 0.04408362597659494
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "interactive a text, p text, interactive span text",
+          "count": 81,
+          "share": 0.0248176655282283
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "interactive a text, p text, div text",
+          "count": 56,
+          "share": 0.0243692094059232
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "interactive a text, interactive span text, p text",
+          "count": 49,
+          "share": 0.015368100870898922
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "interactive a text, p text",
+          "count": 34,
+          "share": 0.01022791891011779
+        }
+      ]
+    },
+    {
+      "id": "color-2t",
+      "value": {
+        "hex": "#8170EF",
+        "share": 0.012420905093385413,
+        "family": "purple",
+        "usage": {
+          "background": 0.012327435531633298,
+          "text": 0,
+          "border": 0.0000934695617521181,
+          "graphic": 0
+        }
+      },
+      "role": "primary",
+      "source": "observed",
+      "confidence": 0.8496836203735417,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "div border, section background, a border",
+          "count": 6,
+          "share": 0.04320705080918205
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "div border",
+          "count": 4,
+          "share": 0.00015497666233478375
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "div border",
+          "count": 4,
+          "share": 0.00014452153385249587
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "div border",
+          "count": 4,
+          "share": 0.0001318077230229053
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "div border",
+          "count": 4,
+          "share": 0.00007133240602949072
+        }
+      ]
+    },
+    {
+      "id": "color-2w",
+      "value": {
+        "hex": "#C9FE6E",
+        "share": 0.0016289778748898684,
+        "family": "green",
+        "usage": {
+          "background": 0.0014208538988253368,
+          "text": 0,
+          "border": 0.00020812397606453182,
+          "graphic": 0
+        }
+      },
+      "role": "accent",
+      "source": "observed",
+      "confidence": 0.8065159114995595,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "a border, input border, div border",
+          "count": 14,
+          "share": 0.0025987831952390466
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "a border, input border, div border",
+          "count": 30,
+          "share": 0.0022192708995925456
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "a border, div border, interactive a background",
+          "count": 9,
+          "share": 0.0016895836219353547
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "a border, div border, interactive a background",
+          "count": 9,
+          "share": 0.0015755999189521047
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "a border, div border, interactive a background",
+          "count": 9,
+          "share": 0.0007776788009559533
+        }
+      ]
+    },
+    {
+      "id": "color-2p",
+      "value": {
+        "hex": "#000000",
+        "share": 0.10114869894471652,
+        "family": "black",
+        "usage": {
+          "background": 0.08899061096877245,
+          "text": 0.01199123420560382,
+          "border": 0.00014710359654572026,
+          "graphic": 0.00001975017379454994
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "interactive a background, interactive a text, h3 text",
+          "count": 79,
+          "share": 0.36459468873071715
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "interactive a background, interactive a text, h1 text",
+          "count": 7,
+          "share": 0.10295584973047021
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "a border, h4 text, interactive strong text",
+          "count": 84,
+          "share": 0.09673753220872783
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "a border, h3 text, svg stroke",
+          "count": 22,
+          "share": 0.025862121121936678
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "a border, h4 text, svg stroke",
+          "count": 33,
+          "share": 0.014508638320067735
+        }
+      ]
+    },
+    {
+      "id": "color-2q",
+      "value": {
+        "hex": "#404040",
+        "share": 0.03738228345802005,
+        "family": "grey",
+        "usage": {
+          "background": 0.03738228345802005,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.8995291338320802,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "div background, header background",
+          "count": 9,
+          "share": 0.07041711770193447
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "header background",
+          "count": 1,
+          "share": 0.0560683064460255
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "header background",
+          "count": 1,
+          "share": 0.04768612057495836
+        },
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "header background",
+          "count": 1,
+          "share": 0.01070729823475757
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "div background",
+          "count": 1,
+          "share": 0.006380023546529974
+        }
+      ]
+    },
+    {
+      "id": "color-2r",
+      "value": {
+        "hex": "#111111",
+        "share": 0.024416317186169413,
+        "family": "black",
+        "usage": {
+          "background": 0.02441250303314032,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.000003814153029094161
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.6976652687446776,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "section background",
+          "count": 2,
+          "share": 0.1415948259685391
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "svg stroke, div background",
+          "count": 4,
+          "share": 0.01465969716732341
+        }
+      ]
+    },
+    {
+      "id": "color-2v",
+      "value": {
+        "hex": "#4B4C4C",
+        "share": 0.0034650079866802874,
+        "family": "grey",
+        "usage": {
+          "background": 0.0034650079866802874,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "neutral",
+      "source": "observed",
+      "confidence": 0.5638600319467212,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "interactive div background",
+          "count": 3,
+          "share": 0.024255055906762014
+        }
+      ]
+    },
+    {
+      "id": "color-2u",
+      "value": {
+        "hex": "#5F5F5F",
+        "share": 0.00417259349377415,
+        "family": "grey",
+        "usage": {
+          "background": 0,
+          "text": 0,
+          "border": 0.00417259349377415,
+          "graphic": 0
+        }
+      },
+      "role": "border",
+      "source": "observed",
+      "confidence": 0.7666903739750967,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "a border, header border",
+          "count": 308,
+          "share": 0.020450717564221052
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "a border, header border",
+          "count": 20,
+          "share": 0.006839959565754987
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "header border",
+          "count": 4,
+          "share": 0.0010709377495611056
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "div border, header border",
+          "count": 10,
+          "share": 0.00037434322750130405
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "div border",
+          "count": 1,
+          "share": 0.00009785312187929408
+        }
+      ]
+    }
+  ],
+  "cssVariables": [
+    {
+      "name": "--tw-border-spacing-x",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-border-spacing-y",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-translate-x",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-translate-y",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-rotate",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-skew-x",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-skew-y",
+      "value": "0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-scale-x",
+      "value": "1",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-scale-y",
+      "value": "1",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-scroll-snap-strictness",
+      "value": "proximity",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-ring-offset-width",
+      "value": "0px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-ring-offset-color",
+      "value": "#fff",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-ring-offset-shadow",
+      "value": "0 0 #0000",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-ring-shadow",
+      "value": "0 0 #0000",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-shadow",
+      "value": "0 0 #0000",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tw-shadow-colored",
+      "value": "0 0 #0000",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-black",
+      "value": "0 0 0",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-10",
+      "value": "17 17 17",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-9",
+      "value": "34 34 34",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-8",
+      "value": "68 68 68",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-7",
+      "value": "95 95 95",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-6",
+      "value": "120 120 120",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-5",
+      "value": "148 148 148",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-4",
+      "value": "172 172 172",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-3",
+      "value": "198 198 198",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-2",
+      "value": "225 225 225",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-neutral-1",
+      "value": "244 244 244",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-neutral-white",
+      "value": "255 255 255",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-accent-lime",
+      "value": "rgba(201, 254, 110, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-accent-mint",
+      "value": "rgba(51, 222, 123, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-accent-rose",
+      "value": "rgba(253, 115, 198, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-accent-orchid",
+      "value": "rgba(129, 112, 239, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-accent-pumpkin",
+      "value": "rgba(237, 109, 45, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-translucent-dark",
+      "value": "rgba(17, 17, 17, .800000011920929)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--color-tokens-translucent-white",
+      "value": "rgba(244, 244, 244, .8999999761581421)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--font-family-newnow-typeface-primary",
+      "value": "DM Sans",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--font-family-newnow-typeface-secondary",
+      "value": "DM Mono",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--black",
+      "value": "#000000",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--white",
+      "value": "#FFFFFF",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-mobile-narrow",
+      "value": "20rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-mobile",
+      "value": "23.4375rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-mobile-wide",
+      "value": "27.5rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-tablet",
+      "value": "48rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-desktop-narrow",
+      "value": "65rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-desktop",
+      "value": "90rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-desktop-wide",
+      "value": "120rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--screen-width-desktop-ultrawide",
+      "value": "160rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-dark-emph",
+      "value": "rgb(0 0 0)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-dark-normal",
+      "value": "rgb(68 68 68)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-dark-deemph",
+      "value": "rgb(120 120 120)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-light-emph",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-light-normal",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-text-color-light-deemph",
+      "value": "rgb(198 198 198)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-light-default",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-light-deelevated",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-light-translucent",
+      "value": "rgba(244, 244, 244, .8999999761581421)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-dark-default",
+      "value": "rgb(17 17 17)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-dark-deelevated",
+      "value": "rgb(0 0 0)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-dark-elevated",
+      "value": "rgb(34 34 34)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-dark-translucent",
+      "value": "rgba(17, 17, 17, .800000011920929)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-accent-orchid",
+      "value": "rgba(129, 112, 239, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-accent-lime",
+      "value": "rgba(201, 254, 110, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-accent-mint",
+      "value": "rgba(51, 222, 123, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-accent-rose",
+      "value": "rgba(253, 115, 198, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-background-color-accent-pumpkin",
+      "value": "rgba(237, 109, 45, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-dark-emph",
+      "value": "rgb(17 17 17)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-dark-normal",
+      "value": "rgb(34 34 34)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-dark-deemph",
+      "value": "rgb(120 120 120)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-dark-disabled",
+      "value": "rgb(148 148 148)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-light-emph",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-light-normal",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-icon-color-light-deemph",
+      "value": "rgb(198 198 198)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-dark-emph",
+      "value": "rgb(0 0 0)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-dark-normal",
+      "value": "rgb(198 198 198)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-dark-deemph",
+      "value": "rgb(225 225 225)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-dark-disabled",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-light-emph",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-light-normal",
+      "value": "rgb(148 148 148)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-light-deemph",
+      "value": "rgb(95 95 95)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--static-border-color-light-disabled",
+      "value": "rgb(68 68 68)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-black",
+      "value": "rgba(0, 0, 0, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-white",
+      "value": "rgba(255, 255, 255, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-grey-grey-100",
+      "value": "rgba(245, 246, 247, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-grey-grey-50",
+      "value": "rgba(252, 252, 252, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-100",
+      "value": "rgba(255, 255, 255, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-90",
+      "value": "rgba(255, 255, 255, .8999999761581421)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-80",
+      "value": "rgba(255, 255, 255, .800000011920929)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-50",
+      "value": "rgba(255, 255, 255, .5)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-30",
+      "value": "rgba(255, 255, 255, .30000001192092896)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-20",
+      "value": "rgba(255, 255, 255, .20000000298023224)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--tokens-transparency-white-10",
+      "value": "rgba(255, 255, 255, .10000000149011612)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-text-color-emph",
+      "value": "rgb(0 0 0)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-text-color-normal",
+      "value": "rgb(68 68 68)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-text-color-deemph",
+      "value": "rgb(120 120 120)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-icon-color-emph",
+      "value": "rgb(17 17 17)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-icon-color-normal",
+      "value": "rgb(34 34 34)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-icon-color-deemph",
+      "value": "rgb(120 120 120)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-icon-color-disabled",
+      "value": "rgb(148 148 148)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-border-color-emph",
+      "value": "rgb(0 0 0)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-border-color-normal",
+      "value": "rgb(198 198 198)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-border-color-deemph",
+      "value": "rgb(225 225 225)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-border-color-disabled",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-background-default",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-background-deelevated",
+      "value": "rgb(244 244 244)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-background-elevated",
+      "value": "rgb(255 255 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--dynamic-background-translucent",
+      "value": "rgba(244, 244, 244, .8999999761581421)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--video-border-radius",
+      "value": "0px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--video-border",
+      "value": "0px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--container-max-width",
+      "value": "87.5rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--container-beyond-max-width",
+      "value": "95rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--container-padding",
+      "value": "2.5rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--split-content-gap",
+      "value": "5rem",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--header-height",
+      "value": "128px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--grid-values-col-count",
+      "value": "12px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--max-width-paragraph-size",
+      "value": "680px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--section-blocks-padding-x",
+      "value": "64px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--section-blocks-padding-y",
+      "value": "100px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--section-blocks-gap-row",
+      "value": "40px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--section-blocks-gap-column",
+      "value": "40px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--grid-values-gutter",
+      "value": "40px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--grid-values-margin",
+      "value": "64px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--grid-values-max-col-size",
+      "value": "50px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--min-height-image",
+      "value": "400px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-heading-4xl",
+      "value": "120px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-heading-4xl",
+      "value": "110%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-heading-2xl",
+      "value": "54px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-heading-2xl",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-heading-xl",
+      "value": "28px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-heading-xl",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-heading-l",
+      "value": "24px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-heading-l",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-heading-m",
+      "value": "20px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-heading-m",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-body-l",
+      "value": "20px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-body-l",
+      "value": "150%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-body-m",
+      "value": "18px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-body-m",
+      "value": "150%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-body-s",
+      "value": "16px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-body-s",
+      "value": "150%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-label-l",
+      "value": "18px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-label-l",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-label-m",
+      "value": "14px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-label-m",
+      "value": "normal",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-font-size-label-s",
+      "value": "12px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--typography-line-height-label-s",
+      "value": "100%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--layout-width-s",
+      "value": "350px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--layout-width-m",
+      "value": "600px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--layout-width-l",
+      "value": "1040px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--breakpoints-min-width",
+      "value": "800px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--max-width-content-size",
+      "value": "1400px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--max-width-page-size",
+      "value": "1920px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-color-primary",
+      "value": "rgba(201, 254, 110, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-color-primary-light",
+      "value": "rgb(253, 252, 255)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-color-error",
+      "value": "rgba(237, 109, 45, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-color-error-vibrant",
+      "value": "rgba(237, 109, 45, 1)",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-family-sans",
+      "value": "\"DM Sans Variable\", sans-serif",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-family-mono",
+      "value": "\"DM Mono\", monospace",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-family",
+      "value": "\"DM Sans Variable\", sans-serif",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-size-base",
+      "value": "16px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-size-small",
+      "value": "12px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-size-medium",
+      "value": "14px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-weight-normal",
+      "value": "400",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-font-weight-semibold",
+      "value": "600",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-line-height-base",
+      "value": "1",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-line-height-small",
+      "value": "17.09px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-line-height-button",
+      "value": "24px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-letter-spacing",
+      "value": "0%",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-xs",
+      "value": "2px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-sm",
+      "value": "4px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-md",
+      "value": "5px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-lg",
+      "value": "8px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-xl",
+      "value": "12px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-2xl",
+      "value": "16px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-3xl",
+      "value": "20px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-4xl",
+      "value": "25px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-space-5xl",
+      "value": "35px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-row-gap",
+      "value": "28px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-column-gap",
+      "value": "20px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-border-radius-sm",
+      "value": "3px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-border-radius-md",
+      "value": "4px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-border-radius-lg",
+      "value": "5px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-border-width",
+      "value": "1px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-border-width-thick",
+      "value": "2px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-max-width-form",
+      "value": "400px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-height-input",
+      "value": "40px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-height-checkbox",
+      "value": "20px",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-transition",
+      "value": "all .3s ease",
+      "page": "https://code.berlin/en/"
+    },
+    {
+      "name": "--hs-transition-fast",
+      "value": "all .15s ease",
+      "page": "https://code.berlin/en/"
+    }
+  ],
+  "typography": {
+    "families": [
+      {
+        "id": "font-2x",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "weights": [
+            300,
+            400,
+            500,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/523dab2c035a.woff2",
+              "weight": "100 1000",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/2fb33f4db189.woff2",
+              "weight": "100 1000",
+              "style": "italic"
+            }
+          ],
+          "usage": "headlines, body & UI",
+          "share": 0.8782769474587836
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "rendered text",
+            "count": 9321
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "rendered text",
+            "count": 1739
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "rendered text",
+            "count": 4336
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "rendered text",
+            "count": 2405
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "rendered text",
+            "count": 21026
+          }
+        ]
+      },
+      {
+        "id": "font-2y",
+        "value": {
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "weights": [
+            300,
+            400,
+            500
+          ],
+          "files": [
+            {
+              "file": "fonts/f53ca758a515.woff2",
+              "weight": "300",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/5240f544e007.woff2",
+              "weight": "400",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/5534e0aeec98.woff2",
+              "weight": "500",
+              "style": "normal"
+            }
+          ],
+          "usage": "body & UI",
+          "share": 0.12172305254121635
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "rendered text",
+            "count": 1544
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "rendered text",
+            "count": 294
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "rendered text",
+            "count": 346
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "rendered text",
+            "count": 246
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "rendered text",
+            "count": 2791
+          }
+        ]
+      }
+    ],
+    "styles": [
+      {
+        "id": "type-2z",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "size": 96,
+          "weight": 300,
+          "lineHeight": 105.6,
+          "letterSpacing": -0.025,
+          "transform": "none",
+          "color": "#FFFFFF",
+          "sample": "The university for the digital pioneers of tomorrow"
+        },
+        "role": "Heading 1",
+        "source": "observed",
+        "confidence": 0.94,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "h1 elements",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "h1 elements",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "h1 elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-30",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "size": 54,
+          "weight": 400,
+          "lineHeight": null,
+          "letterSpacing": -0.02,
+          "transform": "none",
+          "color": "#000000",
+          "sample": "Our learning concept is radically different"
+        },
+        "role": "Heading 2",
+        "source": "observed",
+        "confidence": 0.9299999999999999,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "h3 elements",
+            "count": 12
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "h3 elements",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "h3 elements",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "h3 elements",
+            "count": 5
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "h3 elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-31",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "size": 40,
+          "weight": 400,
+          "lineHeight": 48,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#000000",
+          "sample": "CODE is doing important work educating the next generation of students in advanced technological skills. [...] I’m confident these students will go on to do inc"
+        },
+        "role": "Heading 3",
+        "source": "observed",
+        "confidence": 0.81,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "body elements",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "body elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-32",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "size": 28,
+          "weight": 400,
+          "lineHeight": null,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#000000",
+          "sample": "Why study at CODE?"
+        },
+        "role": "Heading 4",
+        "source": "observed",
+        "confidence": 0.84,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "h3 elements",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "h3 elements",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "h3 elements",
+            "count": 76
+          }
+        ]
+      },
+      {
+        "id": "type-33",
+        "value": {
+          "family": "DM Sans Variable",
+          "cssFamily": "bo-dm-sans-variable",
+          "size": 20,
+          "weight": 400,
+          "lineHeight": 30,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#444444",
+          "sample": "Our Bachelor's and Master's programs give you the perfect foundation of skills and network to thrive in an ever-changing digital world. State recognition of our"
+        },
+        "role": "Body",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "body elements",
+            "count": 9
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "body elements",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "body elements",
+            "count": 11
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "body elements",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "body elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-34",
+        "value": {
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "size": 14,
+          "weight": 500,
+          "lineHeight": 17.5,
+          "letterSpacing": 0.04,
+          "transform": "uppercase",
+          "color": "#FFFFFF",
+          "sample": "Yilmaz Köknar"
+        },
+        "role": "Eyebrow",
+        "source": "observed",
+        "confidence": 0.82,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "link elements",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "link elements",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "link elements",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "link elements",
+            "count": 152
+          }
+        ]
+      },
+      {
+        "id": "type-3x",
+        "value": {
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "size": 11,
+          "weight": 400,
+          "lineHeight": null,
+          "letterSpacing": 0.044,
+          "transform": "uppercase",
+          "color": "#000000",
+          "sample": "APPLY NOW"
+        },
+        "role": "Button",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "type-35",
+        "value": {
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "size": 14,
+          "weight": 500,
+          "lineHeight": 17.5,
+          "letterSpacing": 0.04,
+          "transform": "uppercase",
+          "color": "#FFFFFF",
+          "sample": "Yilmaz Köknar"
+        },
+        "role": "Link",
+        "source": "observed",
+        "confidence": 0.87,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "link elements",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "link elements",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "link elements",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "link elements",
+            "count": 152
+          }
+        ]
+      }
+    ],
+    "scale": {
+      "id": "scale-36",
+      "value": {
+        "sizes": [
+          11,
+          12,
+          14,
+          15,
+          16,
+          18,
+          20,
+          28,
+          40,
+          44,
+          54,
+          96
+        ],
+        "base": 20,
+        "ratio": 1.369,
+        "ratioName": "Perfect fourth"
+      },
+      "role": "type scale",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "font sizes of rendered text",
+          "count": 35
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "font sizes of rendered text",
+          "count": 15
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "font sizes of rendered text",
+          "count": 20
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "font sizes of rendered text",
+          "count": 17
+        }
+      ]
+    }
+  },
+  "shape": {
+    "radii": [
+      {
+        "id": "radius-37",
+        "value": {
+          "px": 2,
+          "label": "subtle"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "a, canvas, img",
+            "count": 14
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "a, canvas, img",
+            "count": 14
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "a, canvas, img",
+            "count": 14
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "a, canvas, img",
+            "count": 14
+          }
+        ]
+      },
+      {
+        "id": "radius-38",
+        "value": {
+          "px": 4,
+          "label": "subtle"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "a, div, canvas",
+            "count": 132
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "a, div, canvas",
+            "count": 132
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "a, div, canvas",
+            "count": 132
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "a, div, canvas",
+            "count": 132
+          }
+        ]
+      },
+      {
+        "id": "radius-39",
+        "value": {
+          "px": 5,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.7250000000000001,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "div",
+            "count": 13
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "div",
+            "count": 13
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "div",
+            "count": 13
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "div",
+            "count": 13
+          }
+        ]
+      },
+      {
+        "id": "radius-3a",
+        "value": {
+          "px": 8,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "header",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "header",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "header",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "header",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "radius-3b",
+        "value": {
+          "px": 9999,
+          "label": "pill"
+        },
+        "role": "pill",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "div",
+            "count": 24
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "div",
+            "count": 24
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "div",
+            "count": 24
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "div",
+            "count": 24
+          }
+        ]
+      }
+    ],
+    "shadows": [
+      {
+        "id": "shadow-3c",
+        "value": "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px",
+        "role": "elevation",
+        "source": "observed",
+        "confidence": 0.6000000000000001,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "box-shadow",
+            "count": 4
+          }
+        ]
+      }
+    ],
+    "spacing": [
+      {
+        "id": "space-3d",
+        "value": {
+          "px": 8
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 316
+          }
+        ]
+      },
+      {
+        "id": "space-3e",
+        "value": {
+          "px": 12
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 299
+          }
+        ]
+      },
+      {
+        "id": "space-3f",
+        "value": {
+          "px": 16
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 232
+          }
+        ]
+      },
+      {
+        "id": "space-3g",
+        "value": {
+          "px": 20
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 66
+          }
+        ]
+      },
+      {
+        "id": "space-3h",
+        "value": {
+          "px": 24
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 202
+          }
+        ]
+      },
+      {
+        "id": "space-3i",
+        "value": {
+          "px": 40
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 165
+          }
+        ]
+      },
+      {
+        "id": "space-3j",
+        "value": {
+          "px": 48
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 171
+          }
+        ]
+      },
+      {
+        "id": "space-3k",
+        "value": {
+          "px": 64
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "padding, gap and margin values",
+            "count": 150
+          }
+        ]
+      }
+    ],
+    "baseUnit": 8
+  },
+  "motion": {
+    "durations": [
+      {
+        "id": "dur-3l",
+        "value": {
+          "value": "600ms",
+          "ms": 600,
+          "name": "color",
+          "trigger": "hover",
+          "plays": 12,
+          "easing": "ease-in-out"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "seen on hovering 4 links",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "seen on hovering 4 links",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "seen on hovering 4 links",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition on color",
+            "count": 830
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition on color",
+            "count": 205
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition on color",
+            "count": 370
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition on color",
+            "count": 286
+          }
+        ]
+      },
+      {
+        "id": "dur-3m",
+        "value": {
+          "value": "500ms",
+          "ms": 500,
+          "name": "transform",
+          "trigger": "hover",
+          "plays": 4,
+          "easing": "cubic-bezier(0.4, 0, 0.2, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "seen on hovering 4 buttons",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition on all properties",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition on all properties",
+            "count": 16
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition on all properties",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition on all properties",
+            "count": 8
+          }
+        ]
+      },
+      {
+        "id": "dur-3n",
+        "value": {
+          "value": "240ms",
+          "ms": 240,
+          "name": "border bottom width",
+          "trigger": "hover",
+          "plays": 9,
+          "easing": "cubic-bezier(0.4, 0, 0.2, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "seen on hovering 2 buttons and 1 link",
+            "count": 3
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "seen on hovering 2 buttons and 1 link",
+            "count": 3
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "seen on hovering 2 buttons and 1 link",
+            "count": 3
+          },
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition on all properties",
+            "count": 29
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition on all properties",
+            "count": 10
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition on all properties",
+            "count": 12
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition on all properties",
+            "count": 11
+          }
+        ]
+      },
+      {
+        "id": "dur-3o",
+        "value": {
+          "value": "200ms",
+          "ms": 200,
+          "name": "transform",
+          "trigger": "hover",
+          "plays": 6,
+          "easing": "cubic-bezier(0.4, 0, 0.2, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "seen on hovering 1 button and 1 link",
+            "count": 2
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "seen on hovering 1 button and 1 link",
+            "count": 2
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "seen on hovering 1 button and 1 link",
+            "count": 2
+          },
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition on all properties, transform, opacity",
+            "count": 32
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition on all properties, transform, opacity",
+            "count": 2
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition on all properties, transform, opacity",
+            "count": 2
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition on all properties, transform, opacity",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "dur-3p",
+        "value": {
+          "value": "600ms",
+          "ms": 600,
+          "name": "entrance animations"
+        },
+        "role": "entrance",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "entrance animation on 176 elements",
+            "count": 176
+          }
+        ]
+      },
+      {
+        "id": "dur-3q",
+        "value": {
+          "value": "300ms",
+          "ms": 300,
+          "name": "scroll reveal",
+          "trigger": "scroll",
+          "plays": 12,
+          "easing": "ease-in-out"
+        },
+        "role": "reveal",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "entrance on scroll, seen on 1 picture",
+            "count": 1
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "entrance on scroll, seen on 11 buttons",
+            "count": 11
+          },
+          {
+            "page": "https://code.berlin/en/",
+            "where": "entrance waiting off screen on 20 elements",
+            "count": 20
+          }
+        ]
+      }
+    ],
+    "easings": [
+      {
+        "id": "ease-3r",
+        "value": {
+          "value": "ease-in-out",
+          "name": "ease-in-out"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition-timing-function / animation easing",
+            "count": 1046
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition-timing-function / animation easing",
+            "count": 206
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition-timing-function / animation easing",
+            "count": 377
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition-timing-function / animation easing",
+            "count": 294
+          }
+        ]
+      },
+      {
+        "id": "ease-3s",
+        "value": {
+          "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+          "name": "standard ease-in-out"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition-timing-function / animation easing",
+            "count": 89
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition-timing-function / animation easing",
+            "count": 21
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition-timing-function / animation easing",
+            "count": 22
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition-timing-function / animation easing",
+            "count": 18
+          }
+        ]
+      },
+      {
+        "id": "ease-3t",
+        "value": {
+          "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+          "name": "custom curve"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          }
+        ]
+      }
+    ],
+    "libraries": [],
+    "reducedMotion": true
+  },
+  "components": {
+    "buttons": [
+      {
+        "id": "button-3u",
+        "value": {
+          "text": "APPLY NOW",
+          "background": "#C9FE6E",
+          "color": "#000000",
+          "borderColor": "#C9FE6E",
+          "borderWidth": 1,
+          "radius": 2,
+          "paddingX": 10,
+          "paddingY": 8,
+          "height": 34,
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "size": 11,
+          "weight": 400,
+          "letterSpacing": 0.044,
+          "transform": "uppercase",
+          "shadow": null
+        },
+        "role": "primary button",
+        "label": "APPLY NOW",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "button \"APPLY NOW\"",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "button-3v",
+        "value": {
+          "text": "GET INFO MATERIAL",
+          "background": null,
+          "color": "#FFFFFF",
+          "borderColor": "#FFFFFF",
+          "borderWidth": 1,
+          "radius": 0,
+          "paddingX": 10,
+          "paddingY": 8,
+          "height": 34,
+          "family": "DM Mono",
+          "cssFamily": "bo-dm-mono",
+          "size": 11,
+          "weight": 500,
+          "letterSpacing": 0.044,
+          "transform": "uppercase",
+          "shadow": null
+        },
+        "role": "secondary button",
+        "label": "GET INFO MATERIAL",
+        "source": "observed",
+        "confidence": 0.8999999999999999,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button \"GET INFO MATERIAL\"",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/guides/",
+            "where": "button \"GET INFO MATERIAL\"",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/blog/",
+            "where": "button \"GET INFO MATERIAL\"",
+            "count": 4
+          },
+          {
+            "page": "https://code.berlin/en/info-material/",
+            "where": "button \"GET INFO MATERIAL\"",
+            "count": 4
+          }
+        ]
+      }
+    ],
+    "card": {
+      "id": "card-3w",
+      "value": {
+        "background": "#F4F4F4",
+        "borderColor": "#E1E1E1",
+        "borderWidth": 1,
+        "radius": 4,
+        "shadow": null,
+        "padding": 40,
+        "canvas": "#FFFFFF"
+      },
+      "role": "card",
+      "source": "observed",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "card-like container (334×287px)",
+          "count": 10
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "card-like container (334×287px)",
+          "count": 10
+        }
+      ]
+    }
+  },
+  "assets": {
+    "favicon": "assets/a449d7fe1f1f.png",
+    "images": [
+      {
+        "id": "img-3y",
+        "value": {
+          "file": "images/2dafc1c06dd4.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/5a03cefda4e192b0e3ca428467ec28b673f29653-1394x900.png?w=1440&h=930&fm=webp&q=85",
+          "alt": "",
+          "width": 1408,
+          "height": 765
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "image shown at 1408×765px"
+          }
+        ]
+      },
+      {
+        "id": "img-42",
+        "value": {
+          "file": "images/cabf8dcac7c3.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/9313081724ce57e1df9134964030d823dd032e6c-1394x900.png?w=1440&h=930&fm=webp&q=85",
+          "alt": "",
+          "width": 1408,
+          "height": 680
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "image shown at 1408×680px"
+          }
+        ]
+      },
+      {
+        "id": "img-40",
+        "value": {
+          "file": "images/6b2833c2b2b5.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/01490c28412ca6a83da50137854b482ade707929-1340x837.png?w=1440&h=899&fm=webp&q=85",
+          "alt": "",
+          "width": 1512,
+          "height": 591
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "image shown at 1512×591px"
+          }
+        ]
+      },
+      {
+        "id": "img-45",
+        "value": {
+          "file": "images/9a7f239bddf9.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/94f33519c29aadaed19fea826789ddb92d88369a-2400x1170.png?w=1440&h=702&fm=webp&q=85",
+          "alt": "a man sitting on a couch talking to two women",
+          "width": 1360,
+          "height": 583
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "image shown at 1360×583px"
+          }
+        ]
+      },
+      {
+        "id": "img-46",
+        "value": {
+          "file": "images/9afd64a9d521.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/84356643d4a0df4eb195a8cba204d774fc979c56-1787x1190.jpg?w=1440&h=959&fm=webp&q=85",
+          "alt": "A group of people are standing around talking to each other in a room.",
+          "width": 1360,
+          "height": 583
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "image shown at 1360×583px"
+          }
+        ]
+      },
+      {
+        "id": "img-41",
+        "value": {
+          "file": "images/470740458d34.webp",
+          "src": "https://cdn.sanity.io/images/vwbnrb3f/production/e5135ab56d59520ce9bdedc64f6560108c0666b6-1800x1350.jpg?w=1440&h=1080&fm=webp&q=85",
+          "alt": "Section Image",
+          "width": 1440,
+          "height": 448
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "image shown at 1440×448px"
+          }
+        ]
+      }
+    ]
+  },
+  "copy": {
+    "headlines": [
+      {
+        "id": "copy-47",
+        "value": "The university for the digital pioneers of tomorrow",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 96px"
+          }
+        ]
+      },
+      {
+        "id": "copy-48",
+        "value": "International Focus",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/international-focus/",
+            "where": "headline at 96px"
+          }
+        ]
+      },
+      {
+        "id": "copy-49",
+        "value": "Executive Education",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/executive-education/",
+            "where": "headline at 96px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4a",
+        "value": "Our learning concept is radically different",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4b",
+        "value": "Study programs",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4c",
+        "value": "Our campus in Berlin",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4d",
+        "value": "Visit us!",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4e",
+        "value": "Upcoming events",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4f",
+        "value": "A university of student-founders",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4g",
+        "value": "Students and alumni in the tech world",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4h",
+        "value": "Want to study at CODE?",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4i",
+        "value": "Partners",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4j",
+        "value": "Supported by Germany’s leading entrepreneurs",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      },
+      {
+        "id": "copy-4k",
+        "value": "Interested in studying at CODE?",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "headline at 54px"
+          }
+        ]
+      }
+    ],
+    "buttons": [
+      {
+        "id": "copy-4l",
+        "value": "Apply now",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "copy-4m",
+        "value": "Get info material",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "copy-4n",
+        "value": "Our learning concept",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4o",
+        "value": "Get a campus tour",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4p",
+        "value": "Events calendar",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4q",
+        "value": "Go to entrepreneurship",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4r",
+        "value": "Meet our students",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4s",
+        "value": "Go to our partners",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4t",
+        "value": "Learn more",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-4u",
+        "value": "Start your application",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "body": [
+      {
+        "id": "copy-4v",
+        "value": "CODE IS A PRIVATE UNIVERSITY OF APPLIED SCIENCES WITH CLOSE TIES TO BERLIN’S TECH ECOSYSTEM. WE OFFER BACHELOR’S AND MASTER’S PROGRAMS FOR AMBITIOUS PEOPLE WHO WANT TO BECOME THE SOFTWARE ENGINEERS, DESIGNERS, AND ENTREPRENEURS OF TOMORROW.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-4w",
+        "value": "We empower students with self-directed learning guided by professors as mentors.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-4x",
+        "value": "Students pursue their own projects or work on company projects that connect theory to real-world application.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-4y",
+        "value": "Joining CODE means becoming part of a network of ambitious, supportive peers and mentors.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-4z",
+        "value": "We foster resilience, adaptability, and innovation in a rapidly changing world.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-50",
+        "value": "Are you ready to rethink education, follow your curiosity, and work with an international student community on real projects that matter? Then you’ve come to the right place.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-51",
+        "value": "Dig into topics that interest you, think outside the box, and take modules from other programs. Each semester, you decide where you want to focus.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-52",
+        "value": "Because the digital world is constantly evolving, our curricula are flexible and change with it. Supported by over 50 partners from Germany’s corporate and startup world, we lay the foundation for your future success.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-53",
+        "value": "At CODE, you’re a digital pioneer who shapes the future with every project. Our campus is your playground, set in an ecosystem of innovative entrepreneurs and creative minds.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-54",
+        "value": "Our Bachelor's and Master's programs give you the perfect foundation of skills and network to thrive in an ever-changing digital world. State recognition of our new MBA is in progress.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-55",
+        "value": "The spaces we move around in have a significant influence on how we live, learn, and work. That’s why we have created a campus that inspires and motivates, where our students like to be and feel at home. And as the capital of progress and digital development, Berlin offers a wide range of opportunities for networking, exchange, and inspiration. Want to see for yourself? Get a campus tour here!",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-56",
+        "value": "We regularly open our doors to the public during Open Campus Days. Sign up for a spot to explore our campus and meet the CODE family.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://code.berlin/en/",
+            "where": "paragraph"
+          }
+        ]
+      }
+    ]
+  },
+  "voice": [
+    {
+      "id": "voice-57",
+      "value": {
+        "trait": "Anti-traditional",
+        "description": "Positions the university directly against conventional higher education, framing its model as a deliberate break from lectures and rigid curricula.",
+        "quotes": [
+          {
+            "text": "Our learning concept is radically different",
+            "page": "https://code.berlin/en/"
+          },
+          {
+            "text": "One day I wanted to build the university that I couldn't find for myself. TOM BACHEM, CO-FOUNDER OF CODE",
+            "page": "https://code.berlin/en/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “Our learning concept is radically different”"
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “One day I wanted to build the university that I couldn't find for myself. TOM B…”"
+        }
+      ]
+    },
+    {
+      "id": "voice-58",
+      "value": {
+        "trait": "Hands-on and pragmatic",
+        "description": "Focuses on tangible outputs, self-directed study, and real-world application rather than abstract academic theory.",
+        "quotes": [
+          {
+            "text": "Students pursue their own projects or work on company projects that connect theory to real-world application.",
+            "page": "https://code.berlin/en/"
+          },
+          {
+            "text": "Dig into topics that interest you, think outside the box, and take modules from other programs. Each semester, you decide where you want to focus.",
+            "page": "https://code.berlin/en/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “Students pursue their own projects or work on company projects that connect the…”"
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “Dig into topics that interest you, think outside the box, and take modules from…”"
+        }
+      ]
+    },
+    {
+      "id": "voice-59",
+      "value": {
+        "trait": "Startup-ambitious",
+        "description": "Addresses readers as future founders, builders, and tech leaders embedded in Berlin's startup ecosystem.",
+        "quotes": [
+          {
+            "text": "The university for the digital pioneers of tomorrow",
+            "page": "https://code.berlin/en/"
+          },
+          {
+            "text": "A university of student-founders",
+            "page": "https://code.berlin/en/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “The university for the digital pioneers of tomorrow”"
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "quote: “A university of student-founders”"
+        }
+      ]
+    },
+    {
+      "id": "voice-5a",
+      "value": {
+        "trait": "Matter-of-fact",
+        "description": "Backs up institutional claims with concrete numbers, plain instructions, and direct invitations without inflated academic jargon.",
+        "quotes": [
+          {
+            "text": "We have a culturally diverse community: 36% of our staff and faculty and 33% of our students are from abroad, hailing from 65 different countries.",
+            "page": "https://code.berlin/en/international-focus/"
+          },
+          {
+            "text": "Fill out the form and immediately receive a detailed brochure via email with all the information about our study experience, modules, and financing options.",
+            "page": "https://code.berlin/en/info-material/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "quote: “We have a culturally diverse community: 36% of our staff and faculty and 33% of…”"
+        },
+        {
+          "page": "https://code.berlin/en/info-material/",
+          "where": "quote: “Fill out the form and immediately receive a detailed brochure via email with al…”"
+        }
+      ]
+    }
+  ],
+  "imagery": {
+    "id": "imagery-5b",
+    "value": {
+      "summary": "Candid, documentary-style photography captures students and professionals mid-conversation in casual Berlin campus spaces with natural lighting and shallow depth of field. These unposed photos are contrasted with bright, heavily pixelated or motion-blurred digital gradients in neon green, magenta, purple, and orange used as abstract textures and edge framing.",
+      "attributes": [
+        "Candid campus photography",
+        "Shallow depth of field",
+        "Pixelated neon gradients",
+        "Motion-blurred color fields",
+        "Natural indoor lighting",
+        "Geometric gradient icons"
+      ]
+    },
+    "role": "imagery style",
+    "source": "observed",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "page": "https://code.berlin/en/",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://code.berlin/en/guides/",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://code.berlin/en/international-focus/",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://code.berlin/en/executive-education/",
+        "where": "screenshot + key images"
+      }
+    ]
+  },
+  "signatureMoves": [
+    {
+      "id": "move-5c",
+      "value": {
+        "title": "Oversized light sans paired with uppercase monospace",
+        "description": "Large, tightly tracked DM Sans Variable headlines (96px, weight 300, -0.025em tracking) are set against wide-tracked uppercase DM Mono (11px to 14px, 0.04em tracking) for navigation, eyebrows, buttons, and uppercase lead paragraphs."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-5d",
+      "value": {
+        "title": "Acid-lime CTA buttons on monochrome chrome",
+        "description": "The primary Apply Now action uses a sharp 2px-radius #C9FE6E fill with #000000 monospace text and a trailing '>' chevron, cutting through a mostly black, white, and #F4F4F4 interface."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-5e",
+      "value": {
+        "title": "Pixelated gradient strips peeking behind photos",
+        "description": "Full-bleed hero photographs on subpages and the homepage are flanked at the viewport edges by saturated, pixelated or blurred gradient blocks in violet (#8170EF), pink, and green."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-5f",
+      "value": {
+        "title": "Structured dark-surface program directory",
+        "description": "The homepage pairs a #111111 hero with a hairline-bordered (#5F5F5F) degree table on the right, where each Bachelor's and Master's program gets its own custom geometric gradient glyph and right-aligned chevron."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-5g",
+      "value": {
+        "title": "Code-syntax wordmark",
+        "description": "The bold grotesque CODE logo replaces the 'O' with angle brackets ('C<>DE'), anchoring the visual identity to software engineering even on light, editorial pages."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/guides/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    }
+  ],
+  "guidelineRules": [],
+  "conflicts": [
+    {
+      "id": "q-5h",
+      "topic": "colour",
+      "question": "5 near-black values (#000000, #404040, #111111, #444444, #4B4C4C) are in use. Is one of them the intended black, and the rest drift?",
+      "observed": "#000000 #404040 #111111 #444444 #4B4C4C",
+      "related": [
+        "color-2p",
+        "color-2q",
+        "color-2r",
+        "color-2s",
+        "color-2v"
+      ],
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/blog/",
+          "where": "interactive a background, interactive a text, h3 text",
+          "count": 79,
+          "share": 0.36459468873071715
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "div background, header background",
+          "count": 9,
+          "share": 0.07041711770193447
+        },
+        {
+          "page": "https://code.berlin/en/international-focus/",
+          "where": "section background",
+          "count": 2,
+          "share": 0.1415948259685391
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "interactive a text, p text, div text",
+          "count": 54,
+          "share": 0.04408362597659494
+        },
+        {
+          "page": "https://code.berlin/en/executive-education/",
+          "where": "interactive div background",
+          "count": 3,
+          "share": 0.024255055906762014
+        }
+      ]
+    },
+    {
+      "id": "q-5i",
+      "topic": "shape",
+      "question": "Corners come in 4 sizes (2, 4, 5, 8px plus pills). Which radius is the rule for cards and inputs?",
+      "related": [],
+      "evidence": []
+    },
+    {
+      "id": "q-5j",
+      "topic": "colour",
+      "question": "Main buttons are filled #C9FE6E, while the most-used brand colour is #8170EF. Which one signals “act here”?",
+      "observed": "#C9FE6E #8170EF",
+      "related": [
+        "button-3u",
+        "color-2t"
+      ],
+      "evidence": [
+        {
+          "page": "https://code.berlin/en/",
+          "where": "button \"APPLY NOW\"",
+          "count": 6
+        },
+        {
+          "page": "https://code.berlin/en/",
+          "where": "div border, section background, a border",
+          "count": 6,
+          "share": 0.04320705080918205
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{"type":"step","id":"queue","label":"Waiting for another capture to finish","status":"active","t":1}
+{"type":"step","id":"queue","label":"Our turn","status":"done","t":44365}
+{"type":"step","id":"open","label":"Opening atreum.de","status":"active","t":44504}
+{"type":"page","url":"https://atreum.de/","title":"Atreum – Die nächste Generation der Anwaltssoftware","kind":"site","thumb":"shots/site-0-view.jpg","t":49991}
+{"type":"finding","step":"open","text":"Rendered “Atreum – Die nächste Generation der Anwaltssoftware”, 10,102px tall","t":49991}
+{"type":"step","id":"open","label":"Opened atreum.de","status":"done","t":49991}
+{"type":"step","id":"explore","label":"Choosing which pages to read","status":"active","t":49991}
+{"type":"finding","step":"explore","text":"Picked 1 page: /kanzleisoftware-mac","t":49992}
+{"type":"step","id":"explore","label":"Reading 2 pages","status":"done","t":49992}
+{"type":"step","id":"pages","label":"Reading 1 page on atreum.de","status":"active","t":49992}
+{"type":"page","url":"https://atreum.de/kanzleisoftware-mac/","title":"Kanzleisoftware für den Mac – läuft im Browser | Atreum","kind":"site","thumb":"shots/site-1-view.jpg","t":54307}
+{"type":"finding","step":"pages","text":"Read /kanzleisoftware-mac/: 25 text styles, 26 colour values","t":54308}
+{"type":"step","id":"pages","label":"Read 2 pages on atreum.de","status":"done","t":54308}
+{"type":"step","id":"colour","label":"Measuring colour by screen area","status":"active","t":54308}
+{"type":"finding","step":"colour","text":"32 distinct colour values, merged into 7","swatches":["#FFFFFF","#F5F6F8","#1F3054","#16233F","#1F2430","#121D36","#2F4C8F"],"t":54309}
+{"type":"finding","step":"colour","text":"4 blues, 2 dominate","swatches":["#1F3054","#16233F","#121D36","#2F4C8F"],"t":54309}
+{"type":"finding","step":"colour","text":"Canvas #FFFFFF covers 40%, text is #1F2430, actions in #1F3054","swatches":["#FFFFFF","#1F2430","#1F3054"],"t":54309}
+{"type":"step","id":"colour","label":"Colour measured","status":"done","t":54309}
+{"type":"step","id":"type","label":"Identifying typefaces","status":"active","t":54309}
+{"type":"finding","step":"type","text":"Found 2 typefaces: Satoshi, Zodiak","t":54312}
+{"type":"finding","step":"type","text":"Satoshi · body & UI · weights 400, 500, 600, 700","font":{"family":"Satoshi","css":"/capture/api/atreum-de-mx1rgcy8/files/fonts/193b70c8866a.woff2"},"t":54312}
+{"type":"finding","step":"type","text":"Zodiak · headlines · weights 400, 500","font":{"family":"Zodiak","css":"/capture/api/atreum-de-mx1rgcy8/files/fonts/a0a29b9973be.woff2"},"t":54312}
+{"type":"finding","step":"type","text":"Headlines Zodiak 96px/500 at -0.02em, body Satoshi 14px","t":54312}
+{"type":"finding","step":"type","text":"Scale of 15 sizes from 11 to 96px, ratio ≈ 1.212 (minor third)","t":54312}
+{"type":"step","id":"type","label":"Type system captured","status":"done","t":54312}
+{"type":"step","id":"shape","label":"Measuring shape, space and motion","status":"active","t":54312}
+{"type":"finding","step":"shape","text":"Corners: 4px, 6px, 8px, 10px, pill · 3 shadow styles","t":54313}
+{"type":"finding","step":"shape","text":"Spacing sits on a 4px grid (2, 8, 12, 16, 20, 24…)","t":54313}
+{"type":"finding","step":"shape","text":"Motion: 150ms background color, 200ms opacity, 300ms opacity · expressive ease-out (expo)","t":54313}
+{"type":"finding","step":"shape","text":"Primary button: #2F4C8F, 6px corners, “Beta anfragen”","swatches":["#2F4C8F","#F4F7FC"],"t":54314}
+{"type":"step","id":"shape","label":"Shape, space and motion measured","status":"done","t":54314}
+{"type":"step","id":"assets","label":"Collecting logo, favicon and key imagery","status":"active","t":54314}
+{"type":"finding","step":"assets","text":"Saved the favicon","t":54986}
+{"type":"finding","step":"assets","text":"Saved 1 key image","image":"/capture/api/atreum-de-mx1rgcy8/files/images/4080aff3608d.avif","t":54987}
+{"type":"step","id":"assets","label":"Assets collected","status":"done","t":54987}
+{"type":"step","id":"voice","label":"Asking the model to read tone of voice, imagery and signature moves","status":"active","t":54987}
+{"type":"finding","step":"voice","text":"Tone of voice: human-in-command, matter-of-fact and direct, grounded in legal routine","t":80190}
+{"type":"finding","step":"voice","text":"Imagery: High-fidelity UI mockups, Realistic German case data, Muted workspace photography, No illustrations","t":80190}
+{"type":"finding","step":"voice","text":"Signature moves: Editorial serif meets utilitarian sans · Deep navy hero bridged by the product UI · Understated inline KI provenance labels · Crisp surface-aware 6px buttons","t":80191}
+{"type":"step","id":"voice","label":"Voice, imagery and signature moves described","status":"done","t":80191}
+{"type":"done","durationMs":80195,"t":80195}

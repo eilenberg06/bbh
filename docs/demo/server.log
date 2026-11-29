@@ -1,0 +1,10 @@
+(node:5723) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+server up http://localhost:43611
+--- built server log ---
+(node:5705) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[brands] 3 brands: atreum, code, reson8.
+Listening on http://127.0.0.1:43611
+
+data folder: /tmp/claude-0/-home-user-bbh/4be17b6e-9c29-52d8-8a3b-15b0a1ad220f/scratchpad/demo/work/data

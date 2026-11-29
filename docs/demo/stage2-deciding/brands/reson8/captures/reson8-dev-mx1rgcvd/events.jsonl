@@ -1,0 +1,49 @@
+{"type":"step","id":"open","label":"Opening reson8.dev","status":"active","t":581}
+{"type":"page","url":"https://www.reson8.dev/","title":"Reson8 — Voice AI that speaks your language","kind":"site","thumb":"shots/site-0-view.jpg","t":9108}
+{"type":"finding","step":"open","text":"Rendered “Reson8 — Voice AI that speaks your language”, 7,051px tall","t":9120}
+{"type":"step","id":"open","label":"Opened reson8.dev","status":"done","t":9120}
+{"type":"step","id":"explore","label":"Choosing which pages to read","status":"active","t":9120}
+{"type":"finding","step":"explore","text":"Picked 5 pages: /pricing, /blog, /rumble-2-flash-open, /wiki, /get-started","t":9122}
+{"type":"step","id":"explore","label":"Reading 6 pages","status":"done","t":9122}
+{"type":"step","id":"pages","label":"Reading 5 pages on reson8.dev","status":"active","t":9122}
+{"type":"page","url":"https://www.reson8.dev/blog","title":"Blog | Reson8","kind":"site","thumb":"shots/site-2-view.jpg","t":16582}
+{"type":"finding","step":"pages","text":"Read /blog: 18 text styles, 17 colour values","t":16583}
+{"type":"page","url":"https://www.reson8.dev/pricing","title":"Pricing | Reson8","kind":"site","thumb":"shots/site-1-view.jpg","t":16831}
+{"type":"finding","step":"pages","text":"Read /pricing: 38 text styles, 28 colour values","t":16831}
+{"type":"page","url":"https://www.reson8.dev/rumble-2-flash-open","title":"Reson8","kind":"site","thumb":"shots/site-3-view.jpg","t":17235}
+{"type":"finding","step":"pages","text":"Read /rumble-2-flash-open: 32 text styles, 19 colour values","t":17235}
+{"type":"page","url":"https://www.reson8.dev/get-started","title":"Get Started with Reson8 | Realtime Speech-to-Text API","kind":"site","thumb":"shots/site-5-view.jpg","t":19402}
+{"type":"finding","step":"pages","text":"Read /get-started: 12 text styles, 11 colour values","t":19402}
+{"type":"page","url":"https://www.reson8.dev/wiki","title":"The Speech Recognition Wiki | Reson8","kind":"site","thumb":"shots/site-4-view.jpg","t":19960}
+{"type":"finding","step":"pages","text":"Read /wiki: 21 text styles, 17 colour values","t":19960}
+{"type":"step","id":"pages","label":"Read 6 pages on reson8.dev","status":"done","t":19960}
+{"type":"step","id":"colour","label":"Measuring colour by screen area","status":"active","t":19960}
+{"type":"finding","step":"colour","text":"58 distinct colour values, merged into 12","swatches":["#0C0C0C","#F7F7F8","#111111","#FFFFFF","#000000","#F1F1F3","#1E1E1E","#D5CDFB","#CAD2F8","#6A88FF"],"t":19974}
+{"type":"finding","step":"colour","text":"2 purples, used evenly · 2 blues, 1 dominates","swatches":["#D5CDFB","#CAD2F8","#6A88FF","#FFA1F2","#A1ECFF"],"t":19974}
+{"type":"finding","step":"colour","text":"Canvas #0C0C0C covers 44%, text is #FFFFFF, actions in #6A88FF","swatches":["#0C0C0C","#FFFFFF","#6A88FF"],"t":19974}
+{"type":"step","id":"colour","label":"Colour measured","status":"done","t":19974}
+{"type":"step","id":"type","label":"Identifying typefaces","status":"active","t":19974}
+{"type":"finding","step":"type","text":"Found 3 typefaces: Montserrat, Pitchsans, Pitch Sans","t":19985}
+{"type":"finding","step":"type","text":"Montserrat · body & UI · weights 400, 500, 600, 700","font":{"family":"Montserrat","css":"/capture/api/reson8-dev-mx1rgcvd/files/fonts/56a0cda3f08d.woff2"},"t":19985}
+{"type":"finding","step":"type","text":"Pitchsans · headlines, body & UI · weights 400, 600, 700","font":{"family":"Pitchsans","css":"/capture/api/reson8-dev-mx1rgcvd/files/fonts/ed1d2351f687.woff2"},"t":19985}
+{"type":"finding","step":"type","text":"Pitch Sans · headlines · weights 400, 600, 700","font":{"family":"Pitch Sans","css":"/capture/api/reson8-dev-mx1rgcvd/files/fonts/a221b5cfc914.woff2"},"t":19985}
+{"type":"finding","step":"type","text":"Headlines Pitch Sans 88px/600 at -0.06em, body Montserrat 16px","t":19987}
+{"type":"finding","step":"type","text":"Scale of 19 sizes from 10 to 88px, ratio ≈ 1.168 (minor third)","t":19987}
+{"type":"step","id":"type","label":"Type system captured","status":"done","t":19987}
+{"type":"step","id":"shape","label":"Measuring shape, space and motion","status":"active","t":19987}
+{"type":"finding","step":"shape","text":"Corners: 6px, 8px, 12px, 20px, pill","t":19991}
+{"type":"finding","step":"shape","text":"Spacing sits on a 4px grid (8, 10, 12, 16, 20, 24…)","t":19991}
+{"type":"finding","step":"shape","text":"Motion: 200ms border top color, 150ms color, 300ms opacity · ease (browser default)","t":19991}
+{"type":"finding","step":"shape","text":"Primary button: #CAD2F8, 8px corners, “FOUNDATIONS”","swatches":["#CAD2F8","#0C0C0C"],"t":19992}
+{"type":"step","id":"shape","label":"Shape, space and motion measured","status":"done","t":19992}
+{"type":"step","id":"assets","label":"Collecting logo, favicon and key imagery","status":"active","t":19992}
+{"type":"finding","step":"assets","text":"Found the logo in the header (image)","t":20571}
+{"type":"finding","step":"assets","text":"Saved the favicon","t":20571}
+{"type":"finding","step":"assets","text":"Saved 6 key images","image":"/capture/api/reson8-dev-mx1rgcvd/files/images/69eae2ba97fa.webp","t":20571}
+{"type":"step","id":"assets","label":"Assets collected","status":"done","t":20571}
+{"type":"step","id":"voice","label":"Asking the model to read tone of voice, imagery and signature moves","status":"active","t":20573}
+{"type":"finding","step":"voice","text":"Tone of voice: plain-spoken and engineering-led, candid and benchmark-driven, explicitly european and privacy-first, punchy and unpretentious","t":68617}
+{"type":"finding","step":"voice","text":"Imagery: abstract colour gradients, subtle film grain, no stock photography, geometric brand marks","t":68617}
+{"type":"finding","step":"voice","text":"Signature moves: Pitch Sans headlines with inline highlight blocks · Sharp dark-to-light page polarity · Oversized circular emblem and masked-type hero · Lavender announcement ribbon with dark pill CTA","t":68617}
+{"type":"step","id":"voice","label":"Voice, imagery and signature moves described","status":"done","t":68617}
+{"type":"done","durationMs":68621,"t":68622}

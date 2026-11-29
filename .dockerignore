@@ -1,9 +1,13 @@
 node_modules
 build
 .svelte-kit
+.vite-cache
+.tsconfig.check.json
+.claude
 data
 demo
 docs
+fixtures
 .git
 .env
 .env.*

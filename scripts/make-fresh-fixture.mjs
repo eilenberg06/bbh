@@ -1,16 +1,19 @@
-// Builds the "fresh" fixture: a complete brand for a fresh idea, made by calling the same tools a
-// model would, through the studio's act endpoint. Run it against an empty data folder:
-//   scripts/slot node scripts/with-server.mjs --data fixtures/fresh -- node scripts/make-fresh-fixture.mjs
-// The logo is drawn by F13 (needs the sandbox's proxy or ESPRESSO_API_KEY); without a Claude key
-// the drawing is kept unreviewed.
-const base = process.env.BASE_URL;
+// Builds the "fresh" fixture: a complete brand for a fresh idea (Halde), made by calling the same
+// tools a model would, through the studio's act endpoint of the brand `demo`, and then copies that
+// brand's folder over fixtures/fresh/ (without meta.json, which a seed must not carry). Run it on
+// an empty brand, without a model, so nothing in it depends on a model's answer:
+//
+//   GEMINI_API_KEY= ANTHROPIC_API_KEY= scripts/slot node scripts/with-server.mjs -- node scripts/make-fresh-fixture.mjs
+//
+// Add --build (after `npm run build`) to make it with the production server. The logo is one F13
+// drawing (the sandbox's proxy or ESPRESSO_API_KEY); without a model it is kept unreviewed. The
+// brand is left ready for sign-off, not signed off.
+import { cp, readdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { act as call, studioState } from './lib/as.mjs';
+
 const act = async (tool, input = {}) => {
-	const response = await fetch(`${base}/studio/api/act`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ tool, input })
-	});
-	const result = await response.json();
+	const result = await call(tool, input);
 	console.log(`${result.isError ? 'FAILED ' : ''}${tool}: ${result.text.split('\n')[0]}`);
 	if (result.isError) throw new Error(result.text);
 	return result;
@@ -135,13 +138,24 @@ await pick('imagery', 'A');
 
 await act('show_ideas', {
 	ideas: [
-		{ subject: 'a green cordless drill, side view', pitch: 'The tool everyone knows', stylised: false },
+		{ subject: 'a green power drill, side view', pitch: 'The tool everyone knows', stylised: false },
 		{ subject: 'a hexagonal nut, front view', pitch: 'Small part, holds everything', stylised: true },
 		{ subject: 'a grey steel tool case with a handle, front view', pitch: 'The depot in one object', stylised: false }
 	]
 });
-const drawn = await act('draw_logo', { name: 'Halde', subject: 'a green cordless drill, side view', stylised: false });
+// F13 now and then answers 502 "Please try again"; one more try, then give up. (In November 2026 it
+// refused "a green cordless drill" every time and drew "a green power drill" in about 45 s.)
+const draw = () => act('draw_logo', { name: 'Halde', subject: 'a green power drill, side view', stylised: false });
+const drawn = await draw().catch((e) => (console.log(`once more: ${e.message.split('\n')[0]}`), draw()));
 const n = Number(drawn.text.match(/Logo (\d+)/)?.[1] ?? 1);
 await act('choose_logo', { logo: n });
-const state = await (await fetch(`${base}/studio/api/state`)).json();
+const state = await studioState();
 console.log(`done: next=${state.next}, completeness=${state.completeness}%, findings=${state.findings.length}, gates=${state.gates.map((g) => `${g.gate.id}:${g.passed}`).join(' ')}`);
+
+// The brand's folder becomes the fixture. Give the server a moment to finish writing.
+await new Promise((resolve) => setTimeout(resolve, 1000));
+const from = path.join(process.env.DATA_DIR, 'brands', 'demo');
+const to = path.resolve('fixtures/fresh');
+await rm(to, { recursive: true, force: true });
+await cp(from, to, { recursive: true, filter: (file) => path.basename(file) !== 'meta.json' && !file.endsWith('.tmp') });
+console.log(`fixtures/fresh: ${(await readdir(to)).join(', ')}`);

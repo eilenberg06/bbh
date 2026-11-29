@@ -22,6 +22,12 @@ export type Measure = {
 	reads: Record<Ground, number>;
 	/** The same at 4.5 to 1: the outline reads as comfortably as text does. */
 	strong?: Record<Ground, number>;
+	/**
+	 * For each ground: the share of the whole drawn area (not only its outline) that reaches 3 to 1.
+	 * A coloured logo with a pale edge or a grey detail (Halde's drill) mostly reads although part of
+	 * its outline does not; a white logo on white reads nowhere.
+	 */
+	area?: Record<Ground, number>;
 };
 
 /** Below this share of its outline standing out at 3 to 1, a logo does not read on a ground. */

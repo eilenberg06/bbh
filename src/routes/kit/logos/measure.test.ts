@@ -32,8 +32,21 @@ describe('measure', () => {
 		expect(lumen.box.x).toBeCloseTo(6, 0);
 		// The cream leaf sits inside the red circle, not on the ground, so it does not count against white.
 		expect(lumen.reads.light).toBe(1);
-		// The dark lettering is most of the outline, and it disappears on a dark ground.
-		expect(lumen.reads.dark).toBeLessThan(0.6);
+		// The dark lettering disappears on a dark ground; only the red circle's edge holds: it does not read.
+		expect(lumen.reads.dark).toBeLessThan(0.85);
+	});
+
+	it('counts a logo as reading where its mass does, or where its own frame holds it', () => {
+		const grounds = { light: '#fcfaf7', dark: '#0d0906', brand: '#004fe1' };
+		// A dark drill with a pale grey tip: part of the outline is lost, the mass is not.
+		const drill = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect x="0" y="16" width="30" height="8" fill="#d8d8d8"/><rect x="30" y="0" width="70" height="40" fill="#1f6f54"/></svg>';
+		expect(measure(drill, grounds)!.reads.light).toBeGreaterThanOrEqual(0.85);
+		// A badge: a gold frame (2.9 to 1 on white) around white with blue lettering.
+		const badge = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#b58c35"/><rect x="6" y="6" width="88" height="88" fill="#fff"/><rect x="20" y="40" width="60" height="20" fill="#164194"/></svg>';
+		expect(measure(badge, { ...grounds, light: '#ffffff' })!.reads.light).toBeGreaterThanOrEqual(0.85);
+		// A near-black logo on a mid blue (2.3 to 1) does not read: the white version takes over.
+		const dark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect width="100" height="40" fill="#252525"/></svg>';
+		expect(measure(dark, grounds)!.reads.brand).toBeLessThan(0.85);
 	});
 
 	it('gives up quietly on what is not SVG', () => {

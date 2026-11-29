@@ -90,8 +90,9 @@ describe('colourSheet', () => {
 				const pair = sheet.pairs[mode].find((p) => p.text === check.text && p.on === check.on);
 				if (pair) expect(Math.abs(pair.ratio - check.ratio)).toBeLessThan(0.02);
 			}
+			// Text on the error colour: white in light, the page colour in dark, as the button sets it.
 			const white = sheet.pairs[mode].find((p) => p.text === 'white')!;
-			expect(white.textCss).toBe('#ffffff');
+			expect(white.textCss).toBe(mode === 'light' ? '#ffffff' : fresh.chosen.colors!.dark.background);
 		}
 	});
 
@@ -197,5 +198,17 @@ describe('the contrast pairs', () => {
 		expect(sheet.pairs.dark.some((pair) => pair.text === 'foreground' && pair.on === 'muted')).toBe(false);
 		const keys = sheet.pairs.light.map((pair) => `${pair.text} ${pair.on}`);
 		expect(new Set(keys).size).toBe(keys.length);
+	});
+});
+
+describe('text on the error colour', () => {
+	it('is white in light and the page colour in dark, as the button sets it', () => {
+		const sheet = colourSheet(fresh)!;
+		const palette = fresh.chosen.colors!;
+		expect(sheet.pairs.light.find((pair) => pair.on === 'destructive')!.textCss).toBe('#ffffff');
+		const dark = sheet.pairs.dark.find((pair) => pair.on === 'destructive')!;
+		expect(dark.textCss).toBe(palette.dark.background);
+		// Halde's light dark-mode red carried white at 2.86 to 1; the page colour reads.
+		expect(dark.ratio).toBeGreaterThanOrEqual(4.5);
 	});
 });

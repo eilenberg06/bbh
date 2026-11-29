@@ -14,6 +14,7 @@
 	import type { Mode } from '#lib/components/kit/colors/sheet.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { at } from '#lib/at.ts';
+	import { pageHref } from '#lib/components/kit/shell/nav.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
@@ -38,7 +39,6 @@
 	const waiting = $derived(draft.options.colors?.length ?? 0);
 	// A dark-first brand (Linear) leads with its dark colours.
 	const ownMode = $derived<Mode>(draft?.chosen.colors?.ownMode ?? 'light');
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
 	// The lead says what the palette is and where it came from, in the brand's own terms. The reason
 	// it was picked is often a comparison with competitors ("apart from Afterpay's mint"): that
 	// stays with the team, in "Where the palette came from".
@@ -76,7 +76,7 @@
 		</p>
 		<div class="mt-4 flex flex-wrap gap-2">
 			{#if team()}<Button href={at('/studio?view=colors')}>Open the studio</Button>{/if}
-			<Button href={at(`/kit${query}`)} variant="outline">Back to the overview</Button>
+			<Button href={pageHref(at('/kit'), data.mode, data.home)} variant="outline">Back to the overview</Button>
 		</div>
 	</div>
 {:else}

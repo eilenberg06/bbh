@@ -113,9 +113,11 @@ export type Placement = {
 };
 
 /**
- * The version to show on a ground: the first candidate that reads there comfortably (`enough` of
- * its outline at 4.5 to 1, in `strong`), else the first that reads at all (3 to 1, in `reads`): a
- * lifted dark version that only just passes gives way to the white one (Klarna's violet-grey). When
+ * The version to show on a ground. The brand's own logo wins wherever it reads (`reads`, see
+ * `measure`): a one-colour version stands in only where the logo really disappears. Among the
+ * versions, the first that reads comfortably (`enough` of its outline at 4.5 to 1, in `strong`),
+ * else the first that reads at all: a lifted dark version that only just passes gives way to the
+ * white one (Klarna's violet-grey). When
  * none reads, the logo itself, moved to the ground where it reads best, so the page never shows a
  * tile with nothing to see. A file without a measurement is not available.
  */
@@ -127,7 +129,8 @@ export function place(
 	strong: Record<string, Record<Ground, number> | undefined> = {}
 ): Placement {
 	for (const file of candidates) {
-		const share = strong[file]?.[ground];
+		// The brand's own logo needs only to read; a version is preferred to another only when it reads comfortably.
+		const share = file === 'logo.svg' ? reads[file]?.[ground] : strong[file]?.[ground];
 		if (share !== undefined && share >= enough) return { ground, file, reads: reads[file]?.[ground] ?? share, on: ground, lost: false };
 	}
 	for (const file of candidates) {

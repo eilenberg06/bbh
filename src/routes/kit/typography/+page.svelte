@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { at } from '#lib/at.ts';
+	import { pageHref } from '#lib/components/kit/shell/nav.ts';
 	import { CONFIDENT } from '#lib/brand.ts';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
@@ -34,7 +35,6 @@
 	const faces = $derived(facesOf(fonts));
 	const rules = $derived(typeRules(fonts, scale));
 	const copy = $derived(draft ? copyOf(draft) : { headline: 'Brand kit', body: '', button: 'Get started' });
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
 	const team = useTeam();
 
 	// Words a person types to see in every face; the brand's headline until then.
@@ -135,5 +135,5 @@
 </Section>
 
 <p class="no-print text-sm text-muted-foreground">
-	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href={at(`/kit/downloads${query}`)}>Downloads</a>.
+	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href={pageHref(at('/kit/downloads'), data.mode, data.home)}>Downloads</a>.
 </p>

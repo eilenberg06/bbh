@@ -178,7 +178,7 @@ export const ROLE_USE: Record<Token, string> = {
 	'muted-foreground': 'Captions, hints and other quiet text.',
 	accent: 'Hover and highlight: a row under the pointer, the chosen menu item.',
 	'accent-foreground': 'Text on the accent fill.',
-	destructive: 'Errors and actions that delete; it carries white text.',
+	destructive: 'Errors and actions that delete; its text is white in light and the page colour in dark.',
 	border: 'Lines between things: card edges, dividers.',
 	input: 'The edges of fields and other controls.',
 	ring: 'The focus ring around whatever the keyboard is on.',
@@ -334,7 +334,9 @@ function seenIn(origin: Origin | undefined, sources: Source[]): SeenSource[] {
 export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet | undefined {
 	const palette = draft.chosen.colors;
 	if (!palette) return undefined;
-	const at = (mode: Mode, token: Token | 'white') => (token === 'white' ? '#ffffff' : palette[mode][token]);
+	// Text on the error colour, as the kit's button sets it: white in light, the page colour in dark
+	// (`text-white dark:text-background`), where the error red is light.
+	const at = (mode: Mode, token: Token | 'white') => (token === 'white' ? (mode === 'light' ? '#ffffff' : palette.dark.background) : palette[mode][token]);
 	// The swatch carries its own name and value: in its ink where that reads, else in black or white.
 	const ink = (mode: Mode, token: Token, role: Token | 'white') => legibleOn(palette[mode][token], at(mode, role));
 

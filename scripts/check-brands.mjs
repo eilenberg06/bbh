@@ -12,14 +12,18 @@
 //   crawl     a signed-in browser, breadth first through each brand from the studio (every view),
 //             the kit (every page, light and dark), the brand page and its option pages, the start
 //             page, the capture pages and the team page: every request and every address in the DOM
-//   click     in each studio view one real action, the conversation, a capture of the fixture site
-//             (served here), and in the kit a copy button, a download and the light/dark switch
+//   click     in each studio view one real action, the conversation, a capture of a small website
+//             served here (checks/lib.mjs, SITE_NAME: neither seeded brand, so the capture never
+//             looks like one brand leaking into the other), and in the kit a copy button, a
+//             download and the light/dark switch
 //   texts     every tool that only reads (list from tools/list over the brand's MCP addresses) and
 //             every export of export_brand, zips unpacked and PDFs read
-//   together  the same requests to both brands at the same moment, the event streams, and each
-//             brand's data folder searched for the other's name
+//   together  the same requests to both brands at the same moment, the event streams, a capture
+//             asked for under the other brand while it runs and a signed link to its files opened
+//             there, upload links, and each brand's data folder searched for the other's name
 //   access    who gets what, unpublished and published, against the expected table in
-//             checks/access.mjs; then a marker planted in private material must not reach the public kit
+//             checks/access.mjs; requests dressed as the server's own sub-requests; then a marker
+//             planted in private material must not reach the public kit
 //
 // Other flags:
 //   --self-test         runs the checks against tiny servers of their own, with and without each
@@ -36,9 +40,10 @@
 // brand's meta.json. It changes the seeded brands (sources added and removed, a finding accepted,
 // renamed and renamed back, published and unpublished), so run it on with-server's own data only.
 //
-// A full run takes about 8 minutes (measured: 486 s); most of it is the crawl and, in `together`, waiting for
-// the event streams' keep-alive lines (up to a minute each way), which is what makes that check
-// independent of timing.
+// A full run takes about 5 minutes; most of it is the crawl. In `together` the event streams are
+// read once both have shown two keep-alive lines after the last change (25 to 50 seconds, both
+// streams at once), which is what makes that check independent of timing; see streams() there.
+// Nothing here assumes the dev server: it works the same against a production build.
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';

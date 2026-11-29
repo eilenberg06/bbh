@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { lint } from '../lint-addresses.mjs';
-import { EXPECTED, searchPublic, table } from './access.mjs';
+import { EXPECTED, searchPublic, spoofed, table } from './access.mjs';
 import { openBrowser, watch } from './browser.mjs';
 import { crawl } from './crawl.mjs';
 import { door } from './door.mjs';
@@ -54,23 +54,117 @@ const TESTS = {
 			const put = async (file, text) => (await mkdir(path.dirname(path.join(root, file)), { recursive: true }), writeFile(path.join(root, file), text));
 			await mkdir(path.join(root, 'static'), { recursive: true });
 			await writeFile(path.join(root, 'static', 'robots.txt'), '');
-			await put('src/routes/x/+page.svelte', ['<a href="/kit/colors">bad 1</a>', '<a href={at(\'/kit/colors\')}>good</a>', '<a href="/signin">global</a>', '<img src="/robots.txt">', "<script>goto('/studio');</script>", '// <a href="/kit">a comment</a>'].join('\n'));
-			await put('src/lib/server/y.ts', ['const a = `${origin}/kit/story`;', 'const b = brandUrl(origin, "/kit/story");', 'const c = `${url.origin}/signup?invite=x`;', "const d = redirect(303, '/studio');", 'const e = `url(/sources/${id}/font.woff2)`;'].join('\n'));
-			await put('src/lib/server/y.test.ts', 'const t = "/kit";');
+			// The prefix makers themselves: recognised by their module, whatever they contain.
+			await put('src/lib/at.ts', 'export function at(path) { return path; }\n');
+			await put('src/lib/server/links.ts', ['export function brandPrefix() { return "/b/x"; }', 'export const brandPath = (path) => path;', 'export function brandUrl(origin, path) { return origin + path; }', 'export function selfFetch(path) { return fetch(path); }'].join('\n'));
+			// Each file: its lines, with `true` (a hit is wanted), `false` (none) or nothing (not checked), and what the line shows.
+			const files = {
+				'src/routes/x/+page.svelte': [
+					["<script>import { at } from '#lib/at.ts';</script>"],
+					['<a href="/kit/colors">bad 1</a>', true, 'href="/kit/colors" (pattern 1)'],
+					["<a href={at('/kit/colors')}>good</a>", false, "href={at('/kit/colors')} is fine"],
+					['<a href="/signin">global</a>', false, 'href="/signin" (global) is fine'],
+					['<img src="/robots.txt">', false, 'a static file is fine'],
+					["<script>goto('/studio');</script>", true, "goto('/studio') (pattern 2/3)"],
+					['// <a href="/kit">a comment</a>', false, 'a comment line is skipped'],
+					["<a href={[at('/kit'), '/studio'][0]}>x</a>", true, "a bare string beside at() on the same line"]
+				],
+				'src/lib/server/y.ts': [
+					["import { brandUrl } from './links.ts';"],
+					['const a = `${origin}/kit/story`;', true, '`${origin}/kit/story` (pattern 4)'],
+					['const b = brandUrl(origin, "/kit/story");', false, 'brandUrl(origin, ...) is fine'],
+					['const c = `${url.origin}/signup?invite=x`;', false, '`${url.origin}/signup` (global) is fine'],
+					["const d = redirect(303, '/studio');", true, "redirect(303, '/studio') (pattern 2/3)"],
+					['const e = `url(/sources/${id}/font.woff2)`;', true, 'url(/sources/...) (pattern 5)'],
+					['const f = brandUrl("/kit/story", origin);', true, 'brandUrl with the path in the wrong place']
+				],
+				'src/lib/server/y.test.ts': [['const t = "/kit";', false, 'a test file is allowed']],
+				// The same names, not the prefix makers: a local `at` and a method called at.
+				'src/lib/server/names.ts': [
+					['const at = (p) => p.toUpperCase();'],
+					["const g = at('/kit');", true, 'an `at` that is not the one of src/lib/at.ts'],
+					["const h = list.at(-1) + '/studio';", true, 'list.at(-1) is no prefix maker'],
+					["const i = brandUrl(origin, '/kit');", true, 'brandUrl not imported from links.ts']
+				],
+				// A helper defined in the same file.
+				'src/routes/h/+page.svelte': [
+					["<script>import { at } from '#lib/at.ts';"],
+					['const href = (path) => pageHref(at(path), mode);'],
+					['const plain = (path) => pageHref(path, mode);'],
+					['const prefix = $derived(`/b/${data.slug}`);'],
+					["const base = '/app';"],
+					['const inBrand = (path) => withParams(page.url, `${prefix}${path}`);'],
+					['const elsewhere = (path) => withParams(page.url, `${base}${path}`);'],
+					["const WAYS = [{ path: '/kit/ai', title: 'AI' }];", false, 'a field read only through at() (FinishPanel)'],
+					["const LINKS = [{ to: '/kit/voice' }];", true, 'a field read without at()'],
+					['</script>'],
+					["<a href={href('/kit/story')}>x</a>", false, 'a local helper that calls at() with its parameter (the kit overview)'],
+					["<a href={plain('/kit/story')}>x</a>", true, 'a local helper that does not'],
+					["<a href={inBrand('/studio')}>x</a>", false, 'a local helper that puts its parameter behind /b/${...} (the team page)'],
+					["<a href={elsewhere('/studio')}>x</a>", true, 'a local helper that puts it behind something else'],
+					['{#each WAYS as way (way.path)}<a href={at(way.path)}>{way.title}</a>{/each}'],
+					['{#each LINKS as link}<a href={link.to}>x</a>{/each}']
+				],
+				// A helper imported from another file (the standalone routes).
+				'src/routes/s/doc.server.ts': [
+					["import { selfFetch } from '#lib/server/links.ts';"],
+					['export async function standalone(source) {', undefined],
+					['	const page = await selfFetch(source);'],
+					['	return page;'],
+					['}'],
+					['export async function plainFetch(source) {'],
+					['	return fetch(source);'],
+					['}']
+				],
+				'src/routes/s/+server.ts': [
+					["import { standalone, plainFetch } from './doc.server.ts';"],
+					['export const GET = ({ url }) => standalone(`/brand/standalone/source${url.search}`);', false, 'an imported helper that calls selfFetch() with its parameter'],
+					['export const POST = ({ url }) => plainFetch(`/brand/standalone/source${url.search}`);', true, 'an imported helper that does not']
+				],
+				// A callback's parameter, given by an imported function (the applications exporter).
+				'src/lib/server/r.ts': [
+					["import { brandUrl } from './links.ts';"],
+					['export async function serveBrand(page) {'],
+					['	return (path) => brandUrl(origin, path);'],
+					['}'],
+					['export async function serveLoose(page) {'],
+					['	return (path) => origin + path;'],
+					['}'],
+					['export async function withBrandPage(options, use) {'],
+					['	const address = await serveBrand(page);'],
+					['	return await use(page, address);'],
+					['}'],
+					['export async function withLoosePage(options, use) {'],
+					['	const address = await serveLoose(page);'],
+					['	return await use(page, address);'],
+					['}']
+				],
+				'src/lib/server/app.ts': [
+					["import { withBrandPage, withLoosePage } from './r.ts';"],
+					["export const a = () => withBrandPage({ v: 1 }, async (page, address) => page.goto(address('/kit/applications')));", false, 'a callback parameter its caller fills with a prefix maker'],
+					["export const b = () => withLoosePage({ v: 1 }, async (page, place) => page.goto(place('/kit/applications')));", true, 'a callback parameter its caller fills with something else']
+				],
+				// The brand's own prefix, and strings that are only compared.
+				'src/routes/p/+page.server.ts': [
+					['const home = `/b/${brand.slug}`;'],
+					['redirect(308, `/b/${brand.slug}${url.search}`);', false, 'redirect to /b/${slug} (the /b/[brand] route)'],
+					["redirect(303, inMode(url, `${home}${started ? '/studio' : '/start'}`));", false, 'a template that starts with a /b/${...} variable'],
+					["redirect(303, inMode(url, `${other}${started ? '/studio' : '/start'}`));", true, 'a template that starts with something else'],
+					["redirect(308, '/b/demo/kit');", true, 'a fixed address in a brand'],
+					["if (file.url?.startsWith('/sources/')) add(file);", false, "x.startsWith('/sources/') only compares"],
+					["const n = path.slice('/kit'.length);", false, "'/kit'.length only measures"],
+					["const m = '/kit';", true, 'a plain string']
+				]
+			};
+			for (const [file, lines] of Object.entries(files)) await put(file, lines.map(([text]) => text).join('\n'));
 			const hits = (await lint(path.join(root, 'src'), root)).filter((hit) => !hit.allowed);
-			const at = (file, line) => hits.some((hit) => hit.file === file && hit.line === line);
-			expect('lint', 'href="/kit/colors" (pattern 1)', at('src/routes/x/+page.svelte', 1));
-			expect('lint', "href={at('/kit/colors')} is fine", !at('src/routes/x/+page.svelte', 2));
-			expect('lint', 'href="/signin" (global) is fine', !at('src/routes/x/+page.svelte', 3));
-			expect('lint', 'a static file is fine', !at('src/routes/x/+page.svelte', 4));
-			expect('lint', "goto('/studio') (pattern 2/3)", at('src/routes/x/+page.svelte', 5));
-			expect('lint', 'a comment line is skipped', !at('src/routes/x/+page.svelte', 6));
-			expect('lint', '`${origin}/kit/story` (pattern 4)', at('src/lib/server/y.ts', 1));
-			expect('lint', 'brandUrl(origin, ...) is fine', !at('src/lib/server/y.ts', 2));
-			expect('lint', '`${url.origin}/signup` (global) is fine', !at('src/lib/server/y.ts', 3));
-			expect('lint', "redirect(303, '/studio') (pattern 2/3)", at('src/lib/server/y.ts', 4));
-			expect('lint', 'url(/sources/...) (pattern 5)', at('src/lib/server/y.ts', 5));
-			expect('lint', 'a test file is allowed', !hits.some((hit) => hit.file.endsWith('.test.ts')));
+			const hitAt = (file, line) => hits.some((hit) => hit.file === file && hit.line === line);
+			for (const [file, lines] of Object.entries(files))
+				lines.forEach(([text, want, label], i) => {
+					if (want === undefined) return;
+					const got = hitAt(file, i + 1);
+					expect('lint', label, got === want, `${file}:${i + 1} ${text.trim().slice(0, 80)}: ${got ? 'a hit' : 'no hit'}, wanted ${want ? 'a hit' : 'none'}`);
+				});
 		} finally {
 			await rm(root, { recursive: true, force: true });
 		}
@@ -201,6 +295,9 @@ const TESTS = {
 					expect('together', 'finds a kept zip not made again for the second brand', failed(results, /^other kit zip after a change/, /kept from before/) && !failed(results, /^demo kit zip after a change/));
 					expect('together', "finds one brand's upload link opening under the other", failed(results, /^demo upload link/, /opens nothing under other/));
 					expect('together', "finds one brand's capture under the other", failed(results, /capture under/, /not found|not served/));
+					expect('together', "finds a live capture's events under the other brand", failed(results, /live capture under other/, /not served/));
+					expect('together', "finds one brand's capture-file link opening under the other", failed(results, /^demo capture file link/, /opens nothing under other/) && !failed(results, /^demo capture file link/, /changed signature/));
+					expect('together', "finds the captured site in the folder of the brand that did not capture it", failed(results, /^brands\/other\//, /Corvid/));
 				}
 			} finally {
 				await server.close();
@@ -219,6 +316,7 @@ const TESTS = {
 				const brandUrl = `${server.base}/b/demo`;
 				console.log = () => {};
 				await table({ brandUrl, cookies, keys: KEYS, paths, expected: EXPECTED.unpublished, label: 'unpublished' }, results);
+				await spoofed({ brandUrl, cookies, keys: KEYS, paths, label: 'unpublished' }, results);
 				await act(brandUrl, COOKIES.admin, 'publish_brand');
 				await table({ brandUrl, cookies, keys: KEYS, paths, expected: EXPECTED.published, label: 'published' }, results);
 				console.log = log;
@@ -228,6 +326,7 @@ const TESTS = {
 					expect('access', 'finds an unpublished kit open to anyone', failed(results, /unpublished: anonymous/, /kit got open, expected sign-in/));
 					expect('access', 'finds the build key opening the edit endpoint', failed(results, /build key/, /mcp edit got open, expected 404/));
 					expect('access', 'finds private material on the public kit', failed(results, /^public \/kit/, /material is in it/));
+					expect('access', 'finds a request from outside passing as a sub-request', failed(results, /^unpublished: anonymous as a sub-request/, /sign-in without the headers, open with them/));
 				}
 			} finally {
 				console.log = log;

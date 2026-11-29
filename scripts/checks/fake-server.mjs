@@ -3,12 +3,13 @@
 // endpoints by key and the access rules. In mode `good` it does everything right; in mode `bad`
 // it has, at once, every fault the checks are meant to find (each listed where it is made), so
 // a self-test can show that a check passes on the one and fails on the other.
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
-import { tinyPdf, tinyPng } from './lib.mjs';
+import { SITE_NAME, tinyPdf, tinyPng } from './lib.mjs';
 
 export const KEYS = { edit: 'E'.repeat(32), build: 'B'.repeat(32) };
 export const COOKIES = { admin: 'bbh_test=admin', member: 'bbh_session=member', stranger: 'bbh_session=stranger' };
@@ -23,6 +24,7 @@ export async function fakeServer(mode) {
 	const listeners = { demo: new Set(), other: new Set() };
 	const chat = { demo: false, other: false, any: false, waiting: [] };
 	const cache = new Map();
+	const captures = new Map();
 	let origin = '';
 
 	const dataDir = await mkdtemp(path.join(tmpdir(), 'check-brands-self-'));
@@ -48,6 +50,8 @@ export async function fakeServer(mode) {
 	function allowed(req, slug, rest) {
 		const role = roleOf(req);
 		if (role === 'admin' || (role === 'member' && slug === 'demo')) return 'open';
+		// Bad: a header from outside passes as the server's own sub-request.
+		if (bad && req.headers['x-sub-request']) return 'open';
 		const publicPath = /^\/(kit|llms\.txt|brand\/export\/)/.test(rest) || /^\/sources\/.*\.(png|svg)$/.test(rest);
 		if (req.method === 'GET' && publicPath && brands[slug].published) return 'open';
 		// Bad: an unpublished kit is open to anyone.
@@ -86,12 +90,48 @@ export async function fakeServer(mode) {
 		// A signed link: the token names its brand. Bad: the signature does not, so any brand takes it.
 		const upload = /^\/upload\/([^/]+)$/.exec(rest);
 		if (upload) return upload[1].startsWith(`${slug}.`) || bad ? send(res, 200, html('Upload here')) : send(res, 404, 'Not found', 'text/plain');
+		// A signed link to a capture's file: the signature names its brand. Bad: only the capture.
+		const file = /^\/capture\/files\/([^/]+)\/(.+)$/.exec(rest);
+		if (file) {
+			const sig = new URL(req.url, 'http://x').searchParams.get('sig');
+			const signed = sig === `${bad ? '' : slug}:${file[1]}`;
+			return signed && existsSync(path.join(dataDir, 'brands', slug, 'captures', file[1])) ? send(res, 200, '{}', 'application/json') : send(res, 404, 'Not found', 'text/plain');
+		}
+		if (rest === '/capture/api' && req.method === 'POST' && roleOf(req) === 'admin') {
+			const { url } = JSON.parse((await body(req)) || '{}');
+			const id = `cap2-${slug}-${Date.now()}`;
+			await mkdir(path.join(dataDir, 'brands', slug, 'captures', id), { recursive: true });
+			await writeFile(path.join(dataDir, 'brands', slug, 'captures', id, 'brand.json'), JSON.stringify({ name: SITE_NAME }));
+			// Bad: what the capture found is written into the other brand's folder as well.
+			if (bad) await writeFile(path.join(dataDir, 'brands', slug === 'demo' ? 'other' : 'demo', 'seen.json'), JSON.stringify({ name: SITE_NAME }));
+			const run = { brand: slug, done: false, waiting: [] };
+			captures.set(id, run);
+			// The run asks the website for its home page, and ends when it answers.
+			fetch(url)
+				.then((r) => r.text())
+				.catch(() => {})
+				.then(() => {
+					run.done = true;
+					for (const wake of run.waiting) wake();
+				});
+			return send(res, 200, JSON.stringify({ id }), 'application/json');
+		}
 		const capture = /^\/capture(?:\/api)?\/([^/]+)(\/events)?$/.exec(rest);
 		if (capture && roleOf(req) === 'admin') {
 			const [, id, events] = capture;
+			const run = captures.get(id);
 			// Bad: a capture is found by its id alone, under any brand.
-			const known = id === `cap-${slug}` || (bad && /^cap-(demo|other)$/.test(id));
-			if (events) return send(res, 200, known ? 'data: {"type":"step","t":1}\n\ndata: {"type":"done","t":2}\n\n' : 'data: {"type":"error","t":0}\n\n', 'text/event-stream');
+			const known = existsSync(path.join(dataDir, 'brands', slug, 'captures', id)) || (bad && Object.keys(brands).some((s) => existsSync(path.join(dataDir, 'brands', s, 'captures', id))));
+			if (events) {
+				// A live run streams under its own brand only. Bad: under any.
+				if (run && !run.done && (run.brand === slug || bad)) {
+					res.writeHead(200, { 'content-type': 'text/event-stream' });
+					res.write('data: {"type":"step","t":1}\n\n');
+					await new Promise((resolve) => run.waiting.push(resolve));
+					return res.end('data: {"type":"done","t":2}\n\n');
+				}
+				return send(res, 200, known ? 'data: {"type":"step","t":1}\n\ndata: {"type":"done","t":2}\n\n' : 'data: {"type":"error","t":0}\n\n', 'text/event-stream');
+			}
 			return known ? send(res, 200, '{}', 'application/json') : send(res, 404, 'Not found', 'text/plain');
 		}
 		const mcp = /^\/mcp\/([^/]+)(\/build)?\/?$/.exec(rest);
@@ -137,6 +177,7 @@ export async function fakeServer(mode) {
 			if (tool === 'get_brand') text = `Name: ${brand.name}. Kit: ${origin}/b/${slug}/kit`;
 			else if (tool === 'export_brand') text = `Files:\n${exportsOf(slug)}`;
 			else if (tool === 'get_upload_link') text = `Upload here: ${origin}/b/${slug}/upload/${slug}.token123`;
+			else if (tool === 'export_claude_design') text = `Exported.\n${origin}/b/${slug}/capture/files/${input.id}/design-system/project/tokens.json?exp=1&sig=${encodeURIComponent(`${bad ? '' : slug}:${input.id}`)}`;
 			else if (tool === 'rename_brand') {
 				brand.name = input.name;
 				emit(slug);

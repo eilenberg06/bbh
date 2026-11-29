@@ -76,8 +76,10 @@
 		if (own === 'dark') return measure.reads.dark >= READS_WELL || measure.reads.dark >= measure.reads.light ? 'dark' : 'light';
 		return measure.reads.light < READS_WELL && measure.reads.dark > measure.reads.light ? 'dark' : 'light';
 	});
-	// The master files are shown on that ground too, else a pale logo's own cards look empty.
-	const shown = $derived(versions.map((version) => (stage === 'dark' && /^logo\.(svg|png)$/.test(version.file) ? { ...version, ground: 'dark' as const } : version)));
+	// The master SVG is shown on that ground too, else a pale logo's own card looks empty. Not the PNG:
+	// `logo.png` is always the version made for light grounds (a pale logo is inked for it), so on a
+	// dark card it would be the one that looks empty.
+	const shown = $derived(versions.map((version) => (stage === 'dark' && version.file === 'logo.svg' ? { ...version, ground: 'dark' as const } : version)));
 
 	// The animated logo restarts when its image is loaded again.
 	let replay = $state(0);

@@ -1,6 +1,6 @@
 // Tests for checking that a brand's font files are the cuts they are registered as.
 import { readFileSync, readdirSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
+import { brotliCompressSync, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { FontFace } from '#lib/brand.ts';
 import { EXISTING, WEBSITE_ID } from '#lib/existing-fixture.ts';
@@ -49,6 +49,29 @@ describe('declaredWeight', () => {
 		expect(declaredWeight(sfnt(700))).toBe(700);
 		expect(declaredWeight(woff(300))).toBe(300);
 		expect(declaredWeight(Buffer.from('not a font at all'))).toBeUndefined();
+	});
+
+	it('does not unpack a font past what it declares', () => {
+		// A WOFF 2 file of a few hundred bytes that declares one 96-byte OS/2 table and holds 8 MB of zeros.
+		const stream = brotliCompressSync(Buffer.alloc(8 * 1024 * 1024));
+		const head = Buffer.alloc(48);
+		head.write('wOF2', 0, 'latin1');
+		head.writeUInt16BE(1, 12);
+		head.writeUInt32BE(stream.length, 20);
+		const bomb2 = Buffer.concat([head, Buffer.from([6, 96]), stream]);
+		expect(bomb2.length).toBeLessThan(2000);
+		expect(declaredWeight(bomb2)).toBeUndefined();
+
+		// A WOFF table that declares a little more than its packed size (so it is inflated) and holds 4 MB.
+		const packed = deflateSync(Buffer.alloc(4 * 1024 * 1024));
+		const woffHead = Buffer.alloc(44 + 20);
+		woffHead.write('wOFF', 0, 'latin1');
+		woffHead.writeUInt16BE(1, 12);
+		woffHead.write('OS/2', 44, 'latin1');
+		woffHead.writeUInt32BE(64, 48);
+		woffHead.writeUInt32BE(packed.length, 52);
+		woffHead.writeUInt32BE(packed.length + 100, 56);
+		expect(declaredWeight(Buffer.concat([woffHead, packed]))).toBeUndefined();
 	});
 
 	it('reads the WOFF 2 files of the bakery fixture', () => {

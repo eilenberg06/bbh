@@ -31,6 +31,9 @@ export function weightFromName(name: string): number | undefined {
 
 const tag = (bytes: Buffer, at: number) => bytes.toString('latin1', at, at + 4);
 
+/** The most a font may unpack to here. This page is public once the brand is signed off, and the files come from outside. */
+const MAX_UNPACKED = 32 * 1024 * 1024;
+
 /** The usWeightClass of an sfnt (TrueType or OpenType) table set. */
 function sfntWeight(bytes: Buffer): number | undefined {
 	const count = bytes.readUInt16BE(4);
@@ -51,7 +54,8 @@ function woffWeight(bytes: Buffer): number | undefined {
 		const compressed = bytes.readUInt32BE(at + 8);
 		const original = bytes.readUInt32BE(at + 12);
 		const slice = bytes.subarray(offset, offset + compressed);
-		const table = compressed < original ? inflateSync(slice) : slice;
+		// Unpacked only to what the table says it holds: a file of a few hundred bytes can claim 96 and hold gigabytes.
+		const table = compressed < original ? inflateSync(slice, { maxOutputLength: Math.min(original, MAX_UNPACKED) }) : slice;
 		return table.readUInt16BE(4);
 	}
 	return undefined;
@@ -88,7 +92,11 @@ function woff2Weight(bytes: Buffer): number | undefined {
 		offset += stored;
 	}
 	if (found === undefined) return undefined;
-	const stream = brotliDecompressSync(bytes.subarray(at, at + bytes.readUInt32BE(20)));
+	// The stream may unpack to the sum of the tables' declared lengths and no further (see `woffWeight`);
+	// a stream that holds more or less than it declares is not read.
+	if (offset > MAX_UNPACKED) return undefined;
+	const stream = brotliDecompressSync(bytes.subarray(at, at + bytes.readUInt32BE(20)), { maxOutputLength: offset + 1 });
+	if (stream.length !== offset) return undefined;
 	return stream.readUInt16BE(found + 4);
 }
 

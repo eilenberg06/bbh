@@ -67,7 +67,7 @@
 				{#if studio.state.next !== 'strategy' && studio.state.next !== 'start'}
 					<Button variant="ghost" href={at('/kit')} class="max-sm:flex-1">Brand kit</Button>
 				{/if}
-				<Button href={at('/studio')} class="max-sm:flex-1">Continue<ArrowRight /></Button>
+				<Button href={at('/guide')} class="max-sm:flex-1">Continue<ArrowRight /></Button>
 			{/if}
 		</div>
 	</section>

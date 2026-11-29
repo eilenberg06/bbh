@@ -74,7 +74,7 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if brand.started}
-			<Button size="sm" href={withMode(`${base}/studio`)}>Open the studio<ArrowRight /><span class="sr-only"> of {brand.name}</span></Button>
+			<Button size="sm" href={withMode(`${base}/guide`)}>Continue<ArrowRight /><span class="sr-only"> of {brand.name}</span></Button>
 			<Button size="sm" variant="outline" href={withMode(`${base}/kit`)}>Brand kit<span class="sr-only"> of {brand.name}</span></Button>
 		{:else}
 			<Button size="sm" href={withMode(`${base}/start`)}>Start<ArrowRight /><span class="sr-only"> {brand.name}</span></Button>

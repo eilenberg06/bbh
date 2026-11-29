@@ -222,7 +222,9 @@
       const btn = el.closest("button,[role=button],a");
       let kind = "text";
       const btnEl = btn && isButtonish(btn, info.get(btn) ? info.get(btn).cs : getComputedStyle(btn)) ? btn : null;
-      if (/^h[1-6]$/.test(tag) || el.closest("h1,h2,h3,h4,h5,h6")) kind = (el.closest("h1,h2,h3,h4,h5,h6").tagName || "h").toLowerCase();
+      // Code shown on the page (a product mock-up, a snippet) is not the site's running text.
+      if (el.closest("pre,code,kbd,samp")) kind = "code";
+      else if (/^h[1-6]$/.test(tag) || el.closest("h1,h2,h3,h4,h5,h6")) kind = (el.closest("h1,h2,h3,h4,h5,h6").tagName || "h").toLowerCase();
       else if (btnEl) kind = "button";
       else if (el.closest("a")) kind = "link";
       else if (/^(p|li|blockquote|dd|td)$/.test(tag) || text.length > 60) kind = "body";
@@ -488,7 +490,7 @@
     const r = el.getBoundingClientRect();
     const bg = effectiveBg(el);
     if (el.tagName.toLowerCase() === "svg") logos.push({ score: s, svg: serializeSvg(el), w: r.width, h: r.height, bg: key(bg) });
-    else logos.push({ score: s, src: el.currentSrc || el.src, w: r.width, h: r.height, nw: el.naturalWidth || 0, nh: el.naturalHeight || 0, bg: key(bg) });
+    else logos.push({ score: s, src: el.currentSrc || el.src, alt: (el.getAttribute("alt") || "").trim().slice(0, 120), w: r.width, h: r.height, nw: el.naturalWidth || 0, nh: el.naturalHeight || 0, bg: key(bg) });
   }
   logos.sort((a, b) => b.score - a.score);
 

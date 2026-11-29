@@ -31,7 +31,7 @@ import { acquireBrowser, browserLoad } from "../browsers.ts";
 import { currentBrand } from "../brands/context.ts";
 import { checkedSvg } from "../logo.ts";
 import { isChromatic, parseColor, plural, hexDelta, toOklch, fromKey, deltaE, type RGBA } from "./color";
-import { brandName, logoLabel, taglineOf } from "../intake/website/name.ts";
+import { brandName, logoLabel, logoText, taglineOf } from "../intake/website/name.ts";
 import { PAGE_TEXT, SITE_FILE, socialHandles, type SiteFacts } from "../intake/website/site.ts";
 
 const MAX_SITE_PAGES = 5;
@@ -339,7 +339,9 @@ export async function runBrand(id: string, input: RunInput) {
     const allPages = [...sitePages, ...guidePages];
     const named = brandName({
       siteName: home.meta.siteName,
-      logoLabels: logos.flatMap((l) => (l.value.svg ? [logoLabel(l.value.svg) ?? ""] : [])),
+      // The logo's alt text or label, then (only when nothing else names the brand) its live letters.
+      logoLabels: logos.map((l) => l.value.alt || (l.value.svg ? logoLabel(l.value.svg) : undefined) || ""),
+      logoTexts: logos.map((l) => (l.value.svg ? logoText(l.value.svg) : undefined) || ""),
       // Only the site's own titles: the guideline site's ("telli Brand Hub") is not how the site names itself.
       titles: [home.title, ...sitePages.filter((p) => p !== home).map((p) => p.title)],
       host: new URL(input.url).host,
@@ -493,7 +495,7 @@ export async function runBrand(id: string, input: RunInput) {
       if (!svg && !file) continue;
       const bgc = l.bg.split(",").map(Number);
       const onDark = (bgc[0] + bgc[1] + bgc[2]) / 3 < 100;
-      return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo, shown at ${Math.round(l.w)}×${Math.round(l.h)}px${file && l.nw && l.nh ? `, the file is ${l.nw}×${l.nh}px` : ""}` }] };
+      return { id: nid("logo"), value: { svg, file, src: l.src || p.url, kind: l.w / Math.max(1, l.h) > 1.8 ? "wordmark" : "mark", onDark, ...(l.alt ? { alt: l.alt } : {}) }, role: "primary logo", source: "observed", confidence: Math.min(0.95, 0.5 + l.score / 20), evidence: [{ page: p.url, where: `header logo, shown at ${Math.round(l.w)}×${Math.round(l.h)}px${file && l.nw && l.nh ? `, the file is ${l.nw}×${l.nh}px` : ""}` }] };
     }
     return null;
   }

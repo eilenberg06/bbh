@@ -135,6 +135,8 @@ export interface LogoValue {
 	src: string;
 	kind: 'wordmark' | 'mark' | 'favicon';
 	onDark?: boolean;
+	/** The words the site gives the logo picture (`<img alt>`), which often name the brand. */
+	alt?: string;
 }
 
 export interface QuoteValue {

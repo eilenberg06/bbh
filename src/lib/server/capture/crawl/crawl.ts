@@ -661,6 +661,7 @@ export interface ExtractResult {
     h: number;
     nw?: number;
     nh?: number;
+    alt?: string;
     bg: string;
   }[];
   favicons: { href: string; sizes: string; type: string; rel: string }[];

@@ -437,7 +437,11 @@ export function textStyleEntries(pages: RawPage[], families: Entry<FontFamilyVal
   const dominantKind = (a: Agg) => Object.entries(a.kinds).sort((x, y) => y[1] - x[1])[0][0];
 
   // body
-  const body = list.filter((a) => a.s.size >= 13 && a.s.size <= 21 && ["body", "text"].includes(dominantKind(a))).sort((a, b) => b.chars - a.chars)[0];
+  // A monospaced face sets running text rarely; on product sites it mostly sets code in mock-ups
+  // (Linear's Berkeley Mono), so it counts for less when choosing the body style.
+  const mono = (a: Agg) => /mono|code|courier|consolas|menlo/i.test(a.s.family);
+  const bodyWeight = (a: Agg) => a.chars * (mono(a) ? 0.3 : 1);
+  const body = list.filter((a) => a.s.size >= 13 && a.s.size <= 21 && ["body", "text"].includes(dominantKind(a))).sort((a, b) => bodyWeight(b) - bodyWeight(a))[0];
   const baseSize = body ? body.s.size : 16;
   // headings: distinct sizes clearly above body
   const heads = list

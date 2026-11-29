@@ -202,6 +202,15 @@ describe('one typeface under many names', () => {
 	});
 });
 
+describe('the body style', () => {
+	it('is not the monospaced code of a product mock-up (Linear: Berkeley Mono 610 characters, Inter 505 + 401)', () => {
+		const style = (family: string, size: number, chars: number, kind: string) => ({ family, size, weight: 400, lineHeight: null, letterSpacing: 0, transform: 'none', kind, chars, count: 5, samples: ['Purpose-built for planning and building products, designed for teams.'], color: '0,0,0,1', top: 300 });
+		const page = raw({ textStyles: [style('Berkeley Mono', 14, 610, 'text'), style('Inter Variable', 13, 505, 'body'), style('Berkeley Mono', 14, 460, 'body'), style('Inter Variable', 15, 401, 'body')] });
+		const body = textStyleEntries([page], []).find((s) => s.role === 'Body');
+		expect(body?.value.family).toBe('Inter Variable');
+	});
+});
+
 describe('motion', () => {
 	it('puts transitions first and keeps entrance animations apart (telli: 150 ms on 97 transitions, 700 ms on 132 fade-ins)', () => {
 		const animations = Array.from({ length: 132 }, () => ({ name: 'Animation', duration: 700, easing: 'ease-out', iterations: 1 }));

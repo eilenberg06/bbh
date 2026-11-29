@@ -1,15 +1,20 @@
 <script lang="ts">
-	import { CONFIDENT, type Draft } from '#lib/brand.ts';
+	import type { Draft } from '#lib/brand.ts';
 	import type { Source } from '#lib/intake.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
-	import { kitReason } from '#lib/components/kit/words/words.ts';
+	import { capturedLine, kitReason, personLine } from '#lib/components/kit/words/words.ts';
 
 	/**
 	 * One quiet line under a decision that says where it came from: read from the brand's own
 	 * material (which sources, how sure), stated by the person, or proposed and picked, with the
 	 * reason it was proposed.
 	 */
-	let { draft, area, sources }: { draft: Draft; area: 'imagery' | 'motion'; sources: Source[] } = $props();
+	let {
+		draft,
+		area,
+		sources,
+		published = false
+	}: { draft: Draft; area: 'imagery' | 'motion'; sources: Source[]; /** Signed off: nothing is marked unsure any more. */ published?: boolean } = $props();
 
 	const origin = $derived(draft.origins?.[area]);
 	const reason = $derived(draft.reasons[area]);
@@ -22,10 +27,9 @@
 
 <p class="text-sm text-muted-foreground">
 	{#if origin?.from === 'captured'}
-		Read from {names.length ? names.join(', ') : 'the brand’s own material'}{origin.note ? `: ${origin.note}` : '.'}
-		{#if origin.confidence < CONFIDENT}<span class="text-foreground">Not certain yet{team() ? '; worth a look in the studio' : ''}.</span>{/if}
+		{capturedLine(names, origin, { team: team(), published })}
 	{:else if origin?.from === 'person'}
-		Set by the brand team{origin.note ? `: ${origin.note}` : '.'}
+		{personLine(origin.note, team())}
 	{:else if reason}
 		Chosen as “{reason.title}”{why ? `: ${why}` : '.'}
 	{/if}

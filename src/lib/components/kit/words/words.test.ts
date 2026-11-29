@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
-import { answered, comparesWithCompetitors, kitReason, competitorColors, fileSlug, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
+import { answered, capturedLine, comparesWithCompetitors, kitReason, personLine, competitorColors, fileSlug, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
 import { TEXT_ID } from '#lib/existing-fixture.ts';
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
@@ -26,6 +26,26 @@ describe('ruleParts', () => {
 		});
 		expect(ruleParts('Talk like a neighbour — not a brochure.')).toEqual({ dos: ['Talk like a neighbour.'], donts: ['Not a brochure.'] });
 		expect(ruleParts('')).toEqual({ dos: [], donts: [] });
+	});
+
+	it('keeps a rule that only contains "without" as a do', () => {
+		expect(ruleParts('Warm without becoming overly familiar.')).toEqual({ dos: ['Warm without becoming overly familiar.'], donts: [] });
+		expect(ruleParts('Direct, without fuss.')).toEqual({ dos: ['Direct, without fuss.'], donts: [] });
+	});
+
+	it('puts a German rule that forbids under don’t', () => {
+		expect(ruleParts('Eine trockene Bemerkung pro Seite, nie zwei.')).toEqual({ dos: ['Eine trockene Bemerkung pro Seite.'], donts: ['Nie zwei.'] });
+		expect(ruleParts('Keine Ausrufezeichen, keine Eile.')).toEqual({ dos: [], donts: ['Keine Ausrufezeichen.', 'Keine Eile.'] });
+		expect(ruleParts('Nennt Preise klar und verzichtet auf Kleingedrucktes.')).toEqual({ dos: ['Nennt Preise klar.'], donts: ['Verzichtet auf Kleingedrucktes.'] });
+		expect(ruleParts('Vermeidet Fachjargon.').donts).toEqual(['Vermeidet Fachjargon.']);
+		expect(ruleParts('Niemals laut.').donts).toEqual(['Niemals laut.']);
+		expect(ruleParts('Herzlich, ohne zu übertreiben.')).toEqual({ dos: ['Herzlich.'], donts: ['Ohne zu übertreiben.'] });
+	});
+
+	it('leaves under do what cannot be told', () => {
+		// "ohne" without "zu" is a description, not a ban; "keinesfalls" is not "kein".
+		expect(ruleParts('Ruhig, ohne Hektik.').donts).toEqual([]);
+		expect(ruleParts('Sagt, was ein Werkzeug nicht kann.').donts).toEqual([]);
 	});
 
 	it('cuts at a negation joined on by "and" or "but", as the bakery’s adopted voice writes it', () => {
@@ -193,5 +213,26 @@ describe('whereFrom for the public', () => {
 		expect(everyone).toMatch(/^Read from .+\.$/);
 		expect(everyone).not.toContain('confirming');
 		expect(everyone).not.toContain('vision');
+	});
+});
+
+describe('capturedLine', () => {
+	const origin = { note: "The model's reading of the material said nothing about its pictures", confidence: 0.5 };
+
+	it('tells the public only where a reading came from', () => {
+		expect(capturedLine(['acme.com'], origin, { team: false, published: true })).toBe('Read from acme.com.');
+		expect(capturedLine([], origin, { team: false, published: true })).toBe('Read from the brand’s own material.');
+	});
+
+	it('marks an unsure reading for the team while the brand is a draft, not after sign-off', () => {
+		expect(capturedLine(['acme.com'], origin, { team: true, published: false })).toContain('Not certain yet');
+		const signed = capturedLine(['acme.com'], origin, { team: true, published: true });
+		expect(signed).not.toContain('Not certain');
+		expect(signed).toContain('said nothing about its pictures.');
+	});
+
+	it('keeps the team’s note from the public', () => {
+		expect(personLine('Agreed in the call on Monday', false)).toBe('Set by the brand team.');
+		expect(personLine('Agreed in the call on Monday', true)).toBe('Set by the brand team: Agreed in the call on Monday');
 	});
 });

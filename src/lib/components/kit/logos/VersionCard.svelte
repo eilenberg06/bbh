@@ -29,7 +29,8 @@
 				alt="{name} logo: {version.title}"
 				class={cn(
 					'max-w-full object-contain',
-					tiny ? 'size-16 [image-rendering:pixelated]' : version.wide ? 'w-full rounded-md shadow-sm' : 'max-h-28 w-auto',
+					// An SVG carries its own small width and height (Linear's 88 by 22): it fills the tile instead.
+					tiny ? 'size-16 [image-rendering:pixelated]' : version.wide ? 'w-full rounded-md shadow-sm' : /\.svg$/i.test(version.file) ? 'h-full w-full object-contain' : 'max-h-28 w-auto',
 					version.ground === 'none' && !version.wide && 'rounded-lg shadow-sm'
 				)}
 			/>

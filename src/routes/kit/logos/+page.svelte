@@ -136,7 +136,7 @@
 				{#each grounds as ground (ground.ground)}
 					<figure class="grid break-inside-avoid content-start gap-2">
 						<Ground {look} ground={ground.on} class="aspect-[4/3] rounded-lg border border-border p-8 shadow-sm">
-							<img src={ground.src} alt="{name} logo on the {GROUND_NAMES[ground.ground].toLowerCase()}" class="max-h-full w-auto max-w-full object-contain" />
+							<img src={ground.src} alt="{name} logo on the {GROUND_NAMES[ground.ground].toLowerCase()}" class="h-full w-full object-contain" />
 						</Ground>
 						<figcaption class="grid gap-1 text-sm">
 							<span class="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -156,7 +156,7 @@
 			<Section id="idea" title="The idea behind it">
 				<div class="grid gap-6 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8 md:grid-cols-[2fr_3fr] md:items-center">
 					<Ground {look} ground={stage} class="aspect-square max-h-64 rounded-md p-6 md:max-h-none">
-						<img src={data.logo} alt="{name} logo" class="max-h-full w-auto max-w-full object-contain" />
+						<img src={data.logo} alt="{name} logo" class="h-full w-full object-contain" />
 					</Ground>
 					<div class="grid content-start gap-4">
 						{#if story.origin}
@@ -241,7 +241,7 @@
 						<img
 							src="{at(animated.href)}{replay ? `?replay=${replay}` : ''}"
 							alt="{name} logo, animated"
-							class="max-h-80 w-auto max-w-full object-contain"
+							class="h-auto max-h-80 w-full object-contain"
 							style:aspect-ratio={ratio}
 						/>
 					{/key}

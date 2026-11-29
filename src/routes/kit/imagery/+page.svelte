@@ -43,7 +43,7 @@
 
 	<Section id="style" title="The style" note={imagery ? undefined : 'Not decided yet.'}>
 		{#if imagery}
-			<ImageryStyle {draft} sources={data.sources} />
+			<ImageryStyle {draft} sources={data.sources} published={Boolean(data.published)} />
 		{:else}
 			<div class="grid gap-3 rounded-xl border-(length:--border-width) border-dashed border-border p-6 sm:p-8">
 				<p class="heading text-xl">The imagery style is the step after the voice.</p>

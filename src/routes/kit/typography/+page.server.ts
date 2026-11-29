@@ -1,7 +1,7 @@
 import type { FontFace } from '#lib/brand.ts';
 import { selfFetch } from '#lib/server/links.ts';
 import { lookOf } from '#lib/theme.ts';
-import { capturedName, declaredWeight, faceWarnings, weightFromName } from './font-weight.ts';
+import { capturedName, declaredWeight, faceWarnings, showsFontWarnings, weightFromName } from './font-weight.ts';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -10,7 +10,8 @@ import type { PageServerLoad } from './$types';
  * weight). The names come from what the capture recorded; the weights from the files themselves.
  */
 export const load: PageServerLoad = async ({ parent }) => {
-	const { draft, sources } = await parent();
+	const { draft, sources, viewer } = await parent();
+	if (!showsFontWarnings(viewer)) return { fontWarnings: {} as Record<string, string[]> };
 	const fonts = lookOf(draft).fonts;
 	const faces: FontFace[] = [fonts.heading, fonts.body, fonts.mono].filter((face) => face.source === 'files' && face.files?.length);
 	const urls = [...new Set(faces.flatMap((face) => (face.files ?? []).map((file) => file.url)))];

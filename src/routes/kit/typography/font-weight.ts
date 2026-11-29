@@ -141,3 +141,6 @@ export function faceWarnings(face: FontFace, actual: (url: string) => { weight?:
 		if (count > 1) warnings.push(`${count} files are registered as ${key}: the browser uses only one of them for that weight, so the others never show.`);
 	return warnings;
 }
+
+/** What is wrong with a face's files is the team's to fix: the public reads the specimen without it. */
+export const showsFontWarnings = (viewer: string) => viewer !== 'public';

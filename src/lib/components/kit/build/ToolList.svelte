@@ -18,7 +18,7 @@
 			{#if tool.full !== tool.what}
 				<details class="group mt-auto">
 					<summary
-						class="no-print flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+						class="no-print flex w-fit cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden"
 					>
 						<ChevronDown class="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
 						What Claude reads

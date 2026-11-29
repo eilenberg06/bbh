@@ -168,12 +168,14 @@
 	{@const chapter = CHAPTERS.find((entry) => entry.id === id)!}
 	<header class="opener mb-12 border-b-2 border-foreground pb-8">
 		<p class="eyebrow text-muted-foreground">Chapter {numberOf(id)}</p>
+		<!-- An h1 each: the PDF's outline takes its top level from them, and the contents its page numbers (`exports/kit/pdf.ts`). -->
 		<h1 class="heading mt-3 text-6xl/none">{chapter.title}</h1>
 		<p class="mt-5 max-w-[56ch] text-lg/7 text-pretty text-muted-foreground">{lead}</p>
 	</header>
 {/snippet}
 
-<div class="kit-print bg-muted @container print:bg-transparent">
+<!-- The landmark of the bare page. -->
+<main class="kit-print bg-muted @container print:bg-transparent">
 	<!-- Only on screen: what this page is, and the file it becomes. -->
 	<div class="no-print mx-auto flex w-[min(210mm,100%)] flex-wrap items-center justify-between gap-3 px-4 sm:px-0">
 		<p class="text-sm text-muted-foreground">{draft ? `The ${draft.name} guidelines as they print, sheet by sheet.` : 'The guidelines as they print.'}</p>
@@ -193,9 +195,9 @@
 					</Ground>
 				{/if}
 				<div>
-					<p class="heading text-7xl/[0.95]">{name}</p>
+					<p class="heading text-7xl/[0.95] wrap-anywhere">{name}</p>
 					{#if tagline}
-						<p class="mt-6 max-w-[28ch] text-3xl/tight text-pretty text-muted-foreground">{tagline}</p>
+						<p lang={draft?.language} class="mt-6 max-w-[28ch] text-3xl/tight text-pretty text-muted-foreground">{tagline}</p>
 					{/if}
 				</div>
 			</div>
@@ -315,7 +317,7 @@
 					<Section id="grounds" title="On light, dark and the brand colour">
 						<div class="grid gap-4 sm:grid-cols-3">
 							{#each grounds as ground (ground.ground)}
-								<figure class="grid content-start gap-2">
+								<figure class="grid min-w-0 grid-cols-1 content-start gap-2">
 									<Ground {look} ground={ground.ground} class="aspect-[4/3] rounded-lg border border-border p-6">
 										<img src={ground.src} alt="{name} logo on the {GROUND_NAMES[ground.ground].toLowerCase()}" class="max-h-full w-auto max-w-full object-contain" />
 									</Ground>
@@ -503,7 +505,7 @@
 				<Section id="pictures" title="The brand’s own pictures" note={media.length > stills.length ? `${stills.length} of ${media.length}, from the brand’s sources.` : 'From the brand’s sources.'}>
 					<div class="grid gap-4 sm:grid-cols-3">
 						{#each stills as item (item.key)}
-							<figure class="grid content-start gap-1.5">
+							<figure class="grid min-w-0 grid-cols-1 content-start gap-1.5">
 								<img src={at(item.poster ?? item.src)} alt={item.alt || item.title} class="aspect-[4/3] w-full rounded-md border border-border bg-muted object-cover" />
 								<figcaption class="text-xs/5 text-muted-foreground">
 									<span class="block truncate text-foreground">{item.title}</span>
@@ -516,7 +518,8 @@
 			{/if}
 			{#if draft.chosen.imagery}
 				<Section id="new-pictures" title="Asking for new pictures" note="Hand these on, so new pictures match the brand.">
-					<div class="grid items-start gap-5">
+					<!-- Blocks, not a grid, on paper: Chromium left an empty frame of a grid item it moved to the next page. -->
+					<div class="grid items-start gap-5 print:block print:space-y-5">
 						<BriefCard {draft} />
 						<PromptCard {draft} />
 					</div>
@@ -596,7 +599,7 @@
 			</p>
 		</section>
 	{/if}
-</div>
+</main>
 
 <style>
 	/*
@@ -615,6 +618,8 @@
 	@media screen {
 		.kit-print {
 			display: grid;
+			/* One column no wider than the window, however wide a picture or a wordmark is drawn. */
+			grid-template-columns: minmax(0, 1fr);
 			gap: 2rem;
 			padding-block: 2rem;
 		}

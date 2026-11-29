@@ -5,7 +5,7 @@
 	 * The brand's sign at a given height: its logo (only ever as an `<img>`), with the name set
 	 * beside it in the heading face when the logo does not carry the name itself. Without a logo,
 	 * the name alone. A logo with no version for the ground it is on sits on a small tile of the
-	 * light background, so it never disappears.
+	 * background it is drawn for (the light one, unless it only reads on dark), so it never disappears.
 	 */
 	let {
 		brand,
@@ -41,7 +41,7 @@
 	{#if placed}
 		<span
 			class="inline-flex shrink-0"
-			style:background={placed.tile ? brand.look.colors.light.background : undefined}
+			style:background={placed.tile ? brand.look.colors[placed.tileOn ?? 'light'].background : undefined}
 			style:padding={placed.tile ? `${height * 0.16}px ${height * 0.24}px` : undefined}
 			style:border-radius={placed.tile ? 'calc(var(--radius) * 0.6)' : undefined}
 		>

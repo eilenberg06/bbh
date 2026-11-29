@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import Lockup from './Lockup.svelte';
-	import { radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
+	import { buttonRadiusAt, radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
 
 	/**
 	 * The first screen of the brand's website, 1440 by 900: the sign and the one action in the bar,
@@ -33,7 +33,7 @@
 			<span
 				class="inline-flex h-11 items-center bg-primary px-5 text-primary-foreground shadow-sm"
 				style="{t('small')};font-weight:500"
-				style:border-radius={radiusAt(u, 0.8)}>{words.button}</span
+				style:border-radius={buttonRadiusAt(u)}>{words.button}</span
 			>
 		</div>
 	</header>
@@ -53,7 +53,7 @@
 				<span
 					class="inline-flex h-14 items-center gap-3 bg-primary px-8 text-primary-foreground shadow-md"
 					style="{t('body')};font-weight:500"
-					style:border-radius={radiusAt(u, 0.8)}
+					style:border-radius={buttonRadiusAt(u)}
 					>{words.button}<Icon name="arrow" size={20} /></span
 				>
 			</div>

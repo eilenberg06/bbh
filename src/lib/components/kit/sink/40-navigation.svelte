@@ -229,7 +229,7 @@
 	 * takes on in that state (the same as its own `hover:` and `focus-visible:` rules), put on
 	 * directly. The live controls above are the real thing to try.
 	 */
-	const FOCUS = 'ring-[3px] ring-ring/50';
+	const FOCUS = 'ring-[3px] ring-ring';
 	type Cell = { class?: string; state?: string };
 	const STATES = ['Rest', 'Hover', 'Focus', 'Chosen or open', 'Disabled'];
 	const TAB_CELLS: Cell[] = [{}, { class: 'text-foreground' }, { class: FOCUS }, { state: 'active' }, { class: 'opacity-50' }];
@@ -492,7 +492,7 @@
 		<li>
 			<a
 				href={at(path)}
-				class="flex items-center justify-between gap-3 rounded-md border-(length:--border-width) border-border px-3 py-2 text-sm transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				class="flex items-center justify-between gap-3 rounded-md border-(length:--border-width) border-border px-3 py-2 text-sm transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
 			>
 				<span class="truncate">{title}</span>
 				<span class="shrink-0 font-mono text-xs text-muted-foreground">{path}</span>
@@ -532,7 +532,7 @@
 						<Breadcrumb.Separator />
 						<Breadcrumb.Item>
 							<DropdownMenu.Root>
-								<DropdownMenu.Trigger class="flex items-center rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Show the steps between">
+								<DropdownMenu.Trigger class="flex items-center rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring" aria-label="Show the steps between">
 									<Breadcrumb.Ellipsis class="size-5" />
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="start">
@@ -555,7 +555,7 @@
 						<Breadcrumb.Separator><Slash class="-rotate-12" /></Breadcrumb.Separator>
 						<Breadcrumb.Item>
 							<DropdownMenu.Root>
-								<DropdownMenu.Trigger class="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:text-foreground">
+								<DropdownMenu.Trigger class="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring data-[state=open]:text-foreground">
 									Brand<ChevronDown class="size-3.5" aria-hidden="true" />
 								</DropdownMenu.Trigger>
 								<DropdownMenu.Content align="start">

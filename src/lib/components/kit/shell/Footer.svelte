@@ -12,8 +12,9 @@
 		name,
 		published,
 		asOf,
-		mode
-	}: { name: string | null; published: { at: string } | null; asOf: string; mode: Mode } = $props();
+		mode,
+		own = 'light'
+	}: { name: string | null; published: { at: string } | null; asOf: string; mode: Mode; own?: Mode } = $props();
 
 	const date = $derived(longDate(published?.at ?? asOf));
 	const year = $derived(new Date(published?.at ?? asOf).getUTCFullYear());
@@ -34,8 +35,8 @@
 		</div>
 		{#if name}
 			<nav class="no-print flex flex-wrap gap-x-5 gap-y-2" aria-label="More">
-				<a class="transition-colors hover:text-foreground" href={pageHref(at('/kit/downloads'), mode)}>Downloads</a>
-				<a class="transition-colors hover:text-foreground" href={pageHref(at('/kit/ai'), mode)}>Build with AI</a>
+				<a class="transition-colors hover:text-foreground" href={pageHref(at('/kit/downloads'), mode, own)}>Downloads</a>
+				<a class="transition-colors hover:text-foreground" href={pageHref(at('/kit/ai'), mode, own)}>Build with AI</a>
 				<a class="transition-colors hover:text-foreground" href="#top">Back to top</a>
 			</nav>
 		{/if}

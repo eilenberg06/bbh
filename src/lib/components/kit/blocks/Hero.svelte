@@ -19,14 +19,14 @@
 
 <section class={cn('@container bg-background text-foreground', className)}>
 	<header class="flex items-center justify-between gap-4 border-b border-border px-5 py-3 @2xl:px-10">
-		<a href={NOWHERE} onclick={nowhere} class="min-w-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+		<a href={NOWHERE} onclick={nowhere} class="min-w-0 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
 			<BrandSign name={content.name} logo={content.logo} size="sm" />
 		</a>
 		<div class="flex shrink-0 items-center gap-6">
 			<nav aria-label="{content.name}, main" class="hidden @2xl:block">
 				<ul class="flex gap-6 text-sm text-muted-foreground">
 					{#each LINKS as link (link)}
-						<li><a href={NOWHERE} onclick={nowhere} class="rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">{link}</a></li>
+						<li><a href={NOWHERE} onclick={nowhere} class="rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring">{link}</a></li>
 					{/each}
 				</ul>
 			</nav>

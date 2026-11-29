@@ -36,7 +36,7 @@
 		role={label ? 'region' : undefined}
 		aria-label={label}
 		class={cn(
-			'size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
+			'size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset',
 			viewportClass
 		)}
 	>

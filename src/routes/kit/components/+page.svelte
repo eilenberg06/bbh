@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import { onMount } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { at } from '#lib/at.ts';
 	import { STEP_NAMES, copyOf, type Mode } from '#lib/components/brand/kit.ts';
@@ -9,7 +9,6 @@
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
-	import { onDarkLogo } from '#lib/components/kit/shell/nav.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { SINK_SECTIONS, type SinkLogo } from '#lib/components/kit/sink/index.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
@@ -27,22 +26,30 @@
 	const look = $derived(lookOf(data.draft));
 	const copy = $derived(copyOf(draft));
 	// The chosen logo for the sections, and its version for dark grounds where the logo pack has one.
-	const darkLogo = $derived(onDarkLogo(data.exports));
-	const sinkLogo = $derived<SinkLogo | null>(data.logo ? { light: data.logo, dark: darkLogo && at(darkLogo) } : null);
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
+	// The files that read on a light and on a dark ground (the layout picks them); none on light, the name stands in.
+	const sinkLogo = $derived<SinkLogo | null>(
+		data.frameLogo.light ? { light: data.frameLogo.light, ...(data.frameLogo.dark ? { dark: data.frameLogo.dark } : {}) } : null
+	);
+	const query = $derived(data.mode === data.home ? '' : `?mode=${data.mode}`);
 	const team = useTeam();
 
 	// ---------- light and dark side by side ----------
 
 	/** Kept in the address (`?sides=both`), so a reload or a shared link shows the same. */
 	let both = $state(page.url.searchParams.get('sides') === 'both');
+	// The page stays mounted when a link leads to it again (the navigation's "Components", the
+	// mode switch): follow the address then, so the switch never says the opposite of the link.
+	$effect(() => {
+		both = page.url.searchParams.get('sides') === 'both';
+	});
 
 	function setBoth(value: boolean) {
 		both = value;
 		const url = new URL(page.url.href);
 		if (value) url.searchParams.set('sides', 'both');
 		else url.searchParams.delete('sides');
-		replaceState(url, page.state);
+		// Shallow: the address and its history entry change, nothing loads again.
+		void goto(url, { state: page.state, shallow: true, replace: true });
 	}
 
 	const MODES: Mode[] = ['light', 'dark'];
@@ -62,6 +69,8 @@
 		const vars = themeVars(look, mode);
 		// As in `Theme`: `none` would take the focus ring down with it in Tailwind's shadow list.
 		for (const name of ['--shadow-sm', '--shadow-md', '--shadow-lg']) if (vars[name] === 'none') vars[name] = '0 0 #0000';
+		// Buttons in menus, dialogs and sheets take the brand's button radius (see the kit's layout).
+		if (look.roundness.buttonRadius) vars['--radius-button'] = look.roundness.buttonRadius;
 		return vars;
 	}
 
@@ -299,7 +308,8 @@
 		</ol>
 	</nav>
 
-	<div class="@container min-w-0">
+	<!-- A long one-word name (German has them) breaks in titles rather than pushing the page sideways. -->
+	<div class="@container min-w-0 [&_:is(h2,h3,h4,[data-slot=card-title],[data-slot=card-description],[data-slot=dialog-title],[data-slot=alert-title])]:wrap-anywhere">
 		{#each SINK_SECTIONS as section (section.id)}
 			{@const Sink = section.component}
 			<Section id={section.id} title={section.title}>

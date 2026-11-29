@@ -18,7 +18,7 @@
 	 * gives the focus back to the button. It stays in place in the page, so it wears the brand's
 	 * look like everything around it.
 	 */
-	let { name, logo, home, mode }: { name: string; logo: string | null; home: string; mode: Mode } = $props();
+	let { name, logo, home, mode, own = 'light' }: { name: string; logo: string | null; home: string; mode: Mode; own?: Mode } = $props();
 
 	let sheet = $state<HTMLDialogElement>();
 	let open = $state(false);
@@ -29,8 +29,14 @@
 	};
 	const hide = () => sheet?.close();
 
-	// A link in the sheet leads to another page: the sheet has done its work.
-	afterNavigate(hide);
+	// A link in the sheet leads to another page: the sheet has done its work. Closing it hands the
+	// focus back to the menu button; on a new page it belongs at the start instead, as after any
+	// other link, so the keyboard and a screen reader begin with the page and not the bar.
+	afterNavigate(() => {
+		if (!sheet?.open) return;
+		hide();
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	});
 
 	// Turning a tablet to landscape brings the sidebar back; a sheet left open would cover it.
 	onMount(() => {
@@ -49,10 +55,10 @@
 <header class="no-print sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md lg:hidden">
 	<div class="flex h-14 items-center gap-3 px-4">
 		<BrandMark {name} {logo} href={home} class="me-auto" />
-		<ModeToggle {mode} compact />
+		<ModeToggle {mode} {own} compact />
 		<button
 			type="button"
-			class="inline-flex size-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+			class="inline-flex size-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 			aria-label="Open the navigation"
 			aria-haspopup="dialog"
 			aria-expanded={open}
@@ -74,7 +80,7 @@
 		<BrandMark {name} {logo} href={home} class="me-auto" />
 		<button
 			type="button"
-			class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+			class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 			aria-label="Close the navigation"
 			onclick={hide}
 		>
@@ -82,10 +88,10 @@
 		</button>
 	</div>
 	<nav class="px-2 py-5" aria-label="Brand kit">
-		<NavList {mode} />
+		<NavList {mode} {own} />
 	</nav>
 	<div class="border-t border-border px-4 py-4">
-		<ModeToggle {mode} class="w-full" />
+		<ModeToggle {mode} {own} class="w-full" />
 	</div>
 </dialog>
 

@@ -175,7 +175,7 @@
 	 * on in that state (the same as its own `hover:` and `focus-visible:` rules), put on directly.
 	 * The live controls above are the real thing to try.
 	 */
-	const FOCUS = 'border-ring ring-ring/50 ring-[3px]';
+	const FOCUS = 'border-ring ring-ring ring-[3px]';
 	const HOVER = {
 		checkboxOff: 'border-muted-foreground bg-accent dark:bg-input/50',
 		checkboxOn: 'data-[state=checked]:bg-primary/90 dark:data-[state=checked]:bg-primary/90',

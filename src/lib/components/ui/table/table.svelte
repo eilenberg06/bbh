@@ -33,7 +33,7 @@
 	bind:clientWidth={width}
 	data-slot="table-container"
 	class={cn(
-		'relative w-full overflow-x-auto rounded-[inherit] transition-[box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-hidden',
+		'relative w-full overflow-x-auto rounded-[inherit] transition-[box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden',
 		containerClass
 	)}
 	tabindex={scrolls ? 0 : undefined}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import Lockup from './Lockup.svelte';
-	import { radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
+	import { buttonRadiusAt, radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
 
 	/**
 	 * A full-screen story, 1080 by 1920, on the page's ground: the sign, the promise and what it
@@ -52,7 +52,7 @@
 		<span
 			class="inline-flex h-[124px] w-full items-center justify-center gap-5 bg-primary px-12 text-primary-foreground shadow-lg"
 			style="{t('body')};font-weight:500"
-			style:border-radius={radiusAt(u, 0.8)}>{words.button}<Icon name="arrow" size={44} /></span
+			style:border-radius={buttonRadiusAt(u)}>{words.button}<Icon name="arrow" size={44} /></span
 		>
 		{#if words.domain}<span class="text-muted-foreground" style={t('small')}>{words.domain}</span>{/if}
 	</div>

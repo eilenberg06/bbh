@@ -74,7 +74,7 @@
 <div
 	bind:this={box}
 	bind:clientWidth={width}
-	class={cn('relative rounded-md outline-hidden transition-[box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50', className)}
+	class={cn('relative rounded-md outline-hidden transition-[box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring', className)}
 	tabindex={count ? 0 : -1}
 	role="group"
 	aria-roledescription="chart"

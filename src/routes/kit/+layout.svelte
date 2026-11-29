@@ -10,7 +10,7 @@
 	import Footer from '#lib/components/kit/shell/Footer.svelte';
 	import PhoneBar from '#lib/components/kit/shell/PhoneBar.svelte';
 	import Sidebar from '#lib/components/kit/shell/Sidebar.svelte';
-	import { isBare, onDarkLogo, pageHref } from '#lib/components/kit/shell/nav.ts';
+	import { isBare, pageHref } from '#lib/components/kit/shell/nav.ts';
 	import { isTeam, provideViewer, viewerOf } from '#lib/components/kit/shell/viewer.ts';
 	import { fontFaceCss, fontsHref, lookOf, themeVars } from '#lib/theme.ts';
 	import type { LayoutProps } from './$types';
@@ -38,17 +38,20 @@
 	const fonts = $derived(fontsHref([look]));
 	const faces = $derived(fontFaceCss([look], at));
 	const bare = $derived(isBare(page.url, at('/kit/print')));
-	const home = $derived(pageHref(at('/kit'), data.mode));
-	// A logo drawn for dark backgrounds, where the logo pack has one.
-	const onDark = $derived(data.mode === 'dark' && data.logo ? onDarkLogo(data.exports) : undefined);
-	const logo = $derived(onDark ? at(onDark) : data.logo);
+	const home = $derived(pageHref(at('/kit'), data.mode, data.home));
+	// The logo file that reads on this page's ground (the logo pack's version where the logo itself
+	// does not); none reads, the name is set instead.
+	const logo = $derived(data.frameLogo[data.mode]);
 	const description = $derived(data.draft ? copyOf(data.draft).body : '');
 	const background = $derived(themeVars(look, data.mode)['--background']);
+	// Buttons take their own radius where the brand has one (pill buttons beside cards with small
+	// corners). Set here until the theme carries `--radius-button` itself; buttons fall back to the radius.
+	const buttonRadius = $derived(look.roundness.buttonRadius);
 </script>
 
 <svelte:head>
 	<title>{name ? `${name} brand guidelines` : 'Brand guidelines'}</title>
-	{#if fonts}<link rel="stylesheet" href={fonts} />{/if}
+	{#if fonts}<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" /><link rel="stylesheet" href={fonts} />{/if}
 	{#if faces}{@html `<style>${faces}</style>`}{/if}
 	{#if data.logo}<link rel="icon" href={data.logo} />{/if}
 	{#if description}<meta name="description" content={description} />{/if}
@@ -60,7 +63,7 @@
 
 {#if bare}
 	<Theme {look} mode={data.mode} class="min-h-screen">
-		{@render children()}
+		<div class="contents" style:--radius-button={buttonRadius}>{@render children()}</div>
 	</Theme>
 {:else}
 	<!--
@@ -74,8 +77,8 @@
 			>Skip to the content</a
 		>
 		<div id="top" class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-			<Sidebar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
-			<PhoneBar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} />
+			<Sidebar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} own={data.home} />
+			<PhoneBar name={name ?? 'Brand guidelines'} {logo} {home} mode={data.mode} own={data.home} />
 			<div class="flex min-h-dvh min-w-0 flex-col">
 				{#if data.draft && team}
 					<DraftBanner findings={data.findings} gates={data.gates} complete={data.complete} published={data.published} />
@@ -83,7 +86,7 @@
 				<main id="content" tabindex="-1" class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-8 pb-16 outline-none sm:px-8 sm:pt-12 lg:px-12 lg:pt-14">
 					<!-- A page that cannot draw itself (one that has no empty state yet) leaves the site around it standing. -->
 					<svelte:boundary onerror={(error) => console.error('[kit] a page failed to render:', error)}>
-						{@render children()}
+						<div class="contents" style:--radius-button={buttonRadius}>{@render children()}</div>
 						{#snippet failed()}
 							<div class="max-w-2xl rounded-lg border border-dashed border-border px-5 py-8 sm:px-8">
 								{#if data.draft}
@@ -93,7 +96,7 @@
 									<p class="heading text-xl/7">No brand has been started yet.</p>
 									<p class="mt-2 text-muted-foreground">This page fills in as the brand is decided.</p>
 									{#if team}<a
-										class="no-print mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+										class="no-print mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 										href={at('/start')}>Start a brand</a
 									>{/if}
 								{/if}
@@ -101,7 +104,7 @@
 						{/snippet}
 					</svelte:boundary>
 				</main>
-				<Footer {name} published={data.published} asOf={data.asOf} mode={data.mode} />
+				<Footer {name} published={data.published} asOf={data.asOf} mode={data.mode} own={data.home} />
 			</div>
 		</div>
 	</Theme>

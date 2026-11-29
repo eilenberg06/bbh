@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
+	import { copyText } from '#lib/components/kit/shell/copy.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { cn } from '#lib/utils.ts';
 
@@ -21,15 +22,14 @@
 	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
+	let failed = $state(false);
+
 	async function copy() {
-		try {
-			await navigator.clipboard.writeText(text);
-			copied = true;
-			clearTimeout(timer);
-			timer = setTimeout(() => (copied = false), 1600);
-		} catch {
-			// No clipboard (an insecure address, a refused permission): the text can still be selected.
-		}
+		const done = await copyText(text);
+		copied = done;
+		failed = !done;
+		clearTimeout(timer);
+		timer = setTimeout(() => (copied = failed = false), done ? 1600 : 2400);
 	}
 
 	const parts = $derived(placeholder ? text.split(placeholder) : [text]);
@@ -51,5 +51,5 @@
 	<Button variant="ghost" size="icon-sm" onclick={copy} aria-label="Copy {label}" title="Copy" class="no-print shrink-0">
 		{#if copied}<Check aria-hidden="true" />{:else}<Copy aria-hidden="true" />{/if}
 	</Button>
-	<span class="sr-only" aria-live="polite">{copied ? 'Copied' : ''}</span>
+	<span class="sr-only" aria-live="polite">{copied ? 'Copied' : failed ? 'Not copied: select the text to copy it' : ''}</span>
 </div>

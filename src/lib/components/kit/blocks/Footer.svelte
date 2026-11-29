@@ -69,7 +69,7 @@
 						<ul class="grid gap-2 text-sm">
 							{#each group.links as link (link)}
 								<li>
-									<a href={NOWHERE} onclick={nowhere} class="rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">{link}</a>
+									<a href={NOWHERE} onclick={nowhere} class="rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring">{link}</a>
 								</li>
 							{/each}
 						</ul>

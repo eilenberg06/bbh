@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import Lockup from './Lockup.svelte';
-	import { radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
+	import { buttonRadiusAt, radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
 
 	/**
 	 * What the brand offers on one card, as a pricing or product page shows it, on the quiet ground
@@ -53,7 +53,7 @@
 		<span
 			class="mt-9 inline-flex h-12 w-full items-center justify-center gap-2.5 bg-primary px-6 text-primary-foreground shadow-sm"
 			style="{t('body')};font-weight:500"
-			style:border-radius={radiusAt(u, 0.8)}>{words.button}<Icon name="arrow" size={18} /></span
+			style:border-radius={buttonRadiusAt(u)}>{words.button}<Icon name="arrow" size={18} /></span
 		>
 		{#if words.domain}<p class="mt-4 text-center text-muted-foreground" style={t('caption')}>{words.domain}</p>{/if}
 	</div>

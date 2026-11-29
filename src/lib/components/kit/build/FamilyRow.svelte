@@ -31,7 +31,7 @@
 <li class="py-2">
 	<details class="group" {open}>
 		<summary
-			class="flex cursor-pointer list-none items-start gap-3 rounded-md py-2 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden"
+			class="flex cursor-pointer list-none items-start gap-3 rounded-md py-2 transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden"
 		>
 			<span class="grid size-12 shrink-0 place-items-center rounded-md border border-border bg-muted font-mono text-xs text-muted-foreground" aria-hidden="true"
 				>{row.folder}/</span

@@ -4,8 +4,8 @@
 
 	/**
 	 * The brand's sign at the top of its kit: the chosen logo, or, while there is none, the name set
-	 * in the brand's heading face. Always a link home. The logo comes in as an address (a `data:`
-	 * SVG or an export) and is only ever shown through `<img>`. The name stays beside a logo that
+	 * in the brand's heading face. Always a link home. The logo comes in as an address (the
+	 * `logo.svg` export or a version from the logo pack) and is only ever shown through `<img>`. The name stays beside a logo that
 	 * is a mark alone, since the kit is read by people who do not know it yet; a wordmark already
 	 * says it, so there it is left out (`wordmark.ts`).
 	 */
@@ -30,7 +30,7 @@
 	const named = $derived(!shown || wordmark !== shown);
 </script>
 
-<a {href} class={cn('flex min-w-0 items-center gap-3 rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none', className)}>
+<a {href} class={cn('flex min-w-0 items-center gap-3 rounded-md focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none', className)}>
 	{#if shown}
 		<img
 			src={shown}

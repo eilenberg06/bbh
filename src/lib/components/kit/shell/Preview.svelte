@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { at, brandSlug } from '#lib/at.ts';
+	import { at } from '#lib/at.ts';
 	import type { Draft } from '#lib/brand.ts';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import { badgeVariants } from '#lib/components/ui/badge/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { serverName } from '#lib/components/kit/build/connect.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
 	import type { KitPage } from '#lib/kit.ts';
 	import type { Look } from '#lib/theme.ts';
@@ -32,8 +33,9 @@
 	} = $props();
 
 	const name = $derived(draft?.name ?? 'Brand');
-	// The build address is a secret of the brand's team, so the picture names it instead of showing it.
-	const slug = $derived(brandSlug() ?? 'brand');
+	// The name the Build with AI page adds the server under; the build address is a secret of the
+	// brand's team, so the picture names it instead of showing it.
+	const server = $derived(serverName(draft));
 	const copy = $derived(draft ? copyOf(draft) : { headline: name, body: '', button: 'Get started' });
 	const swatches = ['primary', 'secondary', 'accent', 'muted', 'foreground'] as const;
 	const charts = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'] as const;
@@ -107,7 +109,8 @@
 				{/each}
 			</p>
 		{:else}
-			<span class="size-16 rounded-full bg-accent"></span>
+			<!-- Nothing decided and no pictures yet: the same empty mark as the other cards, nothing made up. -->
+			<span class="size-12 rounded-full border border-dashed border-border"></span>
 		{/if}
 	{:else if page.id === 'motion'}
 		<div class="motion-beat grid w-full gap-3 px-8">
@@ -144,7 +147,7 @@
 	{:else if page.id === 'ai'}
 		<div class="w-[85%] rounded-lg border border-border bg-background p-3 font-mono text-[0.6875rem]/5 text-foreground">
 			<p class="text-muted-foreground">$ claude mcp add</p>
-			<p class="truncate">{slug}-brand · the build address</p>
+			<p class="truncate">{server} · the build address</p>
 			<p class="mt-1 truncate text-muted-foreground">Build a page for {name}</p>
 		</div>
 	{/if}

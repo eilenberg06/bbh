@@ -3,7 +3,8 @@
 	 * shadcn's progress bar on bits-ui (`role="progressbar"` with its value for a screen reader).
 	 * It fills at the brand's duration and easing, and without movement where the person asked
 	 * for less. `value` null is "busy, no idea how long": a short bar that travels along the track,
-	 * or stands still in the middle with reduced motion. Name it with `aria-label` or
+	 * or stands still in the middle with reduced motion. Its ends follow the brand as the switch's do:
+	 * round for a rounded brand, square for a square one. Name it with `aria-label` or
 	 * `aria-labelledby`, and say what it measures with `aria-valuetext` where a percentage is not it.
 	 */
 	import { Progress as ProgressPrimitive } from 'bits-ui';
@@ -27,13 +28,13 @@
 <ProgressPrimitive.Root
 	bind:ref
 	data-slot="progress"
-	class={cn('relative h-2 w-full overflow-hidden rounded-full bg-primary/20', className)}
+	class={cn('relative h-2 w-full overflow-hidden rounded-[calc(var(--radius)*2)] bg-primary/20', className)}
 	{value}
 	{max}
 	{...restProps}
 >
 	{#if value == null}
-		<div data-slot="progress-indicator" class={cn('indeterminate absolute inset-y-0 w-1/3 rounded-full bg-primary', indicatorClass)}></div>
+		<div data-slot="progress-indicator" class={cn('indeterminate absolute inset-y-0 w-1/3 rounded-[inherit] bg-primary', indicatorClass)}></div>
 	{:else}
 		<div
 			data-slot="progress-indicator"

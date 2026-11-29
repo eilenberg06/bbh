@@ -7,7 +7,7 @@
 
 <section {id} class="mb-14 scroll-mt-20">
 	<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-		<div class="max-w-2xl">
+		<div class="max-w-2xl min-w-0 wrap-break-word">
 			<h2 class="heading text-2xl/tight">{title}</h2>
 			{#if note}<p class="mt-1.5 text-muted-foreground">{note}</p>{/if}
 		</div>

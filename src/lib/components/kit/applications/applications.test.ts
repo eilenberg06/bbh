@@ -122,6 +122,13 @@ describe('logos and pictures', () => {
 		expect(logosOf(null, [], look, 'light', null, (p) => p)).toBeNull();
 	});
 
+	it('takes the file the kit measured as readable, and tiles the logo on the other ground where none reads', () => {
+		const read = logosOf('/logo.svg', [], look, 'light', null, (p) => p, { light: '/logo-mono-black.svg', dark: '/logo.svg' });
+		expect(read?.ground).toEqual({ src: '/logo-mono-black.svg', tile: false });
+		const lost = logosOf('/logo.svg', [], look, 'light', null, (p) => p, { light: null, dark: '/logo.svg' });
+		expect(lost?.ground).toEqual({ src: '/logo.svg', tile: true, tileOn: 'dark' });
+	});
+
 	it('reads a lockup from lettering or width', () => {
 		expect(svgShape('<svg viewBox="0 0 220 48"><text>Lumen</text></svg>')).toEqual({ ratio: 220 / 48, text: true });
 		expect(svgShape('<svg width="1024" height="688"><path/></svg>')).toEqual({ ratio: 1024 / 688, text: false });

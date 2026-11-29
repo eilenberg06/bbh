@@ -31,7 +31,7 @@
 		'enabled:data-[state=unchecked]:hover:border-muted-foreground enabled:data-[state=unchecked]:hover:bg-accent dark:enabled:data-[state=unchecked]:hover:bg-input/50',
 		'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary enabled:data-[state=checked]:hover:bg-primary/90',
 		'data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:data-[state=indeterminate]:bg-primary enabled:data-[state=indeterminate]:hover:bg-primary/90',
-		'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+		'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring',
 		'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
 		'disabled:cursor-not-allowed disabled:opacity-50',
 		className

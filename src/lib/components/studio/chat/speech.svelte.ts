@@ -26,8 +26,11 @@ export function microphoneBlocked(): string | null {
 	return null;
 }
 
-/** An error from the browser or from Gradium, in words for the person. */
-export function speechProblem(error: unknown): string {
+/**
+ * An error from the browser or from Gradium, in words for the person. `without` ends the sentence
+ * about a server with no speech: what still works there (the guide has no typing to point to).
+ */
+export function speechProblem(error: unknown, without = 'Typing works as before.'): string {
 	const name = error instanceof DOMException || error instanceof Error ? error.name : '';
 	const message = error instanceof Error ? error.message : String(error);
 	if (name === 'NotAllowedError' || name === 'SecurityError')
@@ -35,7 +38,7 @@ export function speechProblem(error: unknown): string {
 	if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found. Plug one in, or type instead.';
 	if (name === 'NotReadableError') return 'The microphone is in use by another app. Close it there, or type instead.';
 	if (/gradium|token/i.test(message) && /\b(40[13]|5\d\d)\b|key/i.test(message))
-		return 'Speech is not set up on this server: it needs a Gradium key (GRADIUM_API_KEY). Typing works as before.';
+		return `Speech is not set up on this server: it needs a Gradium key (GRADIUM_API_KEY). ${without}`;
 	if (/text-to-speech/.test(message)) return `The reply could not be spoken (${message.replace(/^text-to-speech:\s*/, '')}). It is on screen.`;
 	if (/speech-to-text/.test(message)) return `Listening stopped working (${message.replace(/^speech-to-text:\s*/, '')}).`;
 	return `Speaking did not work: ${message}`;

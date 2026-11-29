@@ -1,0 +1,48 @@
+{"type":"step","id":"open","label":"Opening code.berlin/en","status":"active","t":617}
+{"type":"page","url":"https://code.berlin/en/","title":"Study at CODE University of Applied Sciences | CODE","kind":"site","thumb":"shots/site-0-view.jpg","t":11884}
+{"type":"finding","step":"open","text":"Rendered “Study at CODE University of Applied Sciences | CODE”, 15,371px tall","t":11884}
+{"type":"step","id":"open","label":"Opened code.berlin/en","status":"done","t":11884}
+{"type":"step","id":"explore","label":"Choosing which pages to read","status":"active","t":11884}
+{"type":"finding","step":"explore","text":"Picked 5 pages: /en/blog, /en/international-focus, /en/guides, /en/executive-education, /en/info-material","t":11885}
+{"type":"step","id":"explore","label":"Reading 6 pages","status":"done","t":11886}
+{"type":"step","id":"pages","label":"Reading 5 pages on code.berlin/en","status":"active","t":11886}
+{"type":"page","url":"https://code.berlin/en/guides/","title":"Guides | CODE","kind":"site","thumb":"shots/site-3-view.jpg","t":15927}
+{"type":"finding","step":"pages","text":"Read /en/guides/: 15 text styles, 12 colour values","t":15927}
+{"type":"page","url":"https://code.berlin/en/international-focus/","title":"International Focus | CODE","kind":"site","thumb":"shots/site-2-view.jpg","t":19931}
+{"type":"finding","step":"pages","text":"Read /en/international-focus/: 20 text styles, 13 colour values","t":19931}
+{"type":"page","url":"https://code.berlin/en/executive-education/","title":"Executive Education | CODE","kind":"site","thumb":"shots/site-4-view.jpg","t":19994}
+{"type":"finding","step":"pages","text":"Read /en/executive-education/: 17 text styles, 15 colour values","t":19994}
+{"type":"page","url":"https://code.berlin/en/blog/","title":"Blog | CODE","kind":"site","thumb":"shots/site-1-view.jpg","t":20087}
+{"type":"finding","step":"pages","text":"Read /en/blog/: 15 text styles, 12 colour values","t":20088}
+{"type":"page","url":"https://code.berlin/en/info-material/","title":"Get Info Material | CODE","kind":"site","thumb":"shots/site-5-view.jpg","t":23685}
+{"type":"finding","step":"pages","text":"Read /en/info-material/: 18 text styles, 12 colour values","t":23685}
+{"type":"step","id":"pages","label":"Read 6 pages on code.berlin/en","status":"done","t":23685}
+{"type":"step","id":"colour","label":"Measuring colour by screen area","status":"active","t":23685}
+{"type":"finding","step":"colour","text":"22 distinct colour values, merged into 10","swatches":["#FFFFFF","#F4F4F4","#000000","#404040","#111111","#444444","#8170EF","#5F5F5F","#4B4C4C","#C9FE6E"],"t":23687}
+{"type":"finding","step":"colour","text":"1 purple · 1 green","swatches":["#8170EF","#C9FE6E"],"t":23687}
+{"type":"finding","step":"colour","text":"Canvas #FFFFFF covers 43%, text is #444444, actions in #8170EF","swatches":["#FFFFFF","#444444","#8170EF"],"t":23688}
+{"type":"step","id":"colour","label":"Colour measured","status":"done","t":23688}
+{"type":"step","id":"type","label":"Identifying typefaces","status":"active","t":23688}
+{"type":"finding","step":"type","text":"Found 2 typefaces: DM Sans Variable, DM Mono","t":23697}
+{"type":"finding","step":"type","text":"DM Sans Variable · headlines, body & UI · weights 300, 400, 500, 700","font":{"family":"DM Sans Variable","css":"/capture/api/code-berlin-mx1rgcuc/files/fonts/523dab2c035a.woff2"},"t":23697}
+{"type":"finding","step":"type","text":"DM Mono · body & UI · weights 300, 400, 500","font":{"family":"DM Mono","css":"/capture/api/code-berlin-mx1rgcuc/files/fonts/f53ca758a515.woff2"},"t":23697}
+{"type":"finding","step":"type","text":"Headlines DM Sans Variable 96px/300 at -0.025em, body DM Sans Variable 20px","t":23698}
+{"type":"finding","step":"type","text":"Scale of 12 sizes from 11 to 96px, ratio ≈ 1.369 (perfect fourth)","t":23698}
+{"type":"step","id":"type","label":"Type system captured","status":"done","t":23698}
+{"type":"step","id":"shape","label":"Measuring shape, space and motion","status":"active","t":23698}
+{"type":"finding","step":"shape","text":"Corners: 2px, 4px, 5px, 8px, pill · 1 shadow style","t":23700}
+{"type":"finding","step":"shape","text":"Spacing sits on a 8px grid (8, 12, 16, 20, 24, 40…)","t":23700}
+{"type":"finding","step":"shape","text":"Motion: 600ms color, 500ms transform, 240ms border bottom width · ease-in-out","t":23700}
+{"type":"finding","step":"shape","text":"Primary button: #C9FE6E, 2px corners, “APPLY NOW”","swatches":["#C9FE6E","#000000"],"t":23700}
+{"type":"step","id":"shape","label":"Shape, space and motion measured","status":"done","t":23700}
+{"type":"step","id":"assets","label":"Collecting logo, favicon and key imagery","status":"active","t":23700}
+{"type":"finding","step":"assets","text":"Found the logo in the header (inline SVG)","t":24137}
+{"type":"finding","step":"assets","text":"Saved the favicon","t":24137}
+{"type":"finding","step":"assets","text":"Saved 6 key images","image":"/capture/api/code-berlin-mx1rgcuc/files/images/2dafc1c06dd4.webp","t":24137}
+{"type":"step","id":"assets","label":"Assets collected","status":"done","t":24137}
+{"type":"step","id":"voice","label":"Asking the model to read tone of voice, imagery and signature moves","status":"active","t":24138}
+{"type":"finding","step":"voice","text":"Tone of voice: anti-traditional, hands-on and pragmatic, startup-ambitious, matter-of-fact","t":44440}
+{"type":"finding","step":"voice","text":"Imagery: Candid campus photography, Shallow depth of field, Pixelated neon gradients, Motion-blurred color fields","t":44440}
+{"type":"finding","step":"voice","text":"Signature moves: Oversized light sans paired with uppercase monospace · Acid-lime CTA buttons on monochrome chrome · Pixelated gradient strips peeking behind photos · Structured dark-surface program directory · Code-syntax wordmark","t":44440}
+{"type":"step","id":"voice","label":"Voice, imagery and signature moves described","status":"done","t":44440}
+{"type":"done","durationMs":44449,"t":44449}

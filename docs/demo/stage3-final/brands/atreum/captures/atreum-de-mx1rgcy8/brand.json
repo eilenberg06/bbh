@@ -1,0 +1,2313 @@
+{
+  "meta": {
+    "id": "atreum-de-mx1rgcy8",
+    "name": "Atreum",
+    "url": "https://atreum.de/",
+    "createdAt": "2026-11-29T11:34:46.480Z",
+    "durationMs": 80191,
+    "pages": [
+      {
+        "url": "https://atreum.de/",
+        "title": "Atreum – Die nächste Generation der Anwaltssoftware",
+        "kind": "site",
+        "screenshot": "shots/site-0-full.jpg",
+        "thumb": "shots/site-0-view.jpg"
+      },
+      {
+        "url": "https://atreum.de/kanzleisoftware-mac/",
+        "title": "Kanzleisoftware für den Mac – läuft im Browser | Atreum",
+        "kind": "site",
+        "screenshot": "shots/site-1-full.jpg",
+        "thumb": "shots/site-1-view.jpg"
+      }
+    ],
+    "analysis": {
+      "by": "model",
+      "model": "gemini-4-neon"
+    }
+  },
+  "logos": [],
+  "colors": [
+    {
+      "id": "color-5k",
+      "value": {
+        "hex": "#FFFFFF",
+        "share": 0.40193341831284907,
+        "family": "white",
+        "usage": {
+          "background": 0.3838093322167891,
+          "text": 0.00007767830838153593,
+          "border": 0,
+          "graphic": 0.01804640778767841
+        }
+      },
+      "role": "background",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "span background, div background, gradient on div",
+          "count": 12,
+          "share": 0.8956068651040711
+        },
+        {
+          "page": "https://atreum.de/",
+          "where": "div background, span background, section background",
+          "count": 24,
+          "share": 0.15509669491723813
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-5l",
+      "value": {
+        "hex": "#F5F6F8",
+        "share": 0.39182091260222524,
+        "family": "white",
+        "usage": {
+          "background": 0.3790001748114485,
+          "text": 0.0010176276013166695,
+          "border": 0.0000035586778959990316,
+          "graphic": 0.011799551511564118
+        }
+      },
+      "role": "surface",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "span background, div background, interactive a text",
+          "count": 20,
+          "share": 0.5578961860140333
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "div background, interactive a text, gradient on div",
+          "count": 11,
+          "share": 0.05967036577860915
+        }
+      ],
+      "label": "merged 6 near-identical values"
+    },
+    {
+      "id": "color-5o",
+      "value": {
+        "hex": "#1F2430",
+        "share": 0.006332298372639551,
+        "family": "black",
+        "usage": {
+          "background": 0,
+          "text": 0.006324552492736597,
+          "border": 0,
+          "graphic": 0.000007745879902954482
+        }
+      },
+      "role": "text",
+      "source": "observed",
+      "confidence": 0.6253291934905582,
+      "evidence": [
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "span text, h2 text, b text",
+          "count": 24,
+          "share": 0.008745384940637351
+        },
+        {
+          "page": "https://atreum.de/",
+          "where": "span text, h3 text, p text",
+          "count": 52,
+          "share": 0.005125755088640651
+        }
+      ]
+    },
+    {
+      "id": "color-5m",
+      "value": {
+        "hex": "#1F3054",
+        "share": 0.15334512701140873,
+        "family": "blue",
+        "usage": {
+          "background": 0.11701387748486872,
+          "text": 0.000015327623544877682,
+          "border": 0,
+          "graphic": 0.036315921902995166
+        }
+      },
+      "role": "primary",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "section background, gradient on section, div background",
+          "count": 9,
+          "share": 0.2242434508248261
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "nav background, gradient on section",
+          "count": 2,
+          "share": 0.01154847938457406
+        }
+      ],
+      "label": "merged 2 near-identical values"
+    },
+    {
+      "id": "color-5n",
+      "value": {
+        "hex": "#16233F",
+        "share": 0.03401511270141962,
+        "family": "blue",
+        "usage": {
+          "background": 0,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.03401511270141962
+        }
+      },
+      "role": "primary tint",
+      "source": "observed",
+      "confidence": 0.6860604508056785,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "gradient on section",
+          "count": 3,
+          "share": 0.051022669052129425
+        }
+      ]
+    },
+    {
+      "id": "color-5p",
+      "value": {
+        "hex": "#121D36",
+        "share": 0.002300809201575549,
+        "family": "blue",
+        "usage": {
+          "background": 0,
+          "text": 0,
+          "border": 0,
+          "graphic": 0.002300809201575549
+        }
+      },
+      "role": "primary tint",
+      "source": "observed",
+      "confidence": 0.5592032368063022,
+      "evidence": [
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "gradient on section",
+          "count": 1,
+          "share": 0.006902427604726646
+        }
+      ]
+    },
+    {
+      "id": "color-5q",
+      "value": {
+        "hex": "#2F4C8F",
+        "share": 0.002219083280723431,
+        "family": "blue",
+        "usage": {
+          "background": 0.0014644186221335492,
+          "text": 0.0007487497747537042,
+          "border": 0.000005914883836177713,
+          "graphic": 0
+        }
+      },
+      "role": "primary tint",
+      "source": "observed",
+      "confidence": 0.6088763331228937,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "span text, interactive a background, span background",
+          "count": 21,
+          "share": 0.0023490385713881936
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "span border, span text, interactive a background",
+          "count": 23,
+          "share": 0.0019591726993939064
+        }
+      ]
+    }
+  ],
+  "cssVariables": [
+    {
+      "name": "--ui-dark",
+      "value": "#f5f6f8",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--ui-base",
+      "value": "#fff",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--ui-light",
+      "value": "#fff",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--ui-highlight",
+      "value": "#eef0f3",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--ui-warm",
+      "value": "#f5f6f8",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy",
+      "value": "#2f4c8f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-light",
+      "value": "#4f6bb0",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-dark",
+      "value": "#1a2f52",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-soft",
+      "value": "#eef1f8",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-deep",
+      "value": "#1a2f52",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-shadow",
+      "value": "#1a2f5247",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-gradient",
+      "value": "linear-gradient(160deg, #24406f 0%, #1a2f52 100%)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--navy-gradient-hover",
+      "value": "linear-gradient(160deg, #2f4c8f 0%, #24406f 100%)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--fg-on-navy",
+      "value": "#f4f7fc",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--gold-gradient",
+      "value": "linear-gradient(160deg, #96762f 0%, #6b551f 100%)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--gold-gradient-hover",
+      "value": "linear-gradient(160deg, #b8954a 0%, #96762f 100%)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-top",
+      "value": "#1f3054",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-bottom",
+      "value": "#1f3054",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-bg",
+      "value": "#1f3054",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-field",
+      "value": "#2a3d66",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-field-border",
+      "value": "#3a4e7a",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-fg",
+      "value": "#e4e8f2",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-strong",
+      "value": "#fff",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-soft",
+      "value": "#c9d2e6",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-active",
+      "value": "#2f4c8f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-hover",
+      "value": "#ffffff0f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--danger",
+      "value": "#b3261e",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--fg",
+      "value": "#1f2430",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--fg-muted",
+      "value": "#565c69",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--fg-secondary",
+      "value": "#3d4352",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--fg-soft",
+      "value": "#6a7180",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--border",
+      "value": "#d3d7df",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--border-ghost",
+      "value": "#eef0f3",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--line-neutral",
+      "value": "#d3d7df",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-s",
+      "value": "inset 0 1px 2px #ffffff30, 0 1px 2px #1f30541a, 0 2px 4px #1f30540d",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-m",
+      "value": "inset 0 1px 2px #ffffff50, 0 1px 2px #1f305414, 0 4px 14px #1f30540f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-l",
+      "value": "inset 0 1px 2px #ffffff70, 0 2px 4px #1f305414, 0 10px 28px #1f30541a",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-inset",
+      "value": "none",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-ambient",
+      "value": "0 8px 32px #1f30542e",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-hero",
+      "value": "0 24px 80px #1f30543d",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-scroll",
+      "value": "#1f305426",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-row",
+      "value": "inset 0 1px 2px #ffffff30, 0 1px 2px #1f30541a, 0 2px 4px #1f30540d",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-card",
+      "value": "inset 0 1px 2px #ffffff50, 0 1px 2px #1f305414, 0 4px 14px #1f30540f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--shadow-card-raised",
+      "value": "inset 0 1px 2px #ffffff70, 0 2px 4px #1f305414, 0 10px 28px #1f30541a",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--surface-sheen",
+      "value": "none",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--radius-tag",
+      "value": ".25rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--radius-btn",
+      "value": ".375rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--radius-card",
+      "value": ".5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-1",
+      "value": ".25rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-2",
+      "value": ".5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-3",
+      "value": ".75rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-4",
+      "value": "1rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-5",
+      "value": "1.25rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-6",
+      "value": "1.5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-8",
+      "value": "2rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-10",
+      "value": "2.5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-12",
+      "value": "3rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-16",
+      "value": "4rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-20",
+      "value": "5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--space-24",
+      "value": "6rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--ease-out",
+      "value": "cubic-bezier(.16, 1, .3, 1)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--transition-fast",
+      "value": ".15s cubic-bezier(.16, 1, .3, 1)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--transition-reveal",
+      "value": ".7s cubic-bezier(.16, 1, .3, 1)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--control-h",
+      "value": "2.375rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--control-h-sm",
+      "value": "2rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--control-h-lg",
+      "value": "2.75rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--blur-frost",
+      "value": "14px",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--sidebar-breite",
+      "value": "15rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--assistent-breite",
+      "value": "28rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--seite-breite",
+      "value": "72rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--viewer-breite",
+      "value": "min(46rem, 50vw)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--seite-pad",
+      "value": "2.5rem 3rem 4rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--font-display",
+      "value": "\"Zodiak\", \"Noto Serif\", Georgia, serif",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--font-display-weight",
+      "value": "500",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--font-body",
+      "value": "\"Satoshi\", \"Inter\", system-ui, sans-serif",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--font-mono",
+      "value": "\"JetBrains Mono\", ui-monospace, \"Cascadia Code\", monospace",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-xs",
+      "value": ".8125rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-sm",
+      "value": ".875rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-base",
+      "value": ".9375rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-lg",
+      "value": "1rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-xl",
+      "value": "1.5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-2xl",
+      "value": "2.25rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-display",
+      "value": "clamp(2.5rem, 2rem + 3vw, 4rem)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-h1",
+      "value": "clamp(2rem, 1.6rem + 1.2vw, 2.625rem)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-h2",
+      "value": "1.5rem",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--leading-display",
+      "value": "1.08",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--leading-heading",
+      "value": "1.15",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--leading-body",
+      "value": "1.5",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--leading-relaxed",
+      "value": "1.7",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--tracking-display",
+      "value": "-.02em",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--tracking-body",
+      "value": "0em",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--tracking-btn",
+      "value": ".02em",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--surface-app",
+      "value": "#f5f6f8",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--surface-card",
+      "value": "#fff",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--surface-raised",
+      "value": "#fff",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--surface-hover",
+      "value": "#eef0f3",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-body",
+      "value": "#1f2430",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-muted",
+      "value": "#565c69",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--text-soft",
+      "value": "#6a7180",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--accent",
+      "value": "#2f4c8f",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--accent-soft",
+      "value": "#eef1f8",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--hero-bg",
+      "value": "linear-gradient(170deg, #1f3054 0%, #16233f 100%)",
+      "page": "https://atreum.de/"
+    },
+    {
+      "name": "--hero-fg",
+      "value": "#f4f7fc",
+      "page": "https://atreum.de/"
+    }
+  ],
+  "typography": {
+    "families": [
+      {
+        "id": "font-5r",
+        "value": {
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "weights": [
+            400,
+            500,
+            600,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/193b70c8866a.woff2",
+              "weight": "300 900",
+              "style": "normal"
+            }
+          ],
+          "usage": "body & UI",
+          "share": 0.8322175732217573
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "rendered text",
+            "count": 2534
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "rendered text",
+            "count": 1444
+          }
+        ]
+      },
+      {
+        "id": "font-5s",
+        "value": {
+          "family": "Zodiak",
+          "cssFamily": "bo-zodiak",
+          "weights": [
+            400,
+            500
+          ],
+          "files": [
+            {
+              "file": "fonts/a0a29b9973be.woff2",
+              "weight": "100 900",
+              "style": "normal"
+            }
+          ],
+          "usage": "headlines",
+          "share": 0.16778242677824268
+        },
+        "role": "display",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "rendered text",
+            "count": 585
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "rendered text",
+            "count": 217
+          }
+        ]
+      }
+    ],
+    "styles": [
+      {
+        "id": "type-5t",
+        "value": {
+          "family": "Zodiak",
+          "cssFamily": "bo-zodiak",
+          "size": 96,
+          "weight": 500,
+          "lineHeight": 97.9,
+          "letterSpacing": -0.02,
+          "transform": "none",
+          "color": "#1F2430",
+          "sample": "Kanzleisoftware für den Mac"
+        },
+        "role": "Heading 1",
+        "source": "observed",
+        "confidence": 0.88,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "h1 elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-5u",
+        "value": {
+          "family": "Zodiak",
+          "cssFamily": "bo-zodiak",
+          "size": 36,
+          "weight": 500,
+          "lineHeight": 41.4,
+          "letterSpacing": -0.02,
+          "transform": "none",
+          "color": "#1F2430",
+          "sample": "Atreum bereitet vor"
+        },
+        "role": "Heading 2",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "h2 elements",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "type-5v",
+        "value": {
+          "family": "Zodiak",
+          "cssFamily": "bo-zodiak",
+          "size": 24,
+          "weight": 500,
+          "lineHeight": 24,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#FFFFFF",
+          "sample": "Frau Krüger schreibt"
+        },
+        "role": "Heading 3",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "h3 elements",
+            "count": 8
+          }
+        ]
+      },
+      {
+        "id": "type-5w",
+        "value": {
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 21,
+          "weight": 400,
+          "lineHeight": 31.5,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#565C69",
+          "sample": "Atreum ist Kanzleisoftware für Einzel- und Kleinkanzleien. Sie läuft im Browser, auf dem Mac ohne Windows, Parallels oder Installation."
+        },
+        "role": "Heading 4",
+        "source": "observed",
+        "confidence": 0.78,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "body elements",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "type-5x",
+        "value": {
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 14,
+          "weight": 400,
+          "lineHeight": 20.3,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#E4E8F2",
+          "sample": "Einstellungen"
+        },
+        "role": "Body",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "text elements",
+            "count": 26
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "text elements",
+            "count": 18
+          }
+        ]
+      },
+      {
+        "id": "type-5y",
+        "value": {
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 12,
+          "weight": 400,
+          "lineHeight": 16.2,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#565C69",
+          "sample": "Vorfrist 09.11."
+        },
+        "role": "Small",
+        "source": "observed",
+        "confidence": 0.76,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "text elements",
+            "count": 4
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "text elements",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "type-6s",
+        "value": {
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 15,
+          "weight": 500,
+          "lineHeight": null,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#F4F7FC",
+          "sample": "Beta anfragen"
+        },
+        "role": "Button",
+        "source": "observed",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "button \"Beta anfragen\"",
+            "count": 3
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "button \"Beta anfragen\"",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "scale": {
+      "id": "scale-5z",
+      "value": {
+        "sizes": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          18,
+          21,
+          22,
+          24,
+          26,
+          36,
+          52,
+          76,
+          96
+        ],
+        "base": 14,
+        "ratio": 1.212,
+        "ratioName": "Minor third"
+      },
+      "role": "type scale",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "font sizes of rendered text",
+          "count": 47
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "font sizes of rendered text",
+          "count": 25
+        }
+      ]
+    }
+  },
+  "shape": {
+    "radii": [
+      {
+        "id": "radius-60",
+        "value": {
+          "px": 4,
+          "label": "subtle"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.42500000000000004,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "span",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "radius-61",
+        "value": {
+          "px": 6,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "span, a, div",
+            "count": 27
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "span, a, div",
+            "count": 27
+          }
+        ]
+      },
+      {
+        "id": "radius-62",
+        "value": {
+          "px": 8,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.7250000000000001,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "div, section, article",
+            "count": 13
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "div, section, article",
+            "count": 13
+          }
+        ]
+      },
+      {
+        "id": "radius-63",
+        "value": {
+          "px": 10,
+          "label": "soft"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.42500000000000004,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "div",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "radius-64",
+        "value": {
+          "px": 9999,
+          "label": "pill"
+        },
+        "role": "pill",
+        "source": "observed",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "span",
+            "count": 12
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "span",
+            "count": 12
+          }
+        ]
+      }
+    ],
+    "shadows": [
+      {
+        "id": "shadow-65",
+        "value": "rgba(255, 255, 255, 0.314) 0px 1px 2px 0px inset, rgba(31, 48, 84, 0.08) 0px 1px 2px 0px, rgba(31, 48, 84, 0.06) 0px 4px 14px 0px",
+        "role": "elevation",
+        "source": "observed",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "box-shadow",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "shadow-66",
+        "value": "rgba(255, 255, 255, 0.314) 0px 1px 2px 0px inset, rgba(0, 0, 0, 0.19) 0px 2px 4px 0px, rgba(0, 0, 0, 0.082) 0px 4px 8px 0px",
+        "role": "elevation",
+        "source": "observed",
+        "confidence": 0.6000000000000001,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "box-shadow",
+            "count": 4
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "box-shadow",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "id": "shadow-67",
+        "value": "rgba(255, 255, 255, 0.19) 0px 1px 2px 0px inset, rgba(0, 0, 0, 0.19) 0px 1px 2px 0px, rgba(0, 0, 0, 0.082) 0px 2px 4px 0px",
+        "role": "elevation",
+        "source": "observed",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "box-shadow",
+            "count": 3
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "box-shadow",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "spacing": [
+      {
+        "id": "space-68",
+        "value": {
+          "px": 2
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 16
+          }
+        ]
+      },
+      {
+        "id": "space-69",
+        "value": {
+          "px": 8
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 66
+          }
+        ]
+      },
+      {
+        "id": "space-6a",
+        "value": {
+          "px": 12
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 98
+          }
+        ]
+      },
+      {
+        "id": "space-6b",
+        "value": {
+          "px": 16
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 91
+          }
+        ]
+      },
+      {
+        "id": "space-6c",
+        "value": {
+          "px": 20
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 28
+          }
+        ]
+      },
+      {
+        "id": "space-6d",
+        "value": {
+          "px": 24
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 25
+          }
+        ]
+      },
+      {
+        "id": "space-6e",
+        "value": {
+          "px": 32
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 55
+          }
+        ]
+      },
+      {
+        "id": "space-6f",
+        "value": {
+          "px": 96
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "padding, gap and margin values",
+            "count": 12
+          }
+        ]
+      }
+    ],
+    "baseUnit": 4
+  },
+  "motion": {
+    "durations": [
+      {
+        "id": "dur-6g",
+        "value": {
+          "value": "150ms",
+          "ms": 150,
+          "name": "background color",
+          "trigger": "hover",
+          "plays": 12,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "seen on hovering 2 buttons and 2 sections",
+            "count": 8
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "seen on hovering 2 buttons and 2 links",
+            "count": 4
+          },
+          {
+            "page": "https://atreum.de/",
+            "where": "transition on background color, box shadow, transform",
+            "count": 62
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "transition on background color, box shadow, transform",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "id": "dur-6h",
+        "value": {
+          "value": "200ms",
+          "ms": 200,
+          "name": "opacity",
+          "trigger": "hover",
+          "plays": 9,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "seen on hovering 4 sections and 2 links",
+            "count": 7
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "seen on hovering 2 links",
+            "count": 2
+          },
+          {
+            "page": "https://atreum.de/",
+            "where": "transition on opacity, background size",
+            "count": 6
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "transition on opacity, background size",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "id": "dur-6i",
+        "value": {
+          "value": "300ms",
+          "ms": 300,
+          "name": "opacity",
+          "trigger": "hover",
+          "plays": 1,
+          "easing": "ease-out"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "seen on hovering 1 section",
+            "count": 1
+          },
+          {
+            "page": "https://atreum.de/",
+            "where": "transition on opacity",
+            "count": 14
+          }
+        ]
+      },
+      {
+        "id": "dur-6j",
+        "value": {
+          "value": "180ms",
+          "ms": 180,
+          "name": "opacity",
+          "trigger": "hover",
+          "plays": 5,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        "role": "hover",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "seen on hovering 5 sections",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "dur-6k",
+        "value": {
+          "value": "700ms",
+          "ms": 700,
+          "name": "entrance animations",
+          "trigger": "load",
+          "plays": 1,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        "role": "entrance",
+        "source": "observed",
+        "confidence": 0.5833333333333334,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "entrance animation on 9 elements",
+            "count": 9
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "entrance animation on 2 elements",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "dur-6l",
+        "value": {
+          "value": "700ms",
+          "ms": 700,
+          "name": "scroll reveal",
+          "trigger": "scroll",
+          "plays": 7,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        "role": "reveal",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "entrance on scroll, seen on 6 sections",
+            "count": 6
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "entrance on scroll, seen on 1 section",
+            "count": 1
+          },
+          {
+            "page": "https://atreum.de/",
+            "where": "entrance waiting off screen on 19 elements",
+            "count": 19
+          }
+        ]
+      }
+    ],
+    "easings": [
+      {
+        "id": "ease-6m",
+        "value": {
+          "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+          "name": "expressive ease-out (expo)"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "transition-timing-function / animation easing",
+            "count": 132
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "transition-timing-function / animation easing",
+            "count": 26
+          }
+        ]
+      },
+      {
+        "id": "ease-6n",
+        "value": {
+          "value": "ease",
+          "name": "ease (browser default)"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "transition-timing-function / animation easing",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "id": "ease-6o",
+        "value": {
+          "value": "ease-out",
+          "name": "ease-out"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.47500000000000003,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "transition-timing-function / animation easing",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "libraries": [],
+    "reducedMotion": true
+  },
+  "components": {
+    "buttons": [
+      {
+        "id": "button-6p",
+        "value": {
+          "text": "Beta anfragen",
+          "background": "#2F4C8F",
+          "color": "#F4F7FC",
+          "borderColor": null,
+          "borderWidth": 0,
+          "radius": 6,
+          "paddingX": 20,
+          "paddingY": 0,
+          "height": 44,
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 15,
+          "weight": 500,
+          "letterSpacing": 0,
+          "transform": "none",
+          "shadow": "rgba(255, 255, 255, 0.19) 0px 1px 2px 0px inset, rgba(31, 48, 84, 0.1) 0px 1px 2px 0px, rgba(31, 48, 84, 0.05) 0px 2px 4px 0px"
+        },
+        "role": "primary button",
+        "label": "Beta anfragen",
+        "source": "observed",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "button \"Beta anfragen\"",
+            "count": 3
+          },
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "button \"Beta anfragen\"",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "button-6q",
+        "value": {
+          "text": "Beta anfragen",
+          "background": "#FFFFFF",
+          "color": "#1A2F52",
+          "borderColor": null,
+          "borderWidth": 0,
+          "radius": 6,
+          "paddingX": 20,
+          "paddingY": 0,
+          "height": 44,
+          "family": "Satoshi",
+          "cssFamily": "bo-satoshi",
+          "size": 15,
+          "weight": 500,
+          "letterSpacing": 0,
+          "transform": "none",
+          "shadow": "rgba(255, 255, 255, 0.19) 0px 1px 2px 0px inset, rgba(0, 0, 0, 0.19) 0px 1px 2px 0px, rgba(0, 0, 0, 0.082) 0px 2px 4px 0px"
+        },
+        "role": "secondary button",
+        "label": "Beta anfragen",
+        "source": "observed",
+        "confidence": 0.6000000000000001,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "button \"Beta anfragen\"",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "card": {
+      "id": "card-6r",
+      "value": {
+        "background": "#FFFFFF",
+        "borderColor": null,
+        "borderWidth": 0,
+        "radius": 8,
+        "shadow": "rgba(255, 255, 255, 0.314) 0px 1px 2px 0px inset, rgba(0, 0, 0, 0.19) 0px 2px 4px 0px, rgba(0, 0, 0, 0.082) 0px 4px 8px 0px",
+        "padding": 0,
+        "canvas": "#F5F6F8"
+      },
+      "role": "card",
+      "source": "observed",
+      "confidence": 0.55,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "card-like container (592×128px)",
+          "count": 3
+        }
+      ]
+    }
+  },
+  "assets": {
+    "favicon": "assets/f13767a4f6c8.svg",
+    "images": [
+      {
+        "id": "img-6t",
+        "value": {
+          "file": "images/4080aff3608d.avif",
+          "src": "https://atreum.de/_astro/macbook-schreibtisch.B9gN10wb_TfAyt.avif",
+          "alt": "MacBook auf einem hellen Schreibtisch, im Browser die Akte Krüger in Atreum",
+          "width": 1088,
+          "height": 692
+        },
+        "role": "key image",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "image shown at 1088×692px"
+          }
+        ]
+      }
+    ]
+  },
+  "copy": {
+    "headlines": [
+      {
+        "id": "copy-6u",
+        "value": "40 %",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 176px"
+          }
+        ]
+      },
+      {
+        "id": "copy-6v",
+        "value": "Kanzleisoftware für den Mac",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "headline at 96px"
+          }
+        ]
+      },
+      {
+        "id": "copy-6w",
+        "value": "Ihre KI-native Anwaltssoftware",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 76px"
+          }
+        ]
+      },
+      {
+        "id": "copy-6x",
+        "value": "Atreum läuft im Browser, auch in Safari",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-6y",
+        "value": "Was Sie auf dem Mac damit erledigen",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-6z",
+        "value": "Atreum auf dem Mac ausprobieren",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "headline at 52px"
+          }
+        ]
+      },
+      {
+        "id": "copy-70",
+        "value": "der Aufgaben in einer Kanzlei sind Routine. Ohne Sekretariat bleibt diese Arbeit bei Ihnen",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 36px"
+          }
+        ]
+      },
+      {
+        "id": "copy-71",
+        "value": "Atreum bereitet vor Sie machen Anwaltsarbeit",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 36px"
+          }
+        ]
+      },
+      {
+        "id": "copy-72",
+        "value": "Privatsphäre und Sicherheit an erster Stelle",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 36px"
+          }
+        ]
+      },
+      {
+        "id": "copy-73",
+        "value": "Was noch kommt",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 36px"
+          }
+        ]
+      },
+      {
+        "id": "copy-74",
+        "value": "Hallo Katrin Mittwoch, 4. November",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 32px"
+          }
+        ]
+      },
+      {
+        "id": "copy-75",
+        "value": "Anfragen",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 28px"
+          }
+        ]
+      },
+      {
+        "id": "copy-76",
+        "value": "Atreum",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "headline at 26px"
+          }
+        ]
+      },
+      {
+        "id": "copy-77",
+        "value": "Krüger ./. Nordlicht Versand GmbH",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/kanzleisoftware-mac/",
+            "where": "headline at 26px"
+          }
+        ]
+      }
+    ],
+    "buttons": [
+      {
+        "id": "copy-78",
+        "value": "Beta anfragen",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "button label",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "id": "copy-79",
+        "value": "Zum Inhalt springen",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "button label",
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "body": [
+      {
+        "id": "copy-7a",
+        "value": "Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7b",
+        "value": "Klagefrist Kündigungs­schutzklage (§ 4 KSchG)",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7c",
+        "value": "KIKlageentwurf liegt in der Akte, noch nicht eingereicht.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7d",
+        "value": "Gegenseite: Annahme des Vergleichsangebots",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7e",
+        "value": "KIAngebot gilt laut Schreiben bis 12.11.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7f",
+        "value": "KIBietet 19.500 € Abfindung und ein gutes Zeugnis an.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7g",
+        "value": "KIFragt, ob er die Abmahnung unterschreiben muss.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7h",
+        "value": "Sie ordnen Mail, beA-Nachrichten und Papierpost von Hand der Akte zu.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7i",
+        "value": "Sie tippen Anfragen ab und legen Akten selbst an.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7j",
+        "value": "Sie tippen Fristen aus Schreiben ins Fristenbuch ab.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7k",
+        "value": "Sie schreiben ähnliche Antworten immer wieder neu.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-7l",
+        "value": "Was gilt, entscheiden Sie. So läuft eine Anfrage durch Atreum.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://atreum.de/",
+            "where": "paragraph"
+          }
+        ]
+      }
+    ]
+  },
+  "voice": [
+    {
+      "id": "voice-7z",
+      "value": {
+        "trait": "Human-in-command",
+        "description": "Draws a strict line between AI preparation and the lawyer's final legal judgment.",
+        "quotes": [
+          {
+            "text": "Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereitet vor, Sie entscheiden.",
+            "page": "https://atreum.de/"
+          },
+          {
+            "text": "Atreum bereitet vor Sie machen Anwaltsarbeit",
+            "page": "https://atreum.de/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "quote: “Anfragen, Akten, Mail und Fristen für Einzel- und Kleinkanzleien. Die KI bereit…”"
+        },
+        {
+          "page": "https://atreum.de/",
+          "where": "quote: “Atreum bereitet vor Sie machen Anwaltsarbeit”"
+        }
+      ]
+    },
+    {
+      "id": "voice-80",
+      "value": {
+        "trait": "Matter-of-fact and direct",
+        "description": "States technical realities and operational friction plainly, naming specific tools and workarounds without hype.",
+        "quotes": [
+          {
+            "text": "Atreum ist Kanzleisoftware für Einzel- und Kleinkanzleien. Sie läuft im Browser, auf dem Mac ohne Windows, Parallels oder Installation.",
+            "page": "https://atreum.de/kanzleisoftware-mac/"
+          },
+          {
+            "text": "Atreum läuft im Browser, auch in Safari",
+            "page": "https://atreum.de/kanzleisoftware-mac/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "quote: “Atreum ist Kanzleisoftware für Einzel- und Kleinkanzleien. Sie läuft im Browser…”"
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "quote: “Atreum läuft im Browser, auch in Safari”"
+        }
+      ]
+    },
+    {
+      "id": "voice-81",
+      "value": {
+        "trait": "Grounded in legal routine",
+        "description": "Speaks the exact operational language of German solo and small-firm lawyers, citing real workflows like beA, Papierpost, and severance terms.",
+        "quotes": [
+          {
+            "text": "Sie ordnen Mail, beA-Nachrichten und Papierpost von Hand der Akte zu.",
+            "page": "https://atreum.de/"
+          },
+          {
+            "text": "der Aufgaben in einer Kanzlei sind Routine. Ohne Sekretariat bleibt diese Arbeit bei Ihnen",
+            "page": "https://atreum.de/"
+          }
+        ]
+      },
+      "role": "voice trait",
+      "source": "observed",
+      "confidence": 0.75,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "quote: “Sie ordnen Mail, beA-Nachrichten und Papierpost von Hand der Akte zu.”"
+        },
+        {
+          "page": "https://atreum.de/",
+          "where": "quote: “der Aufgaben in einer Kanzlei sind Routine. Ohne Sekretariat bleibt diese Arbei…”"
+        }
+      ]
+    }
+  ],
+  "imagery": {
+    "id": "imagery-82",
+    "value": {
+      "summary": "Imagery relies on crisp, high-fidelity product UI mockups populated with realistic German legal case data rather than illustrations or stock photography. When photography appears, it frames the browser-based interface on a MacBook in a muted, neutral-toned workspace with soft natural lighting.",
+      "attributes": [
+        "High-fidelity UI mockups",
+        "Realistic German case data",
+        "Muted workspace photography",
+        "No illustrations",
+        "Calm and utilitarian"
+      ]
+    },
+    "role": "imagery style",
+    "source": "observed",
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "page": "https://atreum.de/",
+        "where": "screenshot + key images"
+      },
+      {
+        "page": "https://atreum.de/kanzleisoftware-mac/",
+        "where": "screenshot + key images"
+      }
+    ]
+  },
+  "signatureMoves": [
+    {
+      "id": "move-83",
+      "value": {
+        "title": "Editorial serif meets utilitarian sans",
+        "description": "Pairs oversized, tightly tracked Zodiak display headlines (96px/500, -0.02em tracking) with Satoshi sans-serif for all body copy, controls, and dense interface text (14px/400)."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-84",
+      "value": {
+        "title": "Deep navy hero bridged by the product UI",
+        "description": "Anchors the homepage in a solid #1F3054 navy top section and transitions into the #FFFFFF body by overlapping a framed application window whose left sidebar repeats the same #1F3054 navy."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-85",
+      "value": {
+        "title": "Understated inline KI provenance labels",
+        "description": "Signals AI-generated case summaries and deadline suggestions with plain, small-scale KI prefixes inside the Satoshi UI copy instead of sparkle icons or neon gradients."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-86",
+      "value": {
+        "title": "Crisp surface-aware 6px buttons",
+        "description": "Restricts primary calls to action to a clean 6px corner radius that flips between #FFFFFF with #1A2F52 text on dark navy backgrounds and #2F4C8F with #F4F7FC text on light #F5F6F8 surfaces."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "screenshots and measured tokens"
+        },
+        {
+          "page": "https://atreum.de/kanzleisoftware-mac/",
+          "where": "screenshots and measured tokens"
+        }
+      ]
+    }
+  ],
+  "guidelineRules": [],
+  "conflicts": [
+    {
+      "id": "q-87",
+      "topic": "shape",
+      "question": "Corners come in 4 sizes (4, 6, 8, 10px plus pills). Which radius is the rule for cards and inputs?",
+      "related": [],
+      "evidence": []
+    },
+    {
+      "id": "q-88",
+      "topic": "colour",
+      "question": "Main buttons are filled #2F4C8F, while the most-used brand colour is #1F3054. Which one signals “act here”?",
+      "observed": "#2F4C8F #1F3054",
+      "related": [
+        "button-6p",
+        "color-5m"
+      ],
+      "evidence": [
+        {
+          "page": "https://atreum.de/",
+          "where": "button \"Beta anfragen\"",
+          "count": 3
+        },
+        {
+          "page": "https://atreum.de/",
+          "where": "section background, gradient on section, div background",
+          "count": 9,
+          "share": 0.2242434508248261
+        }
+      ]
+    }
+  ]
+}

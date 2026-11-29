@@ -2,7 +2,7 @@
 	import type { View } from '#lib/studio.ts';
 	import type { ShownMessage } from '#lib/studio.ts';
 	import ConfirmCard from './ConfirmCard.svelte';
-	import { blocks, type Run } from './text.ts';
+	import { blocks, ownWords, type Run } from './text.ts';
 	import ToolLine from './ToolLine.svelte';
 	import type { Known } from './tool-lines.ts';
 
@@ -60,7 +60,7 @@
 		<div class="grid max-w-[85%] justify-items-end gap-0.5">
 			<p class="sr-only">You{time ? ` at ${time}` : ''}:</p>
 			<p class="rounded-lg bg-primary px-3 py-2 text-sm break-words whitespace-pre-wrap text-primary-foreground">
-				{message.text}
+				{ownWords(message.text)}
 			</p>
 		</div>
 	</li>

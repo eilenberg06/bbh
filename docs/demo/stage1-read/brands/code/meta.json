@@ -1,0 +1,18 @@
+{
+  "id": "code",
+  "slug": "code",
+  "name": "CODE",
+  "formerSlugs": [],
+  "createdBy": "test-admin",
+  "createdAt": "2026-11-29T11:33:25.356Z",
+  "members": [
+    {
+      "accountId": "test-admin",
+      "addedAt": "2026-11-29T11:33:25.356Z"
+    }
+  ],
+  "mcp": {
+    "edit": "k_Q6q1A-GhLohEBhUA2kdkEBLEnbijU4",
+    "build": "7WGXy7gTWR-SywBXTa1dOXYueYu9T_9M"
+  }
+}

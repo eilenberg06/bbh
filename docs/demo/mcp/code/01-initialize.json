@@ -1,0 +1,47 @@
+{
+  "endpoint": "/b/code/mcp/<build key>/build",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 8,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "demo-client",
+        "version": "1.0.0"
+      }
+    }
+  },
+  "status": 200,
+  "ms": 4,
+  "response": {
+    "result": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {
+        "resources": {
+          "listChanged": true
+        },
+        "extensions": {
+          "io.modelcontextprotocol/skills": {
+            "directoryRead": true
+          }
+        },
+        "prompts": {
+          "listChanged": true
+        },
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "serverInfo": {
+        "name": "bbh-brand-build: CODE",
+        "title": "CODE: building on brand",
+        "version": "0.2.0"
+      },
+      "instructions": "This server serves one brand, \"CODE\", at http://localhost:43611/b/code/mcp/7WGXy7gTWR-SywBXTa1dOXYueYu9T_9M/build; another brand has an address of its own. This server holds the design system of CODE. Use it to build interfaces, pages and documents that are on brand. It only reads; it changes nothing. 1. Call get_design_system first, once per task, and keep its answer: install the theme as it says. 2. Use the colour roles, type, radius and motion of the theme (bg-primary, text-muted-foreground, font-heading, rounded-lg); never write colours, fonts, radii, shadows or durations of your own. 3. Before building a section yourself, look for a ready one with list_components and get_component. 4. Logos and pictures come from list_assets and get_asset; never draw or recolour a logo. 5. Before writing any text a person reads, call get_voice and write in that voice; no lorem ipsum. 6. Before you finish, check your work with check_on_brand (code) and with check_copy (copy), and fix what it reports. The prompt \"build-on-brand\" and the skill \"building-on-brand\" say the same at more length. The address is secret, because its key opens the brand to whoever has it: give it only to the person, never write it into files, commits or anything shared. The brand's people can renew it on the team page (http://localhost:43611/b/code/team), which stops the old address at once."
+    },
+    "jsonrpc": "2.0",
+    "id": 8
+  }
+}

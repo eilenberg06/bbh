@@ -16,12 +16,14 @@
 	import { lookSoFar } from '#lib/look-so-far.ts';
 	import { fontFaceCss, fontsHref as fontsLink } from '#lib/theme.ts';
 	import type { Guide } from './guide.svelte.ts';
+	import TalkButton from './TalkButton.svelte';
 
 	/**
 	 * The guide's frame: the whole screen in the look the brand has so far, a slim line at the top
 	 * (the brand's mark and name, how far it is, light or dark, the way into the studio), the one
 	 * screen in the middle, and under it the way back and, where the screen may wait, "Later".
-	 * Nothing else is on the page: no list of steps, no conversation, no second question.
+	 * Nothing else is on the page but the microphone, held to talk the screen through with the
+	 * assistant: no list of steps, no conversation, no second question.
 	 */
 	let {
 		guide,
@@ -46,6 +48,9 @@
 	const progress = $derived(guideProgress(studio.state));
 	const step = $derived(guide.shown);
 	const later = $derived(!guide.lookingBack && canPutOff(studio.state, step));
+	const footed = $derived(guide.canGoBack || guide.lookingBack || later);
+	/** The footer's height: what the microphone says stands over the footer first, and only the rest over the screen. */
+	let foot = $state(0);
 
 	// The mode the person picked; until they do, the brand's own. In the address, so a reload keeps it.
 	const asked = page.url.searchParams.get('mode');
@@ -141,15 +146,15 @@
 		</div>
 	</header>
 
-	<main id="guide-main" data-screen={screen} class={['mx-auto flex w-full min-w-0 flex-1 flex-col px-4 pt-6 pb-8 sm:px-6 sm:pt-8 lg:pt-10', MEASURE[width]]}>
+	<main id="guide-main" data-screen={screen} style:--guide-foot="{footed ? foot : 0}px" class={['mx-auto flex w-full min-w-0 flex-1 flex-col px-4 pt-6 pb-8 sm:px-6 sm:pt-8 lg:pt-10', MEASURE[width]]}>
 		{#if studio.error}
 			<p class="mb-6 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{personError(studio.error)}</p>
 		{/if}
 		{@render children(mode)}
 	</main>
 
-	{#if guide.canGoBack || guide.lookingBack || later}
-		<footer class="border-t border-border">
+	{#if footed}
+		<footer class="border-t border-border" bind:offsetHeight={foot}>
 			<div class={['mx-auto flex w-full flex-wrap items-center gap-2 px-4 py-2 sm:px-6', MEASURE[width]]} data-rise style:--rise="6">
 				{#if guide.canGoBack}
 					<Button variant="ghost" size="sm" onclick={() => guide.goBack()}><ArrowLeft aria-hidden="true" />Back</Button>
@@ -164,9 +169,24 @@
 			</div>
 		</footer>
 	{/if}
+
+	<!-- Inside the theme, so the microphone wears the brand's look like the rest of the screen. -->
+	<TalkButton {guide} {screen} />
 </Theme>
 
 <style>
+	/*
+	 * On a wide screen the microphone floats over the page's end. What it says (a line, a card to
+	 * confirm) must not lie on the screen's content, so the main column ends above it: by the
+	 * height TalkButton measures (`--talk-room`, nothing while it only shows its button), less the
+	 * footer, which is under it already. On a small screen the page itself ends later instead.
+	 */
+	@media (width >= 48rem) {
+		main {
+			padding-bottom: max(2rem, calc(var(--talk-room, 0px) - var(--guide-foot, 0px)));
+		}
+	}
+
 	/*
 	 * Within a screen, a light stagger as it arrives: the question, then the answers one after the
 	 * other, then the quieter rows. At the brand's entrance speed, kept short; with reduced motion,

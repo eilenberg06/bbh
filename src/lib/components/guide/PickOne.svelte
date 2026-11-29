@@ -311,8 +311,9 @@
 
 		{#if fresh && !asking}<p class="sr-only" role="status">New options are on the table.</p>{/if}
 
+		<!-- On a small screen the button sticks to the bottom, above the microphone's bar where there is one (`--talk-room`, TalkButton). -->
 		<div
-			class="flex flex-wrap items-center gap-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-background/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur-sm"
+			class="flex flex-wrap items-center gap-3 max-md:sticky max-md:bottom-[var(--talk-room,0px)] max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-border max-md:bg-background/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur-sm"
 			data-rise
 			style:--rise={entries.length + 1}
 		>

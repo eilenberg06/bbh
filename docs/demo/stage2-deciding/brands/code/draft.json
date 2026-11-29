@@ -1,0 +1,1363 @@
+{
+  "name": "CODE",
+  "idea": "Bachelor’s in Software Engineering, Digital Design & Innovation, and Business Management & Entrepreneurship ✔️ Practice-oriented ✔️ Flexible ✔️ Find out more!",
+  "material": "Adopted from: code.berlin.",
+  "path": "existing",
+  "createdAt": "2026-11-29T11:36:03.240Z",
+  "strategy": {
+    "purpose": "CODE exists to rethink higher education by building an alternative university where students follow their curiosity, work on real projects, and develop resilience, adaptability, and innovation in a rapidly changing world.",
+    "mission": "CODE is a private university of applied sciences in Berlin that offers Bachelor's and Master's programs in Software Engineering, Digital Design & Innovation, and Business Management & Entrepreneurship for ambitious people aiming to become software engineers, designers, and entrepreneurs. It teaches through self-directed learning guided by professors as mentors and real-world personal or company projects.",
+    "audience": "Ambitious people who want to become software engineers, designers, and entrepreneurs and are ready to rethink education by following their curiosity on real-world projects within an international student community.",
+    "positioning": "For aspiring software engineers, designers, and entrepreneurs, CODE is a private Berlin university of applied sciences with a radically different learning concept built on flexible, evolving curricula, self-directed project work with professors as mentors, and close ties to Berlin's tech ecosystem and over 50 corporate and startup partners.",
+    "personality": [
+      "ambitious",
+      "unconventional",
+      "pragmatic",
+      "welcoming"
+    ],
+    "vision": "A higher education in which every student learns by building real things, guided by curiosity instead of a fixed curriculum, and leaves ready to shape the digital world.",
+    "competitors": [
+      {
+        "name": "TU Berlin",
+        "colors": "red",
+        "note": "Large public university, lecture- and exam-based"
+      },
+      {
+        "name": "ESMT Berlin",
+        "colors": "blue",
+        "note": "Private business school, classic management education"
+      },
+      {
+        "name": "42 Berlin",
+        "colors": "black and white",
+        "note": "Tuition-free, peer-to-peer coding school without degrees"
+      }
+    ]
+  },
+  "candidates": [],
+  "options": {
+    "colors": [
+      {
+        "label": "A",
+        "title": "Yellow-green on white",
+        "reason": "Keeps yellow-green #C9FE6E as the brand colour (the buttons of code.berlin, named the brand colour in the site's stylesheet and 1% of the screen on code.berlin). The page is white #FFFFFF with near-black #000000 text. Violet #8170EF is the further colour. Dark mode is built on the brand's own near-black #000000 with white #FFFFFF text. Main buttons are filled #C9FE6E, while the most-used brand colour is #8170EF. Which one signals “act here”?",
+        "value": {
+          "recipe": {
+            "anchor": "#C9FE6E",
+            "harmony": "complementary",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(1 0 0)",
+            "foreground": "oklch(0 0 0)",
+            "card": "oklch(0.967 0 0)",
+            "card-foreground": "oklch(0 0 0)",
+            "popover": "oklch(0.967 0 0)",
+            "popover-foreground": "oklch(0 0 0)",
+            "primary": "oklch(0.932 0.181 126.588)",
+            "primary-foreground": "oklch(0 0 0)",
+            "secondary": "oklch(0.91 0 0)",
+            "secondary-foreground": "oklch(0 0 0)",
+            "muted": "oklch(0.97 0.003 126.588)",
+            "muted-foreground": "oklch(0.387 0 0)",
+            "accent": "oklch(0.955 0.022 285.873)",
+            "accent-foreground": "oklch(0.549 0.184 285.873)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.91 0 0)",
+            "input": "oklch(0.645 0 0)",
+            "ring": "oklch(0.63 0.15 126.588)",
+            "chart-1": "oklch(0.932 0.181 126.588)",
+            "chart-2": "oklch(0.624 0.184 285.873)",
+            "chart-3": "oklch(0.712 0.181 126.588)",
+            "chart-4": "oklch(0.404 0.184 285.873)",
+            "chart-5": "oklch(0.85 0.181 126.588)"
+          },
+          "dark": {
+            "background": "oklch(0 0 0)",
+            "foreground": "oklch(1 0 0)",
+            "card": "oklch(0.05 0.007 126.588)",
+            "card-foreground": "oklch(1 0 0)",
+            "popover": "oklch(0.05 0.007 126.588)",
+            "popover-foreground": "oklch(1 0 0)",
+            "primary": "oklch(0.932 0.181 126.588)",
+            "primary-foreground": "oklch(0 0 0)",
+            "secondary": "oklch(0.1 0.007 126.588)",
+            "secondary-foreground": "oklch(1 0 0)",
+            "muted": "oklch(0.1 0.007 126.588)",
+            "muted-foreground": "oklch(0.72 0.009 126.588)",
+            "accent": "oklch(0.07 0.045 285.873)",
+            "accent-foreground": "oklch(0.624 0.184 285.873)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.13 0.007 126.588)",
+            "input": "oklch(0.465 0.007 126.588)",
+            "ring": "oklch(0.6 0.15 126.588)",
+            "chart-1": "oklch(0.932 0.181 126.588)",
+            "chart-2": "oklch(0.624 0.184 285.873)",
+            "chart-3": "oklch(0.712 0.181 126.588)",
+            "chart-4": "oklch(0.484 0.184 285.873)",
+            "chart-5": "oklch(0.85 0.181 126.588)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 19.09,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 19.09,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 17.88,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 16.05,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 8.9,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 9.73,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 4.54,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 17.88,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 20.54,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 8.33,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 8.51,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 5.46,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 7.35,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 7.35,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened #8170EF for the text on the accent in light mode (#6C59D5) so it is readable.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        },
+        "origin": {
+          "from": "captured",
+          "sources": [
+            "website-6781190c"
+          ],
+          "confidence": 0.6,
+          "note": "brand colour #C9FE6E (the buttons of code.berlin, named the brand colour in the site's stylesheet and 1% of the screen on code.berlin); page #FFFFFF; text #000000; further colours #8170EF; read as complementary, neutral greys"
+        }
+      },
+      {
+        "label": "B",
+        "title": "With #8170EF",
+        "reason": "Main buttons are filled #C9FE6E, while the most-used brand colour is #8170EF. Which one signals “act here”? This takes violet #8170EF as the brand colour instead (1% of the screen on code.berlin).",
+        "value": {
+          "recipe": {
+            "anchor": "#8170EF",
+            "harmony": "complementary",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(1 0 0)",
+            "foreground": "oklch(0 0 0)",
+            "card": "oklch(0.967 0 0)",
+            "card-foreground": "oklch(0 0 0)",
+            "popover": "oklch(0.967 0 0)",
+            "popover-foreground": "oklch(0 0 0)",
+            "primary": "oklch(0.624 0.184 285.873)",
+            "primary-foreground": "oklch(0.16 0.03 285.873)",
+            "secondary": "oklch(0.91 0 0)",
+            "secondary-foreground": "oklch(0 0 0)",
+            "muted": "oklch(0.97 0.003 285.873)",
+            "muted-foreground": "oklch(0.387 0 0)",
+            "accent": "oklch(0.955 0.045 126.588)",
+            "accent-foreground": "oklch(0.527 0.135 126.588)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.91 0 0)",
+            "input": "oklch(0.645 0 0)",
+            "ring": "oklch(0.65 0.15 285.873)",
+            "chart-1": "oklch(0.624 0.184 285.873)",
+            "chart-2": "oklch(0.932 0.181 126.588)",
+            "chart-3": "oklch(0.404 0.184 285.873)",
+            "chart-4": "oklch(0.712 0.181 126.588)",
+            "chart-5": "oklch(0.774 0.12 285.873)"
+          },
+          "dark": {
+            "background": "oklch(0 0 0)",
+            "foreground": "oklch(1 0 0)",
+            "card": "oklch(0.05 0.007 285.873)",
+            "card-foreground": "oklch(1 0 0)",
+            "popover": "oklch(0.05 0.007 285.873)",
+            "popover-foreground": "oklch(1 0 0)",
+            "primary": "oklch(0.624 0.184 285.873)",
+            "primary-foreground": "oklch(0 0 0)",
+            "secondary": "oklch(0.1 0.007 285.873)",
+            "secondary-foreground": "oklch(1 0 0)",
+            "muted": "oklch(0.1 0.007 285.873)",
+            "muted-foreground": "oklch(0.72 0.009 285.873)",
+            "accent": "oklch(0.07 0.032 126.588)",
+            "accent-foreground": "oklch(0.932 0.181 126.588)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.13 0.007 285.873)",
+            "input": "oklch(0.465 0.007 285.873)",
+            "ring": "oklch(0.6 0.15 285.873)",
+            "chart-1": "oklch(0.624 0.184 285.873)",
+            "chart-2": "oklch(0.932 0.181 126.588)",
+            "chart-3": "oklch(0.484 0.184 285.873)",
+            "chart-4": "oklch(0.712 0.181 126.588)",
+            "chart-5": "oklch(0.774 0.12 285.873)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 19.09,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 19.09,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 5.1,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 16.05,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 8.94,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 9.73,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 4.55,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 21,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 20.99,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 20.99,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 5.49,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 20.6,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 8.31,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 8.46,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 17.73,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 7.35,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 7.35,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened #C9FE6E for the text on the accent in light mode (#567800) so it is readable.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        },
+        "origin": {
+          "from": "captured",
+          "sources": [
+            "website-6781190c"
+          ],
+          "confidence": 0.6,
+          "note": "With #8170EF: brand colour #C9FE6E (the buttons of code.berlin, named the brand colour in the site's stylesheet and 1% of the screen on code.berlin); page #FFFFFF; text #000000; further colours #8170EF; read as complementary, neutral greys"
+        }
+      },
+      {
+        "label": "C",
+        "title": "Computed from #C9FE6E",
+        "reason": "The whole palette worked out from yellow-green #C9FE6E with a complementary harmony and neutral greys, the way a new brand's colours are made: the brand colour stays, page, text and surfaces are the system's own.",
+        "value": {
+          "recipe": {
+            "anchor": "#C9FE6E",
+            "harmony": "complementary",
+            "neutral": "neutral",
+            "distance": "between"
+          },
+          "light": {
+            "background": "oklch(1 0 0)",
+            "foreground": "oklch(0.145 0.005 126.588)",
+            "card": "oklch(1 0 0)",
+            "card-foreground": "oklch(0.145 0.005 126.588)",
+            "popover": "oklch(1 0 0)",
+            "popover-foreground": "oklch(0.145 0.005 126.588)",
+            "primary": "oklch(0.932 0.181 126.588)",
+            "primary-foreground": "oklch(0.16 0.03 126.588)",
+            "secondary": "oklch(0.955 0.02 126.588)",
+            "secondary-foreground": "oklch(0.26 0.06 126.588)",
+            "muted": "oklch(0.965 0.003 126.588)",
+            "muted-foreground": "oklch(0.5 0.012 126.588)",
+            "accent": "oklch(0.955 0.027 306.588)",
+            "accent-foreground": "oklch(0.26 0.07 306.588)",
+            "destructive": "oklch(0.577 0.235 27.325)",
+            "border": "oklch(0.92 0.004 126.588)",
+            "input": "oklch(0.665 0.004 126.588)",
+            "ring": "oklch(0.63 0.15 126.588)",
+            "chart-1": "oklch(0.82 0.181 126.588)",
+            "chart-2": "oklch(0.72 0.181 306.588)",
+            "chart-3": "oklch(0.8 0.181 126.588)",
+            "chart-4": "oklch(0.52 0.181 306.588)",
+            "chart-5": "oklch(0.42 0.107 126.588)"
+          },
+          "dark": {
+            "background": "oklch(0.145 0.005 126.588)",
+            "foreground": "oklch(0.985 0.002 126.588)",
+            "card": "oklch(0.205 0.006 126.588)",
+            "card-foreground": "oklch(0.985 0.002 126.588)",
+            "popover": "oklch(0.205 0.006 126.588)",
+            "popover-foreground": "oklch(0.985 0.002 126.588)",
+            "primary": "oklch(0.932 0.181 126.588)",
+            "primary-foreground": "oklch(0.16 0.03 126.588)",
+            "secondary": "oklch(0.285 0.02 126.588)",
+            "secondary-foreground": "oklch(0.96 0.02 126.588)",
+            "muted": "oklch(0.269 0.007 126.588)",
+            "muted-foreground": "oklch(0.708 0.009 126.588)",
+            "accent": "oklch(0.285 0.036 306.588)",
+            "accent-foreground": "oklch(0.96 0.023 306.588)",
+            "destructive": "oklch(0.704 0.187 22.216)",
+            "border": "oklch(0.3 0.008 126.588)",
+            "input": "oklch(0.505 0.009 126.588)",
+            "ring": "oklch(0.6 0.15 126.588)",
+            "chart-1": "oklch(0.87 0.181 126.588)",
+            "chart-2": "oklch(0.77 0.15 306.588)",
+            "chart-3": "oklch(0.85 0.181 126.588)",
+            "chart-4": "oklch(0.57 0.181 306.588)",
+            "chart-5": "oklch(0.47 0.12 126.588)"
+          },
+          "checks": [
+            {
+              "mode": "light",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 19.81,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 19.81,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 19.81,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 16.43,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 13.53,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.39,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 5.95,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 13.88,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "light",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 4.9,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "foreground",
+              "on": "background",
+              "ratio": 18.97,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "card-foreground",
+              "on": "card",
+              "ratio": 17.1,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "popover-foreground",
+              "on": "popover",
+              "ratio": 17.1,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "primary-foreground",
+              "on": "primary",
+              "ratio": 16.43,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "secondary-foreground",
+              "on": "secondary",
+              "ratio": 12.82,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "muted",
+              "ratio": 5.83,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "muted-foreground",
+              "on": "background",
+              "ratio": 7.66,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "accent-foreground",
+              "on": "accent",
+              "ratio": 12.87,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "background",
+              "on": "destructive",
+              "ratio": 6.93,
+              "pass": true
+            },
+            {
+              "mode": "dark",
+              "text": "destructive",
+              "on": "background",
+              "ratio": 6.93,
+              "pass": true
+            }
+          ],
+          "adjusted": [
+            "Darkened the focus ring in light mode so it stands out (3 to 1) from the page and cards.",
+            "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+            "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+          ]
+        }
+      }
+    ],
+    "fonts": [
+      {
+        "label": "A",
+        "title": "Geist",
+        "reason": "One reduced family for everything, close to how the site works today, with a more technical cut.",
+        "value": {
+          "id": "minimal",
+          "character": "modern",
+          "heading": {
+            "family": "Geist",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "body": {
+            "family": "Geist",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "Geist Mono",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "modern",
+            "minimal"
+          ],
+          "note": "One family for everything. Very reduced."
+        }
+      },
+      {
+        "label": "B",
+        "title": "Sora",
+        "reason": "Geometric, self-assured headings for a university that wants to sound like a start-up.",
+        "value": {
+          "id": "launch",
+          "character": "modern",
+          "heading": {
+            "family": "Sora",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "body": {
+            "family": "Public Sans",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "Fira Code",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "modern",
+            "confident"
+          ],
+          "note": "Geometric and self-assured."
+        }
+      },
+      {
+        "label": "C",
+        "title": "Bricolage Grotesque",
+        "reason": "Idiosyncratic headings that show the unconventional side of the learning concept.",
+        "value": {
+          "id": "studio",
+          "character": "bold",
+          "heading": {
+            "family": "Bricolage Grotesque",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "body": {
+            "family": "Figtree",
+            "weights": [
+              400,
+              500,
+              600,
+              700
+            ],
+            "fallback": "ui-sans-serif, system-ui, sans-serif"
+          },
+          "mono": {
+            "family": "Fira Code",
+            "weights": [
+              400,
+              500
+            ],
+            "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+          },
+          "moods": [
+            "creative",
+            "distinctive"
+          ],
+          "note": "Idiosyncratic headings with ink traps."
+        }
+      }
+    ]
+  },
+  "chosen": {
+    "fonts": {
+      "id": "captured",
+      "character": "modern",
+      "heading": {
+        "family": "DM Sans",
+        "weights": [
+          300,
+          400,
+          500,
+          600,
+          700
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "source": "google"
+      },
+      "body": {
+        "family": "DM Sans",
+        "weights": [
+          300,
+          400,
+          500,
+          600,
+          700
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif",
+        "source": "google"
+      },
+      "mono": {
+        "family": "DM Mono",
+        "weights": [
+          300,
+          400,
+          500
+        ],
+        "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        "source": "google"
+      },
+      "moods": [],
+      "note": "Measured: DM Sans for everything (88% of the text)."
+    },
+    "roundness": {
+      "id": "captured",
+      "title": "Small corners, 3 px",
+      "note": "Measured: cards 4 px, buttons 2 px, secondary buttons 0 px, other parts 5 px.",
+      "radius": "0.175rem"
+    },
+    "surface": {
+      "id": "captured",
+      "title": "Flat, 1 px lines",
+      "note": "Measured: no shadows, 1 px lines.",
+      "borderWidth": "1px",
+      "shadow": {
+        "sm": "0 0 #0000",
+        "md": "0 0 #0000",
+        "lg": "0 0 #0000"
+      }
+    },
+    "voice": {
+      "traits": [
+        {
+          "trait": "Direct",
+          "description": "Addresses the reader as you with short questions and plain invitations to take the next step. Stops short of pushy sales pressure."
+        },
+        {
+          "trait": "Challenging",
+          "description": "Positions CODE openly against conventional higher education using decisive phrasing like radically different and rethink education. Does not name or mock specific traditional universities."
+        },
+        {
+          "trait": "Concrete",
+          "description": "Backs up institutional claims with specific numbers, tangible deliverables, and plain descriptions instead of abstract academic jargon. Avoids vague superlatives without proof."
+        },
+        {
+          "trait": "Ambitious",
+          "description": "Speaks to prospective students as builders, founders, and digital pioneers shaping the future, while keeping the tone warm and approachable rather than elitist."
+        }
+      ],
+      "samples": {
+        "headline": "The university for the digital pioneers of tomorrow",
+        "body": "At CODE, you’re a digital pioneer who shapes the future with every project. Our campus is your playground, set in an ecosystem of innovative entrepreneurs and creative minds.",
+        "button": "Apply now"
+      }
+    },
+    "imagery": {
+      "summary": "Candid, documentary-style photography captures students and professionals mid-conversation in casual Berlin campus spaces with natural lighting and shallow depth of field. These unposed photos are contrasted with bright, heavily pixelated or motion-blurred digital gradients in neon green, magenta, purple, and orange used as abstract textures and edge framing.",
+      "attributes": [
+        "Candid campus photography",
+        "Shallow depth of field",
+        "Pixelated neon gradients",
+        "Motion-blurred color fields",
+        "Natural indoor lighting",
+        "Geometric gradient icons"
+      ]
+    },
+    "logo": 1,
+    "values": [
+      {
+        "value": "Self-direction",
+        "meaning": "Students take ownership of their own learning, choosing their focus each semester while professors act as mentors rather than lecturers.",
+        "keywords": [
+          "autonomous",
+          "trusting",
+          "open",
+          "adult"
+        ]
+      },
+      {
+        "value": "Real-world practice",
+        "meaning": "Education centers on building tangible personal or company projects that connect theory directly to practical application.",
+        "keywords": [
+          "hands-on",
+          "concrete",
+          "pragmatic",
+          "applied"
+        ]
+      },
+      {
+        "value": "Curiosity",
+        "meaning": "Students are encouraged to explore topics across disciplines, take modules from other programs, and think outside conventional boundaries.",
+        "keywords": [
+          "inquisitive",
+          "playful",
+          "exploratory",
+          "cross-disciplinary"
+        ]
+      },
+      {
+        "value": "Entrepreneurial drive",
+        "meaning": "The university treats students as future founders and digital pioneers who actively shape the future within Berlin's startup ecosystem.",
+        "keywords": [
+          "bold",
+          "ambitious",
+          "forward-looking",
+          "driven"
+        ]
+      },
+      {
+        "value": "Supportive community",
+        "meaning": "Ambition is paired with mutual support among peers and mentors in a network and campus environment meant to feel welcoming.",
+        "keywords": [
+          "warm",
+          "collaborative",
+          "collegial",
+          "grounded"
+        ]
+      },
+      {
+        "value": "Radical rethinking",
+        "meaning": "CODE deliberately breaks with conventional university models to build an educational concept that did not previously exist.",
+        "keywords": [
+          "unconventional",
+          "challenging",
+          "direct",
+          "rebellious"
+        ]
+      }
+    ],
+    "motion": {
+      "id": "captured",
+      "title": "500 ms, easing in and out",
+      "note": "Measured: 500 ms, easing in and out. Entrances take 300 ms.",
+      "duration": "500ms",
+      "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "entrance": {
+        "duration": "300ms",
+        "easing": "cubic-bezier(0.42, 0, 0.58, 1)"
+      }
+    },
+    "colors": {
+      "recipe": {
+        "anchor": "#C9FE6E",
+        "harmony": "complementary",
+        "neutral": "neutral",
+        "distance": "between"
+      },
+      "light": {
+        "background": "oklch(1 0 0)",
+        "foreground": "oklch(0 0 0)",
+        "card": "oklch(0.967 0 0)",
+        "card-foreground": "oklch(0 0 0)",
+        "popover": "oklch(0.967 0 0)",
+        "popover-foreground": "oklch(0 0 0)",
+        "primary": "oklch(0.932 0.181 126.588)",
+        "primary-foreground": "oklch(0 0 0)",
+        "secondary": "oklch(0.91 0 0)",
+        "secondary-foreground": "oklch(0 0 0)",
+        "muted": "oklch(0.97 0.003 126.588)",
+        "muted-foreground": "oklch(0.387 0 0)",
+        "accent": "oklch(0.955 0.022 285.873)",
+        "accent-foreground": "oklch(0.549 0.184 285.873)",
+        "destructive": "oklch(0.577 0.235 27.325)",
+        "border": "oklch(0.91 0 0)",
+        "input": "oklch(0.645 0 0)",
+        "ring": "oklch(0.63 0.15 126.588)",
+        "chart-1": "oklch(0.932 0.181 126.588)",
+        "chart-2": "oklch(0.624 0.184 285.873)",
+        "chart-3": "oklch(0.712 0.181 126.588)",
+        "chart-4": "oklch(0.404 0.184 285.873)",
+        "chart-5": "oklch(0.85 0.181 126.588)"
+      },
+      "dark": {
+        "background": "oklch(0 0 0)",
+        "foreground": "oklch(1 0 0)",
+        "card": "oklch(0.05 0.007 126.588)",
+        "card-foreground": "oklch(1 0 0)",
+        "popover": "oklch(0.05 0.007 126.588)",
+        "popover-foreground": "oklch(1 0 0)",
+        "primary": "oklch(0.932 0.181 126.588)",
+        "primary-foreground": "oklch(0 0 0)",
+        "secondary": "oklch(0.1 0.007 126.588)",
+        "secondary-foreground": "oklch(1 0 0)",
+        "muted": "oklch(0.1 0.007 126.588)",
+        "muted-foreground": "oklch(0.72 0.009 126.588)",
+        "accent": "oklch(0.07 0.045 285.873)",
+        "accent-foreground": "oklch(0.624 0.184 285.873)",
+        "destructive": "oklch(0.704 0.187 22.216)",
+        "border": "oklch(0.13 0.007 126.588)",
+        "input": "oklch(0.465 0.007 126.588)",
+        "ring": "oklch(0.6 0.15 126.588)",
+        "chart-1": "oklch(0.932 0.181 126.588)",
+        "chart-2": "oklch(0.624 0.184 285.873)",
+        "chart-3": "oklch(0.712 0.181 126.588)",
+        "chart-4": "oklch(0.484 0.184 285.873)",
+        "chart-5": "oklch(0.85 0.181 126.588)"
+      },
+      "checks": [
+        {
+          "mode": "light",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 21,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 19.09,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 19.09,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 17.88,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 16.05,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 8.9,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 9.73,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 4.54,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "background",
+          "on": "destructive",
+          "ratio": 4.9,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "destructive",
+          "on": "background",
+          "ratio": 4.9,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 21,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 21,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 21,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 17.88,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 20.54,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 8.33,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 8.51,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 5.46,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "background",
+          "on": "destructive",
+          "ratio": 7.35,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "destructive",
+          "on": "background",
+          "ratio": 7.35,
+          "pass": true
+        }
+      ],
+      "adjusted": [
+        "Darkened #8170EF for the text on the accent in light mode (#6C59D5) so it is readable.",
+        "Darkened the edges of fields in light mode so they can be seen (3 to 1).",
+        "Lightened the edges of fields in dark mode so they can be seen (3 to 1)."
+      ]
+    }
+  },
+  "reasons": {
+    "fonts": {
+      "title": "DM Sans",
+      "reason": "On code.berlin, DM Sans sets everything, headings and text (88% of the text, weights 300, 400, 500, 600 and 700). DM Sans is on Google Fonts, so it loads from there wherever the brand is shown, in the weights listed. DM Mono sets code."
+    },
+    "roundness": {
+      "title": "Small corners, 3 px",
+      "reason": "Measured on code.berlin: cards 4 px, buttons 2 px, secondary buttons 0 px, other parts 5 px, other parts 8 px, pill-shaped parts pill-shaped. Cards are drawn with the xl step (1.4 times the radius), so the radius is 0.175rem (2.8 px): sm 1.7 px, md 2.2 px, lg 2.8 px, xl 3.9 px. On that scale: cards 4 px as xl, buttons 2 px as md, other parts 5 px as 2xl."
+    },
+    "surface": {
+      "title": "Flat, 1 px lines",
+      "reason": "Cards on code.berlin have a 1 px border and no shadow; 2 shadow styles in all. So the surface is flat: depth comes from fills and 1 px lines. The site mixes none and soft surfaces, so the nearest presets are offered too."
+    },
+    "voice": {
+      "title": "CODE's own voice",
+      "reason": "Read from how the brand writes. The headline, body and button are the brand's own words."
+    },
+    "imagery": {
+      "title": "CODE's pictures",
+      "reason": "The model's reading of the material said nothing about its pictures. This is the reading made from the website's screenshots when it was captured."
+    },
+    "motion": {
+      "title": "500 ms, easing in and out",
+      "reason": "Hovering buttons on code.berlin moves them in 500 ms, on one curve, cubic-bezier(0.4, 0, 0.2, 1), easing in and out. Sections fade in on scroll over 300 ms. Also seen: 200, 240 and 600 ms. The site has a second rhythm of 240 ms that is as common, so both are offered."
+    },
+    "colors": {
+      "title": "Yellow-green on white",
+      "reason": "Keeps yellow-green #C9FE6E as the brand colour (the buttons of code.berlin, named the brand colour in the site's stylesheet and 1% of the screen on code.berlin). The page is white #FFFFFF with near-black #000000 text. Violet #8170EF is the further colour. Dark mode is built on the brand's own near-black #000000 with white #FFFFFF text. Main buttons are filled #C9FE6E, while the most-used brand colour is #8170EF. Which one signals “act here”?"
+    }
+  },
+  "stale": [],
+  "language": "en",
+  "origins": {
+    "strategy": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.45,
+      "note": "Stated in the material: mission and audience. Read between the lines, to confirm: purpose, positioning and personality. For example purpose: \"One day I wanted to build the university that I couldn't find for myself. TOM BACHEM, CO-FOUNDER OF CODE\"; mission: \"CODE IS A PRIVATE UNIVERSITY OF APPLIED SCIENCES WITH CLOSE TIES TO BERLIN’S TECH ECOSYSTEM. WE OFFER BACHELOR’S AND MASTER’S PROGRAMS FOR AMBITIOUS PEOPLE WHO WANT TO BECOME THE SOFTWARE ENGINEERS, DESIGNERS, AND ENTREPRENEURS OF TOMORROW.\"; audience: \"WE OFFER BACHELOR’S AND MASTER’S PROGRAMS FOR AMBITIOUS PEOPLE WHO WANT TO BECOME THE SOFTWARE ENGINEERS, DESIGNERS, AND ENTREPRENEURS OF TOMORROW.\". Written with the person: vision and competitors."
+    },
+    "fonts": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.9,
+      "note": "DM Sans for everything (88% of the text) on code.berlin"
+    },
+    "roundness": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.95,
+      "note": "cards 4 px, buttons 2 px, secondary buttons 0 px, pill-shaped parts pill-shaped on code.berlin"
+    },
+    "surface": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.67,
+      "note": "no shadows on cards on code.berlin"
+    },
+    "voice": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.45,
+      "note": "Read from how the brand writes. Traits: Direct, Challenging, Concrete, Ambitious. The headline, body and button are the brand's own words."
+    },
+    "imagery": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.45,
+      "note": "The model's reading of the material said nothing about its pictures. Read from the website's screenshots when it was captured."
+    },
+    "logo": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 0.85,
+      "note": "The logo found in code.berlin: vector, 191 by 32; made for a dark ground. 1 other logo file found."
+    },
+    "motion": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 1,
+      "note": "500 ms, cubic-bezier(0.4, 0, 0.2, 1) on code.berlin, seen on hover"
+    },
+    "colors": {
+      "from": "captured",
+      "sources": [
+        "website-6781190c"
+      ],
+      "confidence": 1,
+      "note": "brand colour #C9FE6E (the buttons of code.berlin, named the brand colour in the site's stylesheet and 1% of the screen on code.berlin); page #FFFFFF; text #000000; further colours #8170EF; read as complementary, neutral greys"
+    }
+  },
+  "accepted": [
+    "captured-unsure:strategy",
+    "colors-conflict:q-5j",
+    "capture-conflicts:q-5i",
+    "logo-contrast:light",
+    "logo-detail",
+    "type-scale",
+    "colors-conflict:q-5h",
+    "colors-links:light",
+    "logo-contrast:brand"
+  ],
+  "acceptedBy": {
+    "captured-unsure:strategy": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:36.815Z"
+    },
+    "colors-conflict:q-5j": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:36.944Z"
+    },
+    "capture-conflicts:q-5i": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:37.065Z"
+    },
+    "logo-contrast:light": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:37.188Z"
+    },
+    "logo-detail": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:37.315Z"
+    },
+    "type-scale": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:37.438Z"
+    },
+    "colors-conflict:q-5h": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:39:37.563Z"
+    },
+    "colors-links:light": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:42:01.707Z"
+    },
+    "logo-contrast:brand": {
+      "by": "person",
+      "account": "test-admin@localhost",
+      "how": "in the studio by test-admin@localhost",
+      "at": "2026-11-29T11:42:01.835Z"
+    }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "endpoint": "/b/reson8/mcp/<build key>/build",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 16,
+    "method": "tools/list",
+    "params": {}
+  },
+  "status": 200,
+  "ms": 6,
+  "response": {
+    "result": {
+      "tools": [
+        {
+          "name": "list_assets",
+          "description": "List the brand's files to build with: the logo in every version this server makes (for light and dark backgrounds, on the brand colour, one colour, favicon, app icons, social picture, link preview), and the pictures, logos and films from the brand's own material, each with its address and what it is for. Call it when a page needs the logo, an icon or a picture. Use these files as they are; never draw or recolour a logo yourself. Next: get_asset for one file's details and the code that uses it.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_asset",
+          "description": "One of the brand's files in detail: its address, type, size, what it is for, the line of HTML that uses it (img, favicon link, og:image), the command that saves it into the project, and for a small SVG the SVG itself to put inline. Call it with a name from list_assets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The file as list_assets names it, for example \"logo.svg\" or \"<source id>/images/hero.jpg\"."
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "check_on_brand",
+          "description": "Checks code you wrote against the brand and says, most important first, what is off and exactly what to write instead: colours that are not the brand's roles (hex, rgb, hsl, oklch, Tailwind palette classes like bg-blue-500, arbitrary values like bg-[#fff]) with the nearest role and how far off they are, text that cannot be read on its background, radii that are not a step of the brand's scale, shadows, durations, easing and fonts of your own, and CSS that redefines the brand's tokens. Reads Tailwind classes, inline styles in HTML and JSX, <style> blocks and CSS files (CSS, HTML, JSX, TSX, Svelte, Vue). Token utilities (bg-primary, rounded-md, shadow-sm), var(--...), currentColor and an inline copy of the logo pass. Call it on every file you created or changed before you finish, fix what it reports, and call it again until it says nothing is off brand. It changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "The file's code as it is."
+              },
+              "file": {
+                "type": "string",
+                "description": "The file name, such as PricingCard.tsx or globals.css (optional; helps tell a stylesheet from markup)."
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "check_copy",
+          "description": "Checks text a person will read (a headline, a paragraph, a button, an empty state, an email) against the brand's voice and says what breaks which trait: exclamation marks in a calm voice, hype in a modest one, words the voice or the brand's guidelines rule out, sentences much longer than the voice's samples, emoji, \"we\" where the voice speaks to \"you\", placeholder text and empty words (seamless, unlock, elevate). Call it on the copy you wrote before you finish, rewrite what it reports, and call it again. It changes nothing; it measures, without a model, so it cannot judge tone beyond these rules: read get_voice for that.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "The copy, as the person will read it. Several lines may go together, one per line."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "headline",
+                  "body",
+                  "button",
+                  "any"
+                ],
+                "description": "What the text is (optional, default any): headlines and buttons are also checked for length, each line on its own, so several labels can go in one call, one to a line."
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "list_components",
+          "description": "List the brand's ready-made components (hero, feature grid, pricing card, sign-in, footer, the logo as a component and more, where this server makes them) for React, Svelte, Vue or plain HTML, with what each is and the command that installs it. Call it before you build a section of a page yourself: a brand block is already in the brand's look and words. Without a framework it lists all four. Where a framework has no brand components here, it says so and how the theme still makes the standard shadcn components the brand's own. Next: get_component for the code of one.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "framework": {
+                "type": "string",
+                "enum": [
+                  "react",
+                  "svelte",
+                  "vue",
+                  "html"
+                ],
+                "description": "react, svelte, vue, or html for plain HTML and CSS."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_component",
+          "description": "The code of one of the brand's components for a framework, with the command that installs it, the shadcn components and packages it needs, and every file as it would be written into the project. Call it after list_components, with a name from that list. Use the code as it is (it is built on the brand's tokens); change the words only in the brand's voice. An unknown name is answered with the names there are.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The component, as list_components names it, for example \"brand-hero\"."
+              },
+              "framework": {
+                "type": "string",
+                "enum": [
+                  "react",
+                  "svelte",
+                  "vue",
+                  "html"
+                ],
+                "description": "react, svelte, vue, or html for plain HTML and CSS."
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_design_system",
+          "description": "The brand's design system in one compact answer: what the brand is, how to install its theme, every colour role in light and dark with its class name, the typefaces, radius, surface, motion, the voice in short, and the rules to build by. Call it first, once per task, before you write any UI, and keep it: everything else here goes into detail. It changes nothing. It says DRAFT while the brand is not published; then tell the person that what you build may need to follow later changes. Next: install the theme as it says, then list_components, list_assets and get_voice.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_tokens",
+          "description": "The brand's design tokens as a file in the format your project uses, made by this server's exports: css (plain CSS custom properties), scss (SCSS variables), shadcn-css (the shadcn/ui theme as CSS for globals.css (Tailwind 4)), shadcn-registry (the shadcn/ui theme as a registry item, for npx shadcn add), tailwind4 (a Tailwind 4 @theme block), tailwind3 (a Tailwind 3 preset), json (W3C design tokens (DTCG), light and dark), tokens-studio (Tokens Studio for Figma), swift (SwiftUI colours, fonts and radii), kotlin (Jetpack Compose colours, fonts and radii), android-xml (Android colour resources), brand-json (the whole brand as data). Call it when the project is not a shadcn/ui project (for which get_design_system already gives the install command), or when you need the tokens in another language. Small files come back whole, ready to save; large ones as an address to download. A format this server does not make is answered with the formats it does.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": [
+                  "css",
+                  "scss",
+                  "shadcn-css",
+                  "shadcn-registry",
+                  "tailwind4",
+                  "tailwind3",
+                  "json",
+                  "tokens-studio",
+                  "swift",
+                  "kotlin",
+                  "android-xml",
+                  "brand-json"
+                ],
+                "description": "The format the project needs."
+              }
+            },
+            "required": [
+              "format"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_voice",
+          "description": "How the brand writes: its voice traits as rules, sample lines (headline, body, button) with what they measure, who reads it, the values as words that fit, and any rules from the brand's own guidelines. Call it before you write any text a person will read (headings, buttons, empty states, errors, emails), and write in that voice instead of placeholder text. It changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          }
+        }
+      ]
+    },
+    "jsonrpc": "2.0",
+    "id": 16
+  }
+}

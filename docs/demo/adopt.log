@@ -1,0 +1,39 @@
+
+== atreum 55s 
+Atreum, adopted from its material:
+- strategy: filled purpose, mission, audience, positioning, personality; still missing: vision, competitors
+- values: candidates read from the material, for the person to approve: Entscheidungsfreiheit, Privatsphäre, Entlastung, Einfachheit, Alltagsnähe, Sorgfalt, Eigenständigkeit, Modernität
+- fonts: Zodiak and Satoshi: On atreum.de, Zodiak sets the headings and Satoshi the running text (Zodiak: 17% of the text, weight 500; Satoshi: 83% of the text, weights 400, 500, 600 and 700). Zodiak and Satoshi are not on Google Fonts; they load from the brand's own font files (Zodiak: one file, kept with atreum.de; Satoshi: one file, kept with atreum.de). Check that the brand's licence covers their use beyond the website. No monospace was seen, so Geist Mono comes from the closest preset (Geist and Geist).
+- colors: not clear enough to decide; on the table: A Blue on white, B With #1F3054, C Computed from #2F4C8F
+- roundness: Medium corners, 6 px: Measured on atreum.de: cards 8 px, buttons 6 px, secondary buttons 6 px, other parts 4 px, other parts 10 px, pill-shaped parts pill-shaped. Cards are drawn with the xl step (1.4 times the radius), so the radius is 0.35rem (5.6 px): sm 3.4 px, md 4.5 px, lg 5.6 px, xl 7.8 px. On that scale: cards 8 px as xl, buttons 6 px as md, secondary buttons 6 px as md, other parts 4 px as md, other parts 10 px as 2xl.
+- surface: Soft shadows: Cards on atreum.de have no border and a soft shadow (0 1px 2px at 31% and 0 2px 4px at 19% and 0 4px 8px at 8%); 4 shadow styles in all. That shadow is the sm step here (shadcn draws cards with shadow-sm); md and lg are the same shadow larger. It keeps its own colour, at most as deep as the soft preset, so it lifts cards in light mode and sinks out of sight on a dark page instead of glowing. Lost: cards there have no border, but one line width serves every border here, so cards get the 1 px line that fields and outline buttons need.
+- motion: 180 ms, starting quickly and settling gently: Hovering sections on atreum.de fades them in 180 ms, on one curve, cubic-bezier(0.16, 1, 0.3, 1), starting quickly and settling gently. Things appear as a page opens over 700 ms. Also seen: 150, 200 and 300 ms. These lie close enough to be one scale.
+- voice: Atreum's own voice: Read from how the brand writes. The headline, body and button are the brand's own words.
+- imagery: Atreum's pictures: Read from 1 picture description and the reading of the site's screenshots.
+- logo: the brand's own logo is logo 1: the favicon found in atreum.de
+
+== code 55s 
+CODE, adopted from its material:
+- strategy: filled purpose, mission, audience, positioning, personality; still missing: vision, competitors
+- values: candidates read from the material, for the person to approve: Self-direction, Real-world practice, Adaptability, Curiosity, Entrepreneurial drive, Supportive community, Cultural diversity, Radical rethinking, Resilience
+- fonts: DM Sans: On code.berlin, DM Sans sets everything, headings and text (88% of the text, weights 300, 400, 500, 600 and 700). DM Sans is on Google Fonts, so it loads from there wherever the brand is shown, in the weights listed. DM Mono sets code.
+- colors: not clear enough to decide; on the table: A Yellow-green on white, B With #8170EF, C Computed from #C9FE6E
+- roundness: Small corners, 3 px: Measured on code.berlin: cards 4 px, buttons 2 px, secondary buttons 0 px, other parts 5 px, other parts 8 px, pill-shaped parts pill-shaped. Cards are drawn with the xl step (1.4 times the radius), so the radius is 0.175rem (2.8 px): sm 1.7 px, md 2.2 px, lg 2.8 px, xl 3.9 px. On that scale: cards 4 px as xl, buttons 2 px as md, other parts 5 px as 2xl.
+- surface: Flat, 1 px lines: Cards on code.berlin have a 1 px border and no shadow; 2 shadow styles in all. So the surface is flat: depth comes from fills and 1 px lines. The site mixes none and soft surfaces, so the nearest presets are offered too.
+- motion: not clear enough to decide; on the table: A 500 ms, easing in and out, B 240 ms, C Calm
+- voice: CODE's own voice: Read from how the brand writes. The headline, body and button are the brand's own words.
+- imagery: CODE's pictures: The model's reading of the material said nothing about its pictures. This is the reading made from the website's screenshots when it was captured.
+- logo: the brand's own logo is logo 1: the logo found in code.berlin
+
+== reson8 54s 
+Reson8, adopted from its material:
+- strategy: filled mission, audience, positioning, competitors, personality; still missing: purpose, vision
+- values: candidates read from the material, for the person to approve: European sovereignty, Zero retention, Openness, Candour, Efficiency, Linguistic depth, Real-world grit, Immediate adaptation, Cost transparency
+- fonts: Pitchsans and Montserrat: On reson8.dev, Pitchsans sets the headings and Montserrat the running text (Pitchsans: 14% of the text, weight 600; Montserrat: 80% of the text, weights 400, 500, 600 and 700). Montserrat is on Google Fonts, so it loads from there wherever the brand is shown, in the weights listed. Pitchsans is not on Google Fonts; it loads from the brand's own font files (Pitchsans: 2 files, kept with reson8.dev). Check that the brand's licence covers its use beyond the website. No monospace was seen, so Fira Code comes from the closest preset (Nunito and Nunito Sans). The guideline and the site disagree about type: 3 typefaces render on the site (Montserrat, Pitchsans, Pitch Sans). Are all of them part of the brand, or are some product or embed fonts?
+- colors: not clear enough to decide; on the table: A Dark red on near-black, B As on the site, C Computed from #770000
+- roundness: Round corners, 12 px: Measured on reson8.dev: cards 20 px, buttons 8 px, secondary buttons 10 px, other parts 6 px, other parts 12 px, pill-shaped parts pill-shaped. Cards are drawn with the xl step (1.4 times the radius), so the radius is 0.775rem (12.4 px): sm 7.4 px, md 9.9 px, lg 12.4 px, xl 17.4 px. On that scale: cards 20 px as xl, buttons 8 px as md, secondary buttons 10 px as md, other parts 6 px as sm, other parts 12 px as lg.
+- surface: Flat, 1 px lines: Cards on reson8.dev have a 1 px border and no shadow. So the surface is flat: depth comes from fills and 1 px lines.
+- motion: 265 ms, starting quickly and settling gently: Hovering links on reson8.dev fades them in 265 ms, on one curve, cubic-bezier(0.165, 0.84, 0.44, 1), starting quickly and settling gently. Sections fade in on scroll over 400 ms. Also seen: 200 and 300 ms. These lie close enough to be one scale.
+- voice: Reson8's own voice: Read from how the brand writes. The headline, body and button are the brand's own words.
+- imagery: Reson8's pictures: The model's reading of the material said nothing about its pictures. This is the reading made from the website's screenshots when it was captured.
+- logo: the brand's own logo is logo 1: the logo of reson8.dev

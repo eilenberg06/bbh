@@ -1,0 +1,29 @@
+{
+  "endpoint": "/b/code/mcp/<build key>/build",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 14,
+    "method": "tools/call",
+    "params": {
+      "name": "check_on_brand",
+      "arguments": {
+        "code": "export function PricingCard() {\n  return (\n    <div className=\"rounded-xl border bg-card p-6 text-card-foreground shadow-sm\">\n      <h3 className=\"font-heading text-xl font-semibold text-foreground\">Pro plan</h3>\n      <p className=\"text-muted-foreground\">Everything in Starter, plus priority support.</p>\n      <button className=\"mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90\">Upgrade</button>\n    </div>\n  );\n}\n",
+        "file": "PricingCard.tsx"
+      }
+    }
+  },
+  "status": 200,
+  "ms": 4,
+  "response": {
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "CODE design system (published 2026-11-29).\nNothing off brand found in PricingCard.tsx (checked 18 classes, 0 style declarations, 0 colour values)."
+        }
+      ]
+    },
+    "jsonrpc": "2.0",
+    "id": 14
+  }
+}

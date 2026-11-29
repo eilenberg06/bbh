@@ -1,0 +1,93 @@
+
+== atreum
+  200 /kit 265882 bytes, 68 ms
+  200 /kit/logos 329924 bytes, 409 ms
+  200 /kit/colors 554954 bytes, 81 ms
+  200 /kit/typography 279990 bytes, 73 ms
+  200 /kit/components 940388 bytes, 154 ms
+  200 /brand/export/brand.json 82771 bytes, 9 ms
+  200 /brand/export/tailwind.css 4850 bytes, 5 ms
+  200 /brand/export/theme.css 112749 bytes, 7 ms
+  200 /brand/export/logo.svg 598 bytes, 3 ms
+  200 /llms.txt 19495 bytes, 57 ms
+  initialize: {"name":"bbh-brand-build: Atreum","title":"Atreum: building on brand","version":"0.2.0"} 
+  tools: list_assets, get_asset, check_on_brand, check_copy, list_components, get_component, get_design_system, get_tokens, get_voice
+  get_design_system: 5620 chars | Atreum design system (published 2026-11-29). / Für Einzel- und Kleinkanzleien ist Atreum eine KI-native Anwaltssoftware, die direkt im Browser läuft – auf dem Mac ohne Windows, Parallels oder Installation – und Routinearbeit vorbereitet, während die Entscheidung bei den Anwältinnen und Anwälten bleibt
+  list_components: Atreum design system (published 2026-11-29). /  / React (shadcn/ui). Set up the theme first: npx shadcn@latest add http://localhost:43611/b/atreum/brand/export/theme.json. / - brand-theme (theme): The look of Atreum: colours in light and dark, radius, fonts, shadows and motion. / - brand-content (lib): The words of Atreum (headline, paragraph, button, purpose, mission, values) that the brand components are set in. / - brand-logo (component): The logo of Atreum as a component, with the drawing inline: in its colours, in one colour, or with the name beside it. Uses: brand-content. / - brand-hero (block): The opening of a landing page for Atreum: logo, values, headline, paragraph and call to action. Uses: 
+  get_component: ok 4080 chars | Atreum design system (published 2026-11-29). / brand-pricing-card for React (shadcn/ui) (block): A plan or product of Atreum as a card, with price, what it includes and the call to action. / Install with its dependencies: npx shadcn@latest add http://localhost:43611/b/atreum/brand/export/r/brand-pricing
+  check OFF:
+    Atreum design system (published 2026-11-29).
+    7 things are off brand in PricingCard.tsx: 1 must be fixed (text that cannot be read), 6 should be. Most important first; each says what to write instead.
+    1. [must] line 6: `text-white` on `bg-[#ff3366]` measures 3.54:1 in light and 3.54:1 in dark (needs 4.5:1): use `text-foreground`.
+    2. [should] line 4: `text-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `text-destructive`.
+    3. [should] line 5: `text-gray-500` (Tailwind's palette) is a grey of its own, not one of the brand's: write `text-muted-foreground` (or `text-foreground`).
+    4. [should] line 6: `bg-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `bg-destructive`.
+    5. [should] line 6: `hover:bg-pink-600` (Tailwind's palette) is not a brand colour; the nearest role is destructive `#e30117`: write `hover:bg-destructive/90`.
+    6. [should] line 3: `rounded-[20px]` is not a step of the brand's radius scale: `rounded-2xl` is 10.1 px, `rounded-full` a pill.
+    7. [should] line 3: `border-radius: 20px` is not a step of the brand's radius scale: `rounded-2xl` is 10.1 px (`calc(var(--radius) * 1.8)`), `rounded-full` a pill.
+    Fix these and run check_on_brand again until it is clean.
+  check ON:
+    Atreum design system (published 2026-11-29).
+    Nothing off brand found in PricingCard.tsx (checked 18 classes, 0 style declarations, 0 colour values).
+
+== code
+  200 /kit 265656 bytes, 37 ms
+  200 /kit/logos 319069 bytes, 342 ms
+  200 /kit/colors 530621 bytes, 42 ms
+  200 /kit/typography 274772 bytes, 34 ms
+  200 /kit/components 942475 bytes, 72 ms
+  200 /brand/export/brand.json 95010 bytes, 12 ms
+  200 /brand/export/tailwind.css 3860 bytes, 6 ms
+  200 /brand/export/theme.css 5093 bytes, 4 ms
+  200 /brand/export/logo.svg 14651 bytes, 4 ms
+  200 /llms.txt 18941 bytes, 17 ms
+  initialize: {"name":"bbh-brand-build: CODE","title":"CODE: building on brand","version":"0.2.0"} 
+  tools: list_assets, get_asset, check_on_brand, check_copy, list_components, get_component, get_design_system, get_tokens, get_voice
+  get_design_system: 5154 chars | CODE design system (published 2026-11-29). / For aspiring software engineers, designers, and entrepreneurs, CODE is a private Berlin university of applied sciences with a radically different learning concept built on flexible, evolving curricula, self-directed project work with professors as mentors, 
+  list_components: CODE design system (published 2026-11-29). /  / React (shadcn/ui). Set up the theme first: npx shadcn@latest add http://localhost:43611/b/code/brand/export/theme.json. / - brand-theme (theme): The look of CODE: colours in light and dark, radius, fonts, shadows and motion. / - brand-content (lib): The words of CODE (headline, paragraph, button, purpose, mission, values) that the brand components are set in. / - brand-logo (component): The logo of CODE as a component, with the drawing inline: in its colours, in one colour, or with the name beside it. Uses: brand-content. / - brand-hero (block): The opening of a landing page for CODE: logo, values, headline, paragraph and call to action. Uses: badge, butto
+  get_component: ok 4072 chars | CODE design system (published 2026-11-29). / brand-pricing-card for React (shadcn/ui) (block): A plan or product of CODE as a card, with price, what it includes and the call to action. / Install with its dependencies: npx shadcn@latest add http://localhost:43611/b/code/brand/export/r/brand-pricing-card.
+  check OFF:
+    CODE design system (published 2026-11-29).
+    7 things are off brand in PricingCard.tsx: 1 must be fixed (text that cannot be read), 6 should be. Most important first; each says what to write instead.
+    1. [must] line 6: `text-white` on `bg-[#ff3366]` measures 3.54:1 in light and 3.54:1 in dark (needs 4.5:1): use `text-foreground`.
+    2. [should] line 4: `text-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `text-destructive`.
+    3. [should] line 5: `text-gray-500` (Tailwind's palette) is a grey of its own, not one of the brand's: write `text-muted-foreground` (or `text-foreground`).
+    4. [should] line 6: `bg-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `bg-destructive`.
+    5. [should] line 6: `hover:bg-pink-600` (Tailwind's palette) is not a brand colour; the nearest role is destructive `#e30117`: write `hover:bg-destructive/90`.
+    6. [should] line 3: `rounded-[20px]` is not a step of the brand's radius scale: `rounded-2xl` is 5 px, `rounded-full` a pill.
+    7. [should] line 3: `border-radius: 20px` is not a step of the brand's radius scale: `rounded-2xl` is 5 px (`calc(var(--radius) * 1.8)`), `rounded-full` a pill.
+    Fix these and run check_on_brand again until it is clean.
+  check ON:
+    CODE design system (published 2026-11-29).
+    Nothing off brand found in PricingCard.tsx (checked 18 classes, 0 style declarations, 0 colour values).
+
+== reson8
+  200 /kit 266962 bytes, 32 ms
+  200 /kit/logos 313395 bytes, 187 ms
+  200 /kit/colors 536262 bytes, 38 ms
+  200 /kit/typography 280160 bytes, 29 ms
+  200 /kit/components 939130 bytes, 65 ms
+  200 /brand/export/brand.json 96149 bytes, 12 ms
+  200 /brand/export/tailwind.css 4334 bytes, 4 ms
+  200 /brand/export/theme.css 48632 bytes, 7 ms
+  200 /brand/export/logo.svg 17419 bytes, 5 ms
+  200 /llms.txt 19047 bytes, 16 ms
+  initialize: {"name":"bbh-brand-build: Reson8","title":"Reson8: building on brand","version":"0.2.0"} 
+  tools: list_assets, get_asset, check_on_brand, check_copy, list_components, get_component, get_design_system, get_tokens, get_voice
+  get_design_system: 5378 chars | Reson8 design system (published 2026-11-29). / For European enterprises and developers in regulated industries, Reson8 offers speech-to-text that matches or outperforms much larger competitor models at a fraction of the size, adapts to specialist vocabulary without audio samples or fine-tuning, and ru
+  list_components: Reson8 design system (published 2026-11-29). /  / React (shadcn/ui). Set up the theme first: npx shadcn@latest add http://localhost:43611/b/reson8/brand/export/theme.json. / - brand-theme (theme): The look of Reson8: colours in light and dark, radius, fonts, shadows and motion. / - brand-content (lib): The words of Reson8 (headline, paragraph, button, purpose, mission, values) that the brand components are set in. / - brand-logo (component): The logo of Reson8 as a component, with the drawing inline: in its colours, in one colour, or with the name beside it. Uses: brand-content. / - brand-hero (block): The opening of a landing page for Reson8: logo, values, headline, paragraph and call to action. Uses: 
+  get_component: ok 4080 chars | Reson8 design system (published 2026-11-29). / brand-pricing-card for React (shadcn/ui) (block): A plan or product of Reson8 as a card, with price, what it includes and the call to action. / Install with its dependencies: npx shadcn@latest add http://localhost:43611/b/reson8/brand/export/r/brand-pricing
+  check OFF:
+    Reson8 design system (published 2026-11-29).
+    7 things are off brand in PricingCard.tsx: 1 must be fixed (text that cannot be read), 6 should be. Most important first; each says what to write instead.
+    1. [must] line 6: `text-white` on `bg-[#ff3366]` measures 3.54:1 in light and 3.54:1 in dark (needs 4.5:1): use `text-foreground`.
+    2. [should] line 4: `text-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `text-destructive`.
+    3. [should] line 5: `text-gray-500` (Tailwind's palette) is close to the role accent-foreground `#706891`: write `text-accent-foreground`.
+    4. [should] line 6: `bg-[#ff3366]` is not a brand colour; the nearest role is destructive `#ff6668`: write `bg-destructive`.
+    5. [should] line 6: `hover:bg-pink-600` (Tailwind's palette) is not a brand colour; the nearest role is destructive `#e30117`: write `hover:bg-destructive/90`.
+    6. [should] line 3: `rounded-[20px]` is not a step of the brand's radius scale: `rounded-xl` is 17.4 px, `rounded-2xl` is 22.3 px.
+    7. [should] line 3: `border-radius: 20px` is not a step of the brand's radius scale: `rounded-xl` is 17.4 px (`calc(var(--radius) * 1.4)`), `rounded-2xl` is 22.3 px (`calc(var(--radius) * 1.8)`).
+    Fix these and run check_on_brand again until it is clean.
+  check ON:
+    Reson8 design system (published 2026-11-29).
+    Nothing off brand found in PricingCard.tsx (checked 18 classes, 0 style declarations, 0 colour values).

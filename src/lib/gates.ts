@@ -118,7 +118,8 @@ export type GateStatus = 'passed' | 'current' | 'ready' | 'later';
 export const STATUS_WORDS: Record<GateStatus, string> = {
 	passed: 'Done',
 	current: 'In progress',
-	ready: 'Ready, waits for an earlier gate',
+	// Short, because the stepper's column is narrow; the gate's note says what it waits for.
+	ready: 'Ready, waits',
 	later: 'Later'
 };
 

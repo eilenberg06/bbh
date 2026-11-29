@@ -78,6 +78,16 @@ VONAGE_BASE_URL=http://127.0.0.1:4010/v2/verify VONAGE_API_KEY=test-key VONAGE_A
 
 Followed on an empty data folder with this stand-in, these steps end with a signed-in admin and one brand at `/b/<slug>/start`.
 
+### Working locally without signing in
+
+Put this in `.env`:
+
+```bash
+DEV_AUTH_BYPASS=1
+```
+
+`npm run dev` then lets every visitor in as the admin `dev@localhost`, with no password, invite or code (an email instead of `1` names another account). The pages show a "Dev bypass" marker and the server says so when it starts. A real session still wins, so sign-in can be tried; `?signedout=1` on any address shows the product signed out in that browser, `?signedout=0` comes back. A build ignores the setting, so it does nothing on a host.
+
 ### Production build
 
 ```bash
@@ -85,10 +95,10 @@ npm run build
 ```
 
 ```bash
-ORIGIN=http://localhost:3000 node --env-file=.env build
+ORIGIN=http://localhost:3000 BODY_SIZE_LIMIT=200M node --env-file=.env build
 ```
 
-Without `ORIGIN` the server believes it is `https://localhost`, and the addresses in tool replies and exports are wrong.
+Without `ORIGIN` the server believes it is `https://localhost`, and the addresses in tool replies and exports are wrong; in production set it to the public address. Without `BODY_SIZE_LIMIT` every upload over 512 KB is refused.
 
 ## Deploy on Railway
 

@@ -100,10 +100,12 @@ npm run build
 ```
 
 ```bash
-ORIGIN=http://localhost:3000 node --env-file=.env build
+ORIGIN=http://localhost:3000 BODY_SIZE_LIMIT=200M node --env-file=.env build
 ```
 
 - Run `npm run check` after every change; it must end with 0 errors and 0 warnings. In a checkout whose `node_modules` is a symlink to another checkout's, use `scripts/check` instead (SvelteKit writes its generated tsconfig into `node_modules` with the other checkout's paths).
+- `DEV_AUTH_BYPASS=1` in `.env`: under `npm run dev` every visitor is the admin `dev@localhost` (`accounts/dev-bypass.ts`; a real session wins; `?signedout=1` and `?signedout=0` per browser). Ignored by a build; `scripts/with-server.mjs` turns it off for its own server.
+- Without `BODY_SIZE_LIMIT` the built server refuses every upload over 512 KB (the Docker image sets 200M).
 - `scripts/slot <command>` runs a heavy command (type check, test run, dev server, browser) in one of a few machine-wide slots. Use it whenever several sessions share the machine.
 - `node scripts/with-server.mjs [--seed fresh|existing|empty] [--second <fixture>] [--data <dir>] [--keep] -- <command>` starts a dev server on a free port with its own data folder, runs the command, stops the server. `--seed` copies `fixtures/<name>/` into the brand `demo`, `--second` into `other`. The command gets `$BASE_URL` (global routes), `$BRAND_URL` (`/b/demo`), `$BRAND2_URL` (`/b/other`), `$AUTH_COOKIE` (counts as an admin for this run only, through `TEST_SESSION`) and `$DATA_DIR`. It sets placeholders for the F13, Gradium and Gemini keys (the cloud sandbox's proxy fills in the real ones) and `NODE_USE_ENV_PROXY=1` when a proxy is set. Put `GEMINI_API_KEY=` in front to run without a model.
 - `scripts/lib/as.mjs` for such scripts: `brandFetch(path)` (signed in, on `$BRAND_URL`), `asFetch`, `act(tool, input, { brand })` (POST `/studio/api/act`), `studioState()`, `json()`.

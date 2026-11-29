@@ -141,7 +141,12 @@
 </svelte:head>
 
 <Theme {look} mode={data.mode} class="min-h-screen">
-	<main class="mx-auto grid max-w-2xl grid-cols-1 gap-6 px-4 py-10 sm:py-16">
+	<a
+		href="#content"
+		class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+		>Skip to the content</a
+	>
+	<main id="content" tabindex="-1" class="mx-auto grid outline-none max-w-2xl grid-cols-1 gap-6 px-4 py-10 sm:py-16">
 		<header class="grid gap-2">
 			<p class="eyebrow text-muted-foreground">{data.name ?? 'Brand material'}</p>
 			<h1 class="heading text-3xl">Send your brand's files</h1>
@@ -190,7 +195,8 @@
 				<label
 					class={[
 						'grid cursor-pointer justify-items-center gap-2 rounded-xl border-(length:--border-width) border-dashed px-6 py-10 text-center transition-colors',
-						'has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-[3px]',
+						// The input inside is hidden, so the drop zone shows where focus is.
+						'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring',
 						over ? 'border-primary bg-accent' : 'border-muted-foreground/40 bg-card hover:bg-accent/60'
 					]}
 					ondragenter={(event) => {
@@ -232,7 +238,7 @@
 								<div class="ml-auto flex items-center gap-3">
 									{#if entry.kind && PICTURES.includes(entry.kind)}
 										<select
-											class="h-9 rounded-md border-(length:--border-width) border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+											class="h-9 rounded-md border-(length:--border-width) border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring"
 											aria-label="Read {entry.file.name} as"
 											bind:value={picked[index].kind}
 										>

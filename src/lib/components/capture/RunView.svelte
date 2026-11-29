@@ -197,18 +197,18 @@
 	<span class="absolute top-[2px] left-0 flex h-4 w-4 items-center justify-center bg-chrome">
 		{#if status === 'active'}
 			<svg class="spin" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-				<circle cx="7" cy="7" r="5.5" fill="none" stroke="#d4d4d4" stroke-width="1.5" />
-				<path d="M7 1.5a5.5 5.5 0 0 1 5.5 5.5" fill="none" stroke="#161616" stroke-width="1.5" stroke-linecap="round" />
+				<circle cx="7" cy="7" r="5.5" fill="none" style="stroke:var(--line-strong)" stroke-width="1.5" />
+				<path d="M7 1.5a5.5 5.5 0 0 1 5.5 5.5" fill="none" style="stroke:var(--ink)" stroke-width="1.5" stroke-linecap="round" />
 			</svg>
 		{:else if status === 'done'}
 			<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-				<circle cx="7" cy="7" r="7" fill="#161616" />
-				<path d="M4.2 7.2l1.9 1.9 3.8-4.1" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+				<circle cx="7" cy="7" r="7" style="fill:var(--ink)" />
+				<path d="M4.2 7.2l1.9 1.9 3.8-4.1" fill="none" style="stroke:var(--on-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 			</svg>
 		{:else}
 			<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-				<circle cx="7" cy="7" r="6.25" fill="none" stroke="#d4d4d4" stroke-width="1.5" />
-				<path d="M4.5 7h5" stroke="#b8b8b8" stroke-width="1.5" stroke-linecap="round" />
+				<circle cx="7" cy="7" r="6.25" fill="none" style="stroke:var(--line-strong)" stroke-width="1.5" />
+				<path d="M4.5 7h5" style="stroke:var(--faint)" stroke-width="1.5" stroke-linecap="round" />
 			</svg>
 		{/if}
 	</span>

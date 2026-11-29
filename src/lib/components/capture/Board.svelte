@@ -573,7 +573,7 @@
 						<div class="relative h-4 overflow-hidden rounded-full bg-line">
 							<span
 								class="motion-dot absolute top-1/2 -mt-[5px] h-2.5 w-2.5 rounded-full"
-								style="background:{c.primary || '#161616'};left:4px;animation:bo-travel {Math.max(mainDuration?.value.ms || 300, 200) * 2.2}ms {easing?.value.value || 'ease'} infinite alternate"
+								style="background:{c.primary || 'var(--ink)'};left:4px;animation:bo-travel {Math.max(mainDuration?.value.ms || 300, 200) * 2.2}ms {easing?.value.value || 'ease'} infinite alternate"
 							></span>
 						</div>
 						<div class="flex flex-wrap gap-x-2 gap-y-0.5">

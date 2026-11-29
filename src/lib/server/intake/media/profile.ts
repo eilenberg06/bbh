@@ -274,7 +274,7 @@ export async function readProfile(url: string, dir: string, failure: (message: s
 	await clearOwn(dir);
 	// Every request of the profile's browser (the page, each hop of a redirect, frames, pictures)
 	// goes through this check, so nothing it names can lead into this machine or its network.
-	const guard = await startGuard();
+	const guard = await startGuard([url]);
 	const refusedAddress = () => (guard.blocked.length ? new Error(`The profile could not be opened: ${privateAddressMessage(guard.blocked[0])}`) : undefined);
 	const browser = await launchBrowser();
 	try {
@@ -333,7 +333,7 @@ export async function readProfile(url: string, dir: string, failure: (message: s
 		for (const picture of wanted) {
 			let bytes = loaded.get(picture.src);
 			if (!bytes && fetches >= MOST_FETCHES) skipped++;
-			else if (!bytes && !(await isPublicAddress(picture.src))) skipped++;
+			else if (!bytes && !(await isPublicAddress(picture.src, [url]))) skipped++;
 			else if (!bytes) {
 				fetches++;
 				bytes = await context.request

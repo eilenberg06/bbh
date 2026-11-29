@@ -1,12 +1,15 @@
 // Fetching one file a page names (its logo, favicon, a picture) from this server, for a capture.
 // Every hop of a redirect is checked like the browser's requests (`isPublicAddress`), and the
 // connection goes to the very address that was checked, so a name cannot point inward a moment
-// later. A size cap and a time limit hold whatever the other side sends.
+// later (through the upstream proxy where the server has one). A size cap and a time limit hold
+// whatever the other side sends.
 import http from 'node:http';
-import https from 'node:https';
+import net from 'node:net';
+import tls from 'node:tls';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import type { Readable } from 'node:stream';
 import { isPublicAddress } from './address.ts';
+import { openTo } from './proxy.ts';
 
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 
@@ -28,24 +31,30 @@ export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, o
 		}
 		const address = verdict.addresses[0];
 		const target = new URL(current);
+		// Connect to the address that was checked (or through the upstream proxy, see proxy.ts).
+		const host = target.hostname.replace(/^\[|\]$/g, '');
+		const port = Number(target.port) || (target.protocol === 'https:' ? 443 : 80);
+		let socket: net.Socket;
+		try {
+			const raw = await openTo(host, port, address);
+			socket = target.protocol === 'https:' ? tls.connect({ socket: raw, servername: net.isIP(host) ? undefined : host }) : raw;
+		} catch {
+			return null;
+		}
 		const answer = await new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Readable } | null>((resolve) => {
-			const lib = target.protocol === 'https:' ? https : http;
-			const req = lib.get(
-				target,
+			const req = http.request(
 				{
-					headers: { 'user-agent': USER_AGENT, accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8', 'accept-encoding': 'gzip, deflate, br' },
-					// Connect to the address that was checked, whatever the name says now.
-					lookup: (_host, options, callback) => {
-						const family = address.includes(':') ? 6 : 4;
-						if ((options as { all?: boolean }).all) (callback as (e: null, a: { address: string; family: number }[]) => void)(null, [{ address, family }]);
-						else (callback as (e: null, a: string, f: number) => void)(null, address, family);
-					},
+					createConnection: () => socket,
+					method: 'GET',
+					path: target.pathname + target.search,
+					headers: { host: target.host, 'user-agent': USER_AGENT, accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8', 'accept-encoding': 'gzip, deflate, br', connection: 'close' },
 					timeout: Math.max(1000, until - Date.now())
 				},
 				(res) => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: res })
 			);
 			req.on('timeout', () => req.destroy());
 			req.on('error', () => resolve(null));
+			req.end();
 		});
 		if (!answer) return null;
 		if (answer.status >= 300 && answer.status < 400 && answer.headers.location) {

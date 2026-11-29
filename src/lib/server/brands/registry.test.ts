@@ -90,6 +90,18 @@ describe('brands, slugs and members', () => {
 		expect((await registry.brandsOf('acc-2')).map((brand) => brand.id)).toEqual(['lumen-and-rye', 'lumen-rye-2']);
 	});
 
+	it('holds the limit of brands per account when they are asked for all at once', async () => {
+		const tries = await Promise.allSettled(
+			Array.from({ length: 25 }, (_, i) => registry.createBrand({ name: `Race ${i}`, createdBy: 'racer', limit: 10 }))
+		);
+		expect(tries.filter((one) => one.status === 'fulfilled')).toHaveLength(10);
+		expect(tries.filter((one) => one.status === 'rejected').every((one) => (one as PromiseRejectedResult).reason instanceof registry.BrandLimitReached)).toBe(true);
+		expect((await registry.listBrands()).filter((brand) => brand.createdBy === 'racer')).toHaveLength(10);
+		// Without a limit (our team) nothing is refused.
+		await registry.createBrand({ name: 'Team spare', createdBy: 'racer' });
+		expect((await registry.listBrands()).filter((brand) => brand.createdBy === 'racer')).toHaveLength(11);
+	});
+
 	it('keeps the name typed at creation, with the slug asked for', async () => {
 		const made = await registry.createBrand({ name: '  Café Nordlicht  ', slug: 'nordlicht', createdBy: 'acc-1' });
 		expect(made).toMatchObject({ id: 'nordlicht', slug: 'nordlicht', name: 'Café Nordlicht' });

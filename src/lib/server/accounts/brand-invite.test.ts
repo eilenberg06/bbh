@@ -21,7 +21,8 @@ vi.mock('$app/env/private', () => {
 
 const flow = await import('./flow.ts');
 const invites = await import('./invites.ts');
-const { findAccount } = await import('./accounts.ts');
+const { createAccount, findAccount } = await import('./accounts.ts');
+const { QUOTA } = await import('./config.ts');
 const registry = await import('#lib/server/brands/registry.ts');
 const { catchUpInvites, joinInvitedBrand } = await import('./brand-invite.ts');
 
@@ -93,5 +94,34 @@ describe('an invite into a brand', () => {
 		});
 		expect(await catchUpInvites('acct-old')).toEqual([]);
 		expect(await registry.isMemberOf(brand.id, 'acct-old')).toBe(false);
+	});
+
+	it('holds the limit of open invites per brand when they are asked for all at once', async () => {
+		const brand = await registry.createBrand({ name: 'Invite race', createdBy: 'owner' });
+		const tries = await Promise.allSettled(
+			Array.from({ length: 30 }, () => invites.createInvite({ createdBy: 'owner', brand: brand.id, openLimit: 20 }))
+		);
+		expect(tries.filter((one) => one.status === 'fulfilled')).toHaveLength(20);
+		expect(tries.filter((one) => one.status === 'rejected').every((one) => (one as PromiseRejectedResult).reason instanceof invites.InviteLimitReached)).toBe(true);
+		const open = (await invites.listInvites()).filter((one) => one.brand === brand.id && invites.stateOf(one) === 'open');
+		expect(open).toHaveLength(20);
+	});
+
+	it('lets one customer’s brand invites bring in only so many new accounts a day, even all at once', async () => {
+		const owner = await createAccount('minter@example.com', { plain: PASSWORD });
+		if (!owner.ok) throw new Error('no owner');
+		const brand = await registry.createBrand({ name: 'Mint', createdBy: owner.account.id });
+		const tokens = await Promise.all(
+			Array.from({ length: 25 }, async () => (await invites.createInvite({ createdBy: owner.account.id, brand: brand.id })).token)
+		);
+		const outcomes = await Promise.all(tokens.map((token, i) => flow.signUp(`minted-${i}@example.com`, PASSWORD, '/', who(), token)));
+		expect(outcomes.filter((outcome) => outcome.kind === 'signed-in')).toHaveLength(QUOTA.newAccountsPerDay);
+		const refused = outcomes.filter((outcome) => outcome.kind === 'refused');
+		expect(refused).toHaveLength(25 - QUOTA.newAccountsPerDay);
+		expect(refused[0]).toMatchObject({ status: 429, message: invites.INVITE_REFUSED.minted });
+		expect((await registry.membersOf(brand.id)).length).toBe(1 + QUOTA.newAccountsPerDay);
+		// Someone who already has an account still joins with such an invite: no new account is made.
+		const { token } = await invites.createInvite({ createdBy: owner.account.id, brand: brand.id });
+		expect((await invites.useInvite(token, 'existing-account')).ok).toBe(true);
 	});
 });

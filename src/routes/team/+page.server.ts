@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { QUOTA, looksLikeEmail, normalizeEmail } from '#lib/server/accounts/config.ts';
 import { requireUser } from '#lib/server/accounts/guard.ts';
-import { INVITE_DAYS, createInvite, listInvites, revokeInvite, stateOf } from '#lib/server/accounts/invites.ts';
+import { INVITE_DAYS, InviteLimitReached, createInvite, listInvites, revokeInvite, stateOf } from '#lib/server/accounts/invites.ts';
 import { accountById } from '#lib/server/accounts/accounts.ts';
 import { ago, inMode } from '#lib/server/accounts/pages.ts';
 import { currentBrand, isMember } from '#lib/server/brands/context.ts';
@@ -100,16 +100,25 @@ export const actions: Actions = {
 				message: 'Enter an email address, or leave it empty for a link anyone can use once.',
 				email
 			});
-		const now = Date.now();
-		const open = (await listInvites()).filter((one) => one.brand === brand.id && stateOf(one, now) === 'open').length;
-		if (!user.admin && open >= QUOTA.openInvitesPerBrand)
+		let made: Awaited<ReturnType<typeof createInvite>>;
+		try {
+			// The brand's open invites are counted in the same step that adds this one. Our team has no limit.
+			made = await createInvite({
+				createdBy: user.id,
+				email: email || undefined,
+				brand: brand.id,
+				...(user.admin ? {} : { openLimit: QUOTA.openInvitesPerBrand })
+			});
+		} catch (e) {
+			if (!(e instanceof InviteLimitReached)) throw e;
 			return fail(429, {
 				action: 'invite' as const,
 				field: 'email' as const,
-				message: `This brand has ${QUOTA.openInvitesPerBrand} open invites, as many as it may. Withdraw some that are not needed before making another.`,
+				message: `This brand has ${e.limit} open invites, as many as it may. Withdraw some that are not needed before making another.`,
 				email
 			});
-		const { token, invite } = await createInvite({ createdBy: user.id, email: email || undefined, brand: brand.id });
+		}
+		const { token, invite } = made;
 		return { action: 'invite' as const, link: brandInviteLink(event.url.origin, token), for: invite.email ?? null, days: INVITE_DAYS };
 	},
 

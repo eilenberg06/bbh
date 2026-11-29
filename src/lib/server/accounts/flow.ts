@@ -1,7 +1,7 @@
 import { joinInvitedBrand } from './brand-invite.ts';
 import { accountById, checkPassword, createAccount, findAccount, newAccountProblem, newId, noteSignIn, setPassword } from './accounts.ts';
-import { adminFor, normalizeEmail, vonageSettings, type Admin } from './config.ts';
-import { INVITE_REFUSED, readInvite, releaseInvite, useInvite } from './invites.ts';
+import { QUOTA, adminFor, normalizeEmail, vonageSettings, type Admin } from './config.ts';
+import { INVITE_REFUSED, readInvite, releaseInvite, useInvite, type Invite } from './invites.ts';
 import { limits, lockoutMessage, RULES } from './limits.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 import { completeSession, createSession, endSession, endSessionsOf, setPendingCode, type Session } from './sessions.ts';
@@ -145,11 +145,13 @@ export async function signIn(email: string, password: string, next: string, who:
 export async function signUp(email: string, password: string, next: string, who: Who, inviteToken: string | null): Promise<Outcome> {
 	const normalized = normalizeEmail(email);
 	const team = adminFor(normalized) !== undefined;
+	let invite: Invite | undefined;
 	if (!team) {
 		if (!inviteToken) return refused('form', INVITE_REFUSED.missing, 403);
-		const invite = await readInvite(inviteToken);
-		if (!invite.ok) return refused('form', INVITE_REFUSED[invite.reason], 403);
-		if (invite.invite.email && invite.invite.email !== normalized)
+		const read = await readInvite(inviteToken);
+		if (!read.ok) return refused('form', INVITE_REFUSED[read.reason], 403);
+		invite = read.invite;
+		if (invite.email && invite.email !== normalized)
 			return refused('email', 'This invite is for a different email address. Use that one, or ask for an invite to this one.', 403);
 	}
 	const problem = newAccountProblem(email, password);
@@ -160,8 +162,11 @@ export async function signUp(email: string, password: string, next: string, who:
 	if (team) return afterPassword(normalized, undefined, next, who, await hashPassword(password));
 	// Use the invite first, so that of two sign-ups with one link only one gets an account.
 	const id = newId();
-	const used = await useInvite(inviteToken!, id);
-	if (!used.ok) return refused('form', INVITE_REFUSED[used.reason], 403);
+	// A brand invite made by a customer opens a sign-up; one account's may bring in only so many a day.
+	const maker = invite?.brand ? await accountById(invite.createdBy) : undefined;
+	const limited = Boolean(invite?.brand) && !(maker && adminFor(maker.email));
+	const used = await useInvite(inviteToken!, id, { newAccount: limited ? { perDay: QUOTA.newAccountsPerDay } : {} });
+	if (!used.ok) return refused('form', INVITE_REFUSED[used.reason], used.reason === 'minted' ? 429 : 403);
 	const created = await createAccount(normalized, { plain: password }, id);
 	if (!created.ok) {
 		await releaseInvite(inviteToken!, id);

@@ -92,9 +92,7 @@ type Expected = 'picture' | 'font';
 /** An SVG that passes the rules every logo here keeps to, cleaned; `undefined` if it cannot. */
 function cleanedSvg(svg: string): string | undefined {
 	try {
-		const { svg: clean } = cleanSvg(svg);
-		checkedSvg(clean, 'logo');
-		return clean;
+		return checkedSvg(cleanSvg(svg).svg, 'logo');
 	} catch {
 		return undefined;
 	}

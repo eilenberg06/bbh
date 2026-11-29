@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SOURCE_KINDS, type Extract, type Source, type SourceFile, type SourceKind } from '#lib/intake.ts';
 import { perBrand } from '../brands/context.ts';
 import { announceChange } from '../draft.ts';
-import { dataDir, dataPath, safeName } from '../files.ts';
-import { readJson, writeJson } from '../store.ts';
+import { dataDir, dataPath, safeName, SAFE_SEGMENT } from '../files.ts';
+import { DamagedFile, readJson, writeJson } from '../store.ts';
+import { typeOfName } from './upload-links.ts';
 
 /**
  * The sources of the brand being worked on (the request's, `brands/context.ts`): the list in
@@ -33,11 +34,82 @@ const INTERRUPTED = 'Reading stopped before it was done, because the server was 
 // A reading lives in the process; one that was going on when the server stopped would otherwise
 // show as "being read" for ever.
 const load = async (): Promise<Source[]> =>
-	((await readJson<Source[]>(KEY)) ?? []).map((source) =>
+	(await stored()).map((source) =>
 		(source.status === 'queued' || source.status === 'reading') && !readingNow(source.id) && !addedHere().has(source.id)
 			? { ...source, status: 'failed', error: INTERRUPTED }
 			: source
 	);
+
+/** What a source rebuilt from its folder says, after the list was found damaged. */
+const REBUILT = 'The list of sources was damaged, so this one was rebuilt from its file. Read it again to see what it holds.';
+
+/** One repair at a time per brand: every request that meets the damaged file waits for the same one. */
+const repairing = perBrand(() => ({ running: undefined as Promise<Source[]> | undefined }));
+
+/** The stored list; a damaged one is set aside and rebuilt, so the brand keeps answering. */
+async function stored(): Promise<Source[]> {
+	// While the list is being rebuilt, the file is not there for a moment: wait for the repair.
+	const running = repairing().running;
+	if (running) return running;
+	let list: unknown;
+	try {
+		list = await readJson<unknown>(KEY);
+	} catch (e) {
+		if (!(e instanceof DamagedFile)) throw e;
+		list = e;
+	}
+	if (list === undefined) return [];
+	if (Array.isArray(list)) return (list as Source[]).filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string');
+	const state = repairing();
+	state.running ??= repair(list).finally(() => (state.running = undefined));
+	return state.running;
+}
+
+/**
+ * Moves a damaged `sources.json` aside (`sources.json.damaged-<time>`, kept for whoever wants to
+ * look) and rebuilds the list from the source folders: each holds its upload, so a file source
+ * comes back as itself, to be read again. Websites, profiles and texts lived only in the list;
+ * they cannot come back, and the log says how many were lost.
+ */
+async function repair(found: unknown): Promise<Source[]> {
+	const file = dataPath(KEY);
+	const aside = `${file}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+	console.error(`[sources] ${file} is damaged (${found instanceof Error ? found.message : 'not a list'}); moved to ${aside} and rebuilt from the source folders.`);
+	await rename(file, aside).catch(() => {});
+	const sources: Source[] = [];
+	let folders: string[] = [];
+	try {
+		folders = await readdir(dataPath('sources'));
+	} catch {
+		// No folders: nothing to rebuild from.
+	}
+	let lost = 0;
+	for (const id of folders.sort()) {
+		const kind = id.match(/^([a-z]+)-[0-9a-f]{8}$/)?.[1] as SourceKind | undefined;
+		if (!kind || !(SOURCE_KINDS as readonly string[]).includes(kind)) continue;
+		const dir = dataPath('sources', id);
+		const names = await readdir(dir, { withFileTypes: true }).catch(() => []);
+		const upload = names.find((entry) => entry.isFile() && SAFE_SEGMENT.test(entry.name) && !READER_NAMES.test(entry.name));
+		if (!upload || kind === 'website' || kind === 'social' || kind === 'text') {
+			lost++;
+			continue;
+		}
+		const info = await stat(path.join(dir, upload.name));
+		const name = upload.name.replace(/^upload-/, '');
+		sources.push({
+			id,
+			kind,
+			name,
+			addedAt: info.mtime.toISOString(),
+			status: 'failed',
+			error: REBUILT,
+			file: { name, type: typeOfName(name), size: info.size, path: upload.name }
+		});
+	}
+	if (lost) console.error(`[sources] ${lost} source folder${lost === 1 ? '' : 's'} could not be rebuilt (websites, profiles and texts live only in the list).`);
+	await writeJson(KEY, sources);
+	return sources;
+}
 
 /** The end of each brand's queue of changes: brands do not wait for each other. */
 const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));

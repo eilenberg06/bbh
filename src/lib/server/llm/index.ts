@@ -38,6 +38,30 @@ export function vendorName(vendor: Vendor | null = provider()): string {
 	return vendor === 'gemini' ? 'Gemini' : vendor === 'claude' ? 'Claude' : 'The model';
 }
 
+/**
+ * How long a call may take when its caller does not say: longer than any answer seen (an
+ * animation with Gemini at medium effort, about a minute; a mark at medium, about two), short
+ * enough that a server that stopped answering does not hold a request for ever.
+ */
+export const DEFAULT_TIMEOUT = 300_000;
+
+/**
+ * The request with a signal that also fires after its timeout, and a way to tell afterwards
+ * whether the timeout was what stopped it. The timer is cleared by `done`.
+ */
+function timed<R extends { signal?: AbortSignal; timeout?: number }>(request: R, vendor: Vendor) {
+	const ms = request.timeout ?? DEFAULT_TIMEOUT;
+	const timer = new AbortController();
+	const handle = setTimeout(() => timer.abort(new LlmError('timeout', `${vendorName(vendor)} did not answer within ${Math.ceil(ms / 1000)} s`)), ms);
+	const signal = request.signal ? AbortSignal.any([request.signal, timer.signal]) : timer.signal;
+	return {
+		request: { ...request, signal },
+		/** The error to throw: the timeout's own when it fired, else what was thrown. */
+		reason: (error: unknown) => (timer.signal.aborted && !request.signal?.aborted ? timer.signal.reason : error),
+		done: () => clearTimeout(handle)
+	};
+}
+
 function vendorOrThrow(): Vendor {
 	const vendor = provider();
 	if (!vendor) throw new LlmError('unavailable', NO_MODEL);
@@ -46,7 +70,15 @@ function vendorOrThrow(): Vendor {
 
 /** Asks once and answers the text. Throws `LlmError` `refused` or `cut_off` for an answer that cannot be used. */
 export async function ask(request: AskRequest): Promise<string> {
-	return vendorOrThrow() === 'gemini' ? askGemini(request) : askClaude(request);
+	const vendor = vendorOrThrow();
+	const run = timed(request, vendor);
+	try {
+		return await (vendor === 'gemini' ? askGemini(run.request) : askClaude(run.request));
+	} catch (e) {
+		throw run.reason(e);
+	} finally {
+		run.done();
+	}
 }
 
 /**
@@ -71,7 +103,15 @@ export function parseJson(text: string, vendor: Vendor): unknown {
  */
 export async function askJson<T = unknown>(request: AskJsonRequest): Promise<T> {
 	const vendor = vendorOrThrow();
-	const text = vendor === 'gemini' ? await askGeminiJson(request) : await askClaudeJson(request);
+	const run = timed(request, vendor);
+	let text: string;
+	try {
+		text = vendor === 'gemini' ? await askGeminiJson(run.request) : await askClaudeJson(run.request);
+	} catch (e) {
+		throw run.reason(e);
+	} finally {
+		run.done();
+	}
 	return parseJson(text, vendor) as T;
 }
 
@@ -80,7 +120,8 @@ export async function askJson<T = unknown>(request: AskJsonRequest): Promise<T> 
  * then `done` with why the turn ended, its whole text, its calls and the history to store. When
  * the turn ends with `tool_calls`, run them and call `converse` again with
  * `input: { results }` and that history; a call without a result is answered "not run".
- * Throws (before or during the stream) when the request fails; the history is then unchanged.
+ * Throws (before or during the stream) when the request fails or the turn outlasts its `timeout`;
+ * the history is then unchanged.
  */
 export function converse(request: ConverseRequest): AsyncGenerator<ConverseEvent> {
 	const vendor = provider();
@@ -88,5 +129,14 @@ export function converse(request: ConverseRequest): AsyncGenerator<ConverseEvent
 		return (async function* (): AsyncGenerator<ConverseEvent> {
 			throw new LlmError('unavailable', NO_MODEL);
 		})();
-	return vendor === 'gemini' ? converseGemini(request) : converseClaude(request);
+	return (async function* (): AsyncGenerator<ConverseEvent> {
+		const run = timed(request, vendor);
+		try {
+			yield* vendor === 'gemini' ? converseGemini(run.request) : converseClaude(run.request);
+		} catch (e) {
+			throw run.reason(e);
+		} finally {
+			run.done();
+		}
+	})();
 }

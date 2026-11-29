@@ -1,6 +1,7 @@
 // The Gemini side against a stand-in that speaks the OpenAI-compatible wire format as gemini-4-neon
 // sent it in the cloud session (tool calls whole and without `index`, signatures on the first call
 // and on the last chunk of a text answer, errors as a list).
+import { createServer } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn, type StandIn } from './standin.ts';
 
@@ -203,6 +204,43 @@ describe('errors', () => {
 		process.env.GEMINI_BASE_URL = before;
 		expect(describeError(error)).toMatch(/^Could not reach Gemini \(ECONNREFUSED\)$/);
 	}, 15_000);
+
+	it('gives up after its timeout, before the answer starts or in the middle of it', async () => {
+		const before = process.env.GEMINI_BASE_URL;
+		// One request is never answered; the other starts streaming and then stalls.
+		const sockets = new Set<import('node:net').Socket>();
+		const silent = createServer((request, response) => {
+			if (request.url?.includes('stall')) {
+				response.writeHead(200, { 'content-type': 'text/event-stream' });
+				response.write(`data: ${JSON.stringify(chunk({ content: 'Logo one is' }))}\n\n`);
+			}
+		});
+		silent.on('connection', (socket) => sockets.add(socket));
+		await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+		const { port } = silent.address() as import('node:net').AddressInfo;
+		try {
+			process.env.GEMINI_BASE_URL = `http://127.0.0.1:${port}/`;
+			const started = Date.now();
+			const error = await ask({ label: 't', content: 'x', timeout: 300 }).catch((e) => e);
+			expect(error).toBeInstanceOf(LlmError);
+			expect(error.kind).toBe('timeout');
+			expect(describeError(error)).toBe('Gemini did not answer within 1 s');
+			expect(Date.now() - started).toBeLessThan(3000);
+
+			process.env.GEMINI_BASE_URL = `http://127.0.0.1:${port}/stall/`;
+			const stalled = await collect(converse({ label: 't', system: 's', tools: [], input: 'x', timeout: 300 })).catch((e) => e);
+			expect(stalled.kind).toBe('timeout');
+			// A caller's own cancel still reads as a cancel, not a timeout.
+			const controller = new AbortController();
+			setTimeout(() => controller.abort(), 100);
+			const cancelled = await ask({ label: 't', content: 'x', timeout: 5000, signal: controller.signal }).catch((e) => e);
+			expect(describeError(cancelled)).toBe('The request was cancelled');
+		} finally {
+			process.env.GEMINI_BASE_URL = before;
+			for (const socket of sockets) socket.destroy();
+			await new Promise((resolve) => silent.close(resolve));
+		}
+	});
 
 	it('stops at once when cancelled', async () => {
 		const controller = new AbortController();

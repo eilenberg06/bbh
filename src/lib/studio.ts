@@ -121,7 +121,8 @@ export type Confirmation = {
 	input: Record<string, unknown>;
 	/** What will happen, in one plain sentence. */
 	sentence: string;
-	state: 'waiting' | 'done' | 'failed' | 'declined';
+	/** `superseded`: a newer card for the same act replaced it before it was answered; it is no longer open. */
+	state: 'waiting' | 'done' | 'failed' | 'declined' | 'superseded';
 	/** What the tool said once the person clicked "Do it". */
 	outcome?: string;
 };
@@ -138,7 +139,14 @@ export type ShownMessage = ChatMessage & {
 export type ChatHistory = { messages: ShownMessage[]; available: boolean; answering: boolean };
 
 /** `POST /studio/api/chat/confirm` with `{ id, yes }` answers this. */
-export type ConfirmResult = { confirm: Confirmation; isError: boolean; text: string; state: StudioState };
+export type ConfirmResult = {
+	confirm: Confirmation;
+	isError: boolean;
+	text: string;
+	state: StudioState;
+	/** Cards of the same reply still waiting: the assistant goes on by itself only once this is 0. */
+	waiting: number;
+};
 
 /**
  * `POST /studio/api/chat` with `{ text }` answers as a stream of server-sent events, each a JSON
@@ -148,6 +156,6 @@ export type ChatEvent =
 	| { type: 'text'; delta: string }
 	| { type: 'tool'; name: string; input: Record<string, unknown> }
 	| { type: 'tool_result'; name: string; text: string; isError: boolean }
-	| { type: 'confirm'; confirm: Confirmation }
+	| { type: 'confirm'; confirm: Confirmation; supersedes?: string[] }
 	| { type: 'done' }
 	| { type: 'error'; message: string };

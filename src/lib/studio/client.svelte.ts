@@ -278,6 +278,9 @@ export class Studio {
 						// the plain array that was assigned, past the state, and the card would not appear until a reload.
 						reply.confirm ??= [];
 						reply.confirm.push(event.confirm);
+						// Older cards for the same act are no longer open.
+						for (const message of this.messages)
+							for (const card of message.confirm ?? []) if (event.supersedes?.includes(card.id)) card.state = 'superseded';
 					}
 					else if (event.type === 'error') failed = event.message;
 				}
@@ -342,8 +345,9 @@ export class Studio {
 			if (result.isError) throw new Error(personError(result.text));
 			return result;
 		}).then(async (result) => {
-			// Yes or no, the assistant goes on by itself: the next card of an agreed plan, or a question.
-			if (result) await this.carryOn();
+			// Yes or no, the assistant goes on by itself (the next card of an agreed plan, or a question),
+			// once every card of that reply is answered: one turn that hears all the answers.
+			if (result && !result.waiting) await this.carryOn();
 			return result;
 		});
 	}

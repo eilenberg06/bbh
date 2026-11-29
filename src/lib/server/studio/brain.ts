@@ -6,7 +6,7 @@ import { MATERIAL_NOTE, MATERIAL_TOOLS } from '../tool.ts';
 import { whatNext } from '../method.ts';
 import { loadConversation, saveConversation, trimHistory, type Conversation, type StoredMessage, type Unreported } from './history.ts';
 import { SPOKEN_NOTE, SYSTEM, TOOLS, offered, standing } from './prompt.ts';
-import { answeredNote, guardFor, personOnlyRefusal, personSaid, waitingNote } from './confirm.ts';
+import { actOf, answeredNote, guardFor, personOnlyRefusal, personSaid, waitingNote } from './confirm.ts';
 import { ASSISTANT, callAs, person } from './who.ts';
 
 /**
@@ -210,8 +210,14 @@ async function* turn({ text, spoken = false, origin, carryOn = false }: TurnRequ
 					// Not run, and not shown as a line of what the assistant did: a card asks the person instead.
 					const sentence = await guard.sentence(call.input);
 					const confirm: Confirmation = { id: randomUUID(), tool: call.name, input: call.input, sentence, state: 'waiting' };
+					// An older card for the same act that was never answered is no longer open: only the newest can be clicked.
+					const act = actOf(call.name, call.input);
+					const supersedes = conversation.messages
+						.flatMap((message) => message.confirm ?? [])
+						.filter((entry) => entry.state === 'waiting' && actOf(entry.tool, entry.input) === act);
+					for (const entry of supersedes) entry.state = 'superseded';
 					(reply.confirm ??= []).push(confirm);
-					yield { type: 'confirm', confirm };
+					yield { type: 'confirm', confirm, ...(supersedes.length ? { supersedes: supersedes.map((entry) => entry.id) } : {}) };
 					results.push({ id: call.id, text: waitingNote(sentence), isError: false });
 					continue;
 				}
@@ -254,7 +260,7 @@ async function* turn({ text, spoken = false, origin, carryOn = false }: TurnRequ
 	}
 }
 
-export type Answer = { confirm: Confirmation; text: string; isError: boolean } | { refused: string; status: number };
+export type Answer = { confirm: Confirmation; text: string; isError: boolean; waiting: number } | { refused: string; status: number };
 
 /**
  * The person's answer to a call that waited for them: "Do it" runs the tool as it was asked for
@@ -282,8 +288,12 @@ export async function answerConfirmation(id: string, yes: boolean, origin: strin
 			confirm.outcome = cut(result.text, SHOWN_LIMIT, 'cut short');
 		} else confirm.state = 'declined';
 		(conversation.answered ??= []).push({ tool: confirm.tool, sentence: confirm.sentence, state: confirm.state, outcome: confirm.outcome });
+		// The other cards of the same reply that still wait: the assistant goes on once they are all answered.
+		const waiting = (conversation.messages.find((message) => message.confirm?.includes(confirm))?.confirm ?? []).filter(
+			(entry) => entry.state === 'waiting'
+		).length;
 		await saveConversation(conversation);
-		return { confirm, text, isError };
+		return { confirm, text, isError, waiting };
 	} finally {
 		state.running = false;
 	}

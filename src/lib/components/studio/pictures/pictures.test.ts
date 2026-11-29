@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
-import { inPlace, madeAgain, mayGenerate, notMade, subjectsOf } from './pictures.ts';
+import { PROMISE, inPlace, madeAgain, mayGenerate, notMade, subjectsOf } from './pictures.ts';
 
 const halde = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 
@@ -32,5 +32,13 @@ describe('a picture made again', () => {
 		expect(inPlace(items, { new: 0 }).map((item) => item.sourceId)).toEqual(['new', 'b', 'c']);
 		expect(inPlace(items, {}).map((item) => item.sourceId)).toEqual(['b', 'c', 'new']);
 		expect(inPlace([{ sourceId: 'new' }], { new: 5 }).map((item) => item.sourceId)).toEqual(['new']);
+	});
+});
+
+describe('what the panel promises', () => {
+	it('says what the prompt does, not that there are no people', () => {
+		expect(PROMISE).not.toMatch(/no .*real people/i);
+		expect(PROMISE).toMatch(/invented/);
+		expect(PROMISE).toMatch(/no collage/);
 	});
 });

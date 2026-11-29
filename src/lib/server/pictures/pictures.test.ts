@@ -20,7 +20,7 @@ vi.mock('$app/env/private', () => ({
 }));
 
 const { imageRequest, parseImageResponse, pictureType, imageErrorText, makePicture, PictureRefused, imageModel } = await import('./gemini.ts');
-const { whyNot, picturePrompt, defaultSubjects, formatOf, subjectOf, pictureName, fileName, SAFE_LINE } = await import('./index.ts');
+const { whyNot, picturePrompt, defaultSubjects, formatOf, subjectOf, pictureName, fileName, lower, SAFE_LINE } = await import('./index.ts');
 
 const halde = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 
@@ -194,5 +194,19 @@ describe('the prompt', () => {
 		expect(pictureName('x '.repeat(80)).length).toBeLessThanOrEqual(61);
 		expect(fileName('A worn hammer drill, with tag!', 'jpg')).toBe('a-worn-hammer-drill-with-tag.jpg');
 		expect(fileName('…', 'png')).toBe('picture.png');
+	});
+});
+
+describe('closing fixes', () => {
+	it('asks for one single frame, never a collage', () => {
+		expect(SAFE_LINE).toMatch(/One single photograph, one moment, one frame: no collage, grid, split screen or panels\./);
+	});
+	it('keeps an initialism when it runs a name on in a sentence', () => {
+		expect(lower('UK parents of young children')).toBe('UK parents of young children');
+		expect(lower('Trade businesses')).toBe('trade businesses');
+		expect(lower('Ärzte')).toBe('ärzte');
+		const draft = halde();
+		draft.strategy.audience = 'UK parents who want fizzy drinks without sugar.';
+		expect(defaultSubjects(draft, 3)[2]).toContain('of UK parents');
 	});
 });

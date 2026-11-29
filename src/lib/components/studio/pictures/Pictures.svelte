@@ -16,7 +16,7 @@
 	import { onMount } from 'svelte';
 	import { FIELD } from '../steps/field.ts';
 	import { picturesAvailable } from '../steps/suggest.ts';
-	import { FORMAT_NAMES, FORMATS, inPlace, madeAgain, mayGenerate, notMade, subjectsOf, type Format } from './pictures.ts';
+	import { FORMAT_NAMES, FORMATS, PROMISE, inPlace, madeAgain, mayGenerate, notMade, subjectsOf, type Format } from './pictures.ts';
 
 	/**
 	 * "Pictures in this style", under a decided imagery. A brand from an idea can have a first set
@@ -243,7 +243,7 @@
 			</div>
 			<p class="text-xs text-muted-foreground">
 				{wanted.length > 4 ? 'Four at most at a time.' : 'Each takes about fifteen seconds and costs a little; they are made at once.'}
-				No text, logos or real people are put in them.
+				{PROMISE}
 			</p>
 		</form>
 	{:else}

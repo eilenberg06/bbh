@@ -54,3 +54,9 @@ export function inPlace<T extends { sourceId: string }>(items: T[], places: Reco
 	for (const item of moved) out.splice(Math.min(places[item.sourceId], out.length), 0, item);
 	return out;
 }
+
+/**
+ * What the panel promises about generated pictures, true to `SAFE_LINE` in `server/pictures`: the
+ * people in them are invented (a style may well ask for people), never a real, recognisable one.
+ */
+export const PROMISE = 'One photograph each, no collage. People in them are invented, never a real, recognisable person, and there is no text or logo.';

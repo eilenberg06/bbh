@@ -139,3 +139,11 @@ describe('badges, sample lines and lost colours', () => {
 		expect(lostColours(draft, 'imagery')).toEqual([]);
 	});
 });
+
+describe('the colour cards', () => {
+	it('say why a palette was adjusted in a person’s words', () => {
+		const card = readFileSync('src/lib/components/brand/ColorsSpecimen.svelte', 'utf8');
+		expect(card).not.toMatch(/Changed by the server/);
+		expect(card).toMatch(/Adjusted so text stays readable/);
+	});
+});

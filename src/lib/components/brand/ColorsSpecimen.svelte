@@ -61,7 +61,7 @@
 	{/if}
 	{#if palette.adjusted.length}
 		<div>
-			<p class="eyebrow text-muted-foreground">Changed by the server</p>
+			<p class="eyebrow text-muted-foreground">Adjusted so text stays readable</p>
 			<ul class="mt-1.5 grid gap-1.5 text-sm">
 				{#each palette.adjusted as line (line)}
 					<li class="border-s-2 border-primary ps-3">{line}</li>

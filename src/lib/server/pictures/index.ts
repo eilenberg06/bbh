@@ -19,9 +19,13 @@ export const MAX_COUNT = 4;
 export const DEFAULT_COUNT = 3;
 export const DEFAULT_FORMAT: Format = '3:2';
 
-/** Added to every prompt, beside the "no text, logos" the style prompt already has; a tag or label in a style still drew writing without the last sentence. */
+/**
+ * Added to every prompt, beside the "no text, logos" the style prompt already has. A tag or label
+ * in a style still drew writing without the last sentence; a style of several scenes ("kids in
+ * parks, gardens and backyards") came back as a 2 by 2 collage without the first.
+ */
 export const SAFE_LINE =
-	'Show no real, recognisable person, and no product, logo or name of a real company or brand. Any tag, label or sign in the picture is blank: no writing at all.';
+	'One single photograph, one moment, one frame: no collage, grid, split screen or panels. Show no real, recognisable person, and no product, logo or name of a real company or brand. Any tag, label or sign in the picture is blank: no writing at all.';
 
 /**
  * Why this brand may not have pictures generated now, in one sentence for the person, or
@@ -49,7 +53,8 @@ function firstGroup(text: string | undefined): string {
 	return firstSentence(text).split(/[;:]|\band\b/)[0]?.trim().replace(/[,\s]+$/, '') ?? '';
 }
 
-const lower = (text: string) => (text ? `${text[0].toLowerCase()}${text.slice(1)}` : text);
+/** The first letter in lower case to run on in a sentence, unless the word is an initialism ("UK parents"). */
+export const lower = (text: string) => (text && !/^\p{Lu}{2}/u.test(text) ? `${text[0].toLowerCase()}${text.slice(1)}` : text);
 
 /**
  * Subjects for pictures, worked out from the brand without a model: what it offers, a close

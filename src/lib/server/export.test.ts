@@ -157,6 +157,11 @@ describe('faces that are not on Google', () => {
 		const item = themeItem(adopted(), ORIGIN, small);
 		expect(JSON.stringify(item)).toContain('url(\\"data:font/woff2;base64,');
 		expect(item.docs).toContain('embedded in this theme');
+		// theme.css (and the skill, which carries it) the same: nothing to fetch from this server.
+		const css = themeCss(adopted(), ORIGIN, small);
+		expect(css).toContain('url("data:font/woff2;base64,');
+		expect(css).not.toContain('/brand/export/fonts/');
+		expect(css).toContain('embedded in this theme');
 
 		fontFile('font-a', 'fraunces.woff2', EMBED_LIMIT + 1);
 		expect((await embeddedFonts(adopted(), ORIGIN)).size).toBe(0);

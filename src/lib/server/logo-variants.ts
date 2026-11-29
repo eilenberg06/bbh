@@ -552,12 +552,15 @@ const AREA_READS = 0.6;
 
 /**
  * Whether a version reads on a ground: its outline (`READS`) and most of its body (`AREA_READS`)
- * stand out at `needed` to 1, and the logo pipeline's own measure (`onGround` in `logo.ts`, which the
- * reviewer of a mark uses) finds no more than a sliver of it merging into the ground.
+ * stand out at `needed` to 1. A logo kept as it is must also pass the logo pipeline's own measure
+ * (`onGround` in `logo.ts`, which the reviewer of a mark uses): no more than a sliver of it merges
+ * into the ground. A one-colour version is not put to that measure: at its 96 pixels the soft
+ * edges of a thin wordmark in one colour count as merging (telli in white on its blue lost 12%
+ * there while every pixel stands out at 3 to 1 or more).
  */
-const readsOn = (art: Art, ground: string, needed = READABLE) => {
+const readsOn = (art: Art, ground: string, needed = READABLE, asItIs = false) => {
 	const { edge, area } = readability(art, ground, needed);
-	return edge >= READS && area >= AREA_READS && onGround(drawableOnly(serialize(art)), ground).lost <= MAY_MERGE;
+	return edge >= READS && area >= AREA_READS && (!asItIs || onGround(drawableOnly(serialize(art)), ground).lost <= MAY_MERGE);
 };
 
 /** The share of a version that may merge into its ground by `onGround`'s measure (the reviewer's figure). */
@@ -588,8 +591,14 @@ export function artFor(art: Art, background: string, monoColour: string, adaptFi
 /** More distinct colours than this that would vanish, and the logo is a drawing whose shades carry detail. */
 const FLAT_COLOURS = 4;
 
-/** Whether the logo is a picture rather than shapes: it draws nothing but embedded raster images. */
+/**
+ * Whether the logo is a picture rather than shapes. Adoption marks a wrapped picture with
+ * `data-raster="true"` on the root, which is what counts; a logo stored before that mark existed is
+ * recognised by drawing nothing but embedded images.
+ */
 export function isRaster(art: Art): boolean {
+	const marked = get(art.attrs, 'data-raster');
+	if (marked !== undefined) return marked === 'true';
 	const shapes = art.inner.replace(/<(defs|clipPath|mask|pattern|symbol)\b[\s\S]*?<\/\1>/g, '');
 	return /<image\b/i.test(shapes) && !/<(path|rect|circle|ellipse|polygon|polyline|line|text)\b/i.test(shapes);
 }
@@ -608,7 +617,7 @@ export function groundVersion(
 	ink: string,
 	needed = READABLE
 ): { art?: Art; how?: 'as is' | 'inked' | 'mono'; unavailable?: string } {
-	if (readsOn(art, ground, needed)) return { art, how: 'as is' };
+	if (readsOn(art, ground, needed, true)) return { art, how: 'as is' };
 	if (isRaster(art))
 		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on ${ground}: ask for the vector original (SVG)` };
 	const bg = parse(ground)!;
@@ -648,7 +657,7 @@ const grounds = (colors: Palette) => {
  */
 export function primaryVersion(art: Art, colors: Palette): { art?: Art; unavailable?: string } {
 	const primary = hex(colors.light.primary);
-	if (readsOn(art, primary)) return { art };
+	if (readsOn(art, primary, READABLE, true)) return { art };
 	if (isRaster(art))
 		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on the brand colour ${primary}: ask for the vector original (SVG)` };
 	const single = mono(art, hex(colors.light['primary-foreground']));
@@ -1038,6 +1047,9 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 	const { light, dark } = input.colors;
 	const files = input.fontFiles;
 	const svgFile = (a: Art | string): Built => ({ body: typeof a === 'string' ? a : serialize(a), type: 'image/svg+xml' });
+	// Each version says the ground it is made for, as adoption marks the logo itself (`data-ground`).
+	const groundFile = (a: Art, ground: 'light' | 'dark' | undefined) =>
+		svgFile({ ...a, attrs: [...a.attrs.filter(([key]) => key !== 'data-ground'), ...(ground ? ([['data-ground', ground]] as Attr[]) : [])] });
 	const png = (body: Uint8Array): Built => ({ body, type: 'image/png' });
 
 	const raster = isRaster(art);
@@ -1064,8 +1076,8 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		leave('logo-mono-black.svg', RASTER_MONO);
 		leave('logo-mono-white.svg', RASTER_MONO);
 	} else {
-		out['logo-mono-black.svg'] = svgFile(mono(art, '#000000'));
-		out['logo-mono-white.svg'] = svgFile(mono(art, '#ffffff'));
+		out['logo-mono-black.svg'] = groundFile(mono(art, '#000000'), 'light');
+		out['logo-mono-white.svg'] = groundFile(mono(art, '#ffffff'), 'dark');
 	}
 	const ground = grounds(input.colors);
 	for (const [file, against, ink, needed] of [
@@ -1073,11 +1085,11 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		['logo-on-light.svg', ground.light, ground.onLight, READABLE]
 	] as const) {
 		const version = groundVersion(art, against, ink, needed);
-		if (version.art) out[file] = svgFile(version.art);
+		if (version.art) out[file] = groundFile(version.art, file === 'logo-on-dark.svg' ? 'dark' : 'light');
 		else leave(file, version.unavailable!);
 	}
 	const forPrimary = primaryVersion(art, input.colors);
-	if (forPrimary.art) out['logo-on-primary.svg'] = svgFile(forPrimary.art);
+	if (forPrimary.art) out['logo-on-primary.svg'] = groundFile(forPrimary.art, undefined);
 	else leave('logo-on-primary.svg', forPrimary.unavailable!);
 	out['favicon.svg'] = svgFile(faviconSvg(tabLight.art, tabDark.art));
 	const small = [16, 32, 48].map((size) => ({ size, png: icon(tabLight.art, size, 0, undefined, files) }));

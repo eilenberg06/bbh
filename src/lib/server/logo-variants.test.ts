@@ -12,6 +12,7 @@ import {
 	concreteFonts,
 	drawableOnly,
 	edgeContrast,
+	isRaster,
 	ico,
 	liveText,
 	logoVariants,
@@ -304,5 +305,19 @@ describe('nothing from the disk', () => {
 		const carried = svg(`<image href="data:image/png;base64,${readFileSync(secret).toString('base64')}" width="100" height="100"/>`);
 		expect(pixelsOf(renderPng(carried, 64))).toBeGreaterThan(1000);
 		rmSync(dir, { recursive: true, force: true });
+	});
+});
+
+describe('the marks adoption leaves on a logo', () => {
+	it('takes a raster from data-raster, and says on each version the ground it is for', () => {
+		const pixel = renderPng(svg('<rect width="100" height="100" fill="#7a1f3d"/>'), 64);
+		const marked = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" data-raster="true" data-ground="light"><image href="data:image/png;base64,${Buffer.from(pixel).toString('base64')}" width="100" height="100"/></svg>`;
+		expect(isRaster(parseArt(marked))).toBe(true);
+		expect(isRaster(parseArt(svg('<image href="#x"/>', 'viewBox="0 0 100 100" data-raster="false"')))).toBe(false);
+		const all = logoVariants({ svg: svg('<path d="M10 10h80v80H10z" fill="#252525"/>', 'viewBox="0 0 100 100" data-ground="light"'), name: 'Halde', colors, heading: fonts.heading, body: fonts.body });
+		expect(all['logo-on-dark.svg'].body).toContain('data-ground="dark"');
+		expect(all['logo-on-light.svg'].body).toContain('data-ground="light"');
+		expect(all['logo-mono-white.svg'].body).toContain('data-ground="dark"');
+		expect(all['logo-on-dark.svg'].body).not.toContain('data-ground="light"');
 	});
 });

@@ -10,7 +10,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		const body = await request.json();
 		if (typeof body.url !== 'string' || !body.url.trim()) return json({ error: 'Enter a website URL' }, { status: 400 });
 		for (const address of [body.url, body.guidelineUrl].filter((a) => typeof a === 'string' && a.trim())) {
-			const verdict = await isPublicAddress(/^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`);
+			const full = /^https?:\/\//i.test(address.trim()) ? address.trim() : `https://${address.trim()}`;
+			const verdict = await isPublicAddress(full, [full]);
 			if (!verdict.public) return json({ error: verdict.reason }, { status: 400 });
 		}
 		const id = startCapture(body.url, typeof body.guidelineUrl === 'string' ? body.guidelineUrl : undefined);

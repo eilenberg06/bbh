@@ -23,9 +23,10 @@ export interface GuardProxy {
 
 /**
  * Starts the proxy on a free loopback port. `onRefuse` hears every request it turned away,
- * with the sentence that says why.
+ * with the sentence that says why. `local`: the capture's own addresses, which a test switch
+ * may open on loopback (`CAPTURE_ALLOW_LOCAL`, see address.ts).
  */
-export async function startGuardProxy(onRefuse: (address: string, reason: string) => void = () => {}): Promise<GuardProxy> {
+export async function startGuardProxy(onRefuse: (address: string, reason: string) => void = () => {}, local: string[] = []): Promise<GuardProxy> {
 	let bytes = 0;
 	const sockets = new Set<net.Socket>();
 	const memo = new Map<string, { at: number; verdict: Promise<AddressVerdict> }>();
@@ -35,7 +36,7 @@ export async function startGuardProxy(onRefuse: (address: string, reason: string
 		const hit = memo.get(key);
 		if (hit && Date.now() - hit.at < 30_000) return hit.verdict;
 		const name = net.isIPv6(host) ? `[${host}]` : host;
-		const verdict = isPublicAddress(`${scheme}://${name}:${port}/`);
+		const verdict = isPublicAddress(`${scheme}://${name}:${port}/`, local);
 		memo.set(key, { at: Date.now(), verdict });
 		return verdict;
 	};

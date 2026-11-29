@@ -59,12 +59,13 @@ export async function launchBrowser(
  */
 export async function launchGuardedBrowser(
   onRefuse?: (address: string, reason: string) => void,
+  local: string[] = [],
 ): Promise<{
   browser: Browser;
   proxy: GuardProxy;
   close: () => Promise<void>;
 }> {
-  const proxy = await startGuardProxy(onRefuse);
+  const proxy = await startGuardProxy(onRefuse, local);
   let browser: Browser;
   try {
     browser = await launchBrowser({
@@ -116,14 +117,18 @@ export class Session {
   cssTexts = new Map<string, string>();
   pending: Promise<unknown>[] = [];
   refused: Refused[] = [];
-  private guard = addressGuard();
+  private guard: ReturnType<typeof addressGuard>;
   /** Pages this capture opened itself; anything else (window.open, target=_blank) is closed. */
   private own = new WeakSet<Page>();
 
+  /** `local`: the capture's own start and guideline addresses (for the test switch in address.ts). */
   constructor(
     private browser: Browser,
     private runDir: string,
-  ) {}
+    readonly local: string[] = [],
+  ) {
+    this.guard = addressGuard(local);
+  }
 
   async init() {
     this.ctx = await this.browser.newContext({
@@ -493,7 +498,7 @@ async function browserGet(session: Session, url: string): Promise<{ buf: Buffer;
     session.refuse(url, "Only web addresses (http or https) are opened.");
     return null;
   }
-  return guardedGet(url, { max: MAX_FILE, onRefuse: (u, reason) => session.refuse(u, reason) });
+  return guardedGet(url, { max: MAX_FILE, local: session.local, onRefuse: (u, reason) => session.refuse(u, reason) });
 }
 
 /** Download a binary into the run folder. */

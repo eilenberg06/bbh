@@ -49,8 +49,9 @@ export async function runBrand(id: string, input: RunInput) {
 
   // The start and guideline addresses are checked before anything opens: a capture reads the
   // public web only, never this machine or its network (every later request is checked by Session).
-  for (const address of [input.url, input.guidelineUrl].filter(Boolean) as string[]) {
-    const verdict = await isPublicAddress(address);
+  const own = [input.url, input.guidelineUrl].filter(Boolean) as string[];
+  for (const address of own) {
+    const verdict = await isPublicAddress(address, own);
     if (!verdict.public) {
       send({ type: "error", message: address === input.url ? verdict.reason : `The guideline address: ${verdict.reason}` });
       return;
@@ -87,14 +88,14 @@ export async function runBrand(id: string, input: RunInput) {
   const early: { url: string; reason: string }[] = [];
   let sink: (url: string, reason: string) => void = (url, reason) => void early.push({ url, reason });
   try {
-    guarded = await launchGuardedBrowser((url, reason) => sink(url, reason));
+    guarded = await launchGuardedBrowser((url, reason) => sink(url, reason), own);
   } catch (e) {
     releaseAll();
     send({ type: "error", message: errMsg(e) });
     return;
   }
   const browser = guarded.browser;
-  const session = new Session(browser, dir);
+  const session = new Session(browser, dir, own);
   for (const r of early) session.refuse(r.url, r.reason);
   sink = (url, reason) => session.refuse(url, reason);
   // The whole capture ends within DEADLINE: closing the browser ends whatever still waits on it.

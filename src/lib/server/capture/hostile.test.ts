@@ -10,7 +10,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 vi.mock('$app/env/private', () => ({ GEMINI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, MCP_KEY: 'test-key' }));
 
@@ -109,7 +109,8 @@ beforeAll(async () => {
 	B = (internal.address() as AddressInfo).port;
 	A = (site.address() as AddressInfo).port;
 	// The hostile site may be opened; the "machine's own" server on the other port may not.
-	process.env.CAPTURE_ALLOW_LOCAL = String(A);
+	// As the test scripts set it: the capture's own (local) site opens, the machine's other ports do not.
+	process.env.CAPTURE_ALLOW_LOCAL = '1';
 	setResolver(async (host) => (host === 'rebind.example' ? ['127.0.0.1'] : ['93.184.216.34']));
 });
 
@@ -151,6 +152,9 @@ const live = describe.skipIf(!process.env.CAPTURE_HOSTILE);
 
 live('a capture of a hostile or broken site', () => {
 	it('refuses the metadata address and other inward start addresses before opening anything', { timeout: 30_000 }, async () => {
+		// Here only the hostile site's port is open, so that this machine's own port counts as inward.
+		process.env.CAPTURE_ALLOW_LOCAL = String(A);
+		onTestFinished(() => void (process.env.CAPTURE_ALLOW_LOCAL = '1'));
 		for (const url of ['http://169.254.169.254/latest/meta-data/', `http://127.0.0.1:${B}/`, 'http://localhost:22/', 'http://rebind.example/']) {
 			const r = await capture(url);
 			expect(r.brand, url).toBeNull();

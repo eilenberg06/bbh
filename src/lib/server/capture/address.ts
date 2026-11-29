@@ -73,19 +73,31 @@ export function isPublicIp(ip: string): boolean {
 }
 
 /**
- * Loopback addresses tests may open: `CAPTURE_ALLOW_LOCAL=1` allows every port on 127.0.0.1 and
- * ::1, `CAPTURE_ALLOW_LOCAL=4173,4174` only those ports. Off unless set; never set it in production.
- * Read on every call, so a test can set it after import. Private ranges other than loopback stay closed.
+ * Loopback addresses tests may open, off unless set; never set on a server customers use.
+ * `CAPTURE_ALLOW_LOCAL=1` opens loopback only on the ports of the capture's own start and
+ * guideline addresses (`local`), so the local fixture site can be captured while the machine's
+ * other ports stay closed to it; `CAPTURE_ALLOW_LOCAL=4173,4174` opens exactly those ports.
+ * Private ranges other than loopback stay closed. Read on every call, so a test can set it after import.
  */
-function localAllowed(ip: string, port: string): boolean {
+function localAllowed(ip: string, port: string, local: string[] = []): boolean {
 	const setting = process.env.CAPTURE_ALLOW_LOCAL?.trim();
 	if (!setting || setting === '0') return false;
 	const bare = ip.replace(/^\[|\]$/g, '');
 	const v4 = isIP(bare) === 6 ? embeddedV4(bare) : null;
 	const loop = v4 ? LOOPBACK.check(v4, 'ipv4') : isIP(bare) === 4 ? LOOPBACK.check(bare, 'ipv4') : bare === '::1';
 	if (!loop) return false;
-	return setting === '1' || setting.split(',').map((s) => s.trim()).includes(port);
+	if (setting === '1') return local.some((address) => portOf(address) === port);
+	return setting.split(',').map((s) => s.trim()).includes(port);
 }
+
+const portOf = (address: string) => {
+	try {
+		const url = new URL(address);
+		return url.port || (url.protocol === 'https:' ? '443' : '80');
+	} catch {
+		return '';
+	}
+};
 
 /** Host names that only mean something inside a machine or a private network. */
 const INWARD = /(^|\.)(localhost|local|internal|intranet|lan|home|corp|home\.arpa|localdomain)$/i;
@@ -103,7 +115,7 @@ export function setResolver(fn?: (host: string) => Promise<string[]>) {
  * Whether the server may fetch this address for a customer: http or https, and every address its
  * host resolves to is public. The reason, when it may not, is a sentence a customer can act on.
  */
-export async function isPublicAddress(address: string | URL): Promise<AddressVerdict> {
+export async function isPublicAddress(address: string | URL, local: string[] = []): Promise<AddressVerdict> {
 	let url: URL;
 	try {
 		url = typeof address === 'string' ? new URL(address) : address;
@@ -115,9 +127,9 @@ export async function isPublicAddress(address: string | URL): Promise<AddressVer
 	const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
 	const port = url.port || (url.protocol === 'https:' ? '443' : '80');
 	const inward = `${url.host} is an address on a private network or on this server, which a capture does not open. Give the public address of the website.`;
-	if (isIP(host)) return isPublicIp(host) || localAllowed(host, port) ? { public: true, addresses: [host] } : { public: false, reason: inward };
+	if (isIP(host)) return isPublicIp(host) || localAllowed(host, port, local) ? { public: true, addresses: [host] } : { public: false, reason: inward };
 	if (INWARD.test(host) || !host.includes('.')) {
-		if (/^localhost$/i.test(host) && localAllowed('127.0.0.1', port)) return { public: true, addresses: ['127.0.0.1'] };
+		if (/^localhost$/i.test(host) && localAllowed('127.0.0.1', port, local)) return { public: true, addresses: ['127.0.0.1'] };
 		return { public: false, reason: inward };
 	}
 	let addresses: string[];
@@ -127,7 +139,7 @@ export async function isPublicAddress(address: string | URL): Promise<AddressVer
 		return { public: false, reason: `The address ${url.host} could not be found; check its spelling.` };
 	}
 	if (!addresses.length) return { public: false, reason: `The address ${url.host} could not be found; check its spelling.` };
-	if (addresses.some((a) => !isPublicIp(a) && !localAllowed(a, port))) return { public: false, reason: inward };
+	if (addresses.some((a) => !isPublicIp(a) && !localAllowed(a, port, local))) return { public: false, reason: inward };
 	return { public: true, addresses };
 }
 
@@ -136,7 +148,7 @@ export async function isPublicAddress(address: string | URL): Promise<AddressVer
  * times). The verdict is kept for a minute; the browser's answer is checked again afterwards
  * (`isPublicIp` on the address it connected to), which catches a name that changes its answer.
  */
-export function addressGuard(ttlMs = 60_000) {
+export function addressGuard(local: string[] = [], ttlMs = 60_000) {
 	const memo = new Map<string, { at: number; verdict: Promise<AddressVerdict> }>();
 	return (address: string | URL): Promise<AddressVerdict> => {
 		let url: URL;
@@ -145,17 +157,17 @@ export function addressGuard(ttlMs = 60_000) {
 		} catch {
 			return Promise.resolve({ public: false, reason: 'This is not a web address.' });
 		}
-		if (url.protocol !== 'http:' && url.protocol !== 'https:') return isPublicAddress(url);
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') return isPublicAddress(url, local);
 		const key = `${url.protocol}//${url.host}`;
 		const hit = memo.get(key);
 		if (hit && Date.now() - hit.at < ttlMs) return hit.verdict;
-		const verdict = isPublicAddress(url);
+		const verdict = isPublicAddress(url, local);
 		memo.set(key, { at: Date.now(), verdict });
 		return verdict;
 	};
 }
 
 /** Whether the address a browser actually connected to may be used (public, or loopback a test allows). */
-export function connectedPublic(ip: string, port: number | string): boolean {
-	return isPublicIp(ip) || localAllowed(ip, String(port));
+export function connectedPublic(ip: string, port: number | string, local: string[] = []): boolean {
+	return isPublicIp(ip) || localAllowed(ip, String(port), local);
 }

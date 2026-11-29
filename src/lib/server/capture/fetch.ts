@@ -17,11 +17,11 @@ export type Fetched = { buf: Buffer; type: string; url: string };
  * back the body if it is at most `max` bytes (after decompression) and came within `ms`.
  * `onRefuse` hears an address that was turned away. Never throws: null when it did not work.
  */
-export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, onRefuse }: { max?: number; ms?: number; onRefuse?: (url: string, reason: string) => void } = {}): Promise<Fetched | null> {
+export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, onRefuse, local = [] }: { max?: number; ms?: number; onRefuse?: (url: string, reason: string) => void; local?: string[] } = {}): Promise<Fetched | null> {
 	const until = Date.now() + ms;
 	let current = url;
 	for (let hop = 0; hop <= 5; hop++) {
-		const verdict = await isPublicAddress(current);
+		const verdict = await isPublicAddress(current, local);
 		if (!verdict.public) {
 			onRefuse?.(current, verdict.reason);
 			return null;

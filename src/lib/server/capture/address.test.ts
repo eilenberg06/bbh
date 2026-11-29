@@ -53,10 +53,14 @@ describe('isPublicAddress', () => {
 		expect((await isPublicAddress('http://localhost:4173/')).public).toBe(true);
 		expect((await isPublicAddress('http://127.0.0.1:4174/')).public).toBe(false);
 		expect((await isPublicAddress('http://192.168.1.1:4173/')).public).toBe(false);
+		// "1" (what the test scripts set) opens only the capture's own addresses on loopback.
 		process.env.CAPTURE_ALLOW_LOCAL = '1';
-		expect((await isPublicAddress('http://127.0.0.1:9999/')).public).toBe(true);
-		expect((await isPublicAddress('http://10.0.0.1/')).public).toBe(false);
-		expect((await isPublicAddress('http://169.254.169.254/')).public).toBe(false);
+		const own = ['http://127.0.0.1:9999/', 'http://127.0.0.1:9999/brand.html'];
+		expect((await isPublicAddress('http://127.0.0.1:9999/logo.svg', own)).public).toBe(true);
+		expect((await isPublicAddress('http://127.0.0.1:9998/', own)).public).toBe(false);
+		expect((await isPublicAddress('http://127.0.0.1:9999/')).public).toBe(false);
+		expect((await isPublicAddress('http://10.0.0.1/', own)).public).toBe(false);
+		expect((await isPublicAddress('http://169.254.169.254/', own)).public).toBe(false);
 	});
 
 	it('remembers a verdict per host in a guard, without mixing schemes', async () => {

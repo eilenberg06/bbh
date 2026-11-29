@@ -318,9 +318,14 @@ export const strategyTools: Tool[] = [
 			}
 			if (!recorded.length)
 				throw new Error(`Nothing to record: pass at least one filled section (${STRATEGY_FIELDS.join(', ')}).`);
-			if (draft.origins?.strategy) draft.origins = { ...draft.origins, strategy: writtenBy(draft.origins.strategy, recorded) };
+			const before = draft.origins?.strategy;
+			if (before) draft.origins = { ...draft.origins, strategy: writtenBy(before, recorded) };
+			// The audit's question about an uncertain reading goes away with it; say so, so nobody accepts a finding that is gone.
+			const settled = before && before.from === 'captured' && before.confidence < CONFIDENT && (draft.origins?.strategy?.confidence ?? 0) >= CONFIDENT;
 			const complete = missingStrategy(draft).length === 0;
-			return { text: `Recorded: ${recorded.join(', ')}.${complete ? ' All seven sections of the strategy are filled.' : ''}` };
+			return {
+				text: `Recorded: ${recorded.join(', ')}.${complete ? ' All seven sections of the strategy are filled.' : ''}${settled ? ' What was read between the lines is now written with the person, so the strategy needs no further confirmation (captured-unsure:strategy is resolved).' : ''}`
+			};
 		})
 	},
 	{

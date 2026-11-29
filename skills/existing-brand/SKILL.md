@@ -47,6 +47,8 @@ What the material often leaves open, and how to close it:
 - **A step the material says nothing about** (no typeface could be read, no imagery to judge). Propose three as that step's guide describes, starting from what the brand already is: the first option is the closest fit to what it already has, and the reasons say how each sits next to the parts already decided. Say what they have now beside the options, so they see what each would change.
 - **The logo.** The brand's own logo comes in as a source (`kind` "logo"; an SVG keeps it sharp at every size, a PNG or JPEG gets a note that a vector is needed) and `adopt_brand` records it. Draw a new one (`brand-logo`) only if the brand has none and the person wants one.
 
+**Record what the person says, then say it.** A sentence such as "keep Field moss and Honey" or "the rust leads" is a decision: record it with the tool for it (`set_colors` for what each colour is for, `set_fonts` for typefaces they name, `set_strategy` for words, `apply_fix` or `accept_finding` for a finding) and tell them what the reply says. Never tell the person something is kept, changed or recorded unless a tool reply says so.
+
 If the person wants to change something that was captured (they never liked their grey), that is their call and a normal one: propose three for that step as on the fresh way and record the pick with `choose`. Say what the change does to the parts decided around it.
 
 Avoid: adopting before you have looked at what was read; describing the brand in your words instead of showing its own colours, faces and lines; deciding between two disagreeing sources yourself; a redesign nobody asked for; passing a summary as a text source; adopting again with `redo` without asking.

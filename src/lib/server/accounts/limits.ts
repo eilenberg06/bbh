@@ -41,7 +41,7 @@ export class Limits {
 	readonly #now: () => number;
 
 	constructor(options: { key?: string; now?: () => number } = {}) {
-		this.#file = new JsonFile<Hits>(options.key ?? 'rate-limits.json', () => ({}));
+		this.#file = new JsonFile<Hits>(options.key ?? 'rate-limits.json', () => ({}), 'reset');
 		this.#now = options.now ?? Date.now;
 	}
 

@@ -1,6 +1,6 @@
 // The parts of the request hook that are about who may ask at all: changes from another site,
-// framing, former slugs answered only to those who may open the brand, and the test session
-// refused in a production build.
+// framing, former slugs answered only to those who may open the brand, the test session only
+// when allowed, refusals for pages and for scripts, and compression.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,22 +8,15 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { splitBrandPath } from '#lib/brands.ts';
 
-const flags = vi.hoisted(() => ({ dir: '', dev: true, inBuild: undefined as string | undefined }));
+const flags = vi.hoisted(() => ({ dir: '', allow: '1' as string | undefined }));
 vi.mock('$app/env/private', () => ({
 	get DATA_DIR() {
 		return flags.dir;
 	},
 	TEST_SESSION: 't'.repeat(32),
-	get TEST_SESSION_IN_BUILD() {
-		return flags.inBuild;
+	get ALLOW_TEST_SESSION() {
+		return flags.allow;
 	}
-}));
-vi.mock('$app/env', () => ({
-	get dev() {
-		return flags.dev;
-	},
-	browser: false,
-	building: false
 }));
 
 flags.dir = mkdtempSync(path.join(tmpdir(), 'bbh-hook-'));
@@ -86,8 +79,8 @@ describe('the request hook', () => {
 	it('leads a former slug on only for someone who may open the brand', async () => {
 		const brand = await registry.createBrand({ name: 'Ostwind', createdBy: 'acc-1' });
 		await registry.changeSlug(brand.id, 'ostwind-bikes');
-		const anonymous = await serve('/b/ostwind/studio');
-		const unknown = await serve('/b/nobody-here/studio');
+		const anonymous = await serve('/b/ostwind/studio', { headers: { accept: 'text/html' } });
+		const unknown = await serve('/b/nobody-here/studio', { headers: { accept: 'text/html' } });
 		expect(anonymous.status).toBe(303);
 		expect(anonymous.headers.get('location')).toBe('/signin?next=%2Fb%2Fostwind%2Fstudio');
 		expect(unknown.status).toBe(303);
@@ -102,17 +95,54 @@ describe('the request hook', () => {
 		expect(answer.headers.get('location')).toBe('/b/ostwind-bikes/kit?mode=dark');
 	});
 
-	it('counts the test session under the dev server only, unless the build is told it is a test', async () => {
+	it('counts the test session only when ALLOW_TEST_SESSION says so too', async () => {
 		await registry.createBrand({ name: 'Halde', createdBy: 'acc-1' });
 		expect((await serve('/b/halde/studio', { cookie: TEST_COOKIE })).status).toBe(200);
-		flags.dev = false;
+		flags.allow = undefined;
 		try {
 			expect((await serve('/b/halde/studio', { cookie: TEST_COOKIE })).status).toBe(303);
-			flags.inBuild = '1';
-			expect((await serve('/b/halde/studio', { cookie: TEST_COOKIE })).status).toBe(200);
 		} finally {
-			flags.dev = true;
-			flags.inBuild = undefined;
+			flags.allow = '1';
 		}
+	});
+
+	it('sends a page to sign in, and tells a script so in JSON', async () => {
+		const page = await serve('/b/halde/studio', { headers: { accept: 'text/html' } });
+		expect(page.status).toBe(303);
+		const script = await serve('/b/halde/studio/api/state', { headers: { accept: '*/*' } });
+		expect(script.status).toBe(401);
+		expect(await script.json()).toEqual({ message: 'Sign in first.' });
+		expect((await serve('/api/gradium-token', { headers: { accept: 'text/html' } })).status).toBe(401);
+	});
+
+	it('compresses a large page for a browser that takes it, and never the server’s own requests', async () => {
+		const big = 'brand '.repeat(2000);
+		const page = (sub: boolean, encoding = 'gzip, deflate, br') =>
+			handle({
+				event: {
+					url: new URL(`${ORIGIN}/`),
+					request: new Request(`${ORIGIN}/`, { headers: { 'accept-encoding': encoding } }),
+					route: { id: '/' },
+					params: {},
+					cookies: { get: () => undefined },
+					locals: {},
+					isSubRequest: sub,
+					isDataRequest: false,
+					fetch: globalThis.fetch
+				} as unknown as RequestEvent,
+				resolve: async () => new Response(big, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+			});
+		const squeezed = await page(false);
+		expect(squeezed.headers.get('content-encoding')).toBe('br');
+		expect(squeezed.headers.get('vary')).toContain('accept-encoding');
+		const bytes = new Uint8Array(await squeezed.arrayBuffer());
+		expect(bytes.length).toBeLessThan(big.length / 10);
+		const { brotliDecompressSync } = await import('node:zlib');
+		expect(brotliDecompressSync(bytes).toString()).toBe(big);
+		expect((await page(false, 'gzip')).headers.get('content-encoding')).toBe('gzip');
+		expect((await page(false, 'br;q=0, identity')).headers.get('content-encoding')).toBeNull();
+		const own = await page(true);
+		expect(own.headers.get('content-encoding')).toBeNull();
+		expect(await own.text()).toBe(big);
 	});
 });

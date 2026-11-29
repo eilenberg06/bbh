@@ -37,6 +37,11 @@ export type BrandMeta = {
 	 * (`start_brand`, `rename_brand`, adoption) wins once there is one; this is what shows before.
 	 */
 	name: string;
+	/**
+	 * Set when the brand's `meta.json` could not be read at start: the name of the copy kept aside
+	 * (`meta.json.damaged-<time>`). Its people and keys were lost with it; /admin says so.
+	 */
+	damaged?: string;
 	/** Slugs it had before: never given to another brand, and they still lead here. */
 	formerSlugs: string[];
 	/** The account that made it, or `"migration"`/`"folder"` for a brand found on disk. */

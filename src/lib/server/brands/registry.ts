@@ -49,6 +49,7 @@ const copy = (stored: Stored): BrandMeta => ({
 	id: stored.id,
 	slug: stored.slug,
 	name: stored.name,
+	...(stored.damaged ? { damaged: stored.damaged } : {}),
 	formerSlugs: [...stored.formerSlugs],
 	createdBy: stored.createdBy,
 	createdAt: stored.createdAt
@@ -95,13 +96,22 @@ async function draftName(id: string): Promise<string | undefined> {
 	}
 }
 
-async function readStored(id: string): Promise<Partial<Stored> | undefined> {
+/**
+ * A brand's `meta.json`. One that cannot be read is not written over where it lies: it is kept
+ * aside as `meta.json.damaged-<time>` (its members and keys may still be read from it by hand),
+ * and the brand is marked `damaged` so our team sees on /admin that its people must be invited
+ * again. Without the mark the brand would quietly belong to nobody, its keys renewed.
+ */
+async function readStored(id: string): Promise<{ stored?: Partial<Stored>; damaged?: string }> {
+	const file = path.join(brandDir(id), META);
 	try {
-		return JSON.parse(await readFile(path.join(brandDir(id), META), 'utf8')) as Partial<Stored>;
+		return { stored: JSON.parse(await readFile(file, 'utf8')) as Partial<Stored> };
 	} catch (e) {
-		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-		console.error(`[brands] ${id}/${META} cannot be read, so it is made again:`, e);
-		return undefined;
+		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {};
+		const aside = `${META}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+		await rename(file, path.join(brandDir(id), aside)).catch(() => undefined);
+		console.error(`[brands] ${id}/${META} cannot be read. It is kept as ${id}/${aside}; the brand has no people and new MCP keys until our team invites them again.`, e);
+		return { damaged: aside };
 	}
 }
 
@@ -119,13 +129,13 @@ async function scan(): Promise<Index> {
 		.filter((entry) => entry.isDirectory() && ID.test(entry.name))
 		.map((entry) => entry.name)
 		.sort();
-	const found: { id: string; stored: Partial<Stored> | undefined }[] = [];
-	for (const id of folders) found.push({ id, stored: await readStored(id) });
+	const found: { id: string; stored?: Partial<Stored>; damaged?: string }[] = [];
+	for (const id of folders) found.push({ id, ...(await readStored(id)) });
 	// The oldest brand keeps a slug two folders claim; folders without a meta come last.
 	found.sort((a, b) => (a.stored?.createdAt ?? '~').localeCompare(b.stored?.createdAt ?? '~') || a.id.localeCompare(b.id));
 
 	const index: Index = { brands: new Map(), slugs: new Map(), keys: new Map() };
-	for (const { id, stored } of found) {
+	for (const { id, stored, damaged } of found) {
 		let dirty = !stored;
 		const now = new Date().toISOString();
 		const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
@@ -136,6 +146,7 @@ async function scan(): Promise<Index> {
 			name: named ?? (await draftName(id)) ?? (typeof stored?.slug === 'string' ? stored.slug : id),
 			formerSlugs: strings(stored?.formerSlugs).filter((slug) => SLUG.test(slug) && !index.slugs.has(slug)),
 			createdBy: typeof stored?.createdBy === 'string' ? stored.createdBy : 'folder',
+			...(damaged ? { damaged } : typeof stored?.damaged === 'string' ? { damaged: stored.damaged } : {}),
 			createdAt: typeof stored?.createdAt === 'string' ? stored.createdAt : now,
 			members: Array.isArray(stored?.members)
 				? stored.members.filter((member): member is Member => typeof member?.accountId === 'string')
@@ -308,6 +319,8 @@ export async function isMemberOf(id: string, accountId: string): Promise<boolean
 export function addMember(id: string, accountId: string, addedBy?: string): Promise<void> {
 	return change(id, (stored) => {
 		if (stored.members.some((member) => member.accountId === accountId)) return;
+		// Its people are coming back: /admin no longer needs to say the meta was lost.
+		delete stored.damaged;
 		stored.members.push({ accountId, addedAt: new Date().toISOString(), ...(addedBy ? { addedBy } : {}) });
 	});
 }

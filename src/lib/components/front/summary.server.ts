@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Access, BrandMeta } from '#lib/brands.ts';
@@ -20,8 +21,6 @@ import type { BrandSummary } from './types.ts';
 
 export type { BrandSummary };
 
-/** Logos larger than this are left off the card: it is a list, and a detailed drawing would weigh it down. */
-const LOGO_LIMIT = 150_000;
 
 const FILES = ['meta.json', 'draft.json', 'sources.json', 'board.json', 'studio-chat.json'];
 
@@ -65,7 +64,8 @@ export async function summarize(meta: BrandMeta, visit: Visit): Promise<BrandSum
 				...base,
 				name: draft.name || base.name,
 				started: true,
-				logo: svg && svg.length <= LOGO_LIMIT ? `data:image/svg+xml,${encodeURIComponent(svg)}` : null,
+				// The version names the drawing, so the export can be kept by the browser until the logo changes.
+				logo: svg ? `/b/${meta.slug}/brand/export/logo.svg?v=${createHash('sha1').update(svg).digest('hex').slice(0, 10)}` : null,
 				passed: gates.filter((gate) => gate.passed).length,
 				total: gates.length,
 				current: gates.find((gate) => !gate.passed)?.gate.title ?? null,

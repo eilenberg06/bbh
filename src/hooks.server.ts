@@ -1,9 +1,11 @@
 import { timingSafeEqual } from 'node:crypto';
+import { Readable, pipeline } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { constants as zlib, createBrotliCompress, createGzip } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { dev } from '$app/env';
 import * as privateEnv from '$app/env/private';
 import { SLUG, globalRoute, isGlobalRoute, mcpRoute, splitBrandPath, type Access, type BrandMeta } from '#lib/brands.ts';
 import { catchUpInvites } from '#lib/server/accounts/brand-invite.ts';
@@ -40,7 +42,7 @@ export const init: ServerInit = async () => {
 const TEST_COOKIE = 'bbh_test';
 const TEST_USER: User = { id: 'test-admin', email: 'test-admin@localhost', admin: true };
 
-// Read through the module object: `TEST_SESSION_IN_BUILD` is declared in `src/env.ts` by the
+// Read through the module object: `ALLOW_TEST_SESSION` is declared in `src/env.ts` by the
 // infrastructure, and must type-check before and after it arrives there.
 const env = privateEnv as unknown as Record<string, string | undefined>;
 /** A setting, or undefined when it is not declared (a test's stand-in for the module may not have it). */
@@ -53,14 +55,11 @@ function setting(name: string): string | undefined {
 }
 
 /**
- * Whether the test session may count at all: under the dev server, or in a production build only
- * when `TEST_SESSION_IN_BUILD=1` says so as well (`scripts/with-server.mjs --build`). A
- * `TEST_SESSION` left on a host by mistake then opens nothing.
+ * Whether the test session may count at all: only when `ALLOW_TEST_SESSION=1` says so as well
+ * (`scripts/with-server.mjs` sets both for its own server). A `TEST_SESSION` left on a host by
+ * mistake then opens nothing.
  */
-function testSessionAllowed(): boolean {
-	if (setting('TEST_SESSION_IN_BUILD') === '1') return true;
-	return dev && process.env.NODE_ENV !== 'production';
-}
+const testSessionAllowed = () => setting('ALLOW_TEST_SESSION') === '1';
 
 /** The test session of `scripts/with-server.mjs`: only when TEST_SESSION is set, and only with its exact value. */
 function isTestSession(event: RequestEvent): boolean {
@@ -84,9 +83,26 @@ async function readWho(event: RequestEvent): Promise<void> {
 	if (!event.locals.user && isTestSession(event)) event.locals.user = TEST_USER;
 }
 
+/** Thrown for a script that must sign in first: answered with 401 and a small JSON body (`handle`). */
+class SignInFirst {}
+
+/**
+ * Whether a person's browser asked for a page (and can follow a redirect to the sign-in page),
+ * rather than a script (`fetch`, an endpoint, the voice page) that would only choke on its HTML.
+ * SvelteKit's own data requests follow a redirect, so they count as pages.
+ */
+function wantsPage(event: RequestEvent): boolean {
+	if (event.isDataRequest) return true;
+	if (event.url.pathname.startsWith('/api/')) return false;
+	// Browsers always say what they accept; a request that says nothing (curl, a link checker) is
+	// answered as a page.
+	const accept = event.request.headers.get('accept');
+	return accept === null || accept.includes('text/html');
+}
+
 function refuse(event: RequestEvent, how: Refusal): never {
-	if (how === 'sign-in') redirect(303, signInAddress(hereOf(event.url)));
-	if (how === 'unauthorized') error(401, 'Sign in first.');
+	if (how === 'sign-in' && wantsPage(event)) redirect(303, signInAddress(hereOf(event.url)));
+	if (how === 'sign-in' || how === 'unauthorized') throw new SignInFirst();
 	error(404, 'Not found');
 }
 
@@ -143,7 +159,12 @@ async function enter(event: RequestEvent, slug: string, rest: string, routeId: s
 			if (await isMemberOf(brand.id, user.id)) return true;
 			// A sign-up that stopped between using this brand's invite and joining it is completed
 			// here, whichever of the brand's addresses the person opens first.
-			return (await catchUpInvites(user.id)).some((joined) => joined.id === brand.id);
+			try {
+				return (await catchUpInvites(user.id)).some((joined) => joined.id === brand.id);
+			} catch (e) {
+				console.error('[accounts] used invites could not be caught up:', e);
+				return false;
+			}
 		},
 		isPublished: () => isPublished(brand),
 		linkValid: () => linkValid(event, brand, routeId)
@@ -192,7 +213,58 @@ function unframed(response: Response): Response {
 	return response;
 }
 
-export const handle: Handle = async (input) => unframed(await answer(input));
+/** What is worth compressing: text of every kind. Pictures, fonts, PDFs and zips are compressed already. */
+const SQUEEZABLE = /^(text\/(html|css|plain|javascript|markdown|csv|xml)|application\/(json|javascript|xml|manifest\+json|ld\+json)|image\/svg\+xml)\b/i;
+
+/** The encoding to answer with: brotli if the browser takes it, else gzip, else none. */
+function encodingFor(accepted: string): 'br' | 'gzip' | undefined {
+	const offered = new Map(
+		accepted.split(',').map((part) => {
+			const [name, ...params] = part.trim().toLowerCase().split(';');
+			const q = params.map((param) => /^\s*q=([\d.]+)/.exec(param)?.[1]).find(Boolean);
+			return [name, q === undefined ? 1 : Number(q)] as const;
+		})
+	);
+	if ((offered.get('br') ?? 0) > 0) return 'br';
+	if ((offered.get('gzip') ?? 0) > 0) return 'gzip';
+	return undefined;
+}
+
+/**
+ * Pages and JSON compressed on the way out (a kit page is over a megabyte as HTML, under 70 KB
+ * compressed), streamed. Not the server's own requests (`selfFetch`: their callers read text),
+ * not HEAD, ranges, event streams, small answers or ones already encoded.
+ */
+function compressed(event: RequestEvent, response: Response): Response {
+	if (event.isSubRequest || event.request.method === 'HEAD' || response.status !== 200 || !response.body) return response;
+	const headers = response.headers;
+	const type = headers.get('content-type') ?? '';
+	if (headers.has('content-encoding') || headers.has('content-range') || !SQUEEZABLE.test(type)) return response;
+	const length = Number(headers.get('content-length') ?? Number.NaN);
+	if (Number.isFinite(length) && length < 1024) return response;
+	const encoding = encodingFor(event.request.headers.get('accept-encoding') ?? '');
+	if (!encoding) return response;
+	const squeeze =
+		encoding === 'br'
+			? createBrotliCompress({ params: { [zlib.BROTLI_PARAM_QUALITY]: 4, [zlib.BROTLI_PARAM_MODE]: zlib.BROTLI_MODE_TEXT } })
+			: createGzip({ level: 6 });
+	const source = Readable.fromWeb(response.body as unknown as WebReadableStream<Uint8Array>);
+	const body = Readable.toWeb(pipeline(source, squeeze, () => {})) as unknown as ReadableStream<Uint8Array>;
+	const out = new Headers(headers);
+	out.set('content-encoding', encoding);
+	out.delete('content-length');
+	out.append('vary', 'accept-encoding');
+	return new Response(body, { status: response.status, statusText: response.statusText, headers: out });
+}
+
+export const handle: Handle = async (input) => {
+	try {
+		return compressed(input.event, unframed(await answer(input)));
+	} catch (e) {
+		if (!(e instanceof SignInFirst)) throw e;
+		return unframed(Response.json({ message: 'Sign in first.' }, { status: 401 }));
+	}
+};
 
 const answer: Handle = async ({ event, resolve }) => {
 	const method = event.request.method;
@@ -208,8 +280,8 @@ const answer: Handle = async ({ event, resolve }) => {
 		if (routeId === null) return resolve(event);
 		const open = globalRoute(routeId);
 		if (open === undefined) refuse(event, 'not-found');
-		// The voice page's endpoints are called by script: 401, not the sign-in page, which a script cannot use.
-		if (open === 'user' && !event.locals.user) refuse(event, routeId.startsWith('/api/') ? 'unauthorized' : refusalFor(null, event.request.method));
+		// The voice page's endpoints are called by script: 401 (`wantsPage`), not the sign-in page.
+		if (open === 'user' && !event.locals.user) refuse(event, refusalFor(null, event.request.method));
 		return resolve(event);
 	}
 	if (routeId === null) return resolve(event);

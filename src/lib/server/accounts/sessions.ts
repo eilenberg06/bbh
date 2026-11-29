@@ -50,7 +50,7 @@ export type Session = {
 
 type Sessions = { sessions: Session[] };
 
-export const sessionsFile = new JsonFile<Sessions>('sessions.json', () => ({ sessions: [] }));
+export const sessionsFile = new JsonFile<Sessions>('sessions.json', () => ({ sessions: [] }), 'reset');
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url');
 const newToken = () => randomBytes(32).toString('base64url');

@@ -39,6 +39,14 @@ export const actions: Actions = {
 				name,
 				slug: typed
 			});
+		// "!" or "★★★" would quietly become the address `brand`.
+		if (!typed && slugify(name) === 'brand' && !/brand/i.test(name))
+			return fail(400, {
+				field: 'name' as const,
+				message: 'The name needs a letter or digit (a to z, 0 to 9) for the address. Change it, or type an address below.',
+				name,
+				slug: typed
+			});
 		const slug = typed || slugify(name);
 		const problem = slugFormProblem(slug) ?? (await slugProblem('', slug));
 		if (problem) return fail(400, { field: 'slug' as const, message: problem, name, slug });

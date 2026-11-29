@@ -59,6 +59,19 @@ describe('the scan', () => {
 		expect(metaOf('seeded').name).toBe('Lumen & Rye');
 	});
 
+	it('keeps a damaged meta.json aside and marks the brand, instead of writing over it quietly', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		mkdirSync(path.join(data.dir, 'brands', 'broken'), { recursive: true });
+		writeFileSync(path.join(data.dir, 'brands', 'broken', 'meta.json'), '{"members": [');
+		const brand = await registry.brandById('broken');
+		expect(brand?.damaged).toMatch(/^meta\.json\.damaged-/);
+		expect(readFileSync(path.join(data.dir, 'brands', 'broken', brand!.damaged!), 'utf8')).toBe('{"members": [');
+		expect(metaOf('broken').damaged).toBe(brand?.damaged);
+		// Once its people are invited again the mark goes.
+		await registry.addMember('broken', 'acc-1');
+		expect((await registry.brandById('broken'))?.damaged).toBeUndefined();
+	});
+
 	it('is empty for an empty data folder', async () => {
 		expect(await registry.listBrands()).toEqual([]);
 		expect(await registry.brandBySlug('demo')).toBeUndefined();

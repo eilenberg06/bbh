@@ -52,6 +52,12 @@
 							<p class="text-xs break-all text-muted-foreground">
 								{brand.members.length ? brand.members.join(', ') : 'No people yet'}
 							</p>
+							{#if brand.damaged}
+								<p class="text-xs break-words text-foreground" role="note">
+									Its meta.json could not be read at start and is kept as {brand.damaged} in the brand’s folder: its people and
+									MCP keys were lost. Invite its people again from its team page.
+								</p>
+							{/if}
 						</div>
 						<dl class="grid grid-cols-2 gap-x-6 gap-y-0.5 text-sm sm:text-end">
 							<dt class="eyebrow text-muted-foreground">Last change</dt>

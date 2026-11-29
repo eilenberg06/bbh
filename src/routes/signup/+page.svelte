@@ -92,7 +92,7 @@
 			{...form ? { open: true } : {}}
 		>
 			<summary
-				class="cursor-pointer list-none rounded-xl p-5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-6"
+				class="cursor-pointer list-none rounded-xl p-5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring sm:px-6"
 			>
 				On our team? Make your account here.
 				<span class="block pt-1 font-normal text-muted-foreground">Emails on the team list need no invite; signing in then takes a code as well.</span>

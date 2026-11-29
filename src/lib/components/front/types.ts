@@ -7,7 +7,10 @@ export type BrandSummary = {
 	name: string;
 	/** Whether the brand was started at all (a name and a way in), or is still empty. */
 	started: boolean;
-	/** The chosen logo as a `data:` address, for an `<img>`; null while none is chosen. */
+	/**
+	 * The chosen logo's export address (`/b/<slug>/brand/export/logo.svg?v=<hash>`), for an `<img>`;
+	 * null while none is chosen. By address, not inline: a list of brands would otherwise carry every logo.
+	 */
 	logo: string | null;
 	passed: number;
 	total: number;

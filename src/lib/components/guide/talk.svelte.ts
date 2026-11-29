@@ -24,6 +24,22 @@ const NO_SPEECH = 'guide:no-speech';
 const FAREWELL = 8_000;
 /** How long the words may take to arrive once the button is let go, before the turn is given up. */
 const WORDS_WAIT = 12_000;
+/** How long words wait for a reply that is still being written before they are given up. */
+const BUSY_WAIT = 90_000;
+/** What a server without speech leaves the person with, here where nothing is typed. */
+const WITHOUT_SPEECH = 'The guide works by clicking as before.';
+
+/**
+ * The brand's language as Gradium's speech-to-text names it. It knows English, French, German,
+ * Spanish and Portuguese; for another language of ours (Italian, Dutch) it is asked to detect
+ * the language itself, because told "English" it would write the words down as English ones.
+ */
+export function heardLanguage(language: string | undefined): string {
+	const tag = language?.trim().toLowerCase().split(/[-_]/)[0];
+	if (!tag) return 'en';
+	if (['en', 'de', 'fr', 'es', 'pt'].includes(tag)) return tag;
+	return ['it', 'nl'].includes(tag) ? 'any' : 'en';
+}
 
 /** Whether an earlier try in this browser session found the server without speech. */
 export function speechKnownMissing(): boolean {
@@ -55,6 +71,11 @@ export class Talk {
 	/** The reply being prepared or spoken, so a new press can cut it off. */
 	#speech: { cancel(): void } | undefined;
 	#waiting: ReturnType<typeof setTimeout> | undefined;
+	/** A turn is being held or its words are still on their way. */
+	#hearing = false;
+	/** Words kept while another reply of the conversation is written, with the screen they were said on. */
+	#queued: { text: string; until: number } | null = null;
+	#watch: ReturnType<typeof setInterval> | undefined;
 
 	constructor(guide: Guide) {
 		this.#guide = guide;
@@ -74,22 +95,27 @@ export class Talk {
 				onTurn: (text) => void this.#turn(text),
 				onEmpty: () => this.#nothing(),
 				onError: (message) => {
-					this.problem = speechProblem(new Error(message));
+					this.problem = speechProblem(new Error(message), WITHOUT_SPEECH);
+					// Nothing is being heard any more: the button must not go on looking as if it listened.
+					if (this.#hearing) this.#giveUp();
 				}
 			},
-			{ manual: true }
+			// Asked at every socket: a brand from an idea has its language only once it is started.
+			{ manual: true, language: () => heardLanguage(this.#guide.studio.state.draft?.language) }
 		));
 	}
 
 	/**
 	 * The button goes down. The first time, this is the gesture that asks the browser for the
 	 * microphone; if that takes a moment and the person is still holding when it is there, listening
-	 * begins then. A reply that is being spoken is cut off. Ignored while the assistant thinks.
+	 * begins then. A reply that is being spoken is cut off. Ignored while the assistant thinks,
+	 * unless it is only words waiting for their turn: those can be said again, differently.
 	 */
 	async down(): Promise<void> {
 		if (this.#held || this.gone) return;
 		this.#held = true;
-		if (this.status === 'thinking' || this.status === 'starting') return;
+		const waiting = this.status === 'thinking' && this.#queued !== null && !this.#hearing;
+		if ((this.status === 'thinking' && !waiting) || this.status === 'starting') return;
 		if (this.status === 'speaking') {
 			this.#session++;
 			this.#speech?.cancel();
@@ -98,11 +124,12 @@ export class Talk {
 		}
 		if (this.status === 'off' && !(await this.#start())) return;
 		// Let go, or turned off, while the microphone was being opened: nothing to hear.
-		if (!this.#held || this.status !== 'ready') return;
+		if (!this.#held || (this.status !== 'ready' && !waiting)) return;
 		this.problem = null;
 		this.said = null;
 		this.heard = '';
 		this.status = 'listening';
+		this.#hearing = true;
 		this.#voice?.hold();
 	}
 
@@ -117,13 +144,15 @@ export class Talk {
 		const session = this.#session;
 		clearTimeout(this.#waiting);
 		this.#waiting = setTimeout(() => {
-			if (session === this.#session && this.status === 'thinking' && !this.#guide.studio.isBusy('chat')) this.#nothing();
+			if (session === this.#session && this.#hearing) this.#nothing();
 		}, WORDS_WAIT);
 	}
 
 	stop(): void {
 		this.#session++;
 		this.#held = false;
+		this.#hearing = false;
+		this.#unqueue();
 		clearTimeout(this.#waiting);
 		this.#speech?.cancel();
 		this.#speech = undefined;
@@ -170,7 +199,7 @@ export class Talk {
 			if (session !== this.#session) return false;
 			this.status = 'off';
 			this.#held = false;
-			this.problem = speechProblem(e);
+			this.problem = speechProblem(e, WITHOUT_SPEECH);
 			// No Gradium key on this server: say so once, then the button goes away.
 			if (e instanceof Error && /no Gradium key/i.test(e.message)) {
 				try {
@@ -188,10 +217,53 @@ export class Talk {
 	#nothing(): void {
 		clearTimeout(this.#waiting);
 		if (this.status !== 'thinking' && this.status !== 'listening') return;
+		this.#hearing = false;
 		this.heard = '';
+		// Words from before may still wait for their turn; they go on waiting.
+		if (this.#queued) return void (this.status = 'thinking');
 		this.status = 'ready';
 		this.said = 'Nothing was heard. Hold the button while you speak.';
 		this.#again();
+	}
+
+	/** Speech failed while a turn was held or awaited: the turn is over, whatever the finger does. */
+	#giveUp(): void {
+		clearTimeout(this.#waiting);
+		this.#hearing = false;
+		this.#held = false;
+		this.#voice?.drop();
+		this.heard = '';
+		this.status = this.#queued ? 'thinking' : 'ready';
+	}
+
+	/**
+	 * Keeps the words until the reply that is being written has ended, then sends them. One turn
+	 * waits at most: a newer one takes its place.
+	 */
+	#queue(text: string): void {
+		this.#queued = { text, until: Date.now() + BUSY_WAIT };
+		this.status = 'thinking';
+		this.#watch ??= setInterval(() => {
+			const queued = this.#queued;
+			if (!queued) return this.#unqueue();
+			// While the person says it again, the old words wait for the new ones to replace them.
+			if (this.#hearing) return;
+			if (!this.#guide.studio.isBusy('chat')) {
+				this.#unqueue();
+				void this.#send(queued.text);
+			} else if (Date.now() > queued.until) {
+				this.#unqueue();
+				this.status = 'ready';
+				this.said = 'The assistant is still busy with its last answer, so this was not sent. Say it again in a moment.';
+				this.#again();
+			}
+		}, 250);
+	}
+
+	#unqueue(): void {
+		clearInterval(this.#watch);
+		this.#watch = undefined;
+		this.#queued = null;
 	}
 
 	/** Pressed again while the assistant thought or spoke, and still held: that is the next turn. */
@@ -204,16 +276,21 @@ export class Talk {
 	async #turn(words: string): Promise<void> {
 		clearTimeout(this.#waiting);
 		if (!words.trim()) return this.#nothing();
+		this.#hearing = false;
+		this.heard = '';
+		this.#unqueue();
+		// The screen is named now: by the time the words are sent, another may be open.
+		const text = `${screenLine(this.#guide.shown, this.#guide.studio.state)}\n${words}`;
+		// A reply of the conversation is still being written (asked for on the screen, or in another
+		// view): the words wait for it to end.
+		if (this.#guide.studio.isBusy('chat')) this.#queue(text);
+		else await this.#send(text);
+	}
+
+	async #send(text: string): Promise<void> {
 		const studio = this.#guide.studio;
 		const session = this.#session;
-		this.heard = '';
 		this.status = 'thinking';
-		if (studio.isBusy('chat')) {
-			// A reply of the conversation is still being written (asked for on the screen, or in another view).
-			this.status = 'ready';
-			this.said = 'The assistant is still answering. Say it again in a moment.';
-			return;
-		}
 		// The speech socket opens while the assistant thinks, so the answer starts without a wait.
 		const speech = this.#voice?.prepare();
 		this.#speech = speech;
@@ -221,7 +298,7 @@ export class Talk {
 		try {
 			const at = studio.messages.length;
 			studio.error = null;
-			await studio.send(`${screenLine(this.#guide.shown, studio.state)}\n${words}`, { spoken: true });
+			await studio.send(text, { spoken: true });
 			if (session !== this.#session) return speech?.cancel();
 			const reply = studio.messages[at + 1];
 			if (studio.error) {
@@ -241,7 +318,7 @@ export class Talk {
 			} else speech?.cancel();
 		} catch (e) {
 			speech?.cancel();
-			if (session === this.#session) this.problem = speechProblem(e);
+			if (session === this.#session) this.problem = speechProblem(e, WITHOUT_SPEECH);
 		}
 		if (session !== this.#session) return;
 		this.#speech = undefined;

@@ -218,10 +218,26 @@ export async function play(panes, steps, { fast = false } = {}) {
 		if (fast && given.hover) continue;
 		const step = fast && heading ? { ...given, heading } : given;
 		heading = undefined;
+		const before = await headings(panes);
+		const began = Date.now();
 		await clickTogether(panes, step, { glide: fast ? 0 : 520 });
-		await sleep(fast ? 800 : (step.pause ?? config.pace));
+		// A button or an answer leads to another screen: the next step waits until it is there in
+		// every pane, so two steps with the same words never land on one screen (`stay: true` for a
+		// click that keeps the screen). A tile only marks.
+		if (!step.hover && !step.tile && !step.stay) {
+			for (let i = 0; i < 600; i++) {
+				const now = await headings(panes);
+				if (now.every((text, pane) => text && text !== before[pane])) break;
+				await sleep(100);
+			}
+		}
+		const rest = fast ? 500 : (step.pause ?? config.pace);
+		await sleep(Math.max(fast ? 500 : 300, rest - (Date.now() - began - (fast ? 0 : 700))));
 	}
 }
+
+/** The heading of the screen each pane is on (the live one, not one that is leaving). */
+const headings = (panes) => Promise.all(panes.map((pane) => pane.page.locator('h1:visible:not([inert] *)').first().textContent({ timeout: 2000 }).catch(() => '')));
 
 /** Waits in every pane for a visible h1 that contains these words. */
 export const headingEverywhere = (panes, words) => Promise.all(panes.map((pane) => pane.page.locator('h1:visible:not([inert] *)').filter({ hasText: new RegExp(escape(words), 'i') }).first().waitFor({ timeout: 90000 })));

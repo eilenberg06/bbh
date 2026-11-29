@@ -42,6 +42,12 @@ if (!inner) {
 				const suggestion = await json(await asFetch('/studio/api/suggest', { ...at, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 				for (const call of suggestion.calls) console.log(brand.slug, call.tool, (await act(call.tool, call.input, at)).isError ? 'refused' : 'done');
 			}
+			// Every finding that can be accepted is, so the guide goes from the two steps to the sign-off.
+			const { studioState } = await import('../lib/as.mjs');
+			for (const finding of (await studioState(at)).findings ?? []) {
+				const reply = await act('accept_finding', { finding: finding.id }, at);
+				console.log(brand.slug, 'accept', finding.id, reply.isError ? `refused: ${reply.text.slice(0, 80)}` : 'done');
+			}
 		} else {
 			await act('rename_brand', { name: brand.name }, at).catch((e) => console.log(String(e).slice(0, 200)));
 			const reply = await act('publish_brand', {}, at);

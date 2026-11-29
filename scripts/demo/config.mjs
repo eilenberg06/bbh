@@ -72,27 +72,17 @@ export const readScroll = 420;
  * `hover: true`: the pointer goes there and nothing is clicked (for pacing).
  * `perBrand: { reson8: { tile: 'B' } }` replaces the step for one brand.
  */
-export const pace = STANDIN ? 900 : 1500;
-export const guideSteps = STANDIN
-	? [
-			{ heading: 'typefaces', tile: 'B', pause: 700 },
-			{ button: 'Choose', pause: 1100 },
-			{ heading: 'colours', tile: 'A', pause: 700 },
-			{ button: 'Choose', pause: 1100 },
-			{ text: 'Accept it as it is', pause: 800 },
-			{ text: 'Accept it as it is', pause: 800 },
-			{ text: 'Accept it as it is', pause: 800 },
-			{ text: 'Accept it as it is', pause: 800 },
-			{ text: 'Accept it as it is', pause: 800 }
-		]
-	: [
-			{ heading: 'typefaces', tile: 'B', hover: true, pause: 1100 },
-			{ tile: 'C', hover: true, pause: 1100 },
-			{ button: 'Keep what is decided', pause: 2300 },
-			{ heading: 'colours', tile: 'C', hover: true, pause: 900 },
-			{ tile: 'A', perBrand: { reson8: { tile: 'B' } }, pause: 1500 },
-			{ button: 'Use', pause: 2500 }
-		];
+export const pace = 1500;
+export const guideSteps = [
+	{ heading: 'typefaces', tile: 'B', hover: true, pause: 1100 },
+	{ tile: 'C', hover: true, pause: 1100 },
+	{ button: 'Keep what is decided', pause: 2300 },
+	{ heading: 'colours', tile: 'C', hover: true, pause: 900 },
+	// The real brands take the captured palette; the stand-in keeps what is decided.
+	...(STANDIN
+		? [{ tile: 'A', hover: true, pause: 1500 }, { button: 'Keep what is decided', pause: 2500 }]
+		: [{ tile: 'A', perBrand: { reson8: { tile: 'B' } }, pause: 1500 }, { button: 'Use', pause: 2500 }])
+];
 
 /** Scene 5: the sign-off screen's heading, the click, the heading that follows, then the kit. */
 export const signOff = { heading: 'Sign off', text: 'Sign off the design system' };

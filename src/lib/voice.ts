@@ -25,9 +25,18 @@ type Handlers = {
 	onEmpty?: () => void;
 };
 
+/** One spoken reply: the audio sources queued for it, and whether it was cut off. */
+type Reply = { cut: boolean; sources: Set<AudioBufferSourceNode> };
+
 type Options = {
 	/** Push-to-talk: audio is sent only between hold() and release(). */
 	manual?: boolean;
+	/**
+	 * The language spoken into the microphone, as Gradium names it (`en`, `fr`, `de`, `es`, `pt`,
+	 * or `any` to have it detected); English when left out. A function is asked each time a socket
+	 * opens, for a page whose language is only known later.
+	 */
+	language?: string | (() => string | undefined);
 };
 
 async function token(): Promise<string> {
@@ -39,8 +48,10 @@ async function token(): Promise<string> {
 
 /** How long a speech socket may stay silent before it counts as failed. */
 const TTS_WAIT = 10_000;
-/** How long a released turn waits for its last words before it hands over what it has. */
+/** How long a released turn waits for its last words, once they were asked for, before it hands over what it has. */
 const FLUSH_WAIT = 4_000;
+/** The longest a released turn waits in all, a socket that has to be opened first included. */
+const RELEASE_WAIT = 10_000;
 /** Chunks (85 ms each) kept while a held turn waits for its socket: about 10 s. */
 const HELD_CHUNKS = 120;
 
@@ -69,6 +80,7 @@ function fromBase64(text: string): Uint8Array {
 
 export function createVoice(handlers: Handlers, options: Options = {}) {
 	const manual = options.manual === true;
+	const language = () => (typeof options.language === 'function' ? options.language() : options.language) ?? 'en';
 	let context: AudioContext | undefined;
 	let microphone: MediaStream | undefined;
 	let processor: ScriptProcessorNode | undefined;
@@ -91,6 +103,7 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 	let connecting = false; // a socket is being opened for a hold
 	let pending: string[] = []; // audio of a hold whose socket is not ready yet
 	let flushTimer: ReturnType<typeof setTimeout> | undefined;
+	let releasedAt = 0;
 
 	async function connectStt() {
 		const socket = new WebSocket(`${API}/asr?token=${await token()}`);
@@ -105,7 +118,7 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 					type: 'setup',
 					model_name: 'default',
 					input_format: 'pcm',
-					json_config: { language: 'en' }
+					json_config: { language: language() }
 				})
 			);
 		};
@@ -115,7 +128,14 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 				sttReady = true;
 				// A hold that began before the socket was ready: its first words go first.
 				for (const audio of pending.splice(0)) socket.send(JSON.stringify({ type: 'audio', audio }));
-				if (manual && flushing) socket.send(JSON.stringify({ type: 'flush', flush_id: flushId }));
+				if (manual && flushing) {
+					socket.send(JSON.stringify({ type: 'flush', flush_id: flushId }));
+					// Only now were the words asked for: the wait for them runs from here, not from the
+					// release, or a quick tap after a long pause ends empty while the socket still opens.
+					clearTimeout(flushTimer);
+					const left = releasedAt + RELEASE_WAIT - Date.now();
+					flushTimer = setTimeout(endHeld, Math.max(0, Math.min(FLUSH_WAIT, left)));
+				}
 			} else if (message.type === 'text') {
 				// The transcript runs behind the audio, so a released turn's words still arrive.
 				if (paused && !(manual && flushing)) return;
@@ -221,10 +241,28 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 		paused = true;
 		flushing = true;
 		flushId++;
-		// A socket that is not ready yet sends the flush itself, after the audio it still owes.
-		if (sttReady && stt?.readyState === WebSocket.OPEN)
+		releasedAt = Date.now();
+		if (sttReady && stt?.readyState === WebSocket.OPEN) {
 			stt.send(JSON.stringify({ type: 'flush', flush_id: flushId }));
-		flushTimer = setTimeout(endHeld, FLUSH_WAIT);
+			flushTimer = setTimeout(endHeld, FLUSH_WAIT);
+			return;
+		}
+		// A socket that is not ready yet sends the flush itself, after the audio it still owes, and
+		// starts the shorter wait then. One that closed during the hold is opened again for it.
+		flushTimer = setTimeout(endHeld, RELEASE_WAIT);
+		if (sttFailures < STT_TRIES) wake();
+		else endHeld();
+	}
+
+	/** Push-to-talk: gives up the turn being held or awaited, without handing anything over. */
+	function drop() {
+		clearTimeout(flushTimer);
+		held = false;
+		paused = true;
+		flushing = false;
+		spoke = false;
+		words = [];
+		pending = [];
 	}
 
 	/** Push-to-talk: hands over the released turn, and stays paused. */
@@ -327,10 +365,14 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 		return socket;
 	}
 
-	/** Speaks the text on a ready socket and resolves when playback has finished. */
-	async function play(socket: WebSocket, text: string) {
+	/**
+	 * Speaks the text on a ready socket and resolves when playback has finished. `reply` holds what
+	 * is queued in the audio context, so a cancelled reply falls silent at once instead of playing
+	 * out what had already arrived.
+	 */
+	async function play(socket: WebSocket, text: string, reply: Reply) {
 		const audio = context;
-		if (!audio) return socket.close();
+		if (!audio || reply.cut) return socket.close();
 		let playAt = 0;
 		let heardFrom = Date.now();
 		const spoken = new Promise<void>((resolve, reject) => {
@@ -338,7 +380,7 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 				heardFrom = Date.now();
 				const message = JSON.parse(event.data);
 				// Voice switched off mid-reply: the audio context is closed and takes no more buffers.
-				if (audio.state === 'closed') return resolve();
+				if (audio.state === 'closed' || reply.cut) return resolve();
 				if (message.type === 'audio') {
 					const bytes = fromBase64(message.audio);
 					const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
@@ -352,6 +394,8 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 					playAt = Math.max(playAt, audio.currentTime + 0.05);
 					source.start(playAt);
 					playAt += buffer.duration;
+					reply.sources.add(source);
+					source.onended = () => reply.sources.delete(source);
 				} else if (message.type === 'end_of_stream') {
 					resolve();
 				} else if (message.type === 'error') {
@@ -379,7 +423,7 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 		}
 		// Wait for the queued audio to play out, plus a short tail for room echo.
 		const remaining = playAt - audio.currentTime;
-		if (remaining > 0) await new Promise((r) => setTimeout(r, remaining * 1000 + 300));
+		if (remaining > 0 && !reply.cut) await new Promise((r) => setTimeout(r, remaining * 1000 + 300));
 	}
 
 	/**
@@ -389,15 +433,29 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 	function prepare() {
 		const pending = context ? openTts() : Promise.reject(new Error('voice is off'));
 		pending.catch(() => {}); // a failed early open is retried in say()
+		const reply: Reply = { cut: false, sources: new Set() };
+		let second: WebSocket | undefined;
 		return {
 			async say(text: string) {
 				if (!context || !text) return this.cancel();
 				let socket = await pending.catch(() => undefined);
-				if (socket?.readyState !== WebSocket.OPEN) socket = await openTts();
-				await play(socket, text);
+				if (reply.cut) return;
+				if (socket?.readyState !== WebSocket.OPEN) socket = second = await openTts();
+				await play(socket, text, reply);
 			},
+			/** Nothing (more) is said: the sockets close and what is playing or queued stops now. */
 			cancel() {
+				reply.cut = true;
 				pending.then((socket) => socket.close(), () => {});
+				second?.close();
+				for (const source of reply.sources) {
+					try {
+						source.stop();
+					} catch {
+						// Already ended, or the audio context is closed.
+					}
+				}
+				reply.sources.clear();
 			}
 		};
 	}
@@ -409,6 +467,8 @@ export function createVoice(handlers: Handlers, options: Options = {}) {
 		/** Push-to-talk (no-ops otherwise): send audio from hold() until release(). */
 		hold,
 		release,
+		/** Push-to-talk: abandons the turn being held or awaited; nothing is handed over. */
+		drop,
 		// With push-to-talk only hold() and release() open and close the microphone.
 		pause: () => void (paused = true),
 		/** True while the person has started a turn that has not ended yet. */

@@ -112,11 +112,16 @@ export const adopters: Adopter[] = [
 		async read(evidence) {
 			const { corpus, model, why } = await readWords(evidence);
 			const name = evidence.draft.name;
-			if (model) return imageryReading(model.imagery, corpus, name);
-			const captured = capturedImageryReading(corpus, name, why ?? '');
+			// The model's reading first; when it found nothing (basis none, or nothing that held up),
+			// the capture's own reading of the screenshots, then the pictures as measured.
+			const read = model ? imageryReading(model.imagery, corpus, name) : undefined;
+			if (read) return read;
+			const reason = model ? "The model's reading of the material said nothing about its pictures." : (why ?? '');
+			const captured = capturedImageryReading(corpus, name, reason);
 			if (captured) return captured;
-			const measured = measuredImagery(evidence, name, why ?? '');
+			const measured = measuredImagery(evidence, name, reason);
 			if (measured) return measured;
+			if (model) return undefined;
 			if (corpus.pictures.described.length) throw cannot(why, instead(why, 'propose_imagery'));
 			return undefined;
 		}

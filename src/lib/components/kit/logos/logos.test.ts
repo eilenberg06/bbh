@@ -125,6 +125,11 @@ describe('place', () => {
 		expect(place('light', candidatesFor('light', true), all, ENOUGH, all).file).toBe('logo-on-light.svg');
 	});
 
+	it('keeps the Fizzle-like logo in colour on light, as its measurement now counts', () => {
+		const all = { 'logo.svg': reads(1, 1, 0.4), 'logo-on-light.svg': reads(1, 0, 0), 'logo-mono-black.svg': reads(1, 0, 0) };
+		expect(place('light', candidatesFor('light', true), all, ENOUGH, all).file).toBe('logo.svg');
+	});
+
 	it('says so when nothing reads, and moves the logo to the ground where it does', () => {
 		const all = { 'logo.svg': reads(0, 1, 0.3) };
 		expect(place('light', candidatesFor('light', true), all, ENOUGH)).toEqual({ ground: 'light', file: 'logo.svg', reads: 1, on: 'dark', lost: true });

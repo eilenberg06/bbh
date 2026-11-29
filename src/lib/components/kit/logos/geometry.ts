@@ -30,7 +30,10 @@ export type Measure = {
 	area?: Record<Ground, number>;
 };
 
-/** Below this share of its outline standing out at 3 to 1, a logo does not read on a ground. */
+/**
+ * Below this share a logo does not read on a ground: of its outline at 3 to 1, of its area at 3 to
+ * 1, or (on the brand's own light page ground) of its area at 1.8 to 1 (see `measure`).
+ */
 export const READS_WELL = 0.85;
 
 const percent = (value: number) => `${Math.round(value * 10000) / 100}%`;

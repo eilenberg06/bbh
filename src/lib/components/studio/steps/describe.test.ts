@@ -94,7 +94,13 @@ describe('small helpers', () => {
 	});
 
 	it('asks the agent for the step by its tool', () => {
-		expect(askFor('voice', draft())).toContain('propose_voice');
+		for (const step of ['voice', 'imagery', 'motion'] as const) {
+			const asked = askFor(step, draft());
+			// Shown under "You": no tool name, and it keeps the conversation's language.
+			expect(asked).not.toMatch(/propose_|_[a-z]+\b/);
+			expect(asked).toMatch(/language we have been speaking/);
+		}
+		expect(askFor('motion', draft())).toContain('the motion of Lumen & Rye');
 		expect(askFor('imagery', draft({ chosen: { imagery: { summary: '', attributes: [] } } }))).toContain('stays until');
 	});
 });

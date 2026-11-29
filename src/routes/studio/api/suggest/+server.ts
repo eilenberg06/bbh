@@ -9,6 +9,9 @@ import {
 	SUGGESTIBLE,
 	markOwn,
 	backgroundOf,
+	foreign,
+	plain,
+	wordless,
 	colorHints,
 	suggestColors,
 	suggestFonts,
@@ -76,6 +79,9 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			return json({ calls: [], note: own.note, state: await studioState() });
 		}
 		const evidence = await gather(draft);
+		// A brand in another language: chosen by the options' own characters, told in neutral facts.
+		const other = foreign(draft);
+		const words = other ? wordless(draft) : draft;
 		let suggestion: Suggestion;
 		switch (step as Suggestible) {
 			case 'fonts': {
@@ -83,26 +89,26 @@ export const POST: RequestHandler = async ({ request, url }) => {
 					...(evidence.captured?.brand.typography.families ?? []).map((entry) => entry.value.family),
 					...evidence.extracts.flatMap(({ extract }) => (extract.fonts ?? []).map((font) => font.family))
 				];
-				suggestion = suggestFonts(draft, families);
+				suggestion = suggestFonts(words, families);
 				break;
 			}
 			case 'colors':
 				if (!isText(body?.anchor) || !body.anchor.trim()) return refuse('Pick a brand colour first; the three palettes are built around it.');
-				suggestion = suggestColors(draft, body.anchor, backgroundOf(evidence.captured));
+				suggestion = suggestColors(words, body.anchor, backgroundOf(evidence.captured));
 				break;
 			case 'roundness':
-				suggestion = suggestRoundness(draft);
+				suggestion = suggestRoundness(words);
 				break;
 			case 'surface':
-				suggestion = suggestSurface(draft);
+				suggestion = suggestSurface(words);
 				break;
 			case 'motion':
-				suggestion = suggestMotion(draft);
+				suggestion = suggestMotion(words);
 				break;
 			default:
 				return refuse(`${step} cannot be suggested here. Steps that can: ${SUGGESTIBLE.join(', ')}.`);
 		}
-		return json(suggestion);
+		return json(other ? plain(suggestion) : suggestion);
 	} catch (e) {
 		return refuse(e instanceof Error ? e.message : String(e));
 	}

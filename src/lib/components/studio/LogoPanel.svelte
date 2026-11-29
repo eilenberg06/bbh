@@ -42,7 +42,6 @@
 
 <div class="grid min-w-0 grid-cols-1 gap-8">
 	<header class="grid gap-1">
-		<p class="eyebrow text-muted-foreground">Logo</p>
 		<h2 class="heading text-2xl sm:text-3xl">{chosen ? `The logo of ${draft?.name}` : 'The logo'}</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			{#if existing}
@@ -67,10 +66,9 @@
 			class="grid min-w-0 gap-5 rounded-xl border-(length:--border-width) border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
 			aria-labelledby="chosen-logo-heading"
 		>
-			<div class="flex flex-wrap items-baseline justify-between gap-2">
-				<h3 id="chosen-logo-heading" class="eyebrow text-muted-foreground">The brand’s logo</h3>
-				{#if chosen}<span class="text-xs text-muted-foreground">Logo {chosen.n} · {chosen.subject}</span>{/if}
-			</div>
+			<!-- The panel's heading says it for the eye; the section keeps its name for a screen reader. -->
+			<h3 id="chosen-logo-heading" class="sr-only">The brand’s logo</h3>
+			{#if chosen}<p class="text-xs text-muted-foreground">Logo {chosen.n} · {chosen.subject}</p>{/if}
 			{#if chosen && chosen.url}
 				<Backdrops
 					src={at(chosen.url)}

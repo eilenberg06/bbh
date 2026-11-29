@@ -63,11 +63,13 @@ export type Reading<S extends OptionStep = OptionStep> = {
 	origin: Origin;
 	/**
 	 * Other ways to read the material, or repairs of what is wrong with the reading (a font that is
-	 * not licensed for the web, a colour that fails contrast). With alternatives, or with a
-	 * confidence below `CONFIDENT`, nothing is decided: the reading and the alternatives go on the
-	 * table as A, B, C and the person picks. An alternative that is still the brand's own (the
-	 * captured colours with only the contrast repaired) says so with its own `origin`, which the
-	 * option keeps, so picking it records `from: 'captured'`; without one it is our proposal.
+	 * not licensed for the web, a colour that fails contrast). Nothing is decided only when one of
+	 * them is a real choice (`decides` below): another reading of the brand's own material, which
+	 * carries its own `origin` (the captured colours with only the contrast repaired; the option
+	 * keeps it, so picking it records `from: 'captured'`), or one marked `real` (a repair the
+	 * reading needs, a second rhythm the site has). Then the reading and the alternatives go on the
+	 * table as A, B, C and the person picks. Presets beside a reading are no such choice: the
+	 * reading is decided at its confidence, and below `CONFIDENT` the review asks to confirm it.
 	 */
 	alternatives?: { title: string; reason: string; value: StepValue[S]; origin?: Origin; real?: boolean }[];
 	/**

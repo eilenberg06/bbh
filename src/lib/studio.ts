@@ -2,6 +2,7 @@ import type { Finding } from './audit.ts';
 import { STEPS, type Draft, type Step } from './brand.ts';
 import type { GateState } from './gates.ts';
 import type { Source } from './intake.ts';
+import type { Look } from './theme.ts';
 
 /**
  * The studio: our own guided way through the brand work, for someone who is not using Claude with
@@ -59,8 +60,25 @@ export type StudioState = {
 	board: BoardView;
 	/** The chosen logo's address for an `<img>`, without the brand's prefix (show it through `at()`), or `null`. */
 	logo: string | null;
-	/** True if this server has a Claude key, so the studio's own agent can talk. Without it the studio works by clicking only. */
+	/** True if this server has a model (a Gemini or an Anthropic key), so the studio's own agent can talk and write. Without it the studio works by clicking only. */
 	agent: boolean;
+	/** The brand's name for the frame: the draft's own once it has one, else the name typed at `/new`. Empty when neither is there. */
+	name?: string;
+	/**
+	 * One of the brand's own pictures that can carry a panel's header: read from its material, never
+	 * generated, large and detailed enough (`brandPicture` in `server/studio/preview-look.ts`). An
+	 * address for an `<img>`, without the brand's prefix (show it through `at()`), or `null`.
+	 */
+	picture?: string | null;
+	/**
+	 * What the brand's own material shows of its look before it is adopted (`server/studio/preview-look.ts`):
+	 * the studio wears it where nothing is decided yet (`lookSoFar` in `look-so-far.ts`). Present only
+	 * while a visual step (fonts, colours, roundness, surface, motion) is undecided and a source has
+	 * been read. `look` holds only the parts the material speaks about; `mode` is the mode the brand
+	 * itself appears in; `logo` and `picture` are addresses for an `<img>`, without the brand's prefix
+	 * (show them through `at()`), or `null`. Decides nothing, and is for the brand's people only.
+	 */
+	preview?: { look: Partial<Look>; mode: 'light' | 'dark'; logo: string | null; picture: string | null };
 };
 
 /** The places of the studio. `collect`: sources. `review`: the audit. Then the decisions in order, and the end. */

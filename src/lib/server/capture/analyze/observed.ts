@@ -11,6 +11,7 @@ import type {
   MotionValue,
   Evidence,
 } from "../types";
+import { MOTION_LIBRARIES } from "#lib/brand-json.ts";
 import fs from "fs";
 import path from "path";
 import { fontInfo, familyStem, type FontInfo } from "../fontinfo.ts";
@@ -577,17 +578,42 @@ const EASE_NAMES: Record<string, string> = {
   linear: "linear",
 };
 
+/** A transition on one of these is something appearing, when a scroll sets it off. */
+const APPEARS = /^(opacity|transform|translate|scale|rotate|clip-path|filter)$/;
+/** How much a transition seen playing on a hover counts, against one that is only declared. */
+const PLAYED_WEIGHT = 3;
+const ELEMENT_WORDS: Record<string, [string, string]> = {
+  button: ["button", "buttons"],
+  link: ["link", "links"],
+  card: ["card", "cards"],
+  media: ["picture", "pictures"],
+  section: ["section", "sections"],
+  other: ["element", "elements"],
+};
+
 /**
  * Durations and easings. Transitions (what a hover or a click changes) come first, by how often
  * they are set; entrance animations (what runs once as the page appears) are their own entries,
  * role "entrance", so a fade-in on 132 elements does not pass for the site's interaction speed.
  * Counts in the evidence are per page.
+ *
+ * Since the motion watcher, a page also says what was seen playing (`played`). A transition seen
+ * on a hover has the role "hover" and counts three times a declaration; what fades or slides in
+ * as the page is scrolled has the role "reveal". A page captured before that has none of these
+ * fields and is read exactly as it was.
  */
 export function motionEntries(pages: RawPage[]) {
   type Acc = { count: number; props: Record<string, number>; pages: Map<string, number> };
+  /** What was seen playing at one duration: how many elements, of which kind, on which page, with which easing. */
+  type Plays = { n: number; easings: Record<string, number>; pages: Map<string, Record<string, number>> };
   const d = new Map<number, Acc>();
   const anim = new Map<number, Acc>();
   const e = new Map<string, { count: number; pages: Map<string, number> }>();
+  const hover = new Map<number, Plays>();
+  const reveal = new Map<number, Plays>();
+  const onLoad = new Map<number, Plays>();
+  /** Elements still waiting at opacity 0, by duration: a hint of a reveal, no more (a hover overlay waits the same way). */
+  const waiting = new Map<number, Plays>();
   const add = (into: Map<number, Acc>, ms: number, n: number, props: Record<string, number>, page: string) => {
     const a: Acc = into.get(ms) || { count: 0, props: {}, pages: new Map() };
     a.count += n;
@@ -595,6 +621,24 @@ export function motionEntries(pages: RawPage[]) {
     a.pages.set(page, (a.pages.get(page) || 0) + n);
     into.set(ms, a);
   };
+  const play = (into: Map<number, Plays>, ms: number, n: number, element: string, easing: string, page: string) => {
+    const a: Plays = into.get(ms) || { n: 0, easings: {}, pages: new Map() };
+    a.n += n;
+    if (easing) a.easings[easing] = (a.easings[easing] || 0) + n;
+    const els = a.pages.get(page) || {};
+    els[element] = (els[element] || 0) + n;
+    a.pages.set(page, els);
+    into.set(ms, a);
+  };
+  const ease = (k: string, weight: number, page: string, n: number) => {
+    const a = e.get(k) || { count: 0, pages: new Map() };
+    a.count += weight;
+    a.pages.set(page, (a.pages.get(page) || 0) + n);
+    e.set(k, a);
+  };
+  const finite = (a: { duration: number; iterations: number }) => a.duration > 0 && a.duration < 5000 && a.iterations !== Infinity && (a.iterations as unknown) !== null && a.iterations !== -1;
+  /** Hover transitions' properties, kept apart from the declared counts so the evidence stays what was declared. */
+  const hoverProps = new Map<number, Record<string, number>>();
   for (const p of pages) {
     for (const [ms, v] of Object.entries(p.durations)) {
       // Older captures counted animations here as the property "animation".
@@ -603,45 +647,128 @@ export function motionEntries(pages: RawPage[]) {
       if (n > 0) add(d, Number(ms), n, props, p.url);
       if (animation) add(anim, Number(ms), animation, { animation }, p.url);
     }
-    for (const a of p.animations || []) {
-      if (!(a.duration > 0 && a.duration < 5000) || a.iterations === Infinity || (a.iterations as unknown) === null) continue;
-      add(anim, Math.round(a.duration), 1, { animation: 1 }, p.url);
-      if (a.easing && a.easing !== "linear") {
-        const x = e.get(a.easing) || { count: 0, pages: new Map() };
-        x.count += 0.25; // an entrance easing counts for less than an interaction's
-        x.pages.set(p.url, (x.pages.get(p.url) || 0) + 1);
-        e.set(a.easing, x);
+    // What was seen playing, each element once per duration and phase.
+    const once = new Set<string>();
+    /** Animations that turned out to answer a scroll or a hover: not entrances. */
+    const elsewhere = new Map<number, number>();
+    const atLoad = new Map<number, number>();
+    for (const m of p.played ?? []) {
+      const ms = Math.round(m.duration);
+      if (!finite(m)) continue;
+      const key = `${m.phase}|${m.type}|${ms}|${m.target}`;
+      if (once.has(key)) continue;
+      once.add(key);
+      if (m.type === "transition") {
+        if (m.phase === "hover") {
+          play(hover, ms, 1, m.element, m.easing, p.url);
+          const props = hoverProps.get(ms) || {};
+          if (m.name) props[m.name] = (props[m.name] || 0) + 1;
+          hoverProps.set(ms, props);
+          if (m.easing && m.easing !== "linear") ease(m.easing, PLAYED_WEIGHT, p.url, 1);
+        } else if (m.phase === "scroll" && APPEARS.test(m.name)) play(reveal, ms, 1, m.element, m.easing, p.url);
+      } else if (m.phase === "load") {
+        play(onLoad, ms, 1, m.element, m.easing, p.url);
+        atLoad.set(ms, (atLoad.get(ms) || 0) + 1);
+      } else {
+        if (m.phase === "scroll") play(reveal, ms, 1, m.element, m.easing, p.url);
+        elsewhere.set(ms, (elsewhere.get(ms) || 0) + 1);
       }
+    }
+    for (const [ms, v] of Object.entries(p.reveals ?? {})) {
+      const n = Number(ms);
+      if (n > 0 && n < 5000 && v.count > 0) play(waiting, n, v.count, "other", Object.entries(v.easings).sort((a, b) => b[1] - a[1])[0]?.[0] || "", p.url);
+    }
+    // Entrance animations: those still running when the page was measured, those elements name,
+    // and those seen starting as the page loaded are three views of the same ones, so the largest
+    // count stands, less the ones that answered a scroll or a hover.
+    const listed = new Map<number, number>();
+    for (const a of p.animations || []) {
+      if (!finite(a)) continue;
+      listed.set(Math.round(a.duration), (listed.get(Math.round(a.duration)) || 0) + 1);
+      if (a.easing && a.easing !== "linear") ease(a.easing, 0.25, p.url, 1); // an entrance easing counts for less than an interaction's
+    }
+    const named = new Map<number, number>();
+    for (const a of p.declaredAnimations ?? []) if (finite(a)) named.set(a.duration, (named.get(a.duration) || 0) + a.count);
+    for (const ms of new Set([...listed.keys(), ...named.keys(), ...atLoad.keys()])) {
+      const n = Math.max(listed.get(ms) || 0, named.get(ms) || 0, atLoad.get(ms) || 0) - (elsewhere.get(ms) || 0);
+      if (n > 0) add(anim, ms, n, { animation: n }, p.url);
     }
     for (const [k, n] of Object.entries(p.easings)) {
       if (k === "linear") continue;
-      const a = e.get(k) || { count: 0, pages: new Map() };
-      a.count += n;
-      a.pages.set(p.url, (a.pages.get(p.url) || 0) + n);
-      e.set(k, a);
+      ease(k, n, p.url, n);
     }
   }
+  // A duration declared only for fading or moving, and seen doing that on scroll, is the reveal, not an interaction.
+  for (const ms of reveal.keys()) {
+    const declared = d.get(ms);
+    if (declared && !hover.has(ms) && Object.keys(declared.props).every((prop) => APPEARS.test(prop))) d.delete(ms);
+  }
+  for (const [ms, props] of hoverProps) if (!d.has(ms)) d.set(ms, { count: 0, props, pages: new Map() });
+
   const propName = (p: string) => (p === "animation" ? "entrance animations" : p === "all" ? "all properties" : p.replace(/-/g, " "));
+  const topOf = (counts: Record<string, number>) => Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  /** "3 buttons", "2 buttons and 1 link". */
+  const elementsSeen = (els: Record<string, number>) =>
+    Object.entries(els)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([k, n]) => `${n} ${(ELEMENT_WORDS[k] || ELEMENT_WORDS.other)[n === 1 ? 0 : 1]}`)
+      .join(" and ");
+  const total = (els: Record<string, number>) => Object.values(els).reduce((a, b) => a + b, 0);
+  /** What the watcher adds to a value; nothing at all for a page captured before it. */
+  const seen = (plays: Plays | undefined, trigger: NonNullable<MotionValue["trigger"]>): Partial<MotionValue> => (plays ? { trigger, plays: plays.n, ...(topOf(plays.easings) ? { easing: topOf(plays.easings) } : {}) } : {});
+  const weight = (ms: number, v: Acc) => v.count + PLAYED_WEIGHT * (hover.get(ms)?.n || 0);
   const entry = (ms: number, v: Acc, entrance: boolean): Entry<MotionValue> => {
-    const topProp = Object.entries(v.props).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+    const hovered = entrance ? undefined : hover.get(ms);
+    const topProp = topOf(hovered ? hoverProps.get(ms) || v.props : v.props);
+    const declared = [...v.pages.entries()].slice(0, 4).map(([u, n]) => ({ page: u, where: entrance ? `entrance animation on ${n} element${n === 1 ? "" : "s"}` : `transition on ${Object.keys(v.props).slice(0, 3).map(propName).join(", ")}`, count: n }));
+    const n = entrance ? v.count : weight(ms, v);
     return {
       id: nid("dur"),
-      value: { value: `${ms}ms`, ms, name: entrance ? "entrance animations" : propName(topProp) },
-      role: entrance ? "entrance" : ms <= 200 ? "micro" : ms <= 450 ? "standard" : "expressive",
+      value: { value: `${ms}ms`, ms, name: entrance ? "entrance animations" : propName(topProp), ...(entrance ? seen(onLoad.get(ms), "load") : seen(hovered, "hover")) },
+      role: entrance ? "entrance" : hovered ? "hover" : ms <= 200 ? "micro" : ms <= 450 ? "standard" : "expressive",
       source: "observed",
-      confidence: Math.min(0.9, 0.4 + v.count / 60),
-      evidence: [...v.pages.entries()].slice(0, 4).map(([u, n]) => ({ page: u, where: entrance ? `entrance animation on ${n} element${n === 1 ? "" : "s"}` : `transition on ${Object.keys(v.props).slice(0, 3).map(propName).join(", ")}`, count: n })),
+      confidence: hovered ? Math.min(0.95, 0.7 + n / 60) : Math.min(0.9, 0.4 + n / 60),
+      evidence: [...(hovered ? [...hovered.pages.entries()].slice(0, 4).map(([u, els]) => ({ page: u, where: `seen on hovering ${elementsSeen(els)}`, count: total(els) })) : []), ...declared],
     };
   };
-  const top = (m: Map<number, Acc>, n: number) => [...m.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, n);
-  const transitions = top(d, 4).map(([ms, v]) => entry(ms, v, false));
+  // "entrance" in the wording on purpose: readers that weigh entries by their evidence take a reveal for what it is.
+  const revealEntry = (ms: number, played: Plays | undefined, still: Plays | undefined): Entry<MotionValue> => {
+    const n = (played?.n || 0) + (still?.n || 0);
+    return {
+      id: nid("dur"),
+      value: { value: `${ms}ms`, ms, name: "scroll reveal", ...seen(played, "scroll"), ...(!played && still && topOf(still.easings) ? { easing: topOf(still.easings) } : {}) },
+      role: "reveal",
+      source: "observed",
+      confidence: played ? Math.min(0.9, 0.5 + n / 20) : 0.3,
+      evidence: [
+        ...(played ? [...played.pages.entries()].slice(0, 4).map(([u, els]) => ({ page: u, where: `entrance on scroll, seen on ${elementsSeen(els)}`, count: total(els) })) : []),
+        ...(still ? [...still.pages.entries()].slice(0, played ? 1 : 4).map(([u, els]) => ({ page: u, where: `entrance waiting off screen on ${total(els)} element${total(els) === 1 ? "" : "s"}`, count: total(els) })) : []),
+      ],
+    };
+  };
+  const top = (m: Map<number, Acc>, n: number, by: (ms: number, v: Acc) => number = (_, v) => v.count) => [...m.entries()].sort((a, b) => by(...b) - by(...a)).slice(0, n);
+  const transitions = top(d, 4, weight).map(([ms, v]) => entry(ms, v, false));
   const entrances = top(anim, transitions.length >= 3 ? 1 : 2).map(([ms, v]) => entry(ms, v, true));
-  const durations: Entry<MotionValue>[] = [...transitions, ...entrances];
+  // One reveal: the duration seen most on scroll; without any, the one most elements wait with (two or more, not a quick overlay).
+  const revealed = [...reveal.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+  const stillWaiting = [...waiting.entries()].filter(([ms, v]) => ms >= 300 && v.n >= 2).sort((a, b) => b[1].n - a[1].n)[0];
+  const reveals = revealed ? [revealEntry(revealed[0], revealed[1], waiting.get(revealed[0]))] : stillWaiting ? [revealEntry(stillWaiting[0], undefined, stillWaiting[1])] : [];
+  const durations: Entry<MotionValue>[] = [...transitions, ...entrances, ...reveals];
   const easings: Entry<MotionValue>[] = [...e.entries()]
     .sort((a, b) => b[1].count - a[1].count)
     .slice(0, 3)
     .map(([k, v]) => ({ id: nid("ease"), value: { value: k, name: EASE_NAMES[k] || "custom curve" }, role: "easing", source: "observed", confidence: Math.min(0.9, 0.4 + v.count / 40), evidence: [...v.pages.entries()].slice(0, 4).map(([u, n]) => ({ page: u, where: "transition-timing-function / animation easing", count: n })) }));
   return { durations, easings };
+}
+
+/** What a site says about its motion beyond durations: the animation libraries it loads, and whether it has rules for visitors who asked for less motion. */
+export function motionFacts(pages: RawPage[], stylesheets: Iterable<string> = []): { libraries: string[]; reducedMotion: boolean } {
+  const libraries = MOTION_LIBRARIES.filter((l) => pages.some((p) => (p.libraries ?? []).includes(l)));
+  let reducedMotion = pages.some((p) => p.reducedMotion === true);
+  // A stylesheet from another origin cannot be read inside the page; the capture kept its text.
+  if (!reducedMotion) for (const css of stylesheets) if (css.includes("prefers-reduced-motion")) reducedMotion = true;
+  return { libraries, reducedMotion };
 }
 
 // ---------------- components ----------------

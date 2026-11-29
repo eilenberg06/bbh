@@ -12,8 +12,11 @@ import {
 import { addressGuard } from "../address.ts";
 import { startGuardProxy, type GuardProxy } from "../proxy.ts";
 import { guardedGet } from "../fetch.ts";
+import { MOTION_LIBRARIES } from "#lib/brand-json.ts";
 // The in-page measuring script, bundled as text so the built server needs no source files.
 import EXTRACT from "./inpage/extract.js?raw";
+// Installed before a page loads: it notes which transitions and animations really play, and when.
+import MOTION_WATCH from "./inpage/motion-watch.js?raw";
 
 export type RawPage = Awaited<ReturnType<typeof extractPage>> & {
   kind: "site" | "guideline";
@@ -348,7 +351,149 @@ async function findInnerScroller(
 
 async function extractPage(page: Page) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (await page.evaluate(EXTRACT_SRC())) as any as ExtractResult;
+  const data = (await page.evaluate(EXTRACT_SRC())) as any as ExtractResult;
+  return { ...data, ...cleanMotion(data) };
+}
+
+// ---- motion: what plays, and when ----
+
+/** The watcher's handle inside a page (motion-watch.js). */
+type Watch = { __boMotion?: { phase: (p: string) => void; read: () => unknown } };
+
+/** Tells the watcher what the capture is doing to the page, so it can say what set a motion off. */
+async function setPhase(page: Page, phase: MotionPhase | "idle") {
+  await page.evaluate((p) => (window as unknown as Watch).__boMotion?.phase(p), phase).catch(() => {});
+}
+
+const MOTION_ELEMENTS = ["button", "link", "card", "media", "section", "other"] as const;
+const MOTION_PHASES = ["load", "scroll", "hover"] as const;
+export type MotionElement = (typeof MOTION_ELEMENTS)[number];
+export type MotionPhase = (typeof MOTION_PHASES)[number];
+
+const plainName = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : "");
+/** A timing function as the browser writes it (a keyword, cubic-bezier(), steps(), linear()), or "". */
+const plainEasing = (v: unknown) => (typeof v === "string" && /^[a-z-]{1,24}(\([-\d\s.,%a-z]{0,60}\))?$/.test(v) ? v : "");
+const ms = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : 0);
+
+/** The watcher's list as it came out of the page, kept only where every field is what it should be. */
+export function cleanPlayed(value: unknown): PlayedMotion[] {
+  if (!Array.isArray(value)) return [];
+  const out: PlayedMotion[] = [];
+  for (const v of value.slice(0, 400)) {
+    if (!v || typeof v !== "object") continue;
+    const type = v.type === "animation" ? "animation" : v.type === "transition" ? "transition" : null;
+    const element = MOTION_ELEMENTS.find((e) => e === v.element);
+    const phase = MOTION_PHASES.find((p) => p === v.phase);
+    const duration = ms(v.duration, 600_000);
+    if (!type || !element || !phase || !duration) continue;
+    out.push({ type, name: plainName(v.name), duration, delay: ms(v.delay, 600_000), easing: plainEasing(v.easing), iterations: typeof v.iterations === "number" && v.iterations > 0 ? v.iterations : -1, element, phase, target: ms(v.target, 1_000_000) });
+  }
+  return out;
+}
+
+/**
+ * The motion fields extract.js added, checked here rather than trusted: the script runs inside a
+ * stranger's page, which can put anything where the watcher's list should be.
+ */
+function cleanMotion(data: Partial<ExtractResult>): Pick<ExtractResult, "played" | "declaredAnimations" | "reveals" | "libraries" | "reducedMotion"> {
+  const declaredAnimations: DeclaredAnimation[] = [];
+  for (const a of Array.isArray(data.declaredAnimations) ? data.declaredAnimations.slice(0, 60) : []) {
+    if (!a || typeof a !== "object" || !ms(a.duration, 600_000)) continue;
+    declaredAnimations.push({ name: plainName(a.name), duration: ms(a.duration, 600_000), delay: ms(a.delay, 600_000), easing: plainEasing(a.easing), iterations: typeof a.iterations === "number" && a.iterations > 0 ? a.iterations : -1, count: ms(a.count, 9000) });
+  }
+  const reveals: NonNullable<ExtractResult["reveals"]> = {};
+  for (const [k, v] of Object.entries(data.reveals && typeof data.reveals === "object" ? data.reveals : {}).slice(0, 40)) {
+    if (!/^\d{1,6}$/.test(k) || !v || typeof v !== "object" || !ms(v.count, 9000)) continue;
+    const easings: Record<string, number> = {};
+    for (const [e, n] of Object.entries(v.easings && typeof v.easings === "object" ? v.easings : {}).slice(0, 8)) if (plainEasing(e) && ms(n, 9000)) easings[e] = ms(n, 9000);
+    reveals[k] = { count: ms(v.count, 9000), easings };
+  }
+  return {
+    played: cleanPlayed(data.played),
+    declaredAnimations,
+    reveals,
+    libraries: MOTION_LIBRARIES.filter((l) => Array.isArray(data.libraries) && data.libraries.includes(l)),
+    reducedMotion: data.reducedMotion === true,
+  };
+}
+
+/** How long hovering may take, whatever the page does. */
+const HOVER_LIMIT = 3000;
+/** Hovering is skipped when less than this is left of the page's time. */
+const HOVER_NEEDS = 8000;
+
+/**
+ * Rests the pointer on a few things a visitor would point at (up to 3 buttons, 3 navigation links
+ * and 2 cards) so the watcher sees the transitions a hover sets off. The pointer only moves: no
+ * click, no key. It runs after the measuring and the screenshots, so a hover state colours neither.
+ */
+async function probeHover(page: Page): Promise<void> {
+  let stop = false;
+  const probe = async () => {
+    const list = await page.evaluateHandle(() => {
+      const seen = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return r.width >= 8 && r.height >= 8 && r.width * r.height < 900_000 && (el as HTMLElement).checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      };
+      const painted = (el: Element) => {
+        const cs = getComputedStyle(el);
+        const bg = cs.backgroundColor;
+        return (!!bg && bg !== "transparent" && !/,\s*0\)$|\/\s*0\)$/.test(bg)) || (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none");
+      };
+      const pick = (selector: string, n: number, keep: (el: Element) => boolean, taken: Element[]) => {
+        const out: Element[] = [];
+        for (const el of Array.from(document.querySelectorAll(selector)).slice(0, 400)) {
+          if (out.length >= n) break;
+          if (taken.includes(el) || !seen(el) || !keep(el)) continue;
+          out.push(el);
+        }
+        return out;
+      };
+      const buttons = pick("button,[role=button],input[type=submit],a", 3, (el) => el.tagName !== "A" || painted(el), []);
+      const links = pick("nav a,header a", 3, (el) => !painted(el), buttons);
+      const cards = pick("article,[class*=card i],[class*=tile i]", 2, () => true, [...buttons, ...links]);
+      return [...buttons, ...links, ...cards];
+    });
+    const targets = [...(await list.getProperties()).values()].flatMap((h) => h.asElement() ?? []).slice(0, 8);
+    for (const target of targets) {
+      if (stop) break;
+      const at = await target.evaluate(async (el) => {
+        const watch = (window as unknown as Watch).__boMotion;
+        const inView = (r: DOMRect) => r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+        let r = el.getBoundingClientRect();
+        if (!inView(r)) {
+          // Bringing it into view is the capture's doing, not a visitor's scroll: nothing is noted meanwhile.
+          watch?.phase("idle");
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+          await new Promise((done) => setTimeout(done, 80));
+          r = el.getBoundingClientRect();
+        }
+        watch?.phase("hover");
+        return inView(r) ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+      });
+      if (!at || stop) continue;
+      await page.mouse.move(at.x, at.y);
+      await page.waitForTimeout(120);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(40);
+    }
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([probe().catch(() => {}), new Promise<void>((done) => (timer = setTimeout(done, HOVER_LIMIT)))]);
+  clearTimeout(timer);
+  stop = true;
+}
+
+/** The watcher's list once more, after hovering; `null` when the page no longer answers in time. */
+async function readPlayed(page: Page): Promise<PlayedMotion[] | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const read = page
+    .evaluate(() => (window as unknown as Watch).__boMotion?.read() ?? null)
+    .then((v) => (Array.isArray(v) ? cleanPlayed(v) : null))
+    .catch(() => null);
+  const got = await Promise.race([read, new Promise<null>((done) => (timer = setTimeout(() => done(null), 2000)))]);
+  clearTimeout(timer);
+  return got;
 }
 
 /** The longest one page may take, from opening to the last screenshot. */
@@ -383,10 +528,14 @@ export async function capturePage(
   kind: "site" | "guideline",
   runDir: string,
   index: number,
+  /** Whether to rest the pointer on buttons, links and cards to see their hover transitions (a few seconds more). */
+  hover = false,
 ): Promise<RawPage> {
   const verdict = await session.check(url);
   if (!verdict.public) throw new Error(verdict.reason);
   const page = await session.newPage();
+  await page.addInitScript(MOTION_WATCH);
+  const started = Date.now();
   const base = `${kind}-${index}`;
   const viewport = `shots/${base}-view.jpg`;
   const screenshot = `shots/${base}-full.jpg`;
@@ -421,7 +570,9 @@ export async function capturePage(
           .catch(() => {});
         await dismissOverlays(page);
         const inner = await findInnerScroller(page);
+        await setPhase(page, "scroll");
         await autoScroll(page, inner?.selector ?? null);
+        await setPhase(page, "idle");
         await Promise.race([
           page.evaluate(() => document.fonts.ready).catch(() => {}),
           page.waitForTimeout(5000),
@@ -445,6 +596,12 @@ export async function capturePage(
             path.join(runDir, viewport),
             path.join(runDir, screenshot),
           );
+        }
+        // Last, with everything measured and pictured: what a hover sets off, when there is time for it.
+        if (hover && PAGE_DEADLINE - (Date.now() - started) >= HOVER_NEEDS) {
+          await probeHover(page);
+          const played = await readPlayed(page);
+          if (played) data.played = played;
         }
         return { ...data, kind, screenshot, thumb: viewport, viewport };
 
@@ -608,6 +765,29 @@ export interface RawCard {
   w: number;
   h: number;
 }
+/** One transition or animation the watcher saw start. */
+export interface PlayedMotion {
+  type: "transition" | "animation";
+  /** The transitioned property or the animation's name; "" when it is not a plain name. */
+  name: string;
+  duration: number;
+  delay: number;
+  easing: string;
+  /** -1 for an animation that loops for ever. */
+  iterations: number;
+  element: MotionElement;
+  phase: MotionPhase;
+  /** A number per element, so that two properties of one button count as one button. */
+  target: number;
+}
+export interface DeclaredAnimation {
+  name: string;
+  duration: number;
+  delay: number;
+  easing: string;
+  iterations: number;
+  count: number;
+}
 export interface ExtractResult {
   url: string;
   title: string;
@@ -643,7 +823,8 @@ export interface ExtractResult {
   radii: Record<string, { count: number; where: Record<string, number> }>;
   shadows: Record<string, number>;
   spacing: Record<string, number>;
-  durations: Record<string, { count: number; props: Record<string, number> }>;
+  /** Transitions declared on visible elements, by milliseconds; `delays` (ms -> count) since the motion watcher. */
+  durations: Record<string, { count: number; props: Record<string, number>; delays?: Record<string, number> }>;
   easings: Record<string, number>;
   animations: {
     name: string;
@@ -652,6 +833,17 @@ export interface ExtractResult {
     iterations: number;
   }[];
   keyframes: string[];
+  // The five below are missing in captures stored before the motion watcher; read them as `?? []`.
+  /** What the watcher saw playing, each with what set it off. */
+  played?: PlayedMotion[];
+  /** CSS animations elements name, visible or not, grouped; `iterations` -1 means it loops for ever. */
+  declaredAnimations?: DeclaredAnimation[];
+  /** Elements waiting at opacity 0 with a transition on opacity or movement, by milliseconds. */
+  reveals?: Record<string, { count: number; easings: Record<string, number> }>;
+  /** Animation libraries found, from `MOTION_LIBRARIES`. */
+  libraries?: string[];
+  /** Whether a stylesheet has a `prefers-reduced-motion` rule. */
+  reducedMotion?: boolean;
   cssVars: { name: string; value: string }[];
   logos: {
     score: number;

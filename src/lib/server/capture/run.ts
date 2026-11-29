@@ -14,6 +14,7 @@ import {
   scaleEntry,
   shapeEntries,
   motionEntries,
+  motionFacts,
   buttonEntries,
   cardEntry,
   copyEntries,
@@ -21,7 +22,7 @@ import {
   shortUrl,
 } from "./analyze/observed";
 import { parseDeclared, type Declared } from "./analyze/declared";
-import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
+import { mergeColors, mergeFamilies, mergeStyles, mergeMotion, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
 import { NOTE_FAILED, NOTE_NO_KEY } from "#lib/brand-json.ts";
 import { emit, runDir } from "./runs";
@@ -112,7 +113,7 @@ export async function runBrand(id: string, input: RunInput) {
     await session.init();
     // 1. Homepage
     step("open", `Opening ${host}`);
-    const home = await capturePage(session, input.url, "site", dir, 0).catch((e) => {
+    const home = await capturePage(session, input.url, "site", dir, 0, true).catch((e) => {
       throw new Error(`${cap(host)} could not be read: ${plainError(e)}.`);
     });
     pageEvent(home);
@@ -132,7 +133,8 @@ export async function runBrand(id: string, input: RunInput) {
     const sitePages: RawPage[] = [home];
     await pool(picks, 3, async (u, i) => {
       try {
-        const p = await capturePage(session, u, "site", dir, i + 1);
+        // Hovering is tried on the homepage and the first two inner pages: enough to see the site's habit.
+        const p = await capturePage(session, u, "site", dir, i + 1, i < 2);
         // A link that redirects off the site (an app store, a login portal) is not the brand's page.
         if (new URL(p.url).host.replace(/^www\./, "") !== new URL(home.url).host.replace(/^www\./, "")) {
           for (const f of [p.screenshot, p.viewport]) fs.rmSync(path.join(dir, f), { force: true });
@@ -185,7 +187,7 @@ export async function runBrand(id: string, input: RunInput) {
     // 5. Shape, space, motion
     step("shape", "Measuring shape, space and motion");
     const shape = shapeEntries(sitePages);
-    const motion = motionEntries(sitePages);
+    let motion = motionEntries(sitePages);
     if (shape.radii.length) find("shape", `Corners: ${shape.radii.map((r) => (r.value.px >= 9999 ? "pill" : `${r.value.px}px`)).join(", ")}${shape.shadows.length ? ` · ${plural(shape.shadows.length, "shadow style")}` : ""}`);
     if (shape.baseUnit) find("shape", `Spacing sits on a ${shape.baseUnit}px grid (${shape.spacing.slice(0, 6).map((s) => s.value.px).join(", ")}…)`);
     if (motion.durations.length) find("shape", `Motion: ${motion.durations.map((d) => `${d.value.value} ${d.value.name}`).slice(0, 3).join(", ")}${motion.easings[0] ? ` · ${motion.easings[0].value.name}` : ""}`);
@@ -270,6 +272,7 @@ export async function runBrand(id: string, input: RunInput) {
       const ms = mergeStyles(styles, declared, families);
       styles = ms.styles;
       declaredStyles = ms.declaredStyles;
+      motion = mergeMotion(motion, declared);
       conflicts.push(...mc.conflicts, ...mf.conflicts, ...ms.conflicts);
       const matched = colors.filter((c) => c.source === "both").length;
       find("compare", `${matched} of ${declared.colors.length} declared colours appear on the live site`, { swatches: colors.filter((c) => c.source === "both").map((c) => c.value.hex) });
@@ -382,7 +385,7 @@ export async function runBrand(id: string, input: RunInput) {
       cssVariables: collectVars(sitePages),
       typography: { families, styles: declaredStyles.length ? mergeStyleLists(styles, declaredStyles) : styles, scale },
       shape,
-      motion,
+      motion: { ...motion, ...motionFacts(sitePages, session.cssTexts.values()) },
       components: { buttons, card },
       assets: { favicon, images },
       copy,

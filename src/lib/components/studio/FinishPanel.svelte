@@ -5,11 +5,13 @@
 	import Download from '@lucide/svelte/icons/download';
 	import Plug from '@lucide/svelte/icons/plug';
 	import { at } from '#lib/at.ts';
+	import { copyOf } from '#lib/components/brand/kit.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { STATUS_WORDS, isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import BrandPicture from './shell/BrandPicture.svelte';
 	import {
 		decidedButStale,
 		doneWaiting,
@@ -27,11 +29,18 @@
 	 * confirms the whole design system; `publish_brand`), which opens once nothing but the sign-off
 	 * is left, and the ways out: the brand kit, the downloads, and the MCP server that coding agents
 	 * build with. Its address holds the brand's secret key, so it is copied on the team page, which
-	 * can also renew it; this panel links there.
+	 * can also renew it; this panel links there. It opens with one of the brand's own pictures and
+	 * the brand's own headline, where it has them: this is the brand's page, not a form about it.
 	 */
 	let { studio }: { studio: Studio } = $props();
 
 	const draft = $derived(studio.state.draft);
+	/** The brand's own headline (its voice, else its purpose or idea); not its bare name, which the heading says anyway. */
+	const words = $derived.by(() => {
+		if (!draft) return '';
+		const headline = copyOf(draft).headline.trim();
+		return headline && headline !== draft.name.trim() ? headline : '';
+	});
 	const entries = $derived(gateEntries(studio.state));
 	const complete = $derived(isComplete(studio.state.gates));
 	const ready = $derived(readyToSignOff(studio.state.gates));
@@ -82,6 +91,7 @@
 	] as const;
 </script>
 
+<BrandPicture {studio} />
 {#if !draft}
 	<section class="grid gap-3 rounded-lg border border-dashed p-6">
 		<h2 class="heading text-2xl">Nothing to finish yet</h2>
@@ -94,6 +104,7 @@
 	<div class="grid gap-8">
 		<section class="grid gap-4">
 			<div class="grid gap-2">
+				{#if words}<p class="heading text-base text-muted-foreground" lang={draft.language}>{words}</p>{/if}
 				<h2 class="heading text-2xl sm:text-3xl">
 					{#if draft.published && complete}
 						{draft.name} is signed off
@@ -191,9 +202,8 @@
 					<Button disabled={!ready || busy} onclick={() => (pending.length ? (signing = true) : signOff())}>
 						<BadgeCheck aria-hidden="true" />{studio.isBusy('publish_brand') ? 'Signing off…' : 'Sign off the design system'}
 					</Button>
-					<span class="text-sm text-muted-foreground">
-						{ready ? 'You confirm the whole design system; the kit becomes public.' : 'Opens when every gate before the sign-off is passed.'}
-					</span>
+					<!-- Why it is closed is said in the paragraph under the heading; here only what pressing it does. -->
+					{#if ready}<span class="text-sm text-muted-foreground">You confirm the whole design system; the kit becomes public.</span>{/if}
 				{/if}
 			</div>
 		</section>

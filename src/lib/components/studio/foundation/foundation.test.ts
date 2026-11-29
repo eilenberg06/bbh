@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '#lib/audit.ts';
 import type { Draft, Value } from '#lib/brand.ts';
+import { avoidLine, avoidLines, draftValue } from './suggest.ts';
 import {
 	checkPick,
 	emptyRow,
@@ -267,5 +268,39 @@ describe('long sections', () => {
 	it('does not save a pasted document', () => {
 		expect(lengthNote(words(1000))).toMatch(/too long to save/);
 		expect(sectionProblem('mission', words(1000))).toMatch(/^That is 1000 words/);
+	});
+});
+
+describe('drafts written by the model', () => {
+	const text = { angle: 'The plain one', text: '  A city where a drill\nlasts thirty years.  ' };
+	const rows = {
+		angle: 'Direct rivals',
+		rows: [
+			{ name: 'Hilti Fleet', colors: 'signal red #D2051E', note: 'enterprise' },
+			{ name: ' Kurts Toolbox ', colors: 'unknown', note: '' }
+		]
+	};
+	const words = { angle: 'Workshop voice', words: ['dry', ' exact ', ''] };
+
+	it('turns a draft into the value its card holds', () => {
+		expect(draftValue(text)).toBe(text.text);
+		expect(draftValue(rows)).toEqual(rows.rows);
+		// A copy, so editing the card never changes the draft still on screen.
+		expect(draftValue(rows)).not.toBe(rows.rows);
+		expect(draftValue(words)).toEqual(words.words);
+		expect(draftValue(words)).not.toBe(words.words);
+	});
+
+	it('writes a draft as one line for the list of drafts to avoid', () => {
+		expect(avoidLine(text)).toBe('A city where a drill lasts thirty years.');
+		expect(avoidLine(rows)).toBe('Hilti Fleet, Kurts Toolbox');
+		expect(avoidLine(words)).toBe('dry, exact');
+	});
+
+	it('collects every draft shown so far once', () => {
+		const first = avoidLines([], { kind: 'personality', options: [words, { angle: 'Other', words: ['patient'] }] });
+		expect(first).toEqual(['dry, exact', 'patient']);
+		expect(avoidLines(first, { kind: 'personality', options: [words, { angle: 'Empty', words: [] }] })).toEqual(first);
+		expect(avoidLines(first, null)).toEqual(first);
 	});
 });

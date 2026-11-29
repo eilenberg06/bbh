@@ -1,10 +1,8 @@
 import { open, type Finding } from '#lib/audit.ts';
 import {
 	STEPS,
-	STRATEGY_FIELDS,
 	missingStrategy,
 	nextStep,
-	type DecisionArea,
 	type Draft,
 	type Label,
 	type Option,
@@ -13,6 +11,7 @@ import {
 	type Value
 } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
+import { decidedArea, onTable, readOnTable, reopened as reopenedSteps, stillReading, undecided, unsure as unsureReadings, untouched } from '#lib/order.ts';
 import { EventEmitter } from 'node:events';
 import { currentBrand, maybeBrand, perBrand } from './brands/context.ts';
 import { DamagedFile, readJson, remove, writeJson } from './store.ts';
@@ -229,19 +228,7 @@ function openPhrase(findings: Finding[]): string {
 	return `${plural(open(findings, 'nice').length, 'open finding')}${blocking ? ` (${blocking} blocking)` : ''}`;
 }
 
-/** Areas of the brand that are not decided yet, strategy sections named, in a phrase. */
-function undecided(draft: Draft): string[] {
-	const missing = missingStrategy(draft);
-	return [
-		...(missing.length ? [missing.length === STRATEGY_FIELDS.length ? 'the strategy' : `strategy (${missing.join(', ')})`] : []),
-		...STEPS.filter((step) => draft.chosen[step] === undefined),
-		...(draft.chosen.logo === undefined ? ['logo'] : [])
-	];
-}
-
-/** Options on the table, by step; values count when candidates wait. */
-const onTable = (draft: Draft): Step[] =>
-	STEPS.filter((step) => (step === 'values' ? draft.candidates.length > 0 : (draft.options[step]?.length ?? 0) > 0));
+// What is on the table, undecided or untouched is decided in `#lib/order.ts`, shared with the guided route.
 
 const STALE = (draft: Draft) =>
 	draft.stale.length
@@ -251,7 +238,7 @@ const STALE = (draft: Draft) =>
 /** Before any brand exists: which way in, or, with material collected, adopting it. */
 function beforeBrand(sources: Source[] | undefined): string {
 	if (sources?.length) {
-		const reading = sources.filter((source) => source.status === 'queued' || source.status === 'reading');
+		const reading = stillReading(sources);
 		if (reading.length)
 			return `Next: ${plural(sources.length, 'source')} collected, ${reading.length} still being read; list_sources shows how far. Once they are read and the person has brought everything, adopt_brand starts the brand from them.`;
 		return `Next: ${plural(sources.length, 'source')} collected and no brand started yet. Show the person what was read (list_sources, get_source) and ask whether anything is missing; then adopt_brand starts the brand from them.`;
@@ -267,28 +254,19 @@ function beforeBrand(sources: Source[] | undefined): string {
 function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
 	const parts: string[] = [];
 	// Fresh from adoption the person has seen nothing yet: what was read comes before any decision.
-	// The brand cannot tell who picked a captured option, so anything else counts as the person at work:
-	// an accepted finding, a decision or a strategy not read from the material, an option proposed here.
-	const captured = (area: DecisionArea) => draft.origins?.[area]?.from === 'captured';
-	const untouched =
-		!draft.accepted?.length &&
-		STEPS.every((step) => draft.chosen[step] === undefined || captured(step)) &&
-		(draft.chosen.logo === undefined || captured('logo')) &&
-		(missingStrategy(draft).length === STRATEGY_FIELDS.length || captured('strategy')) &&
-		!STEPS.some((step) => step !== 'values' && draft.options[step]?.some((option) => !option.origin));
-	if (untouched)
+	if (untouched(draft))
 		parts.push(
 			'Show the person what was read from their material and where it was seen (get_brand gives each decision with its source and how sure the reading is), and ask whether anything is wrong before anything else is decided.'
 		);
 	// Readings the audit calls uncertain stay open until the person has said they are right; naming
 	// them with their ids gives the caller something it can finish instead of a reminder it can skip.
-	const unsure = findings ? open(findings, 'nice').filter((finding) => finding.rule === 'captured-unsure') : [];
+	const unsure = findings ? unsureReadings(findings) : [];
 	if (unsure.length)
 		parts.push(
 			`Read but not certain, so not confirmed until the person says so: ${unsure.map((finding) => `${finding.area} (${finding.id})`).join(', ')}. Show each with what was read and where, ask whether it is right, and accept_finding with its id only once they say it is.`
 		);
 	const table = onTable(draft);
-	const read = table.filter((step) => step !== 'values' && draft.options[step]?.some((option) => option.origin));
+	const read = readOnTable(draft);
 	if (table.length)
 		parts.push(
 			`On the table: ${table.join(', ')}. Show the options${read.length ? ` (${read.join(', ')} with what each was read from)` : ''} and ask; record the pick with choose${table.includes('values') ? ', and the values the person approves with set_values' : ''}.`
@@ -330,13 +308,9 @@ export function guide(draft: Draft | undefined, seen: Seen = {}): string {
 	if (draft.path === 'existing') return existingGuide(draft, seen.findings);
 	const next = nextStep(draft);
 	// A decided step that was opened again has options on the table although it is not the next one.
-	const reopened = STEPS.filter((step) => step !== 'values' && step !== next && draft.options[step]?.length);
+	const reopened = reopenedSteps(draft, next);
 	// Findings about what is already decided; those about the steps still ahead are the steps themselves.
-	const decided = (area: Finding['area']) =>
-		area === 'sources' ||
-		area === 'assets' ||
-		(area === 'strategy' ? missingStrategy(draft).length === 0 : area === 'logo' ? draft.chosen.logo !== undefined : draft.chosen[area] !== undefined);
-	const aside = seen.findings ? open(seen.findings, 'nice').filter((finding) => decided(finding.area)) : [];
+	const aside = seen.findings ? open(seen.findings, 'nice').filter((finding) => decidedArea(draft, finding.area)) : [];
 	const stale =
 		(reopened.length ? ` Also on the table again: ${reopened.join(', ')}. Record the pick with choose.` : '') +
 		STALE(draft) +

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { converter } from 'culori';
 import { nextStep, type Draft } from '#lib/brand.ts';
 import { completeness, gateStates } from '#lib/gates.ts';
+import { visualOpen } from '#lib/look-so-far.ts';
 import type { BoardView, LogoGrounds, StudioState } from '#lib/studio.ts';
 import { audit } from '../audit/index.ts';
 import { board, file } from '../board.ts';
@@ -9,6 +10,8 @@ import { guide, loadDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
 import { llmAvailable } from '../llm/index.ts';
 import { markColours, onGrounds } from '../logo.ts';
+import { maybeBrand } from '../brands/context.ts';
+import { brandPicture, previewLook } from './preview-look.ts';
 
 /** The state the studio shows, put together from the brand, the sources, the audit and the logo board. */
 
@@ -101,6 +104,8 @@ export async function studioState(): Promise<StudioState> {
 	const draft = (await loadDraft()) ?? null;
 	const sources = await listSources();
 	const findings = draft ? await audit(draft) : [];
+	// What the material shows of the look, only while it still has something to add to what is decided.
+	const preview = visualOpen(draft) ? await previewLook(draft, sources) : undefined;
 	return {
 		draft,
 		sources,
@@ -111,6 +116,10 @@ export async function studioState(): Promise<StudioState> {
 		guide: guide(draft ?? undefined, { sources, findings }),
 		board: await boardView(draft).catch(() => ({ ideas: [], logos: [] })),
 		logo: await logoAddress(draft?.chosen.logo),
-		agent: llmAvailable()
+		agent: llmAvailable(),
+		// The draft's own name once it has one, else the one typed at `/new`.
+		name: draft?.name.trim() || maybeBrand()?.brand.name || '',
+		picture: await brandPicture(sources),
+		...(preview ? { preview } : {})
 	};
 }

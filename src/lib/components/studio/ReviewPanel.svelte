@@ -196,24 +196,12 @@
 
 <div class="grid gap-6">
 	<header class="grid gap-3">
-		<p class="eyebrow text-muted-foreground">Review</p>
 		{#if draft}
 			<h2 class="heading text-2xl leading-tight sm:text-3xl">What we found in {draft.name}</h2>
 			<p class="text-sm text-muted-foreground">
 				{tallyLine(findings)}{#if accepted}, {accepted} accepted as {accepted === 1 ? 'it is' : 'they are'}{/if}.
 				{#if blocking}{blocking} of them {blocking === 1 ? 'holds' : 'hold'} a gate.{/if}
-				{now.completeness}% complete{#if draft.published}, signed off{/if}.
 			</p>
-			<div
-				class="h-1.5 overflow-hidden rounded-full bg-muted"
-				role="progressbar"
-				aria-label="How complete the design system is"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={now.completeness}
-			>
-				<div class="h-full rounded-full bg-primary transition-[width]" style:width="{now.completeness}%"></div>
-			</div>
 			{#if gates.length}
 				<nav aria-label="Gates">
 					<ol class="flex flex-wrap gap-1.5">

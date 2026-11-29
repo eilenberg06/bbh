@@ -123,7 +123,7 @@ function shapeLines(b: AiBrand): string[] {
 			.map((step) => `\`rounded-${step.name}\` ${step.px} px`)
 			.join(', ')}.`,
 		shadowLine(b),
-		`- Motion: \`${motion.duration}\` \`${motion.easing}\` (${b.look.motion.title}${pending(b, 'motion')}). Tailwind's \`transition-*\` utilities already use it (also \`ease-brand\`); in plain CSS \`var(--duration) var(--easing)\`. Under \`prefers-reduced-motion: reduce\`: no movement, at most a fade.`
+		`- Motion: \`${motion.duration}\` \`${motion.easing}\` (${b.look.motion.title}${pending(b, 'motion')}). Tailwind's \`transition-*\` utilities already use it (also \`ease-brand\`); in plain CSS \`var(--duration) var(--easing)\`.${b.look.motion.entrance ? ` What appears as a page opens or scrolls into view takes \`${b.look.motion.entrance.duration}\` \`${b.look.motion.entrance.easing}\`; set that by hand, it has no utility.` : ''} Under \`prefers-reduced-motion: reduce\`: no movement, at most a fade.`
 	];
 }
 

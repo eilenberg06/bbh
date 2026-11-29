@@ -25,7 +25,7 @@
 	import Origin from '#lib/components/kit/media/Origin.svelte';
 	import PromptCard from '#lib/components/kit/media/PromptCard.svelte';
 	import { mediaOf, sizeOf } from '#lib/components/kit/media/media.ts';
-	import { REDUCED_CSS } from '#lib/components/kit/media/motion.ts';
+	import { ENTRANCE_NOTE, REDUCED_CSS } from '#lib/components/kit/media/motion.ts';
 	import { longDate } from '#lib/components/kit/shell/nav.ts';
 	import { heroWords } from '#lib/components/kit/shell/previews.ts';
 	import CodeSpecimen from '#lib/components/kit/typography/CodeSpecimen.svelte';
@@ -550,6 +550,16 @@
 								<p class="mt-1 font-mono text-lg break-all">{look.motion.easing}</p>
 							</div>
 						</div>
+						{#if look.motion.entrance}
+							<div class="grid gap-2 border-t border-border pt-5">
+								<p class="eyebrow text-muted-foreground">Entrances</p>
+								<p class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+									<span class="heading text-2xl/none">{look.motion.entrance.duration}</span>
+									<span class="font-mono text-sm break-all">{look.motion.entrance.easing}</span>
+								</p>
+								<p class="text-sm text-muted-foreground">{ENTRANCE_NOTE}</p>
+							</div>
+						{/if}
 						<div class="grid gap-1.5 border-t border-border pt-5">
 							<p class="font-medium">{look.motion.title}</p>
 							<p class="text-muted-foreground">{look.motion.note}</p>

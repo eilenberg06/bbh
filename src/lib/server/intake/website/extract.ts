@@ -282,8 +282,10 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 		...byCount(brand.shape.shadows).map((entry) => entry.value),
 		...[brand.components.card?.value.shadow, ...brand.components.buttons.map((entry) => entry.value.shadow)].filter((shadow): shadow is string => !!shadow && shadow !== 'none')
 	]);
+	// How the interface answers first; how things appear (entrances, reveals on scroll) last.
+	const appears = (entry: Entry<unknown>) => (entry.role === 'entrance' || entry.role === 'reveal' ? 1 : 0);
 	const durations = [
-		...new Set(byCount(brand.motion.durations).flatMap((entry) => {
+		...new Set(byCount(brand.motion.durations).sort((a, b) => appears(a) - appears(b)).flatMap((entry) => {
 			const ms = entry.value.ms ?? (/^[\d.]+ms$/.test(entry.value.value) ? parseFloat(entry.value.value) : /^[\d.]+s$/.test(entry.value.value) ? parseFloat(entry.value.value) * 1000 : NaN);
 			return Number.isFinite(ms) ? [Math.round(ms)] : [];
 		}))

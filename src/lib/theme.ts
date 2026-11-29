@@ -125,7 +125,10 @@ export function sharedVars(look: Look): Record<string, string> {
 		'--shadow-md': look.surface.shadow.md,
 		'--shadow-lg': look.surface.shadow.lg,
 		'--duration': look.motion.duration,
-		'--easing': look.motion.easing
+		'--easing': look.motion.easing,
+		// Only a brand whose own entrances were seen has these; without them whatever appears uses
+		// the one duration and curve (`var(--duration-entrance, var(--duration))`).
+		...(look.motion.entrance ? { '--duration-entrance': look.motion.entrance.duration, '--easing-entrance': look.motion.entrance.easing } : {})
 	};
 }
 

@@ -1032,7 +1032,13 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 		},
 		motion: {
 			durations: motion
-				? [make('motion')('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion)]
+				? [
+						make('motion')('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion),
+						// How things appear, where the brand's own site was seen doing that at its own speed.
+						...(motion.entrance
+							? [make('motion')('duration-entrance', 'entrance', { value: motion.entrance.duration, ms: ms(motion.entrance.duration), name: 'entrances', easing: motion.entrance.easing }, why.motion)]
+							: [])
+					]
 				: [],
 			easings: motion
 				? [make('motion')('easing', 'standard', { value: motion.easing, name: motion.title }, why.motion)]

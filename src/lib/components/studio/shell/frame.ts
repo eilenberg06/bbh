@@ -158,7 +158,7 @@ export function viewStatus(state: StudioState, view: View): ViewStatus {
 	}
 	if (view === 'finish') {
 		if (draft.published) return isComplete(state.gates) ? { tone: 'done', text: 'signed off' } : { tone: 'open', text: 'changed since' };
-		return readyToSignOff(state.gates) ? { tone: 'next', text: 'ready to sign off' } : { tone: 'later', text: `${state.completeness}% complete` };
+		return readyToSignOff(state.gates) ? { tone: 'next', text: 'ready to sign off' } : { tone: 'later', text: 'not yet' };
 	}
 	if (view === 'strategy') {
 		const gaps = missingStrategy(draft).length;
@@ -338,8 +338,38 @@ export function darkGround(css: string): boolean {
 	return color ? color.l < 0.5 : false;
 }
 
-/** The mode the brand itself appears in (a site that is dark throughout); the studio opens in it. */
-export const ownMode = (draft: Draft | null): 'light' | 'dark' => draft?.chosen.colors?.ownMode ?? 'light';
+/**
+ * The mode the brand itself appears in (a site that is dark throughout); the studio opens in it.
+ * While the colours are undecided, the mode its material was read in (`StudioState.preview`) counts.
+ */
+export const ownMode = (draft: Draft | null, preview?: { mode: 'light' | 'dark' } | null): 'light' | 'dark' =>
+	draft?.chosen.colors ? (draft.chosen.colors.ownMode ?? 'light') : (preview?.mode ?? 'light');
+
+/**
+ * Puts a look on `<body>` (in the browser), so the page behind the frame, and a menu or dialog that
+ * opens there, wear it too. Returns what takes it off again and leaves the body as it was found.
+ */
+export function wearOnBody(look: Look, mode: 'light' | 'dark'): () => void {
+	const body = document.body;
+	const root = document.documentElement;
+	const vars = bodyVars(look, mode);
+	const before = Object.keys(vars).map((name) => [name, body.style.getPropertyValue(name)] as const);
+	const wasDark = body.classList.contains('dark');
+	const scheme = root.style.colorScheme;
+	for (const [name, value] of Object.entries(vars)) body.style.setProperty(name, value);
+	body.classList.toggle('dark', mode === 'dark');
+	body.classList.add('studio-body');
+	root.style.colorScheme = mode;
+	return () => {
+		for (const [name, value] of before) {
+			if (value) body.style.setProperty(name, value);
+			else body.style.removeProperty(name);
+		}
+		body.classList.toggle('dark', wasDark);
+		body.classList.remove('studio-body');
+		root.style.colorScheme = scheme;
+	};
+}
 
 /** How light a logo's ink is: the mean relative luminance of its visible pixels, 0 to 1; null when unknown. */
 export type Ink = number | null;
@@ -390,6 +420,12 @@ export function logoFor(ink: Ink, dark: boolean, versions: { logo: string; onDar
 	if (dark) return ink < 0.6 && versions.onDark ? versions.onDark : versions.logo;
 	return ink > 0.75 && versions.onLight ? versions.onLight : versions.logo;
 }
+
+/**
+ * Whether a logo that has no other version can be seen on the bar: dark ink is lost on a dark
+ * ground, light ink on a light one. Unmeasured counts as readable (it is shown as it is).
+ */
+export const inkReads = (ink: Ink, dark: boolean): boolean => ink === null || (dark ? ink >= 0.25 : ink <= 0.6);
 
 /** The first letter of a name, for a mark while there is no logo. */
 export const monogram = (name: string | undefined) => (name?.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '').toUpperCase();

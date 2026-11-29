@@ -308,7 +308,7 @@ const TESTS = {
 	},
 
 	async access() {
-		const paths = { studio: '/studio', act: '/studio/api/act', kit: '/kit', export: '/brand/export/brand.json', picture: '/sources/s1/pic.png', document: '/sources/s2/doc.pdf', team: '/team' };
+		const paths = { studio: '/studio', guide: '/guide', act: '/studio/api/act', kit: '/kit', export: '/brand/export/brand.json', picture: '/sources/s1/pic.png', document: '/sources/s2/doc.pdf', team: '/team' };
 		const cookies = { anonymous: null, member: COOKIES.member, stranger: COOKIES.stranger, admin: COOKIES.admin, 'edit key': null, 'build key': null };
 		for (const mode of ['good', 'bad']) {
 			const server = await fakeServer(mode);

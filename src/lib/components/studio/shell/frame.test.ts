@@ -8,6 +8,7 @@ import {
 	busyLine,
 	darkGround,
 	inkOfPixels,
+	inkReads,
 	logoFor,
 	needLine,
 	ownMode,
@@ -343,6 +344,18 @@ describe('the brand-owner path: options, second looks, step names, the logo on t
 		expect(ownMode(draft({ chosen: { colors: { ownMode: 'dark' } as never } }))).toBe('dark');
 		expect(ownMode(draft())).toBe('light');
 		expect(ownMode(null)).toBe('light');
+	});
+	it('opens in the mode the material was read in until the colours are decided', () => {
+		expect(ownMode(null, { mode: 'dark' })).toBe('dark');
+		expect(ownMode(draft(), { mode: 'dark' })).toBe('dark');
+		expect(ownMode(draft({ chosen: { colors: {} as never } }), { mode: 'dark' })).toBe('light');
+	});
+	it('says when a logo with no other version is lost on the bar', () => {
+		expect(inkReads(null, true)).toBe(true);
+		expect(inkReads(0.05, true)).toBe(false);
+		expect(inkReads(0.9, true)).toBe(true);
+		expect(inkReads(0.05, false)).toBe(true);
+		expect(inkReads(0.95, false)).toBe(false);
 	});
 	it('picks the version of the logo that reads on the bar', () => {
 		const versions = { logo: 'logo', onDark: 'dark', onLight: 'black' };

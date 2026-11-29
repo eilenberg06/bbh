@@ -163,6 +163,7 @@ export async function fakeServer(mode) {
 		if (decision !== 'open') return send(res, Number(decision), 'Not found', 'text/plain');
 
 		if (rest === '/studio') return send(res, 200, html(`<h1>${brand.name}</h1>`));
+		if (rest === '/guide') return send(res, 200, html(`<h1>${brand.name}</h1>`));
 		if (rest === '/team') return send(res, 200, html('<h1>Team</h1>'));
 		if (rest === '/studio/api/state') return send(res, 200, JSON.stringify({ draft: { name: brand.name, published: brand.published }, agent: false }), 'application/json');
 		// The logo by its versioned address. Bad: a draft's logo is sent with a public cache header.

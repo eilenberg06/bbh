@@ -155,13 +155,32 @@ describe('the change stream and many tabs', () => {
 		expect(open()).toBe(0);
 	});
 
-	it('does not open a stream for a page that starts in the background', () => {
+	it('does not open a stream for a page that starts in the background', async () => {
 		const { page, open } = fakePage();
+		// Showing the page fetches the state once; without a stand-in the real `fetch` would be asked for a relative address.
+		const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(state(1))));
+		vi.stubGlobal('fetch', fetch);
 		page.visibilityState = 'hidden';
-		new Studio(state(0)).listen();
+		const stop = new Studio(state(0)).listen();
 		expect(open()).toBe(0);
+		expect(fetch).not.toHaveBeenCalled();
 		page.show('visible');
 		expect(open()).toBe(1);
+		await tick();
+		expect(fetch).toHaveBeenCalledTimes(1);
+		stop();
+	});
+
+	it('leaves no unhandled rejection when the refresh on showing fails', async () => {
+		const { page } = fakePage();
+		vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+		page.visibilityState = 'hidden';
+		const studio = new Studio(state(0));
+		const stop = studio.listen();
+		page.show('visible');
+		await tick();
+		expect((studio.state as unknown as { n: number }).n).toBe(0);
+		stop();
 	});
 });
 

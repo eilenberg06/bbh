@@ -52,7 +52,7 @@
 			<div class="grid min-w-0 gap-1">
 				<p class="heading truncate text-xl" lang={draft.language}>{draft.name}</p>
 				<p class="text-xs text-muted-foreground">
-					{draft.path === 'existing' ? 'Built from its own material' : 'Built from an idea'} · {studio.state.completeness}% complete{draft.published ? ' · signed off' : ''}
+					{draft.path === 'existing' ? 'Built from its own material' : 'Built from an idea'}{draft.published ? ' · signed off' : ''}
 				</p>
 			</div>
 		</div>
@@ -74,7 +74,7 @@
 			</div>
 			<p class="text-sm">
 				<span class="heading">{look.fonts.heading.family}</span>
-				{#if look.fonts.body.family !== look.fonts.heading.family}<span class="text-muted-foreground"> with </span>{look.fonts.body.family}{/if}
+				{#if look.fonts.body.family !== look.fonts.heading.family}<span class="text-muted-foreground"> with</span> {look.fonts.body.family}{/if}
 				<!-- Values, not titles: a captured decision's title names its source ("As on …"), which reads oddly here. -->
 				<span class="text-muted-foreground"> · corners {look.roundness.radius} · motion {look.motion.duration}</span>
 			</p>

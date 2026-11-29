@@ -2,7 +2,7 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import { isWordmark } from '#lib/components/kit/shell/wordmark.ts';
 	import { cn } from '#lib/utils.ts';
-	import { inkOf, logoFor, monogram, type Ink } from './frame.ts';
+	import { inkOf, inkReads, logoFor, monogram, type Ink } from './frame.ts';
 
 	/**
 	 * The brand's mark in the frame: the chosen logo (through `<img>`, it is a drawing from outside),
@@ -15,6 +15,11 @@
 	 * measured (`inkOf`), and the version of the logo pack that reads on the ground is shown where
 	 * the logo itself would not: the one made for dark grounds on a dark bar, the black one-colour
 	 * version for a white logo on a light bar (a dark-first brand such as Linear in light mode).
+	 *
+	 * Before a logo is chosen the frame shows the one read from the brand's material (`alone`): there
+	 * is no pack of versions for it yet, so where it would not read on the ground it is set on a small
+	 * tile in the page colour of the look's other mode (`grounds`: dark ink on the light page colour in
+	 * dark mode), which is the ground it was made for. Where it does not load, the letter stands in.
 	 */
 	let {
 		logo,
@@ -22,6 +27,8 @@
 		onDark,
 		onLight,
 		dark: ground = false,
+		alone = false,
+		grounds,
 		wordmark = $bindable(false),
 		class: className
 	}: {
@@ -33,6 +40,10 @@
 		onLight?: string;
 		/** The ground it sits on is dark: dark mode, or a brand that is light on dark by nature. */
 		dark?: boolean;
+		/** The logo has no other versions (one read from the material): when it does not read, it gets a tile. */
+		alone?: boolean;
+		/** The look's page colour in each mode, for the tile under a lone logo that does not read on the bar. */
+		grounds?: { light: string; dark: string };
 		wordmark?: boolean;
 		class?: string;
 	} = $props();
@@ -41,14 +52,19 @@
 	// What was measured of which logo; a new logo is judged once it has loaded.
 	let measured = $state<{ logo: string; wide: boolean; ink: Ink } | null>(null);
 	let failed = $state<string | null>(null);
+	/** The logo itself did not load. */
+	let broken = $state<string | null>(null);
 	const known = $derived(measured && measured.logo === logo ? measured : null);
-	$effect(() => {
-		wordmark = Boolean(logo) && known?.wide === true;
-	});
+	/** A lone logo whose ink is lost on the bar: the colour of the tile it is set on, or `null` when it reads as it is. */
+	const tile = $derived(alone && known && !inkReads(known.ink, ground) ? (grounds?.[ground ? 'light' : 'dark'] ?? null) : null);
 	const shown = $derived.by(() => {
-		if (!logo) return null;
+		if (!logo || broken === logo) return null;
+		if (alone && known && !inkReads(known.ink, ground)) return tile ? logo : null;
 		const pick = logoFor(known?.ink ?? null, ground, { logo, onDark, onLight });
 		return pick === failed ? logo : pick;
+	});
+	$effect(() => {
+		wordmark = Boolean(shown) && known?.wide === true;
 	});
 
 	function loaded(event: Event) {
@@ -60,7 +76,16 @@
 </script>
 
 {#if logo && shown}
-	<span class={cn('inline-flex h-8 shrink-0 items-center', wordmark ? 'w-auto max-w-[9rem]' : 'w-8 justify-center', className)}>
+	<span
+		class={cn(
+			'inline-flex h-8 shrink-0 items-center',
+			wordmark ? 'w-auto max-w-[9rem]' : 'w-8 justify-center',
+			tile && 'rounded-md transition-colors',
+			tile && (wordmark ? 'px-2 py-1.5' : 'p-1'),
+			className
+		)}
+		style:background-color={tile}
+	>
 		<img
 			src={shown}
 			alt={wordmark ? (name ?? '') : ''}
@@ -68,6 +93,7 @@
 			onload={loaded}
 			onerror={() => {
 				if (shown !== logo) failed = shown;
+				else broken = logo;
 			}}
 		/>
 	</span>

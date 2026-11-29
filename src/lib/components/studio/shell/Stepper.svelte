@@ -26,6 +26,10 @@
 	 * than one) and what it still needs. Picking a gate opens its first view that is not done.
 	 * Gates not reached yet can be opened too (an existing brand is not held to the order); one
 	 * whose own work is already done says so and only waits for the gates before it.
+	 *
+	 * The open gate and the rows under the pointer take the `secondary` role, not `accent`: in a
+	 * captured palette the accent is a tint of the brand's second colour (green beside a rust brand
+	 * colour), which read as a state of its own here; `secondary` is always a quiet tint of the look.
 	 */
 	let {
 		studio,
@@ -71,7 +75,7 @@
 			type="button"
 			class={[
 				'mb-2 flex w-full items-center gap-2.5 rounded-md border px-2.5 py-1.5 text-start transition-colors',
-				studio.view === 'review' ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-accent/60'
+				studio.view === 'review' ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-secondary/60'
 			]}
 			aria-current={studio.view === 'review' ? 'page' : undefined}
 			onclick={() => go('review')}
@@ -105,7 +109,7 @@
 					type="button"
 					class={[
 						'relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start transition-colors',
-						isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60'
+						isActive ? 'bg-secondary text-secondary-foreground' : 'hover:bg-secondary/60'
 					]}
 					aria-current={isActive ? 'step' : undefined}
 					onclick={() => go(entryView(studio.state, entry))}
@@ -152,7 +156,7 @@
 											type="button"
 											class={[
 												'flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors',
-												studio.view === view ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+												studio.view === view ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
 											]}
 											aria-current={studio.view === view ? 'page' : undefined}
 											onclick={() => go(view)}
@@ -176,8 +180,9 @@
 								onclick={() => go(entry.views[0])}>Open {VIEW_NAMES[entry.views[0]]}</button
 							>
 						{/if}
-						{#each entry.views.filter((view) => waitingSteps.has(view)) as view (view)}
-							<!-- Decided, and new options on the table that nobody picked: the decision stands until one is. -->
+						{#each entry.views.filter((view) => waitingSteps.has(view) && view !== studio.view) as view (view)}
+							<!-- Decided, and new options on the table that nobody picked: the decision stands until one is.
+							     Not for the open view: its panel shows the options and says the same under them. -->
 							<div class="grid gap-1 rounded-md border border-primary px-2.5 py-2 text-xs">
 								<p class="font-medium">New options for {VIEW_NAMES[view]}</p>
 								<p class="text-muted-foreground">The decision stands until one of them is picked.</p>
@@ -262,7 +267,7 @@
 						type="button"
 						class={[
 							'flex w-full items-center rounded-md px-2.5 py-1.5 text-start text-sm transition-colors',
-							studio.view === view ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+							studio.view === view ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
 						]}
 						onclick={() => go(view)}>{VIEW_NAMES[view]}</button
 					>

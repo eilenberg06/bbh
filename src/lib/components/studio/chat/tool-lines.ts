@@ -255,7 +255,10 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 	get_asset: ({ name }) => look(str(name) ? `the asset ${quoted(str(name), 32)}` : 'an asset'),
 	get_voice: () => look('the voice'),
 	check_on_brand: () => say('Checking', 'Checked', 'check', 'the code against the brand'),
-	check_copy: () => say('Checking', 'Checked', 'check', 'the text against the voice')
+	check_copy: () => say('Checking', 'Checked', 'check', 'the text against the voice'),
+
+	// Not a tool: the studio's own "Write three for me" request, named in `studio.busy` so the bar says what is running.
+	write_three: () => say('Writing', 'Wrote', 'write', 'three drafts')
 };
 
 /** A tool this file has no words for: its name as words, never its input. */

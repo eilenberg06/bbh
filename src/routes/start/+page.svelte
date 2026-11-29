@@ -3,12 +3,17 @@
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import Shapes from '@lucide/svelte/icons/shapes';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { at } from '#lib/at.ts';
 	import ModeSwitch from '#lib/components/brand/ModeSwitch.svelte';
+	import Theme from '#lib/components/brand/Theme.svelte';
+	import { ownMode, wearOnBody } from '#lib/components/studio/shell/frame.ts';
 	import AddSources from '#lib/components/studio/sources/AddSources.svelte';
 	import SourceList from '#lib/components/studio/sources/SourceList.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { VISUAL_STEPS, lookSoFar } from '#lib/look-so-far.ts';
 	import { Studio } from '#lib/studio/client.svelte.ts';
+	import { fontFaceCss, fontsHref as fontsLink } from '#lib/theme.ts';
 	import ContinueCard from './ContinueCard.svelte';
 	import IdeaForm from './IdeaForm.svelte';
 	import type { PageProps } from './$types';
@@ -16,8 +21,11 @@
 	/**
 	 * The way in, and the first thing a customer sees: two ways side by side. "We have a brand"
 	 * collects its material as sources (read at once, shown live); "We have an idea" starts a fresh
-	 * brand. Both go on in the studio. The page is neutral (there is no brand yet to dress it in)
-	 * and uses its own `Studio` object, so collecting works exactly as in the studio's Collect panel.
+	 * brand. Both go on in the guide, one question at a time, with the studio a link away. The page uses its own `Studio` object, so collecting works
+	 * exactly as in the studio's Collect panel. It is neutral while there is nothing of the brand to
+	 * dress it in; as soon as a source is read (the state's `preview`) or a part of the look is
+	 * decided, it wears that, as the studio does: colours, faces, corners, and the mode the brand
+	 * itself appears in unless the address names one.
 	 */
 	let { data }: PageProps = $props();
 	// svelte-ignore state_referenced_locally
@@ -26,6 +34,19 @@
 	onMount(() => studio.listen());
 
 	const hasSources = $derived(studio.state.sources.length > 0);
+
+	const preview = $derived(studio.state.preview);
+	const draft = $derived(studio.state.draft);
+	/** Something of the brand's look is known: read from its material, or already decided. */
+	const dressed = $derived(Boolean(preview) || VISUAL_STEPS.some((step) => draft?.chosen[step] !== undefined));
+	const look = $derived(dressed ? lookSoFar(draft, preview?.look) : null);
+	const asked = $derived(page.url.searchParams.get('mode'));
+	const mode = $derived(asked === 'dark' || asked === 'light' ? asked : look ? ownMode(draft, preview) : data.mode);
+	const fontsHref = $derived(look ? fontsLink([look]) : '');
+	const faces = $derived(look ? fontFaceCss([look], at) : '');
+	$effect(() => {
+		if (look) return wearOnBody(look, mode);
+	});
 
 	const FRESH_STEPS = [
 		['Strategy and values', 'Who it is for and what it stands for, in your words.'],
@@ -38,9 +59,14 @@
 <svelte:head>
 	<title>Start a brand</title>
 	<meta name="description" content="Bring the brand you have, or just the idea, and leave with a complete design system." />
+	{#if fontsHref}
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<link rel="stylesheet" href={fontsHref} />
+	{/if}
+	{#if faces}{@html `<style>${faces}</style>`}{/if}
 </svelte:head>
 
-<div class={['chrome min-h-screen bg-background text-foreground', data.mode]}>
+{#snippet content()}
 	<header class="border-b border-border">
 		<div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
 			<a href={at('/start')} class="flex items-center gap-2 text-sm font-semibold">
@@ -50,7 +76,7 @@
 				Brand studio
 			</a>
 			<div class="ms-auto flex items-center gap-2">
-				<ModeSwitch mode={data.mode} />
+				<ModeSwitch {mode} />
 				<Button variant="ghost" size="sm" href={at('/studio')}>Open the studio</Button>
 			</div>
 		</div>
@@ -89,11 +115,14 @@
 				{/if}
 
 				<div class="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-					<Button size="lg" href={at('/studio?view=collect')} disabled={!hasSources} class="w-full sm:w-fit">
-						Continue in the studio<ArrowRight />
+					<Button size="lg" href={at('/guide')} disabled={!hasSources} class="w-full sm:w-fit">
+						Continue, one step at a time<ArrowRight />
 					</Button>
 					<p class="text-xs text-muted-foreground">
-						{hasSources ? 'Reading goes on while you continue.' : 'Add at least one thing to continue.'}
+						{hasSources ? 'Reading goes on while you continue,' : 'Add at least one thing to continue,'}
+						<a class="underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring" href={at('/studio?view=collect')}
+							>or work in the studio</a
+						>.
 					</p>
 				</div>
 			</section>
@@ -131,4 +160,11 @@
 			</section>
 		</div>
 	</main>
-</div>
+{/snippet}
+
+{#if look}
+	<!-- Once something of the brand's look is known, the page wears it; `<body>` follows through `wearOnBody`. -->
+	<Theme {look} {mode} class="min-h-screen">{@render content()}</Theme>
+{:else}
+	<div class={['chrome min-h-screen bg-background text-foreground', mode]}>{@render content()}</div>
+{/if}

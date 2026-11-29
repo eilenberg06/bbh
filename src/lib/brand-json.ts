@@ -119,7 +119,16 @@ export interface MotionValue {
 	value: string; // "300ms" or "cubic-bezier(...)"
 	ms?: number;
 	name?: string;
+	/** What was seen setting it off: the pointer resting on something, the page loading, or a scroll. Only where the capture watched it play. */
+	trigger?: 'hover' | 'load' | 'scroll';
+	/** On how many elements it was seen playing. */
+	plays?: number;
+	/** On a duration that was seen playing: the timing function it played with. */
+	easing?: string;
 }
+
+/** The animation libraries a capture looks for; `Brand.motion.libraries` holds only these names. */
+export const MOTION_LIBRARIES = ['gsap', 'ScrollTrigger', 'lottie', 'framer-motion', 'aos', 'anime', 'lenis', 'swiper'];
 
 export interface ImageValue {
 	file: string; // relative path in run folder
@@ -225,8 +234,17 @@ export interface Brand {
 		baseUnit: number | null;
 	};
 	motion: {
+		/**
+		 * By role: "hover" (seen playing under the pointer), "micro", "standard" and "expressive"
+		 * (declared transitions, by length), "entrance" (animations as the page appears) and "reveal"
+		 * (what fades or slides in on scroll).
+		 */
 		durations: Entry<MotionValue>[];
 		easings: Entry<MotionValue>[];
+		/** Animation libraries the pages load, from `MOTION_LIBRARIES`. Missing in captures from before the motion watcher. */
+		libraries?: string[];
+		/** Whether the site has rules for `prefers-reduced-motion`. Missing in captures from before the motion watcher. */
+		reducedMotion?: boolean;
 	};
 	components: {
 		buttons: Entry<ButtonValue>[];

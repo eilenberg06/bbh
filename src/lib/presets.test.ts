@@ -5,7 +5,9 @@ import type { Brand } from '#lib/brand-json.ts';
 import { CONFIDENT, type Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
-import type { Evidence } from '#lib/server/adopt/index.ts';
+import { publicReason } from '#lib/exports.ts';
+import { kitReason } from '#lib/components/kit/words/words.ts';
+import { decides, type Evidence } from '#lib/server/adopt/index.ts';
 import { curveOf, describeCurve, fitRadius, parseShadow, readMotion, readRoundness, readSurface, shadowKind, toRem, writeShadow } from '#lib/server/adopt/adopters/shape.ts';
 import { CAPTURE_DIR } from '#lib/existing-fixture.ts';
 
@@ -187,6 +189,8 @@ describe('motion', () => {
 		expect(reading.origin.confidence).toBeGreaterThanOrEqual(CONFIDENT);
 		expect(reading.alternatives).toBeUndefined();
 		expect(MOTIONS.some((preset) => preset.duration === reading.value.duration)).toBe(false);
+		// A capture from before motion was watched has no entrance to show.
+		expect(reading.value.entrance).toBeUndefined();
 	});
 
 	it('offers the other duration and a preset when the site has two rhythms', () => {
@@ -204,6 +208,113 @@ describe('motion', () => {
 		const reading = readMotion(evidence(brand))!;
 		expect(reading.reason).toMatch(/default curve/);
 		expect(reading.origin.confidence).toBeLessThan(CONFIDENT);
+	});
+
+	/** A duration as the capture writes it since it watches motion play. */
+	const seen = (ms: number, role: string, value: Record<string, unknown> = {}, where = 'transition on background', confidence = 0.75) => ({
+		...entry({ value: `${ms}ms`, ms, ...value }, role, 3),
+		confidence,
+		evidence: [{ page: 'http://site/index.html', where, count: 3 }]
+	});
+
+	/** A site with a scale of three hover durations, an entrance as the page opens and a reveal on scroll. */
+	const lively = () => {
+		const brand = fixture();
+		brand.cssVariables = [];
+		brand.motion.durations = [
+			seen(150, 'hover', { name: 'color', trigger: 'hover', plays: 4, easing: 'ease-out' }, 'seen on hovering 4 links'),
+			{ ...seen(220, 'hover', { name: 'background', trigger: 'hover', plays: 3, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }, 'seen on hovering 3 buttons'), source: 'both' },
+			seen(300, 'hover', { name: 'transform', trigger: 'hover', plays: 3, easing: 'ease-out' }, 'seen on hovering 3 cards'),
+			seen(600, 'entrance', { name: 'entrance animations', trigger: 'load', plays: 2, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }, 'entrance animation on 2 elements', 0.6),
+			seen(500, 'reveal', { name: 'scroll reveal', trigger: 'scroll', plays: 1, easing: 'ease' }, 'entrance on scroll, seen on 1 section', 0.55)
+		] as never;
+		return brand;
+	};
+
+	it('decides a site with a scale of hover durations at the one the guideline backs, with its entrance', () => {
+		const reading = readMotion(evidence(lively()))!;
+		expect(reading.value).toMatchObject({ duration: '220ms', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', entrance: { duration: '600ms', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' } });
+		expect(reading.origin.confidence).toBeGreaterThanOrEqual(CONFIDENT);
+		expect(reading.alternatives).toBeUndefined();
+		expect(decides(reading)).toBe(true);
+		expect(reading.reason).toMatch(/^Hovering buttons on lumenandrye\.example changes their background in 220 ms/);
+		expect(reading.reason).toMatch(/Things appear as a page opens over 600 ms; sections fade in on scroll over 500 ms\./);
+		expect(reading.reason).toMatch(/Also seen: 150 and 300 ms\./);
+		expect(reading.value.note).toBe('Measured: 220 ms, starting quickly and settling gently. Entrances take 600 ms.');
+		// It stands in the public kit as written.
+		expect(publicReason(reading.reason)).toBe(reading.reason);
+		expect(kitReason(reading.reason, { strategy: {} } as Draft, false)).toBe(reading.reason);
+	});
+
+	it('takes the middle hover duration when no guideline speaks, and the curve it played with', () => {
+		const brand = lively();
+		brand.motion.durations[1].source = 'observed';
+		brand.motion.durations[1].value.plays = 2;
+		brand.motion.durations[0].value.plays = 5;
+		const reading = readMotion(evidence(brand))!;
+		// 150 (5), 220 (2), 300 (3): the middle by weight is 150.
+		expect(reading.value.duration).toBe('150ms');
+		expect(reading.value.easing).toBe('cubic-bezier(0, 0, 0.58, 1)');
+		expect(decides(reading)).toBe(true);
+		expect(reading.origin.confidence).toBeGreaterThanOrEqual(CONFIDENT);
+	});
+
+	it('does not take a slow slide that was never hovered for a rival of what was seen on hover', () => {
+		const brand = lively();
+		brand.motion.durations.push(seen(900, 'expressive', { name: 'transform' }, 'transition on transform') as never);
+		brand.motion.durations[5].evidence[0].count = 40;
+		const reading = readMotion(evidence(brand))!;
+		expect(reading.value.duration).toBe('220ms');
+		expect(decides(reading)).toBe(true);
+	});
+
+	it('keeps a site with entrances only at low confidence and does not call the entrance an interaction', () => {
+		const brand = lively();
+		brand.motion.durations = brand.motion.durations.filter((duration) => duration.role === 'entrance' || duration.role === 'reveal');
+		const reading = readMotion(evidence(brand))!;
+		expect(reading.origin.confidence).toBeLessThanOrEqual(0.4);
+		expect(reading.reason).toMatch(/Nothing on lumenandrye\.example was seen answering the pointer/);
+		expect(reading.reason).not.toMatch(/Transitions on|Hovering/);
+		expect(reading.value.entrance).toEqual({ duration: '600ms', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+		// Nothing of the brand's own to choose between: only presets beside it.
+		expect(reading.alternatives?.every((alternative) => !alternative.real && MOTIONS.includes(alternative.value))).toBe(true);
+	});
+
+	it('offers the other rhythm, never an entrance, when two far-apart durations are as common', () => {
+		const brand = lively();
+		brand.motion.durations = [
+			seen(150, 'micro', { name: 'color' }, 'transition on color'),
+			seen(600, 'expressive', { name: 'transform' }, 'transition on transform'),
+			{ ...seen(400, 'entrance', { name: 'entrance animations', trigger: 'load', plays: 9 }, 'entrance animation on 9 elements'), evidence: [{ page: 'http://site/index.html', where: 'entrance animation on 9 elements', count: 9 }] }
+		] as never;
+		const reading = readMotion(evidence(brand))!;
+		expect(decides(reading)).toBe(false);
+		expect(reading.origin.confidence).toBeLessThan(CONFIDENT);
+		expect([reading.value.duration, reading.alternatives?.[0].value.duration].sort()).toEqual(['150ms', '600ms']);
+		expect(reading.alternatives?.[0].real).toBe(true);
+		expect(reading.alternatives?.some((alternative) => alternative.value.duration === '400ms')).toBe(false);
+		expect(reading.value.entrance?.duration).toBe('400ms');
+	});
+
+	it('does not lean on a reveal nobody saw play, nor on an ambient animation', () => {
+		const brand = lively();
+		brand.motion.durations = [
+			brand.motion.durations[1],
+			seen(700, 'reveal', { name: 'scroll reveal' }, 'entrance waiting off screen on 4 elements', 0.3),
+			seen(1800, 'entrance', { name: 'entrance animations', trigger: 'load', plays: 1 }, 'entrance animation on 1 element')
+		] as never;
+		const reading = readMotion(evidence(brand))!;
+		expect(reading.value.duration).toBe('220ms');
+		expect(reading.value.entrance).toBeUndefined();
+		expect(reading.value.note).toBe('Measured: 220 ms, starting quickly and settling gently.');
+	});
+
+	it('takes a reveal seen on scroll for the entrance when nothing plays as the page opens', () => {
+		const brand = lively();
+		brand.motion.durations = brand.motion.durations.filter((duration) => duration.role !== 'entrance');
+		const reading = readMotion(evidence(brand))!;
+		expect(reading.value.entrance).toEqual({ duration: '500ms', easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' });
+		expect(reading.reason).toMatch(/Sections fade in on scroll over 500 ms\./);
 	});
 
 	it('says nothing when nothing moves', () => {

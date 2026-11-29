@@ -90,13 +90,15 @@ export class Studio {
 	 */
 	listen(): () => void {
 		const page = globalThis.document as Document | undefined;
+		// Nobody waits for a refresh the stream asked for: one that fails (the network is away) is made up for by the next change.
+		const later = () => void this.refresh().catch(() => {});
 		const open = () => {
 			if (this.#events) return;
 			this.#events = new EventSource(at('/studio/api/events'));
 			this.#events.addEventListener('change', () => {
 				// The change this page just made came back with its own answer; fetching it again would repeat it.
 				if (Date.now() - this.#fresh < FRESH_MS) return;
-				void this.refresh();
+				later();
 			});
 		};
 		const close = () => {
@@ -107,7 +109,7 @@ export class Studio {
 			if (page?.visibilityState === 'hidden') return close();
 			if (this.#events) return;
 			open();
-			void this.refresh();
+			later();
 		};
 		if (page?.visibilityState !== 'hidden') open();
 		page?.addEventListener('visibilitychange', seen);

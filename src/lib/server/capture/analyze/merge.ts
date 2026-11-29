@@ -1,5 +1,5 @@
 // Joins what the guidelines declare with what the live site does, and phrases disagreements as questions.
-import type { Entry, ColorValue, FontFamilyValue, TextStyleValue, Conflict, Evidence } from "../types";
+import type { Entry, ColorValue, FontFamilyValue, TextStyleValue, MotionValue, Conflict, Evidence } from "../types";
 import type { Declared } from "./declared";
 import { sameFamily } from "./declared";
 import { hexDelta, hueFamily, parseColor, isChromatic } from "../color";
@@ -98,6 +98,38 @@ export function mergeColors(observed: Entry<ColorValue>[], declared: Declared | 
     });
   }
   return { colors, conflicts };
+}
+
+/**
+ * Motion the guidelines state, joined with what the site does. A stated duration the site also
+ * uses becomes "both"; one it does not use is added as declared, role "hover" when the guideline
+ * speaks of hovering, else by its length. Durations differ too freely for a question to the team.
+ */
+export function mergeMotion<M extends { durations: Entry<MotionValue>[]; easings: Entry<MotionValue>[] }>(observed: M, declared: Declared | null): M {
+  const stated = declared?.motion;
+  if (!stated || (!stated.durations.length && !stated.easings.length)) return observed;
+  const durations = observed.durations.map((x) => ({ ...x, evidence: [...x.evidence] }));
+  const easings = observed.easings.map((x) => ({ ...x, evidence: [...x.evidence] }));
+  for (const s of stated.durations) {
+    const ev: Evidence = { page: s.page, where: `guidelines · motion · ${s.ms} ms${s.hover ? " on hover" : ""}` };
+    const match = durations.find((x) => x.value.ms === s.ms && x.role !== "entrance" && x.role !== "reveal") ?? durations.find((x) => x.value.ms === s.ms);
+    if (match) {
+      match.source = "both";
+      match.evidence.unshift(ev);
+      match.confidence = Math.min(0.99, match.confidence + 0.2);
+    } else
+      durations.push({ id: nid("dur"), value: { value: `${s.ms}ms`, ms: s.ms, name: "stated in the guidelines", ...(s.hover ? { trigger: "hover" as const } : {}) }, role: s.hover ? "hover" : s.ms <= 200 ? "micro" : s.ms <= 450 ? "standard" : "expressive", source: "declared", confidence: 0.9, evidence: [ev] });
+  }
+  for (const s of stated.easings) {
+    const ev: Evidence = { page: s.page, where: `guidelines · motion · ${s.value}` };
+    const match = easings.find((x) => x.value.value.replace(/\s+/g, "") === s.value.replace(/\s+/g, ""));
+    if (match) {
+      match.source = "both";
+      match.evidence.unshift(ev);
+      match.confidence = Math.min(0.99, match.confidence + 0.2);
+    } else easings.push({ id: nid("ease"), value: { value: s.value, name: "stated in the guidelines" }, role: "easing", source: "declared", confidence: 0.9, evidence: [ev] });
+  }
+  return { ...observed, durations, easings };
 }
 
 export function mergeFamilies(observed: Entry<FontFamilyValue>[], declared: Declared | null, guidelineFiles: Entry<FontFamilyValue>[]) {

@@ -293,7 +293,9 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 				alternatives.push({
 					title: `As the ${other.corner.what}`,
 					reason: `Takes the ${other.corner.what} (${Math.round(other.corner.px)} px, the ${other.step} step) as the measure instead of the ${anchor.corner.what}: radius ${otherRadius}.`,
-					value: { ...value, title: `As the ${other.corner.what}`, radius: otherRadius }
+					value: { ...value, title: `As the ${other.corner.what}`, radius: otherRadius },
+					// Another measurement of the brand's own site.
+					real: true
 				});
 		}
 		for (const preset of nearestRoundness(px, px)) {
@@ -727,7 +729,8 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 			alternatives.push({
 				title: `${Math.round(second.value)} ms`,
 				reason: `The other duration the site uses, ${Math.round(second.value)} ms, on the same curve.`,
-				value: { ...value, title: `${Math.round(second.value)} ms`, note: `Measured: ${Math.round(second.value)} ms, ${words}.`, duration: `${Math.round(second.value)}ms` }
+				value: { ...value, title: `${Math.round(second.value)} ms`, note: `Measured: ${Math.round(second.value)} ms, ${words}.`, duration: `${Math.round(second.value)}ms` },
+				real: true
 			});
 		const nearest = [...MOTIONS].sort((a, b) => motionDistance({ ms, curve }, a) - motionDistance({ ms, curve }, b));
 		for (const preset of nearest) {

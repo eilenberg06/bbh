@@ -291,6 +291,13 @@ export function mapColors(found: Seen[], disagreements: Disagreement[] = [], dou
 		darkForeground: dark ? darkText?.hex : undefined,
 		muted: muted?.hex,
 		darkMuted: dark && darkText ? darkMuted?.hex : undefined,
+		...(darkSite ? { darkFirst: true } : {}),
+		// A further colour seen only in small amounts, and so light and vivid that as the accent's text
+		// it would turn into another colour (Linear's lime became olive), is no accent role: a tint of
+		// the brand colour is. It stays a further colour in the charts.
+		...(accents[0] && !accents[0].declared && !accents[0].names.length && accents[0].share + accents[0].elsewhere < 0.02 && accents[0].l > 0.8 && accents[0].c > 0.12
+			? { accentFromBrand: true }
+			: {}),
 		accents: accents.map((accent) => accent.hex)
 	};
 
@@ -428,7 +435,9 @@ export function readColors(evidence: Evidence): Reading<'colors'> | undefined {
 			alternatives.push({
 				title: 'Repaired for contrast',
 				reason: `The brand's colours with the pairs that do not read moved until they do: ${list(repaired.adjusted.slice(0, 4))}`,
-				value: repaired
+				value: repaired,
+				// The reading fails contrast: a repair is a real choice, not a preset.
+				real: true
 			});
 		}
 		const other = mapping.disagreement?.other ?? (mapping.confidence < CONFIDENT ? mapping.runnerUp : undefined);

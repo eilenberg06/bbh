@@ -5,6 +5,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Confirmation } from '#lib/studio.ts';
+	import { answeredLine, type Known } from './tool-lines.ts';
 
 	/**
 	 * A call the assistant may not make on its own (publishing, removing, choosing for the person;
@@ -13,11 +14,14 @@
 	 */
 	let {
 		confirm,
+		known = {},
 		locked,
 		pending,
 		onanswer
 	}: {
 		confirm: Confirmation;
+		/** Names of sources and findings, for the line that says what came of it. */
+		known?: Known;
 		/** A reply is being written; answers wait until it is done. */
 		locked: boolean;
 		/** This answer is on its way. */
@@ -25,7 +29,8 @@
 		onanswer: (yes: boolean) => void;
 	} = $props();
 
-	const outcome = $derived(confirm.outcome?.split('\n')[0]);
+	// Said from the tool and its input, never from the tool's reply (which is written for the model).
+	const outcome = $derived(answeredLine(confirm, known));
 </script>
 
 <li class="grid gap-2 rounded-lg border-(length:--border-width) border-border bg-background p-3 text-sm">
@@ -40,14 +45,14 @@
 			{#if locked}<span class="text-xs text-muted-foreground">Once the reply is done.</span>{/if}
 		</div>
 	{:else if confirm.state === 'declined'}
-		<p class="flex items-center gap-1.5 text-xs text-muted-foreground"><X class="size-3.5" aria-hidden="true" />No. It was not done.</p>
+		<p class="flex items-center gap-1.5 text-xs text-muted-foreground"><X class="size-3.5" aria-hidden="true" />{outcome}</p>
 	{:else if confirm.state === 'done'}
 		<p class="flex items-start gap-1.5 text-xs text-muted-foreground">
-			<Check class="mt-px size-3.5 shrink-0 text-primary" aria-hidden="true" /><span class="min-w-0 break-words">Done. {outcome}</span>
+			<Check class="mt-px size-3.5 shrink-0 text-primary" aria-hidden="true" /><span class="min-w-0 break-words">{outcome}</span>
 		</p>
 	{:else}
 		<p class="flex items-start gap-1.5 text-xs text-destructive" role="alert">
-			<CircleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">It did not work. {outcome}</span>
+			<CircleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" /><span class="min-w-0 break-words">{outcome}</span>
 		</p>
 	{/if}
 </li>

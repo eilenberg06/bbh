@@ -76,7 +76,10 @@ describe('suggestions', () => {
 
 	it('asks about the missing strategy section first', () => {
 		const s = state({ draft: draft({ strategy: { purpose: 'p' } }), next: 'strategy' });
-		expect(suggestions(s, 'strategy')).toEqual(["Let's talk about our mission", 'Fill in what the material already says']);
+		expect(suggestions(s, 'strategy')).toEqual(["Let's talk about our mission", 'Draft it with me from the idea']);
+		// Only a brand with material read is offered to fill from it.
+		const withMaterial = state({ draft: draft({ strategy: { purpose: 'p' } }), sources: [read], next: 'strategy' });
+		expect(suggestions(withMaterial, 'strategy')).toContain('Fill in what the material already says');
 	});
 
 	it('walks through the logo', () => {

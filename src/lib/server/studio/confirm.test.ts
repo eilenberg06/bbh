@@ -231,3 +231,44 @@ describe('a long conversation', () => {
 		expect(JSON.stringify(sent.at(-1).content)).toMatch(/oldest part of this conversation was left out/);
 	});
 });
+
+describe('a plan agreed ahead', () => {
+	const carryOn = async () => {
+		const turn = startTurn({ text: '', origin: ORIGIN, carryOn: true });
+		if (!turn) throw new Error('busy');
+		const events: ChatEvent[] = [];
+		for await (const event of turn) events.push(event);
+		return events;
+	};
+	const asks = (id: string, name: string) => ({ events: [chunk({ tool_calls: [call(id, 'rename_brand', { name }, 's')] }), chunk({}, 'stop')] });
+	const cardOf = (events: ChatEvent[]) => events.flatMap((event) => (event.type === 'confirm' ? [event.confirm] : []))[0];
+
+	it('runs on one card a step: three steps need three clicks and no typing, then it stops', async () => {
+		server.script(asks('r1', 'Halde One'), says('First step waits for your click.'));
+		let card = cardOf(await run('Do all three renames I listed, one after the other.'));
+		for (const [i, name] of ['Halde Two', 'Halde Three'].entries()) {
+			await answerConfirmation(card.id, true, ORIGIN);
+			server.script(asks(`r${i + 2}`, name), says('Next one waits.'));
+			card = cardOf(await carryOn());
+			expect(card?.tool).toBe('rename_brand');
+		}
+		await answerConfirmation(card.id, true, ORIGIN);
+		server.script(says('All three are done.'));
+		const last = await carryOn();
+		expect(cardOf(last)).toBeUndefined();
+		expect((await loadDraft())?.name).toBe('Halde Three');
+
+		// The person typed once; the app started the other turns, each told the answer before it.
+		const stored = await loadConversation();
+		expect(stored.messages.filter((message) => message.role === 'user')).toHaveLength(1);
+		expect(stored.messages.filter((message) => message.role === 'assistant')).toHaveLength(4);
+		const told = server.seen.at(-1)!.body.messages.at(-1).content.map((part: { text: string }) => part.text).join('\n');
+		expect(told).toMatch(/clicked “Do it”/);
+		expect(told).toMatch(/carry on with what they agreed to/);
+
+		// Nothing answered since: there is nothing to carry on with, and nothing is stored.
+		const idle = await carryOn();
+		expect(idle).toEqual([{ type: 'error', message: 'There is nothing to carry on with.' }]);
+		expect((await loadConversation()).messages).toHaveLength(stored.messages.length);
+	});
+});

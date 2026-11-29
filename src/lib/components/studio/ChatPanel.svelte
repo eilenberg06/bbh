@@ -58,6 +58,15 @@
 		return last ? `${toolLine(last, known).text}.` : '';
 	}
 
+	/** The person's answer to a card; the assistant's reply that follows may put something on screen too. */
+	async function answer(id: string, yes: boolean) {
+		const at = studio.messages.length;
+		follow = true;
+		await studio.answer(id, yes);
+		const reply = studio.messages[at];
+		if (reply?.role === 'assistant') showResult(viewOfReply(reply.tools));
+	}
+
 	let section = $state<HTMLElement>();
 
 	/**
@@ -161,7 +170,7 @@
 					failed={failures[i] ?? message.failed}
 					locked={busy}
 					pending={(id) => studio.isBusy(`confirm:${id}`)}
-					onanswer={(id, yes) => void studio.answer(id, yes)}
+					onanswer={(id, yes) => void answer(id, yes)}
 					onsee={(view) => studio.go(view)}
 				/>
 			{/each}

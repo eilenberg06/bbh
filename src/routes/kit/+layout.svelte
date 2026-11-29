@@ -44,9 +44,6 @@
 	const logo = $derived(data.frameLogo[data.mode]);
 	const description = $derived(data.draft ? copyOf(data.draft).body : '');
 	const background = $derived(themeVars(look, data.mode)['--background']);
-	// Buttons take their own radius where the brand has one (pill buttons beside cards with small
-	// corners). Set here until the theme carries `--radius-button` itself; buttons fall back to the radius.
-	const buttonRadius = $derived(look.roundness.buttonRadius);
 </script>
 
 <svelte:head>
@@ -63,7 +60,7 @@
 
 {#if bare}
 	<Theme {look} mode={data.mode} class="min-h-screen">
-		<div class="contents" style:--radius-button={buttonRadius}>{@render children()}</div>
+		{@render children()}
 	</Theme>
 {:else}
 	<!--
@@ -86,7 +83,7 @@
 				<main id="content" tabindex="-1" class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-8 pb-16 outline-none sm:px-8 sm:pt-12 lg:px-12 lg:pt-14">
 					<!-- A page that cannot draw itself (one that has no empty state yet) leaves the site around it standing. -->
 					<svelte:boundary onerror={(error) => console.error('[kit] a page failed to render:', error)}>
-						<div class="contents" style:--radius-button={buttonRadius}>{@render children()}</div>
+						{@render children()}
 						{#snippet failed()}
 							<div class="max-w-2xl rounded-lg border border-dashed border-border px-5 py-8 sm:px-8">
 								{#if data.draft}

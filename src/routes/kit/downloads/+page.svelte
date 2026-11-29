@@ -56,6 +56,14 @@
 		{/snippet}
 	</PageHeader>
 
+	{#if !data.published}
+		<!-- A draft's files answer only to people signed in; a command-line tool sends no cookie. -->
+		<p class="-mt-4 mb-10 max-w-2xl rounded-md border border-dashed border-border px-4 py-3 text-sm">
+			<span class="font-medium">{name} is still a draft, so these addresses answer only to people signed in:</span>
+			<span class="text-muted-foreground">an install command (shadcn, curl) gets the sign-in page until the brand is signed off. Until then, download the file and install it from disk.</span>
+		</p>
+	{/if}
+
 	{#if top.length}
 		<Section id="start-here" title="Start here" note="What most people come for. Everything else is below, by kind.">
 			<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

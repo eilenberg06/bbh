@@ -19,8 +19,6 @@
 		const vars = themeVars(look, mode);
 		// As in `Theme`: `none` would take the focus ring down with it in Tailwind's shadow list.
 		for (const name of ['--shadow-sm', '--shadow-md', '--shadow-lg']) if (vars[name] === 'none') vars[name] = '0 0 #0000';
-		// Buttons in menus, dialogs and sheets take the brand's button radius (see the kit's layout).
-		if (look.roundness.buttonRadius) vars['--radius-button'] = look.roundness.buttonRadius;
 		return vars;
 	}
 

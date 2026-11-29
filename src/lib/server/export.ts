@@ -19,7 +19,8 @@ import {
 } from '#lib/brand-json.ts';
 import { TOKENS, type DecisionArea, type Draft, type FontFace, type Origin, type Step, type Token } from '#lib/brand.ts';
 import { SOURCE_NAMES, sourceFileUrl, type SeenColor, type SeenImage, type SeenLogo, type Source } from '#lib/intake.ts';
-import { cssFamily, fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
+import { cssFamily, fontsHref, headingWeight, lookOf, sharedVars, type Look } from '#lib/theme.ts';
+import { typeScale } from '#lib/components/kit/typography/scale.ts';
 import { SVG_HEADERS, file, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
 import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
@@ -112,7 +113,13 @@ function themeVarsOf(look: Look): { light: Vars; dark: Vars; theme: Vars } {
 	const shadow = (size: 'sm' | 'md' | 'lg') => shared[`--shadow-${size}`].replace(/^none$/, '0 0 #0000');
 	return {
 		// Buttons' own radius only where the brand sets one apart, so nothing changes for the others.
-		light: { ...colours('light'), radius: shared['--radius'], ...(look.roundness.buttonRadius ? { 'radius-button': look.roundness.buttonRadius } : {}) },
+		light: {
+			...colours('light'),
+			radius: shared['--radius'],
+			...(look.roundness.buttonRadius ? { 'radius-button': look.roundness.buttonRadius } : {}),
+			// How things appear, only where the brand has a speed of its own for that (as `themeVars`).
+			...(look.motion.entrance ? { 'duration-entrance': look.motion.entrance.duration, 'easing-entrance': look.motion.entrance.easing } : {})
+		},
 		dark: colours('dark'),
 		// The radius steps are the ones the brand pages use (`app.css`), so a corner is as round in
 		// the project as in the preview.
@@ -666,9 +673,6 @@ const ms = (time: string) => (time.endsWith('ms') ? parseFloat(time) : parseFloa
 const weight = (face: FontFace, limit: number) =>
 	Math.max(...face.weights.filter((w) => w <= limit), Math.min(...face.weights));
 
-/** Tailwind's type sizes, which the brand's components are set in. */
-const SIZES = [12, 14, 16, 18, 20, 24, 30, 36, 48];
-
 /**
  * Why each visual decision was made: the reason the option was proposed with, followed by what
  * the option itself says. Brands decided before reasons were kept have only the second part.
@@ -715,6 +719,39 @@ const LOGO_KINDS = { wordmark: 'wordmark', mark: 'mark', lockup: 'wordmark', fav
  * is listed apart, as the primary logo), the pictures, and a favicon if one was found. Each points
  * at the file on this server.
  */
+/** The most lines of each kind of copy that go into brand.json. */
+const COPY_LINES = 20;
+
+/**
+ * The brand's own words as its sources carry them: headlines, button texts and body lines, each
+ * once, with the source it stands in. Only what the caller's sources hold (`visibleSources`), so
+ * the public file has what the public kit has.
+ */
+function ownCopy({ origin, sources }: Provenance): Brand['copy'] {
+	const read = [...sources.values()].filter((source) => source.status === 'read');
+	const lines = (kind: 'headlines' | 'buttons' | 'body'): Entry<string>[] => {
+		const seen = new Set<string>();
+		const entries: Entry<string>[] = [];
+		for (const source of read)
+			for (const raw of source.extract?.copy?.[kind] ?? []) {
+				const line = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+				const key = line.toLowerCase();
+				if (!line || seen.has(key) || entries.length >= COPY_LINES) continue;
+				seen.add(key);
+				entries.push({
+					id: `copy-${kind}-${entries.length + 1}`,
+					value: line,
+					role: kind === 'headlines' ? 'headline' : kind === 'buttons' ? 'button' : 'body',
+					source: kindOf([source]),
+					confidence: 1,
+					evidence: [evidenceIn(source, `${kind === 'headlines' ? 'a headline' : kind === 'buttons' ? 'a button' : 'a line of text'} in ${source.name}`, origin)]
+				});
+			}
+		return entries;
+	};
+	return { headlines: lines('headlines'), buttons: lines('buttons'), body: lines('body') };
+}
+
 function ownAssets({ origin, sources }: Provenance): {
 	logos: Entry<LogoValue>[];
 	images: Entry<ImageValue>[];
@@ -803,6 +840,9 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 			] as const)
 		: [];
 	const families = new Map<string, Entry<FontFamilyValue>>();
+	// How much of the text a site set in a family, where a reading measured it (0 when none did).
+	const shareOf = (family: string) =>
+		Math.max(0, ...sources.flatMap((source) => (source.status === 'read' ? (source.extract?.fonts ?? []) : []).filter((font) => font.family.toLowerCase() === family.toLowerCase()).map((font) => font.share ?? 0)));
 	// The brand's own font files, by the absolute address the theme loads them from: `file` is
 	// where a reader gets the file.
 	const rules = faceRules(look, origin);
@@ -828,7 +868,7 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 						weights: face.weights,
 						files: filesOf(face),
 						usage,
-						share: 0,
+						share: shareOf(face.family),
 						...(onGoogle(face) ? { foundry: 'Google Fonts' } : {})
 					},
 					why.fonts
@@ -843,7 +883,9 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 		weightLimit: number,
 		leading: number,
 		letterSpacing: number,
-		text: string
+		text: string,
+		/** For headings: the one weight the pages set them in, and the size on a phone. */
+		heading?: { weight: number; minSize: number }
 	): Entry<TextStyleValue> =>
 		generated(
 			`style-${slug(role)}`,
@@ -851,7 +893,8 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 			{
 				family: face.family,
 				size,
-				weight: weight(face, weightLimit),
+				...(heading && heading.minSize < size ? { minSize: heading.minSize } : {}),
+				weight: heading?.weight ?? weight(face, weightLimit),
 				lineHeight: Math.round(size * leading),
 				letterSpacing,
 				transform: 'none',
@@ -861,12 +904,15 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 			why.fonts
 		);
 	const { fonts, motion } = chosen;
-	const styles = fonts
+	// Headings as the kit's Typography page sets them: one scale and one weight, wherever the brand is read.
+	const scale = fonts ? typeScale(fonts) : undefined;
+	const styles = fonts && scale
 		? [
-				style('Heading 1', fonts.heading, 36, 700, 1.2, -0.025, sample?.headline ?? draft.name),
-				style('Heading 2', fonts.heading, 30, 700, 1.25, -0.02, sample?.headline ?? draft.name),
-				style('Heading 3', fonts.heading, 24, 600, 1.3, -0.015, sample?.headline ?? draft.name),
-				style('Heading 4', fonts.heading, 20, 600, 1.4, -0.01, sample?.headline ?? draft.name),
+				...scale.steps
+					.filter((step) => /^h[1-4]$/.test(step.id))
+					.map((step) =>
+						style(step.name, fonts.heading, step.px, 0, step.lineHeight, step.tracking, sample?.headline ?? draft.name, { weight: headingWeight(fonts.heading), minSize: step.minPx })
+					),
 				style('Body', fonts.body, 16, 400, 1.5, 0, sample?.body ?? draft.idea),
 				style('Small', fonts.body, 14, 400, 1.43, 0, sample?.body ?? draft.idea),
 				style('Button', fonts.body, 14, 500, 1.43, 0, sample?.button ?? 'Get started'),
@@ -999,12 +1045,12 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 		typography: {
 			families: [...families.values()],
 			styles,
-			scale: fonts
+			scale: scale
 				? generated(
 						'type-scale',
 						'scale',
-						{ sizes: SIZES, base: 16, ratio: 1.19, ratioName: 'Tailwind default sizes' },
-						'The sizes shadcn/ui components are set in.'
+						{ sizes: [...new Set(scale.steps.map((step) => step.px))].sort((a, b) => a - b), base: scale.base, ratio: scale.ratio, ratioName: scale.ratioName },
+						scale.reason
 					)
 				: null,
 			...(fonts && googleFontsHref(look) ? { stylesheet: googleFontsHref(look) } : {})
@@ -1032,7 +1078,13 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 		},
 		motion: {
 			durations: motion
-				? [make('motion')('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion)]
+				? [
+						make('motion')('duration', 'standard', { value: motion.duration, ms: ms(motion.duration), name: motion.title }, why.motion),
+						// How things appear, where the brand's own site was seen doing that at its own speed.
+						...(motion.entrance
+							? [make('motion')('duration-entrance', 'entrance', { value: motion.entrance.duration, ms: ms(motion.entrance.duration), name: 'entrances', easing: motion.entrance.easing }, why.motion)]
+							: [])
+					]
 				: [],
 			easings: motion
 				? [make('motion')('easing', 'standard', { value: motion.easing, name: motion.title }, why.motion)]
@@ -1048,7 +1100,7 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 				}
 			: { buttons: [], card: null },
 		assets: { favicon: assets.favicon, images: assets.images },
-		copy: { headlines: [], buttons: [], body: [] },
+		copy: ownCopy(provenance),
 		// Each trait is shown with the sample lines of the voice; a different line leads each time.
 		voice: (chosen.voice?.traits ?? []).map((trait, i) =>
 			make('voice')(`voice-${i + 1}`, 'trait', {

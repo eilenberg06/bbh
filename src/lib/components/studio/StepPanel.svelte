@@ -10,9 +10,10 @@
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import { at } from '#lib/at.ts';
 	import { fontFaceCss, fontsHref, lookOf } from '#lib/theme.ts';
+	import FontStatus from '#lib/components/brand/FontStatus.svelte';
 	import DecisionCard from './steps/DecisionCard.svelte';
 	import Glance from './steps/Glance.svelte';
-	import { OPTION_STEPS, STEP_PROMPTS, badgeShown, blockedBy, modeOf, provenance, tableLine } from './steps/describe.ts';
+	import { STEP_PROMPTS, badgeShown, blockedBy, modeOf, provenance, tableLine } from './steps/describe.ts';
 	import OptionCard from './steps/OptionCard.svelte';
 	import SuggestCard from './steps/SuggestCard.svelte';
 	import Pictures from './pictures/Pictures.svelte';
@@ -41,10 +42,9 @@
 	const findings = $derived(
 		studio.state.findings.filter((finding) => finding.area === step && !finding.accepted && !draft?.accepted?.includes(finding.id))
 	);
-	const number = $derived(OPTION_STEPS.indexOf(step) + 1);
 	const status = $derived(
 		!draft
-			? 'No brand yet'
+			? '' // The panel says so in a sentence, with the way to start.
 			: options.length
 				? decided
 					? 'Decided, with new options on the table'
@@ -86,11 +86,13 @@
 
 <div bind:this={root} class="@container/steps grid min-w-0 grid-cols-1 gap-6">
 	<header class="grid gap-1">
-		<p class="eyebrow text-muted-foreground">Step {number} of {OPTION_STEPS.length} · {status}</p>
+		{#if status}<p class="eyebrow text-muted-foreground">{status}</p>{/if}
 		<h2 class="heading text-2xl sm:text-3xl">{VIEW_NAMES[step]}</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">{prompt}</p>
 	</header>
 
+	<!-- Before a brand is started too: the faces read from the material are worn already, and one may be missing. -->
+	{#if step === 'fonts'}<FontStatus state={studio.state} upload={() => studio.go('collect')} />{/if}
 	{#if !draft}
 		<section class="grid justify-items-start gap-3 rounded-xl border-(length:--border-width) border-dashed border-border p-6">
 			<p class="max-w-prose text-sm text-muted-foreground">

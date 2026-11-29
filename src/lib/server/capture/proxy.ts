@@ -1,7 +1,7 @@
 // The one guard proxy: every browser that opens a customer's address (the capture, the social
 // profile reader) reaches the web only through it, for the length of one reading. It looks every
 // host up itself, refuses any that resolves to this machine or a private network
-// (`isPublicAddress`), and connects to the very address it checked, so redirects, frames,
+// (`isPublicAddress`), and connects only to an address it checked, so redirects, frames,
 // sub-resources, WebSockets and names whose answer changes (DNS rebinding) all meet the same check.
 // It bounds what one reading may pull in: bytes in total, and how long a connection may idle.
 //
@@ -69,18 +69,86 @@ function tunnelVia(proxy: URL, host: string, port: number): Promise<net.Socket> 
 	});
 }
 
+/** How long one address gets before the next is tried beside it, and how long a connection may take in all. */
+export const NEXT_ADDRESS_MS = 300;
+export const CONNECT_MS = 10_000;
+
+/** The addresses in the order to try them: as the lookup gave them, but taking turns between IPv6 and IPv4. */
+export function connectOrder(addresses: string[]): string[] {
+	const first = net.isIPv6(addresses[0] ?? '');
+	const same = addresses.filter((a) => net.isIPv6(a) === first);
+	const other = addresses.filter((a) => net.isIPv6(a) !== first);
+	const order: string[] = [];
+	for (let i = 0; i < Math.max(same.length, other.length); i++) {
+		if (i < same.length) order.push(same[i]);
+		if (i < other.length) order.push(other[i]);
+	}
+	return order;
+}
+
 /**
- * A connection to a host whose `address` was checked: straight to that address, or through the
- * upstream proxy when there is one. Loopback addresses that a test switch opened are always
- * reached directly (an upstream proxy cannot reach this machine).
+ * A connection to one of the given addresses and to no other. The first is tried first; if it
+ * has not answered after a moment, or fails, the next is tried beside it, and the first to
+ * connect is used. A name often has an IPv6 and an IPv4 address while the network this server is
+ * on carries only one of the two: holding on to the first address alone left such a site
+ * unreachable, and the browser, whose connection to the proxy then ran out, reported that "the
+ * site closed the connection".
  */
-export function openTo(host: string, port: number, address: string): Promise<net.Socket> {
-	const via = upstreamProxy();
-	if (via && isPublicIp(address)) return tunnelVia(via, host, port);
+function connectAny(addresses: string[], port: number): Promise<net.Socket> {
+	const order = connectOrder(addresses).slice(0, 6);
 	return new Promise((resolve, reject) => {
-		const socket = net.connect({ host: address, port }, () => resolve(socket));
-		socket.once('error', reject);
+		const open = new Set<net.Socket>();
+		let next = 0;
+		let settled = false;
+		let lastError: Error = new Error('no address to connect to');
+		let stagger: ReturnType<typeof setTimeout> | undefined;
+		const finish = (socket?: net.Socket) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(stagger);
+			clearTimeout(limit);
+			for (const s of open) if (s !== socket) s.destroy();
+			if (socket) resolve(socket);
+			else reject(lastError);
+		};
+		const limit = setTimeout(() => {
+			lastError = new Error('connecting timed out');
+			finish();
+		}, CONNECT_MS);
+		const attempt = () => {
+			clearTimeout(stagger);
+			if (settled || next >= order.length) return;
+			const socket = net.connect({ host: order[next++], port });
+			open.add(socket);
+			socket.once('connect', () => {
+				// From here on the caller listens; this keeps a late error from being nobody's.
+				socket.removeAllListeners('error');
+				socket.on('error', () => {});
+				finish(socket);
+			});
+			socket.once('error', (e) => {
+				open.delete(socket);
+				socket.destroy();
+				lastError = e;
+				if (next < order.length) attempt();
+				else if (!open.size) finish();
+			});
+			if (next < order.length) stagger = setTimeout(attempt, NEXT_ADDRESS_MS);
+		};
+		attempt();
 	});
+}
+
+/**
+ * A connection to a host whose `addresses` were all checked: straight to one of them (see
+ * `connectAny`), or through the upstream proxy when there is one. Loopback addresses that a test
+ * switch opened are always reached directly (an upstream proxy cannot reach this machine).
+ */
+export function openTo(host: string, port: number, addresses: string | string[]): Promise<net.Socket> {
+	const list = typeof addresses === 'string' ? [addresses] : addresses;
+	const via = upstreamProxy();
+	if (via && list.every((address) => isPublicIp(address))) return tunnelVia(via, host, port);
+	return connectAny(list, port);
 }
 
 /**
@@ -138,7 +206,7 @@ export async function startGuardProxy(onRefuse: (address: string, reason: string
 		}
 		let socket: net.Socket;
 		try {
-			socket = await openTo(host, port, verdict.addresses[0]);
+			socket = await openTo(host, port, verdict.addresses);
 		} catch {
 			if (!res.headersSent) res.writeHead(502).end();
 			return;
@@ -152,7 +220,8 @@ export async function startGuardProxy(onRefuse: (address: string, reason: string
 			res.writeHead(up.statusCode ?? 502, up.headers);
 			up.pipe(res);
 		});
-		forward.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
+		// The site cut the connection: the browser's is cut too, so it reports just that and not an answer the site never gave.
+		forward.on('error', () => res.destroy());
 		req.pipe(forward);
 	});
 
@@ -171,7 +240,7 @@ export async function startGuardProxy(onRefuse: (address: string, reason: string
 		}
 		let upstream: net.Socket;
 		try {
-			upstream = await openTo(host, port, verdict.addresses[0]);
+			upstream = await openTo(host, port, verdict.addresses);
 		} catch {
 			if (!client.destroyed) client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
 			return;

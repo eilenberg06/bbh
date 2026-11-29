@@ -12,7 +12,7 @@
 	import Origin from '#lib/components/kit/media/Origin.svelte';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import Missing from '#lib/components/kit/words/Missing.svelte';
-	import { REDUCED_CSS, durationMs } from '#lib/components/kit/media/motion.ts';
+	import { ENTRANCE_NOTE, REDUCED_CSS, durationMs } from '#lib/components/kit/media/motion.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
@@ -21,7 +21,8 @@
 	 * The kit's Motion page: the duration and the curve, drawn and played; the four moves an
 	 * interface makes most, live, to replay; the values for CSS and other tools; what reduced
 	 * motion looks like; and the logo in motion. The whole page can be slowed down, because the
-	 * brand's speed is often too quick to see the curve at.
+	 * brand's speed is often too quick to see the curve at. A brand whose own site brings things in
+	 * at a speed of its own shows that in a quiet row under the main two values.
 	 */
 	let { data }: PageProps = $props();
 
@@ -97,6 +98,20 @@
 							</CopyButton>
 						</div>
 					</div>
+					{#if motion.entrance}
+						<div class="grid gap-2 border-t border-border pt-5">
+							<p class="eyebrow text-muted-foreground">Entrances</p>
+							<div class="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+								<CopyButton text={motion.entrance.duration}>
+									<span class="heading text-2xl/none">{motion.entrance.duration}</span>
+								</CopyButton>
+								<CopyButton text={motion.entrance.easing} class="max-w-full">
+									<span class="font-mono text-sm break-all">{motion.entrance.easing}</span>
+								</CopyButton>
+							</div>
+							<p class="text-sm text-muted-foreground">{ENTRANCE_NOTE}</p>
+						</div>
+					{/if}
 					<div class="grid gap-1.5 border-t border-border pt-5">
 						<p class="font-medium">{motion.title}</p>
 						<p class="text-muted-foreground">{motion.note}</p>

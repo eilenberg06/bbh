@@ -9,7 +9,7 @@
 	import PanelRight from '@lucide/svelte/icons/panel-right';
 	import Sun from '@lucide/svelte/icons/sun';
 	import X from '@lucide/svelte/icons/x';
-	import { onMount, untrack, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Theme from '#lib/components/brand/Theme.svelte';
@@ -17,14 +17,15 @@
 	import { VIEW_NAMES, viewFor } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { at, brandSlug } from '#lib/at.ts';
-	import { fontFaceCss, fontsHref as fontsLink, lookOf } from '#lib/theme.ts';
+	import { lookSoFar } from '#lib/look-so-far.ts';
+	import { fontFaceCss, fontsHref as fontsLink } from '#lib/theme.ts';
 	import BrandMark from './shell/BrandMark.svelte';
 	import BrandSoFar from './shell/BrandSoFar.svelte';
 	import Notices from './shell/Notices.svelte';
 	import Sheet from './shell/Sheet.svelte';
 	import GateStrip from './shell/GateStrip.svelte';
 	import Stepper from './shell/Stepper.svelte';
-	import { bodyVars, busyLine, darkGround, ownMode, elapsedText, gateEntries, gateOfView, looseViews, viewStatus } from './shell/frame.ts';
+	import { busyLine, darkGround, framePick, ownMode, elapsedText, gateEntries, gateOfView, looseViews, viewStatus, wearOnBody } from './shell/frame.ts';
 
 	/**
 	 * The studio's frame: the brand's name, mark and completeness in the bar, the gates as a stepper
@@ -33,14 +34,18 @@
 	 *
 	 * The whole frame wears the look the brand has so far and changes with every decision: the
 	 * colours and the corners glide to the new values (the variables are registered below so they
-	 * can be animated), the faces are loaded as soon as they are chosen. Before anything is decided
-	 * it is shadcn's neutral look. `<body>` gets the same variables, so a menu or dialog that opens
-	 * there is in the brand too.
+	 * can be animated), the faces are loaded as soon as they are chosen. Where nothing is decided yet
+	 * it wears what the brand's own material shows (`lookSoFar` with the state's `preview`: a website
+	 * that was read dresses the studio before it is adopted), with the material's logo in the bar;
+	 * with neither it is shadcn's neutral look. A band in the brand colour runs under the bar.
+	 * `<body>` gets the same variables, so a menu or dialog that opens there is in the brand too.
 	 */
 	let { studio, main, chat }: { studio: Studio; main: Snippet; chat: Snippet } = $props();
 
-	const look = $derived(lookOf(studio.state.draft));
+	const look = $derived(lookSoFar(studio.state.draft, studio.state.preview?.look));
 	const draft = $derived(studio.state.draft);
+	/** The brand's name: the draft's own, else the one typed at `/new` (in the state), so the bar never calls a named brand "New brand". */
+	const name = $derived(draft?.name ?? (studio.state.name || undefined));
 	// As in `Chrome`: Google's stylesheet for the faces it has (empty when none is there), and
 	// `@font-face` rules for the brand's own files, built by `fontFaceCss` from checked parts only.
 	const fontsHref = $derived(fontsLink([look]));
@@ -61,9 +66,9 @@
 
 	/** In the address (`?mode=dark`), so a reload or a shared link keeps it. */
 	const asked = page.url.searchParams.get('mode');
-	/** The mode the person picked; until they do, the brand's own (a dark-first brand opens dark). */
+	/** The mode the person picked; until they do, the brand's own (a dark-first brand opens dark), decided or as its material shows it. */
 	let picked = $state<'light' | 'dark' | null>(asked === 'dark' || asked === 'light' ? asked : null);
-	const own = $derived(ownMode(draft));
+	const own = $derived(ownMode(draft, studio.state.preview));
 	const mode = $derived(picked ?? own);
 
 	// ---------- drawers and the dock ----------
@@ -75,6 +80,11 @@
 	// The logo pack's version for dark grounds, with the chosen logo's number so a new choice is not taken from the cache.
 	const onDark = $derived(draft?.chosen.logo === undefined ? undefined : at(`/brand/export/logo-on-dark.svg?logo=${draft.chosen.logo}`));
 	const onLight = $derived(draft?.chosen.logo === undefined ? undefined : at(`/brand/export/logo-mono-black.svg?logo=${draft.chosen.logo}`));
+	/** Until a logo is chosen: the one read from the brand's material, which has no other versions yet. */
+	const readLogo = $derived(studio.state.logo ? null : (studio.state.preview?.logo ?? null));
+	const barLogo = $derived(studio.state.logo ? at(studio.state.logo) : readLogo ? at(readLogo) : null);
+	/** The chosen logo's file measured to read on this mode's page (`frameLogo` in the state), or `null` when none does. */
+	const framed = $derived(framePick(studio.state, mode, at));
 	/** On wide screens the conversation sits beside the panel; this says whether it is open there. */
 	let docked = $state(untrack(() => studio.state.agent));
 	/** On narrower screens it slides in over the panel. */
@@ -111,25 +121,41 @@
 
 	const chatShown = $derived(wide ? docked : overlay);
 
-	function toggleChat() {
-		if (wide) setDocked(!docked);
-		else overlay = !overlay;
+	/*
+	 * The pill is the one way in, the conversation's own X (or Escape) the way out. Opening puts the
+	 * keyboard in the conversation; closing gives it back to the pill, which shows again.
+	 */
+	let dock = $state<HTMLElement>();
+	let pill = $state<HTMLButtonElement>();
+
+	async function openChat(focus = true) {
+		if (wide) setDocked(true);
+		else overlay = true;
+		if (!focus) return;
+		await tick();
+		(dock?.querySelector<HTMLElement>('textarea, input') ?? dock?.querySelector<HTMLElement>('button'))?.focus();
 	}
 
-	function closeChat() {
+	async function closeChat() {
+		const inside = Boolean(dock?.contains(document.activeElement));
 		if (wide) setDocked(false);
 		else overlay = false;
+		await tick();
+		if (inside || document.activeElement === document.body) pill?.focus();
 	}
 
-	/* Over the panel, the conversation takes the keyboard while it is open and gives it back after. */
-	let dock = $state<HTMLElement>();
+	/*
+	 * A panel that asks the assistant for something ("Ask the agent for three") is answered in the
+	 * conversation, so it shows: docked beside the panel it opens quietly; over the panel it takes
+	 * the keyboard as the pill would.
+	 */
+	let heard = untrack(() => studio.messages.length);
 	$effect(() => {
-		if (!overlay || !dock) return;
-		const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-		(dock.querySelector<HTMLElement>('textarea, input') ?? dock.querySelector<HTMLElement>('button'))?.focus();
-		return () => {
-			if (before?.isConnected && (document.activeElement === document.body || dock?.contains(document.activeElement))) before.focus();
-		};
+		const count = studio.messages.length;
+		const last = studio.messages[count - 1];
+		const grew = count > heard;
+		heard = count;
+		if (grew && last?.role === 'user' && !untrack(() => chatShown)) untrack(() => openChat(!wide));
 	});
 
 	// ---------- the address follows the view and the mode ----------
@@ -183,33 +209,13 @@
 
 	// ---------- the look outside the frame ----------
 
-	$effect(() => {
-		const body = document.body;
-		const root = document.documentElement;
-		const vars = bodyVars(look, mode);
-		const before = Object.keys(vars).map((name) => [name, body.style.getPropertyValue(name)] as const);
-		const wasDark = body.classList.contains('dark');
-		const scheme = root.style.colorScheme;
-		for (const [name, value] of Object.entries(vars)) body.style.setProperty(name, value);
-		body.classList.toggle('dark', mode === 'dark');
-		body.classList.add('studio-body');
-		root.style.colorScheme = mode;
-		return () => {
-			for (const [name, value] of before) {
-				if (value) body.style.setProperty(name, value);
-				else body.style.removeProperty(name);
-			}
-			body.classList.toggle('dark', wasDark);
-			body.classList.remove('studio-body');
-			root.style.colorScheme = scheme;
-		};
-	});
+	$effect(() => wearOnBody(look, mode));
 
 	const gateCount = $derived(entries.length);
 </script>
 
 <svelte:head>
-	<title>{draft ? `${draft.name} · Studio` : 'Studio'}</title>
+	<title>{name ? `${name} · Studio` : 'Studio'}</title>
 	{#if fontsHref}
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<link rel="stylesheet" href={fontsHref} />
@@ -219,7 +225,7 @@
 
 <svelte:window
 	onkeydown={(event) => {
-		if (event.key === 'Escape' && overlay && !drawer && !gatesOpen) overlay = false;
+		if (event.key === 'Escape' && !drawer && !gatesOpen && (overlay || (chatShown && dock?.contains(document.activeElement)))) closeChat();
 	}}
 />
 
@@ -243,15 +249,20 @@
 				type="button"
 				class="flex min-w-0 items-center gap-2.5 rounded-md py-1 pe-2 ps-1 text-start transition-colors hover:bg-accent"
 				onclick={() => (drawer = true)}
-				aria-label={draft ? `${draft.name}: the brand so far` : 'The brand so far'}
+				aria-label={name ? `${name}: the brand so far` : 'The brand so far'}
 			>
-				<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} name={draft?.name} {onDark} {onLight} dark={darkGround(look.colors[mode].background)} bind:wordmark />
-				<span class="grid min-w-0">
-					{#if !wordmark}<span class="heading truncate text-base leading-tight" lang={draft?.language}>{draft?.name ?? 'New brand'}</span>{/if}
-					<span class={['truncate text-xs text-muted-foreground', wordmark && 'max-sm:hidden']}
-						>{draft ? (draft.published ? 'Signed off' : 'Draft') : studio.state.sources.length ? 'Collecting' : 'Not started'} · Studio</span
-					>
-				</span>
+				<BrandMark
+					logo={barLogo}
+					alone={readLogo !== null}
+					{name}
+					{onDark}
+					{onLight}
+					dark={darkGround(look.colors[mode].background)}
+					grounds={{ light: look.colors.light.background, dark: look.colors.dark.background }}
+					picked={framed}
+					bind:wordmark
+				/>
+				{#if !wordmark}<span class="heading min-w-0 truncate text-base leading-tight" lang={draft?.language}>{name ?? 'New brand'}</span>{/if}
 			</button>
 
 			{#if busyText}
@@ -262,22 +273,25 @@
 					{#if elapsed}<span class="shrink-0 text-muted-foreground tabular-nums" aria-hidden="true">{elapsed}</span>{/if}
 				</div>
 			{:else if draft}
+				<!-- Where the brand stands, in one label: draft or signed off, and how complete. -->
 				<div
-					class="ms-2 hidden items-center gap-2 md:flex"
+					class="ms-1 flex shrink-0 items-center gap-2 sm:ms-2"
 					role="progressbar"
-					aria-label="Complete"
+					aria-label={draft.published ? 'Signed off, complete' : 'Draft, complete'}
 					aria-valuemin={0}
 					aria-valuemax={100}
 					aria-valuenow={studio.state.completeness}
 				>
-					<span class="h-1.5 w-28 overflow-hidden rounded-full bg-muted">
+					<span class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-muted md:block">
 						<span class="block h-full rounded-full bg-primary transition-all" style:width="{studio.state.completeness}%"></span>
 					</span>
-					<span class="text-xs text-muted-foreground tabular-nums">{studio.state.completeness}% complete</span>
+					<span class="text-xs text-muted-foreground tabular-nums">{draft.published ? 'Signed off' : 'Draft'} · {studio.state.completeness}%</span>
 				</div>
 			{/if}
 
 			<div class="ms-auto flex shrink-0 items-center gap-1">
+				<!-- The same work one question at a time (`/guide`). -->
+				<a href={at('/guide')} class="inline-flex h-9 items-center rounded-md px-2.5 text-sm transition-colors hover:bg-accent max-md:hidden">Guided view</a>
 				<button
 					type="button"
 					class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent"
@@ -295,18 +309,6 @@
 				>
 					<PanelRight class="size-4" aria-hidden="true" />
 					<span class="max-sm:sr-only">Brand so far</span>
-				</button>
-				<button
-					type="button"
-					class={[
-						'inline-flex h-9 items-center gap-2 rounded-md px-2.5 text-sm transition-colors',
-						chatShown ? 'bg-secondary text-secondary-foreground' : 'hover:bg-accent'
-					]}
-					aria-pressed={chatShown}
-					onclick={toggleChat}
-				>
-					<MessageSquare class="size-4" aria-hidden="true" />
-					<span class="max-sm:sr-only">Conversation</span>
 				</button>
 			</div>
 		</div>
@@ -327,9 +329,11 @@
 			</div>
 		{/if}
 
-		{#if studio.isBusy()}
-			<span class="absolute inset-x-0 -bottom-px h-0.5 animate-pulse bg-primary motion-reduce:animate-none" aria-hidden="true"></span>
-		{/if}
+		<!-- The brand colour as a band under the bar (it hangs below, so the bar keeps its height); it pulses while something runs. -->
+		<span
+			class={['absolute inset-x-0 top-full h-1 bg-primary transition-colors', studio.isBusy() && 'animate-pulse motion-reduce:animate-none']}
+			aria-hidden="true"
+		></span>
 	</header>
 
 	<div class="flex min-h-0 flex-1">
@@ -338,17 +342,12 @@
 			aria-label="Gates"
 		>
 			<Stepper {studio} {entries} {loose} />
-			{#if !draft}
-				<p class="mt-4 px-2.5 text-xs text-muted-foreground">
-					Bring what the brand already has, or start from an idea. The studio takes on the brand's look with every decision.
-				</p>
-			{/if}
 		</aside>
 
 		<main id="studio-main" class="min-w-0 flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6" tabindex="-1">
 			<div class="mx-auto grid max-w-5xl gap-4">
 				<!-- One heading of the first level per view, for a screen reader; the panels' own titles follow at the second. -->
-				<h1 class="sr-only"><span lang={draft?.language}>{draft?.name ?? 'New brand'}</span> studio: {VIEW_NAMES[studio.view]}</h1>
+				<h1 class="sr-only"><span lang={draft?.language}>{name ?? 'New brand'}</span> studio: {VIEW_NAMES[studio.view]}</h1>
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
 					{#if fromReview && studio.view !== 'review'}
 						<button
@@ -360,10 +359,13 @@
 						</button>
 					{/if}
 					<!-- The gate by name only: the panels count their own steps, and two counts side by side confuse. -->
-					{#if active && active.gate.title !== VIEW_NAMES[studio.view]}<span>{active.gate.title}</span><span aria-hidden="true">·</span>{/if}
-					<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
-					{#if draft}
-						<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>
+					<!-- Not on the review: its heading and tally line say the same. -->
+					{#if studio.view !== 'review'}
+						{#if active && active.gate.title !== VIEW_NAMES[studio.view]}<span>{active.gate.title}</span><span aria-hidden="true">·</span>{/if}
+						<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
+						{#if draft}
+							<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>
+						{/if}
 					{/if}
 					{#if upNext}
 						<!-- The work may move on without this page (the conversation, an MCP client): the way to it stays in sight. -->
@@ -411,20 +413,24 @@
 				tabindex="-1"
 				aria-hidden="true"
 				class="fixed inset-0 z-40 cursor-default bg-foreground/30 min-[90rem]:hidden"
-				onclick={() => (overlay = false)}
+				onclick={() => closeChat()}
 			></button>
 		{/if}
 	</div>
 
-	<!-- The way back to the conversation while it is closed. -->
+	<!-- The one way to the conversation. It fades out while the conversation is open; the breakpoint
+	     classes (not `chatShown` alone) keep it from flashing before `wide` is known. -->
 	<button
+		bind:this={pill}
 		type="button"
 		class={[
-			'fixed right-4 bottom-4 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary/90',
-			overlay && 'max-[90rem]:hidden',
-			docked && 'min-[90rem]:hidden'
+			'fixed right-4 bottom-4 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition hover:bg-primary/90',
+			overlay && 'max-[90rem]:pointer-events-none max-[90rem]:translate-y-2 max-[90rem]:opacity-0',
+			docked && 'min-[90rem]:pointer-events-none min-[90rem]:translate-y-2 min-[90rem]:opacity-0'
 		]}
-		onclick={toggleChat}
+		inert={chatShown}
+		aria-hidden={chatShown}
+		onclick={() => openChat()}
 	>
 		<MessageSquare class="size-4" aria-hidden="true" />
 		<span class="max-sm:sr-only">Talk it through</span>
@@ -433,7 +439,7 @@
 	<Sheet bind:open={drawer} title="The brand so far">
 		<BrandSoFar {studio} {look} {mode} onpick={() => (drawer = false)} />
 	</Sheet>
-	<Sheet bind:open={gatesOpen} side="left" title={draft ? `${draft.name}: the way through` : 'The way through'} class="lg:hidden">
+	<Sheet bind:open={gatesOpen} side="left" title={name ? `${name}: the way through` : 'The way through'} class="lg:hidden">
 		<div class="p-3">
 			<Stepper {studio} {entries} {loose} onpick={() => (gatesOpen = false)} />
 		</div>

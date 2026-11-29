@@ -1,4 +1,4 @@
-import { SEVERITY_RANK, type Area, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
+import { SEVERITY_RANK, restatesRequirement, type Area, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
 import { STEPS } from '#lib/brand.ts';
 import { STATUS_WORDS, missingLine, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEW_NAMES, type View } from '#lib/studio.ts';
@@ -222,3 +222,40 @@ export function outcomeLines(outcome: Outcome): string[] {
 		lines.push(`New because of it: ${outcome.fresh.map((finding) => finding.title).join('; ')}.`);
 	return lines;
 }
+
+/** A finding's detail longer than this (about three lines of the card) folds behind "Show what was read". */
+export const LONG_DETAIL = 280;
+
+/**
+ * How a finding's detail is shown: whole when it is short, else its start (cut at a word, about
+ * three lines) with the rest behind a disclosure, which also holds where it was seen. Nothing is
+ * left out; only what is quoted from the material waits for a click.
+ */
+export function foldDetail(detail: string, limit = LONG_DETAIL): { start: string; rest: string } {
+	const text = detail.trim();
+	if (text.length <= limit) return { start: text, rest: '' };
+	const cut = text.lastIndexOf(' ', limit);
+	const at = cut > limit / 2 ? cut : limit;
+	return { start: `${text.slice(0, at).trimEnd()}…`, rest: text };
+}
+
+/**
+ * The gates the review shows: only those with findings to show, in the gates' order; with
+ * `blockingOnly`, only the findings that keep a gate from passing (`blocks`). The stepper beside
+ * the panel shows every gate, so a gate with nothing here is not repeated as an empty card.
+ */
+export function shownGroups(groups: GateGroup[], gates: GateState[], blockingOnly = false): GateGroup[] {
+	return groups
+		.map((group) => (blockingOnly ? { ...group, findings: group.findings.filter((finding) => blocks(finding, gates)) } : group))
+		.filter((group) => group.findings.length > 0);
+}
+
+/** Findings no one can keep as they are, as the server has them (`UNACCEPTABLE` in `server/audit/apply.ts`). */
+const NEVER_ACCEPTED = new Set(['logo-vector:gone', 'logo-vector:broken']);
+
+/**
+ * Whether "Accept as it is" is offered: not where `accept_finding` would refuse (`refusesAccept`
+ * on the server). A finding that restates an open step or the empty strategy is work still to be
+ * done, and without a logo that opens there is nothing to keep.
+ */
+export const canAccept = (finding: Pick<Finding, 'id' | 'rule'>) => !restatesRequirement(finding) && !NEVER_ACCEPTED.has(finding.id);

@@ -281,6 +281,14 @@ const isFull = (value: string) => /^(\d*\.?\d+%|9{3,}\d*px|\d{4,}px)$/.test(valu
 
 const sameEasing = (a: string, b: string) => a.replace(/[\s_]/g, '').toLowerCase() === b.replace(/[\s_]/g, '').toLowerCase();
 
+/** The brand's duration, or the one its entrances have: both are the brand's motion. */
+const brandSpeed = (reference: Reference, ms: number) =>
+	Math.abs(ms - reference.duration) < 1 || (reference.entrance !== undefined && reference.entrance.duration > 0 && Math.abs(ms - reference.entrance.duration) < 1);
+
+/** The brand's curve, or the one its entrances have. */
+const brandCurve = (reference: Reference, curve: string) =>
+	sameEasing(curve, reference.easing) || (reference.entrance !== undefined && sameEasing(curve, reference.entrance.easing));
+
 const shadowAdvice = (reference: Reference) =>
 	reference.flat
 		? 'this brand is flat (no shadows): drop it and separate with `border` and `bg-card`'
@@ -364,12 +372,12 @@ function readClass(utility: string, reference: Reference, variants: string[] = [
 	if (duration) {
 		if (duration[2] && /var\(--duration/.test(duration[2])) return {};
 		const ms = duration[2] ? millis(duration[2].replace(/_/g, '')) : Number(duration[1]);
-		if (ms === undefined || ms === 0 || Math.abs(ms - reference.duration) < 1) return {};
+		if (ms === undefined || ms === 0 || brandSpeed(reference, ms)) return {};
 		return { issue: { severity: 'should', topic: 'motion', text: `\`${utility}\` is not the brand's duration (${reference.durationCss}): drop it, every \`transition-*\` utility already moves at the brand's speed.` } };
 	}
 	const ease = utility.match(/^ease-(linear|in|out|in-out|\[(.+)\])$/);
 	if (ease) {
-		if (ease[2] && (/var\(--easing/.test(ease[2]) || sameEasing(ease[2], reference.easing))) return {};
+		if (ease[2] && (/var\(--easing/.test(ease[2]) || brandCurve(reference, ease[2]))) return {};
 		return { issue: { severity: ease[2] ? 'should' : 'could', topic: 'motion', text: `\`${utility}\` is not the brand's curve: drop it (\`transition-*\` already uses it) or write \`ease-brand\` (${reference.easing}).` } };
 	}
 
@@ -512,6 +520,108 @@ function cssPaint(reference: Reference, value: string): Paint | undefined {
 	return hex ? { label: value.trim(), light: hex, dark: hex, alpha: alphaOf(literal) } : undefined;
 }
 
+// ---------------------------------------------------------------- what lies behind a text
+
+/** An element's opening tag, and the element it sits in (-1 at the top). */
+type Tag = { start: number; end: number; name: string; parent: number; media?: boolean };
+
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/**
+ * The opening tags of the markup with their nesting, from a plain stack of open tags. Not a parser:
+ * a generic or a comparison in script code can pass for a tag, which only ever makes the check
+ * say less (an unknown element in between ends the search for a background).
+ */
+function tagsOf(code: string): Tag[] {
+	const tags: Tag[] = [];
+	const open: number[] = [];
+	let past = 0;
+	for (const match of code.matchAll(/<(\/?)([A-Za-z][\w.:-]*)/g)) {
+		const start = match.index ?? 0;
+		// Inside the attributes of the tag before (a JSX prop holding markup).
+		if (start < past) continue;
+		const name = match[2];
+		if (match[1]) {
+			const at = open.findLastIndex((index) => tags[index].name === name);
+			if (at >= 0) open.length = at;
+			continue;
+		}
+		let end = -1;
+		let quote = '';
+		let depth = 0;
+		for (let i = start + match[0].length; i < code.length && i < start + 8000; i++) {
+			const c = code[i];
+			if (quote) {
+				if (c === quote) quote = '';
+				continue;
+			}
+			if (c === '"' || c === "'" || c === '`') quote = c;
+			else if (c === '{') depth++;
+			else if (c === '}') depth--;
+			else if (c === '<' && depth <= 0) break;
+			else if (c === '>' && depth <= 0) {
+				end = i + 1;
+				break;
+			}
+		}
+		if (end < 0) continue;
+		past = end;
+		const parent = open.at(-1) ?? -1;
+		const lower = name.toLowerCase();
+		if (parent >= 0 && /^(img|image|picture|video|canvas)$/.test(lower)) tags[parent].media = true;
+		tags.push({ start, end, name, parent });
+		if (code[end - 2] !== '/' && !VOID.has(lower)) open.push(tags.length - 1);
+	}
+	return tags;
+}
+
+/** The tag an offset lies in (its attributes), or -1. */
+function tagAt(tags: Tag[], at: number): number {
+	let low = 0;
+	let high = tags.length - 1;
+	while (low < high) {
+		const mid = (low + high + 1) >> 1;
+		if (tags[mid].start <= at) low = mid;
+		else high = mid - 1;
+	}
+	return tags.length && tags[low].start <= at && at < tags[low].end ? low : -1;
+}
+
+/** `bg-*` utilities that paint nothing: where the background sits, not what it is. */
+const PLAIN_BG = /^bg-(auto|cover|contain|center|top|bottom|left|right|(?:left|right)-(?:top|bottom)|(?:top|bottom)-(?:left|right)|no-repeat|repeat(?:-.+)?|fixed|local|scroll|none|transparent|inherit|current|(?:clip|origin|blend|opacity|position|size)-.+)$/;
+
+/** A CSS rule's selector and the at-rules or rules it is nested in, by the offset of its brace. */
+function rulesOf(part: string): Map<number, { selector: string; within: string[] }> {
+	const rules = new Map<number, { selector: string; within: string[] }>();
+	const open: string[] = [];
+	let from = 0;
+	for (let i = 0; i < part.length; i++) {
+		const c = part[i];
+		if (c === ';') from = i + 1;
+		else if (c === '{') {
+			const selector = part.slice(from, i).replace(/\s+/g, ' ').trim();
+			rules.set(i, { selector, within: [...open] });
+			open.push(selector);
+			from = i + 1;
+		} else if (c === '}') {
+			open.pop();
+			from = i + 1;
+		}
+	}
+	return rules;
+}
+
+/** A rule whose colours hold for the element as it stands: no state, no dark-only rule, no keyframe, nothing nested in another rule. */
+const plainRule = (rule: { selector: string; within: string[] }) =>
+	Boolean(rule.selector) &&
+	!/[,&]|^@|::|:(?:hover|focus|active|disabled|visited|checked|target|placeholder|selection|before|after|not|is|where|has)\b|\.dark\b|\[data-|^(?:from|to|\d+(?:\.\d+)?%)$/i.test(rule.selector) &&
+	rule.within.every((outer) => /^@(?:layer|supports)\b/i.test(outer) || (/^@media\b/i.test(outer) && !/prefers-color-scheme/i.test(outer)));
+
+const PAGE_RULE = /^(?:html|body|:root)$/i;
+
+/** Roles that are surfaces of the page: the brand colour as text on them is the brand's own choice, not a slip. */
+const QUIET = new Set<string>(['background', 'card', 'popover', 'muted', 'secondary', 'accent']);
+
 // ---------------------------------------------------------------- the check
 
 const COLOUR_LITERAL = /(?<![\w&#$-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((?:[^()]|\([^()]*\))*\)/g;
@@ -549,7 +659,10 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 	const handled: [number, number][] = [];
 
 	// Tailwind classes, and the contrast of each element they style.
-	const groups = new Map<string, { at: number; text: Record<Mode | 'base', Paint | undefined>; bg: Record<Mode | 'base', Paint | undefined>; size?: string; bold?: boolean }>();
+	const groups = new Map<
+		string,
+		{ at: number; text: Record<Mode | 'base', Paint | undefined>; bg: Record<Mode | 'base', Paint | undefined>; size?: string; bold?: boolean; opaque?: boolean; overlay?: boolean; names: string[] }
+	>();
 	for (const string of classStrings(code)) {
 		handled.push([string.at, string.at + string.text.length]);
 		for (const match of string.text.matchAll(/\S+/g)) {
@@ -562,12 +675,17 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 			if (result.issue && !inside(logos, at)) add(at, { ...result.issue, text: variants.length ? result.issue.text.replace(`\`${utility}\``, `\`${cls}\``) : result.issue.text });
 			const states = variants.filter((variant) => !/^(sm|md|lg|xl|2xl|dark)$/.test(variant));
 			if (states.length) continue;
-			const group = groups.get(string.group) ?? { at, text: { base: undefined, light: undefined, dark: undefined }, bg: { base: undefined, light: undefined, dark: undefined } };
+			const group = groups.get(string.group) ?? { at, text: { base: undefined, light: undefined, dark: undefined }, bg: { base: undefined, light: undefined, dark: undefined }, names: [] };
 			const mode: Mode | 'base' = variants.includes('dark') ? 'dark' : 'base';
 			if (result.paint) group[result.paint.slot][mode] = result.paint.paint;
 			if (result.size) group.size = result.size;
 			if (result.bold) group.bold = true;
-			if (result.paint || result.size || result.bold) groups.set(string.group, group);
+			// A background that cannot be measured (a gradient, a picture, a colour of the project's own).
+			if (!result.paint && ((/^bg-/.test(utility) && !PLAIN_BG.test(utility)) || /^(from|via|to)-/.test(utility))) group.opaque = true;
+			// Laid over whatever is beneath it, which need not be its parent.
+			if (utility === 'absolute' || utility === 'fixed') group.overlay = true;
+			if (!variants.length) group.names.push(utility);
+			groups.set(string.group, group);
 		}
 	}
 	for (const group of groups.values()) {
@@ -579,7 +697,7 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 	}
 
 	// CSS: inline styles, <style> blocks, stylesheets, JSX style objects.
-	const blocks = new Map<string, { at: number; text?: Paint; bg?: Paint; css: boolean }>();
+	const blocks = new Map<string, { at: number; text?: Paint; bg?: Paint; css: boolean; opaque?: boolean }>();
 	for (const declaration of declarations(code, file)) {
 		if (inside(logos, declaration.at)) continue;
 		counted.declarations++;
@@ -598,6 +716,10 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 				const px = pixels(value);
 				if (px !== undefined && Math.abs(px - reference.radius) > 0.5)
 					add(at, { severity: 'should', topic: 'token', text: `${said} redefines the brand's radius (${reference.radiusCss}): remove it, the theme sets it.` });
+			} else if (name === 'duration-entrance' && reference.entrance) {
+				const ms = millis(value);
+				if (ms !== undefined && Math.abs(ms - reference.entrance.duration) >= 1)
+					add(at, { severity: 'should', topic: 'token', text: `${said} redefines the brand's entrance duration (${reference.entrance.durationCss}): remove it, the theme sets it.` });
 			} else if (name === 'duration') {
 				const ms = millis(value);
 				if (ms !== undefined && Math.abs(ms - reference.duration) >= 1)
@@ -633,9 +755,9 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 			const times = [...bare.matchAll(/(?<![\w.-])\d*\.?\d+m?s\b/gi)].map((match) => millis(match[0])).filter((ms): ms is number => ms !== undefined);
 			// In the shorthand the first time is the duration, a second one the delay.
 			const duration = prop === 'transition-timing-function' ? undefined : times[0];
-			const offSpeed = duration !== undefined && duration !== 0 && Math.abs(duration - reference.duration) >= 1;
+			const offSpeed = duration !== undefined && duration !== 0 && !brandSpeed(reference, duration);
 			const curves = bare.match(/cubic-bezier\([^)]*\)|steps\([^)]*\)|\b(?:ease-in-out|ease-in|ease-out|ease|linear)\b/gi) ?? [];
-			const offCurve = curves.some((curve) => !sameEasing(curve, reference.easing));
+			const offCurve = curves.some((curve) => !brandCurve(reference, curve));
 			const write = declaration.jsx ? 'the class `transition-colors` (or `transition-all`)' : '`transition: <property> var(--duration) var(--easing)` or the class `transition-colors`';
 			if (offSpeed) add(at, { severity: 'should', topic: 'motion', text: `${said} is not the brand's motion (${reference.durationCss} ${reference.easing}): write ${write}.` });
 			else if (offCurve) add(at, { severity: 'could', topic: 'motion', text: `${said} is not the brand's curve (${reference.easing}): write \`var(--easing)\` or the class \`ease-brand\`.` });
@@ -666,17 +788,144 @@ export function checkCode(source: string, reference: Reference, file = ''): Chec
 			}
 		}
 
-		if (prop === 'color' || prop === 'background' || prop === 'background-color') {
-			const paint = cssPaint(reference, value);
-			if (!paint) continue;
+		if (prop === 'color' || prop === 'background' || prop === 'background-color' || prop === 'background-image') {
+			const paint = prop === 'background-image' ? undefined : cssPaint(reference, value);
+			// A background that is there but cannot be measured: a picture, a gradient, a variable of the project's own.
+			const unknown = !paint && prop !== 'color' && !/^(none|transparent|inherit|initial|unset)$/.test(lower);
+			if (!paint && !unknown) continue;
 			const block = blocks.get(declaration.block) ?? { at, css: !declaration.jsx };
-			if (prop === 'color') block.text = paint;
+			if (unknown) block.opaque = true;
+			else if (prop === 'color') block.text = paint;
 			else block.bg = paint;
 			blocks.set(declaration.block, block);
 		}
 	}
 	for (const block of blocks.values())
 		if (block.text && block.bg) add(block.at, pairIssue(reference, { light: block.text, dark: block.text }, { light: block.bg, dark: block.bg }, false, true));
+
+	// Text that names no background of its own stands on what lies behind it: the nearest element
+	// around it that paints one, else the page. Where that cannot be told (a picture, a gradient, a
+	// component, a see-through layer), nothing is said.
+	const pageOf = (css: boolean): Paint => ({
+		label: css ? 'the page, var(--background)' : 'the page, bg-background',
+		light: reference.tokens.light.background,
+		dark: reference.tokens.dark.background,
+		alpha: 1,
+		token: 'background'
+	});
+	const brandsOwn = (text: Paint, bg: Paint) => text.token === 'primary' && bg.token !== undefined && QUIET.has(bg.token);
+
+	// Stylesheets: `.box p` stands on what `.box` paints.
+	type Rule = { selector: string; text?: Paint; bg?: Paint; opaque?: boolean; at: number; plain: boolean };
+	const sheets = new Map<number, Rule[]>();
+	for (const [from, to] of cssRegions(code, file)) {
+		const rules = rulesOf(code.slice(from, to));
+		const list: Rule[] = [];
+		for (const [key, block] of blocks) {
+			const [, brace, region] = key.match(/^css(\d+)@(\d+)$/) ?? [];
+			if (brace === undefined || Number(region) !== from) continue;
+			const rule = rules.get(Number(brace));
+			if (rule) list.push({ selector: rule.selector, text: block.text, bg: block.bg, opaque: block.opaque, at: block.at, plain: plainRule(rule) });
+		}
+		sheets.set(from, list);
+	}
+	/** What a class paints by a rule of this file's own CSS (`.hero { background: ... }`). */
+	const byClass = new Map<string, Paint | 'unknown'>();
+	for (const list of sheets.values())
+		for (const rule of list) {
+			const name = rule.selector.match(/^\.([\w-]+)$/)?.[1];
+			if (name && (rule.bg || rule.opaque)) byClass.set(name, rule.plain && rule.bg && rule.bg.alpha >= 1 ? rule.bg : 'unknown');
+		}
+	const markupPaints = [...groups.values()].some((group) => group.bg.base || group.bg.dark || group.opaque) || [...blocks].some(([key, block]) => !key.startsWith('css') && (block.bg || block.opaque));
+	for (const list of sheets.values()) {
+		const paintsBehind = list.filter((rule) => rule.bg || rule.opaque);
+		const own = list.find((rule) => rule.plain && PAGE_RULE.test(rule.selector) && rule.bg && rule.bg.alpha >= 1)?.bg;
+		for (const rule of list) {
+			if (!rule.plain || !rule.text || rule.bg || rule.opaque) continue;
+			const around = paintsBehind
+				.filter((other) => other.selector === rule.selector || (rule.selector.startsWith(other.selector) && /^\s*[\s>]/.test(rule.selector.slice(other.selector.length))))
+				.sort((a, b) => b.selector.length - a.selector.length)[0];
+			let bg: Paint | undefined;
+			if (around) bg = around.plain && around.bg && around.bg.alpha >= 1 ? around.bg : undefined;
+			// With backgrounds painted elsewhere in the file, which one this text stands on cannot be told.
+			else if (!markupPaints && paintsBehind.every((other) => PAGE_RULE.test(other.selector))) bg = paintsBehind.length ? own : pageOf(true);
+			if (!bg || brandsOwn(rule.text, bg)) continue;
+			add(rule.at, pairIssue(reference, { light: rule.text, dark: rule.text }, { light: bg, dark: bg }, false, true));
+		}
+	}
+
+	// Markup: text takes the background of the nearest element around it that has one.
+	const tags = tagsOf(code);
+	type Worn = { at: number; text: Record<Mode | 'base', Paint | undefined>; bg: Record<Mode | 'base', Paint | undefined>; size?: string; bold?: boolean; opaque?: boolean; overlay?: boolean; measured?: boolean; css: boolean; names: string[] };
+	const worn = new Map<number, Worn>();
+	const wornAt = (at: number): Worn | undefined => {
+		const index = tagAt(tags, at);
+		if (index < 0) return undefined;
+		const entry = worn.get(index) ?? { at, text: { base: undefined, light: undefined, dark: undefined }, bg: { base: undefined, light: undefined, dark: undefined }, css: false, names: [] };
+		worn.set(index, entry);
+		return entry;
+	};
+	for (const group of groups.values()) {
+		const entry = wornAt(group.at);
+		if (!entry) continue;
+		for (const mode of ['base', 'dark'] as const) {
+			entry.text[mode] ??= group.text[mode];
+			entry.bg[mode] ??= group.bg[mode];
+		}
+		entry.size ??= group.size;
+		entry.bold ||= group.bold;
+		entry.opaque ||= group.opaque;
+		entry.overlay ||= group.overlay;
+		entry.names.push(...group.names);
+		// Already measured above, text and background on the one element.
+		if (group.text.base && group.bg.base) entry.measured = true;
+	}
+	for (const [key, block] of blocks) {
+		if (key.startsWith('css')) continue;
+		const entry = wornAt(block.at);
+		if (!entry) continue;
+		if (block.text && !entry.text.base) {
+			entry.text.base = block.text;
+			entry.css = true;
+		}
+		entry.bg.base ??= block.bg;
+		entry.opaque ||= block.opaque;
+		if (block.text && block.bg) entry.measured = true;
+	}
+	const behind = (index: number, mode: Mode): Paint | undefined => {
+		for (let i = index, hops = 0; i >= 0 && hops < 80; i = tags[i].parent, hops++) {
+			const entry = worn.get(i);
+			const own = (mode === 'dark' ? entry?.bg.dark : undefined) ?? entry?.bg.base;
+			if (own) return own.alpha >= 1 ? own : undefined;
+			if (entry?.opaque || entry?.overlay) return undefined;
+			const styled = entry?.names.map((name) => byClass.get(name)).find(Boolean);
+			if (styled) return styled === 'unknown' ? undefined : styled;
+			// A component paints what it likes, and text beside a picture may lie on it.
+			if (/^[A-Z]/.test(tags[i].name) || /[.:-]/.test(tags[i].name)) return undefined;
+			if (tags[i].media && i !== index) return undefined;
+		}
+		return undefined;
+	};
+	/** Whether every element around this one is plain markup with no background: then it stands on the page. */
+	const onPage = (index: number): boolean => {
+		for (let i = index, hops = 0; i >= 0; i = tags[i].parent, hops++) {
+			const entry = worn.get(i);
+			if (hops >= 80 || entry?.bg.base || entry?.bg.dark || entry?.opaque || entry?.overlay) return false;
+			if (entry?.names.some((name) => byClass.has(name))) return false;
+			if (/^[A-Z]/.test(tags[i].name) || /[.:-]/.test(tags[i].name) || (tags[i].media && i !== index)) return false;
+		}
+		return true;
+	};
+	for (const [index, entry] of worn) {
+		if (entry.measured || inside(logos, entry.at)) continue;
+		const text = { light: entry.text.base, dark: entry.text.dark ?? entry.text.base };
+		if (!text.light || !text.dark) continue;
+		const page = onPage(index) ? pageOf(entry.css) : undefined;
+		const bg = { light: page ?? behind(index, 'light'), dark: page ?? behind(index, 'dark') };
+		if (!bg.light || !bg.dark || brandsOwn(text.light, bg.light)) continue;
+		const large = LARGE.has(entry.size ?? '') || (entry.size === 'xl' && Boolean(entry.bold));
+		add(entry.at, pairIssue(reference, { light: text.light, dark: text.dark }, { light: bg.light, dark: bg.dark }, large, entry.css));
+	}
 
 	// Colour values wherever they stand: CSS values, inline styles, SVG attributes, strings in code.
 	for (const match of code.matchAll(COLOUR_LITERAL)) {

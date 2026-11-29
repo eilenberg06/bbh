@@ -80,7 +80,6 @@
 
 <div class="grid min-w-0 grid-cols-1 gap-6">
 	<header class="grid gap-1">
-		<p class="eyebrow text-muted-foreground">Strategy</p>
 		<h2 class="heading text-2xl sm:text-3xl">Why the brand exists, for whom, and against whom</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			Seven short answers. Everything later is argued from them: the values from the positioning and the personality,
@@ -98,17 +97,12 @@
 			<Button variant="outline" onclick={() => studio.go('collect')}>Go to Collect<ArrowRight /></Button>
 		</section>
 	{:else}
-		<div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="status">
-			<p class="text-sm">
-				<span class="font-medium">{progress.answered} of 7 answered.</span>
-				{#if !done}
-					<span class="text-muted-foreground">Still open: {progress.open.map((field) => SECTIONS[field].title.toLowerCase()).join(', ')}.</span>
-				{/if}
-			</p>
-			{#if done}
-				<Button size="sm" variant="outline" onclick={() => studio.go('values')}>On to the values<ArrowRight /></Button>
+		<p class="text-sm" role="status">
+			<span class="font-medium">{progress.answered} of 7 answered.</span>
+			{#if !done}
+				<span class="text-muted-foreground">Still open: {progress.open.map((field) => SECTIONS[field].title.toLowerCase()).join(', ')}.</span>
 			{/if}
-		</div>
+		</p>
 
 		{#if origin}
 			<ReadingCard {studio} {origin} area="strategy" {lines} note={origin.note} />

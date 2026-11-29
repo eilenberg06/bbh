@@ -12,7 +12,7 @@
 	/**
 	 * The fresh way in: a name and the idea in a few sentences, which is all `start_brand` needs.
 	 * A brand in progress is only replaced after the person ticks that it may be discarded, by
-	 * name, as the tool asks; then the studio opens at the first step.
+	 * name, as the tool asks; then the guide opens at the first question.
 	 */
 	let { studio, known = '' }: { studio: Studio; known?: string } = $props();
 
@@ -36,7 +36,7 @@
 		if (existing && !discard) return void (problem = `Tick the box to discard “${existing}” first, or continue with it above.`);
 		const result = await studio.act('start_brand', { name: name.trim(), idea: idea.trim(), material: '', replace: Boolean(existing) });
 		if (!result) return void (problem = studio.error ?? 'The brand could not be started.');
-		await goto(at('/studio'));
+		await goto(at('/guide'));
 	}
 </script>
 

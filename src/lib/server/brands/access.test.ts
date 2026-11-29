@@ -70,6 +70,9 @@ describe('decideAccess', () => {
 			refuse: 'sign-in'
 		});
 		expect(await decideAccess(ask({ ...published, routeId: '/studio' }))).toEqual({ refuse: 'sign-in' });
+		// The guided route is the studio's work on one screen at a time: never public, a stranger is told nothing.
+		expect(await decideAccess(ask({ ...published, routeId: '/guide', pathname: '/b/halde/guide' }))).toEqual({ refuse: 'sign-in' });
+		expect(await decideAccess(ask({ ...published, user: person, routeId: '/guide', pathname: '/b/halde/guide' }))).toEqual({ refuse: 'not-found' });
 		expect(await decideAccess(ask({ ...published, routeId: '/kit', method: 'POST' }))).toEqual({ refuse: 'unauthorized' });
 		// A signed-in stranger reads the published kit like anyone else.
 		expect(await decideAccess(ask({ ...published, user: person, routeId: '/kit' }))).toEqual({ access: 'public' });

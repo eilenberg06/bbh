@@ -8,6 +8,9 @@ import type { Motion } from '#lib/brand.ts';
 
 export type Points = [number, number, number, number];
 
+/** What the entrance speed is for, said the same on the Motion page, in print and in the guidelines. */
+export const ENTRANCE_NOTE = 'What appears as a page opens, or as it scrolls into view, takes this long. Everything that answers a hover or a click keeps the one duration above.';
+
 /** The CSS keywords that are cubic curves, as their control points (from the CSS easing spec). */
 const KEYWORDS: Record<string, Points> = {
 	linear: [0, 0, 1, 1],

@@ -3,11 +3,12 @@
  * network's own words ("page.goto: net::ERR_UNSAFE_PORT", "Timeout 30000ms exceeded."), which
  * mean nothing to the person and were shown raw before.
  */
+import { CUT_OFF, CUT_OFF_ADVICE, CUT_OFF_REASON } from '../../capture/start.ts';
 
 const KNOWN: [RegExp, string][] = [
 	[/ERR_NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/, 'the address could not be found; check its spelling'],
 	[/ERR_CONNECTION_REFUSED|ECONNREFUSED/, 'nothing answered at that address'],
-	[/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE|ECONNRESET|socket hang up/, 'the site closed the connection'],
+	[CUT_OFF, `${CUT_OFF_REASON}. ${CUT_OFF_ADVICE}`],
 	[/ERR_CERT|ERR_SSL|certificate/i, 'the certificate of the site is not valid'],
 	[/ERR_UNSAFE_PORT/, 'the browser does not open addresses on that port'],
 	[/ERR_TUNNEL_CONNECTION_FAILED|ERR_BLOCKED_BY_CLIENT|ERR_PROXY/, 'the address is not one this server opens'],

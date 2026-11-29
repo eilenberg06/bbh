@@ -1,5 +1,5 @@
 import { converter, formatRgb, parse } from 'culori';
-import type { Brand, Entry } from '#lib/brand-json.ts';
+import type { Brand, Entry, MotionValue } from '#lib/brand-json.ts';
 import { CONFIDENT, type Motion, type Origin, type Roundness, type Surface } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
@@ -634,35 +634,138 @@ const motionDistance = (a: { ms: number; curve: number[] }, b: Motion) => {
 };
 
 /**
- * How much a duration says about the brand's motion. Transitions of colour, background, border,
- * opacity and transform answer a person's hover and click: that is the interface's motion. An
- * entrance animation plays once as a section scrolls in; it is far slower and counts a fifth.
+ * How much a duration says about how the interface answers a person, best first: seen playing
+ * under the pointer; stated (by the guideline, or named as a variable); a transition of colour,
+ * background, border, opacity, transform or shadow; any other transition; and last an entrance or
+ * a scroll reveal, which plays once as something appears and is far slower than an interaction.
  */
-function interaction(entry: Entry<unknown>): number {
+const TIERS = { hover: 1, declared: 2, feedback: 3, transition: 4, entrance: 5 } as const;
+type Tier = (typeof TIERS)[keyof typeof TIERS];
+
+type Pace = {
+	ms: number;
+	tier: Tier;
+	weight: number;
+	confidence: number;
+	pages: number;
+	/** Stated by the guideline, or named as a variable. */
+	declared: boolean;
+	/** Stated by the guideline. */
+	stated?: boolean;
+	/** The curve it was seen playing with. */
+	curve?: Curve;
+	/** What moved, in the capture's words: "background", "all properties". */
+	what?: string;
+	/** What was hovered, in the capture's words: "3 buttons". */
+	hovered?: string;
+	/** For an entrance or reveal: what was seen setting it off. Without one it was only guessed. */
+	trigger?: 'load' | 'scroll' | 'hover';
+};
+type Curve = [number, number, number, number];
+
+const FEEDBACK = /colou?r|background|border|opacity|transform|translate|scale|rotate|shadow/i;
+
+/** Steps of one scale lie this close to their neighbour (150, 200, 300), and a scale spans no more than `SCALE`. */
+const STEP = 2;
+const SCALE = 3;
+/** Two groups of durations weigh the same when the lighter has this share of the heavier. */
+const RIVAL = 0.8;
+
+const msOf = (value: { ms?: number; value: string }) => value.ms ?? parseFloat(value.value) * (/\bs$/.test(value.value.trim()) && !/ms$/.test(value.value.trim()) ? 1000 : 1);
+
+/** One duration of a capture, sorted into its tier. Captures from before the motion watcher have only the text of their evidence to go by. */
+function paceOf(entry: Entry<MotionValue>, variables: string[]): Pace | undefined {
+	const ms = Math.round(msOf(entry.value));
+	// An instant change is no motion; past two seconds it is an ambient animation, not a transition.
+	if (!Number.isFinite(ms) || ms <= 0 || ms > 2000) return undefined;
 	const where = entry.evidence.map((seen) => seen.where ?? '').join(' ');
-	if (!/entrance/i.test(where)) return 1;
-	return /colou?r|background|border|opacity|shadow/i.test(where) ? 0.6 : 0.2;
+	const what = `${entry.value.name ?? ''} ${where}`;
+	const plays = entry.value.plays ?? 0;
+	const stated = isDeclared(entry);
+	const appears = entry.role === 'entrance' || entry.role === 'reveal' || (/entrance/i.test(what) && !FEEDBACK.test(where));
+	const tier: Tier = appears
+		? TIERS.entrance
+		: entry.role === 'hover' && plays > 0
+			? TIERS.hover
+			: stated || variables.includes(`${ms}ms`)
+				? TIERS.declared
+				: FEEDBACK.test(what)
+					? TIERS.feedback
+					: TIERS.transition;
+	return {
+		ms,
+		tier,
+		// What was seen playing counts by the elements it played on; the rest by how often it is written.
+		weight: (tier === TIERS.hover ? plays : countOf(entry)) * (stated ? 2 : 1),
+		confidence: entry.confidence,
+		pages: pagesOf(entry),
+		declared: stated || variables.includes(`${ms}ms`),
+		stated,
+		curve: entry.value.easing ? curveOf(entry.value.easing) : undefined,
+		what: entry.value.name && !/entrance|reveal|stated/i.test(entry.value.name) ? entry.value.name : undefined,
+		hovered: entry.evidence.map((seen) => seen.where?.match(/^seen on hovering (.+)$/)?.[1]).find(Boolean),
+		trigger: entry.value.trigger
+	};
 }
 
+/** The middle of some durations by weight, as one of them. */
+function weightedMedian(paces: Pace[]): Pace {
+	const sorted = [...paces].sort((a, b) => a.ms - b.ms);
+	const half = sorted.reduce((sum, pace) => sum + pace.weight, 0) / 2;
+	let run = 0;
+	for (const pace of sorted) {
+		run += pace.weight;
+		if (run >= half) return pace;
+	}
+	return sorted[sorted.length - 1];
+}
+
+/** Durations as scales: neighbours within `STEP` of each other belong together, as long as the whole spans no more than `SCALE`. */
+function scalesOf(paces: Pace[]): Pace[][] {
+	const scales: Pace[][] = [];
+	for (const pace of [...paces].sort((a, b) => a.ms - b.ms)) {
+		const last = scales[scales.length - 1];
+		if (last && pace.ms / last[last.length - 1].ms <= STEP && pace.ms / last[0].ms <= SCALE) last.push(pace);
+		else scales.push([pace]);
+	}
+	return scales;
+}
+
+const weightOf = (paces: { weight: number }[]) => paces.reduce((sum, pace) => sum + pace.weight, 0);
+const sameCurve = (a: Curve, b: Curve) => a.every((n, i) => Math.abs(n - b[i]) <= 0.15);
+
+/** "150 ms", "150 and 300 ms", "150, 220 and 300 ms". */
+const listMs = (values: number[]) => `${values.length > 1 ? `${values.slice(0, -1).join(', ')} and ` : ''}${values[values.length - 1]} ms`;
+
+/** What changes on a hover, for a sentence: "changes their background", "moves them". */
+function changeOf(what: string | undefined): string {
+	if (!what || /all properties/.test(what)) return 'changes them';
+	if (/transform|translate|scale|rotate/.test(what)) return 'moves them';
+	if (/opacity/.test(what)) return 'fades them';
+	if (/shadow/.test(what)) return 'changes their shadow';
+	if (/background/.test(what)) return 'changes their background';
+	if (/border/.test(what)) return 'changes their border';
+	if (/colou?r/.test(what)) return 'changes their colour';
+	return 'changes them';
+}
+
+/** "2 buttons and 1 link" as what is hovered in general: "buttons and links". */
+const hoveredWords = (seen: string | undefined) =>
+	seen
+		?.split(' and ')
+		.map((part) => part.replace(/^\d+ /, '').replace(/([^s])$/, '$1s'))
+		.join(' and ') ?? 'things';
+
 export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
-	const durations: Seen<number>[] = [];
-	const easings: Seen<[number, number, number, number]>[] = [];
+	const paces: Pace[] = [];
+	const easings: Seen<Curve>[] = [];
 	const sources: Source[] = [];
 	const brand: Brand | undefined = evidence.captured?.brand;
 	const variables = (brand?.cssVariables ?? []).map((variable) => variable.value.trim().toLowerCase());
 	if (brand) {
 		for (const entry of brand.motion.durations) {
-			const ms = entry.value.ms ?? parseFloat(entry.value.value) * (/\bs$/.test(entry.value.value.trim()) && !/ms$/.test(entry.value.value.trim()) ? 1000 : 1);
-			// An instant change is no motion; past two seconds it is an ambient animation, not a transition.
-			if (!Number.isFinite(ms) || ms <= 0 || ms > 2000) continue;
-			durations.push({
-				value: ms,
-				weight: countOf(entry) * (isDeclared(entry) ? 2 : 1) * interaction(entry),
-				confidence: entry.confidence,
-				pages: pagesOf(entry),
-				where: entry.evidence[0]?.where,
-				declared: isDeclared(entry) || variables.includes(`${ms}ms`)
-			});
+			const pace = paceOf(entry, variables);
+			if (pace) paces.push(pace);
 		}
 		for (const entry of brand.motion.easings) {
 			const curve = curveOf(entry.value.value);
@@ -670,13 +773,13 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 			const declared = isDeclared(entry) || variables.includes(entry.value.value.trim().toLowerCase());
 			easings.push({ value: curve, weight: countOf(entry) * (isDeclared(entry) ? 2 : 1), confidence: entry.confidence, pages: pagesOf(entry), declared });
 		}
-		if (durations.length || easings.length) sources.push(evidence.captured!.source);
+		if (paces.length || easings.length) sources.push(evidence.captured!.source);
 	}
 	for (const { source, extract } of otherExtracts(evidence)) {
 		const motion = extract.motion;
 		if (!motion) continue;
 		motion.durations.forEach((ms, i) => {
-			if (Number.isFinite(ms) && ms > 0 && ms <= 2000) durations.push({ value: ms, weight: 1 / (i + 1), confidence: 0.5, pages: 1 });
+			if (Number.isFinite(ms) && ms > 0 && ms <= 2000) paces.push({ ms: Math.round(ms), tier: TIERS.transition, weight: 1 / (i + 1), confidence: 0.5, pages: 1, declared: false });
 		});
 		motion.easings.forEach((easing, i) => {
 			const curve = curveOf(easing);
@@ -684,54 +787,118 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 		});
 		if (motion.durations.length || motion.easings.length) sources.push(source);
 	}
-	if (!durations.length) return undefined;
+	if (!paces.length) return undefined;
 	const site = siteName(evidence);
 
-	const byDuration = tally(durations, (ms) => String(Math.round(ms)));
+	// ---- the duration: the best tier that has anything, and the middle of what it holds
+	const tier = Math.min(...paces.map((pace) => pace.tier)) as Tier;
+	const onHover = tier === TIERS.hover;
+	const onlyAppears = tier === TIERS.entrance;
+	// How things appear: what was seen starting, unless it is ambient. One that only waits off
+	// screen may as well be a hover overlay, so it is not leaned on. What plays as a page opens
+	// meets every visitor and comes before a reveal further down; within each the surest.
+	const appearing = paces
+		.filter((pace) => pace.tier === TIERS.entrance && (pace.trigger === 'load' || pace.trigger === 'scroll') && pace.ms <= 1200)
+		.sort((a, b) => Number(b.trigger === 'load') - Number(a.trigger === 'load') || b.confidence - a.confidence || b.weight - a.weight);
+	const appears = appearing[0];
+	const reveal = appearing.find((pace) => pace.trigger === 'scroll' && pace !== appears && pace.ms !== appears.ms);
+	const chosen = (onlyAppears && appears) || weightedMedian(paces.filter((pace) => pace.tier === tier));
+	const ms = chosen.ms;
+	// What it is compared with: what was seen on a hover only with other hovers (a carousel's slow
+	// slide is no rival to a button that was watched), everything else with every transition.
+	const pool = paces.filter((pace) => (onHover || onlyAppears ? pace.tier === tier : pace.tier < TIERS.entrance));
+	const scales = scalesOf(pool);
+	const own = scales.find((scale) => scale.includes(chosen))!;
+	// A second rhythm is one that is far off (more than twice as slow or as quick) and as common.
+	const rival = onlyAppears
+		? undefined
+		: scales
+				.filter((scale) => scale !== own)
+				.map((scale) => ({ scale, middle: weightedMedian(scale), weight: weightOf(scale) }))
+				.filter(({ middle, weight }) => Math.max(middle.ms, ms) / Math.min(middle.ms, ms) > STEP && Math.min(weight, weightOf(own)) / Math.max(weight, weightOf(own)) >= RIVAL)
+				.sort((a, b) => b.weight - a.weight)[0];
+
+	// ---- the curve: the one the duration was seen playing with, else the one the site uses most
 	const byEasing = tally(easings, (curve) => writeCurve(curve));
-	const duration = byDuration[0];
-	const easing = byEasing[0];
-	const curve = easing?.value ?? KEYWORDS.ease;
-	const totalDuration = byDuration.reduce((sum, entry) => sum + entry.weight, 0);
-	const totalEasing = byEasing.reduce((sum, entry) => sum + entry.weight, 0);
-	// Durations near each other (200 and 220 ms) are one rhythm; far apart ones are not.
-	const near = byDuration.filter((entry) => apart(entry.value, duration.value) <= AGREE).reduce((sum, entry) => sum + entry.weight, 0);
-	const nearCurves = byEasing.filter((entry) => entry.value.every((n, i) => Math.abs(n - curve[i]) <= 0.15)).reduce((sum, entry) => sum + entry.weight, 0);
-	const consistent = near / totalDuration >= 0.6 && (!totalEasing || nearCurves / totalEasing >= 0.6);
+	const played = onlyAppears ? undefined : chosen.curve;
+	const top = byEasing[0];
+	const curve = played ?? top?.value ?? chosen.curve ?? KEYWORDS.ease;
+	const listed = byEasing.find((entry) => writeCurve(entry.value) === writeCurve(curve));
+	const nearCurves = weightOf(byEasing.filter((entry) => sameCurve(entry.value, curve)));
+	// Seen playing, the curve is not in question; else two curves are a doubt only when the other is as common.
+	const otherCurves = played ? 0 : Math.max(0, ...byEasing.filter((entry) => !sameCurve(entry.value, curve)).map((entry) => entry.weight));
+	const curvesAgree = !otherCurves || otherCurves / nearCurves < RIVAL;
+	const consistent = !rival && curvesAgree;
 	// `ease` is what a browser reports when a site never set an easing.
-	const browserDefault = !easing || writeCurve(curve) === writeCurve(KEYWORDS.ease);
+	const browserDefault = writeCurve(curve) === writeCurve(KEYWORDS.ease);
+	const anyPlayedCurve = paces.some((pace) => pace.tier === TIERS.hover && pace.curve);
 
-	let confidence = (duration.confidence + (easing?.confidence ?? 0.4)) / 2;
-	if (Math.max(duration.pages, easing?.pages ?? 0) >= 3) confidence += 0.1;
-	if (duration.declared || easing?.declared) confidence += 0.1;
-	if (browserDefault) confidence -= 0.15;
+	const sameMs = paces.filter((pace) => pace.ms === ms && pace.tier < TIERS.entrance);
+	const declared = chosen.declared || sameMs.some((pace) => pace.declared) || Boolean(listed?.declared);
+	const curveConfidence = played ? chosen.confidence : (listed?.confidence ?? 0.4);
+	let confidence = (chosen.confidence + curveConfidence) / 2;
+	if (Math.max(chosen.pages, ...sameMs.map((pace) => pace.pages), listed?.pages ?? 0) >= 3) confidence += 0.1;
+	if (declared) confidence += 0.1;
+	if (onHover) confidence += 0.15;
+	if (browserDefault && !anyPlayedCurve) confidence -= 0.15;
 	if (!consistent) confidence *= 0.7;
+	// An entrance says how things appear, not how the interface answers: a guess at best.
+	if (onlyAppears) confidence = Math.min(confidence, 0.4);
 
-	const ms = Math.round(duration.value);
+	const entrance = appears ? { duration: `${appears.ms}ms`, easing: writeCurve(appears.curve ?? curve) } : undefined;
+
 	const words = describeCurve(curve);
-	const sentences = [
-		`Transitions on ${site} take ${ms} ms${duration.where ? ` (${duration.where.replace(/^transition \/ animation on /, 'seen on ')})` : ''}, ${browserDefault ? 'on the browser\'s default curve (ease), so the site probably never chose one' : `on ${easing?.declared ? 'a curve the site names as a variable' : 'one curve'}, ${writeCurve(curve)}, ${words}`}.`,
-		byDuration.length > 1 ? `Also seen: ${byDuration.slice(1, 4).map((entry) => `${Math.round(entry.value)} ms`).join(', ')}.` : '',
-		consistent ? 'Every transition here uses that duration and curve.' : 'The site is not consistent here, so the nearest presets are offered too.'
-	];
+	const curveText = browserDefault
+		? "on the browser's default curve (ease), so the site probably never chose one"
+		: `on ${listed?.declared ? 'a curve the site names as a variable' : 'one curve'}, ${writeCurve(curve)}, ${words}`;
+	const also = [...new Set(pool.map((pace) => pace.ms))].filter((other) => other !== ms).sort((a, b) => a - b).slice(0, 3);
+	const appearText = appears
+		? `${appears.trigger === 'scroll' ? 'Sections fade in on scroll' : 'Things appear as a page opens'} over ${appears.ms} ms${reveal ? `; sections fade in on scroll over ${reveal.ms} ms` : ''}.`
+		: '';
+	const stated = sameMs.some((pace) => pace.stated);
+	const sentences = onlyAppears
+		? [
+				`Nothing on ${site} was seen answering the pointer; the only motion found is how things appear, over ${ms} ms, ${curveText}.`,
+				'That is slow for a button or a link, so this is a guess to confirm.'
+			]
+		: [
+				onHover
+					? `Hovering ${hoveredWords(chosen.hovered)} on ${site} ${changeOf(chosen.what)} in ${ms} ms, ${curveText}.`
+					: `Transitions on ${site} take ${ms} ms${chosen.what ? ` (seen on ${chosen.what})` : ''}, ${curveText}.`,
+				stated ? 'The guidelines state the same duration.' : '',
+				appearText,
+				also.length ? `Also seen: ${listMs(also)}.` : '',
+				rival
+					? `The site has a second rhythm of ${rival.middle.ms} ms that is as common, so both are offered.`
+					: !curvesAgree
+						? 'The site uses a second curve as often, so the nearest presets are offered too.'
+						: also.length
+							? 'These lie close enough to be one scale.'
+							: onHover
+								? ''
+								: 'Every transition here uses that duration and curve.'
+			];
 	const value: Motion = {
 		id: 'captured',
 		title: `${ms} ms, ${words}`,
-		note: `Measured: ${ms} ms, ${words}.`,
+		note: `Measured: ${ms} ms, ${words}.${entrance && !onlyAppears ? ` Entrances take ${appears!.ms} ms.` : ''}`,
 		duration: `${ms}ms`,
-		easing: writeCurve(curve)
+		easing: writeCurve(curve),
+		...(entrance ? { entrance } : {})
 	};
 
 	const alternatives: NonNullable<Reading<'motion'>['alternatives']> = [];
 	if (!consistent || confidence < CONFIDENT) {
-		const second = byDuration.find((entry) => apart(entry.value, duration.value) > AGREE);
-		if (second)
+		// The other duration is another rhythm of the interface itself, never how things appear.
+		if (rival) {
+			const other = rival.middle.ms;
 			alternatives.push({
-				title: `${Math.round(second.value)} ms`,
-				reason: `The other duration the site uses, ${Math.round(second.value)} ms, on the same curve.`,
-				value: { ...value, title: `${Math.round(second.value)} ms`, note: `Measured: ${Math.round(second.value)} ms, ${words}.`, duration: `${Math.round(second.value)}ms` },
+				title: `${other} ms`,
+				reason: `The other duration the site uses, ${other} ms, on the same curve.`,
+				value: { ...value, title: `${other} ms`, note: `Measured: ${other} ms, ${words}.${entrance ? ` Entrances take ${appears!.ms} ms.` : ''}`, duration: `${other}ms` },
 				real: true
 			});
+		}
 		const nearest = [...MOTIONS].sort((a, b) => motionDistance({ ms, curve }, a) - motionDistance({ ms, curve }, b));
 		for (const preset of nearest) {
 			if (alternatives.length >= 2) break;
@@ -744,7 +911,7 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 		value,
 		title: value.title,
 		reason: sentences.filter(Boolean).join(' '),
-		origin: originOf(sources, confidence, `${ms} ms, ${writeCurve(curve)} on ${site}`),
+		origin: originOf(sources, confidence, `${ms} ms, ${writeCurve(curve)} on ${site}${onHover ? ', seen on hover' : onlyAppears ? ', an entrance only' : ''}`),
 		...(alternatives.length ? { alternatives } : {})
 	};
 }

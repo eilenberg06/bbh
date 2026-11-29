@@ -59,6 +59,7 @@
 	async function readAgain() {
 		if (await studio.act('adopt_brand', { redo: [step] })) studio.notice = `Read the ${name} again from your material.`;
 	}
+	const badge = $derived(badgeShown(from, [], draft.path === 'existing'));
 	const uid = $props.id();
 </script>
 
@@ -82,10 +83,13 @@
 		{/if}
 
 		<header class="grid gap-3 px-5 pt-5 pb-5 sm:px-6">
-			<p class="flex flex-wrap items-center gap-2">
-				<span class="eyebrow text-muted-foreground">{compact ? 'Decided so far' : 'Decided'}</span>
-				{#if badgeShown(from, [], draft.path === 'existing')}<Provenance provenance={from} />{/if}
-			</p>
+			<!-- Alone on the panel, its heading already says "Decided"; beside new options the card says which one it is. -->
+			{#if compact || badge}
+				<p class="flex flex-wrap items-center gap-2">
+					{#if compact}<span class="eyebrow text-muted-foreground">Decided so far</span>{/if}
+					{#if badge}<Provenance provenance={from} />{/if}
+				</p>
+			{/if}
 			<h3 id="{uid}-title" class="heading text-2xl/[1.15] text-balance">{reason?.title ?? describe(draft, step)}</h3>
 			{#if reason?.reason}<p class="max-w-[68ch] text-[15px]/6 text-pretty text-muted-foreground">{reason.reason}</p>{/if}
 			{#if compact && reason?.title}<p class="text-sm">{describe(draft, step)}</p>{/if}

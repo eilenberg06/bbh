@@ -1,7 +1,9 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Pencil from '@lucide/svelte/icons/pencil';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import ValuesTable from '#lib/components/brand/ValuesTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
@@ -9,10 +11,12 @@
 	import ValuesEditor from './foundation/ValuesEditor.svelte';
 	import { strategyProgress, valueFindings, valuesBlocked } from './foundation/foundation.ts';
 	import { keyOf, open } from './foundation/held.svelte.ts';
+	import { writeValues } from './foundation/suggest.ts';
 
 	/**
 	 * The studio's Values panel. Candidates on the table (proposed, or read from the material) are
 	 * a table to pick five or six from, edit and add to; approving records them with `set_values`.
+	 * With nothing on the table and a model on the server, "Write candidates" has them written.
 	 * Decided values are shown as the brand's table, with where they came from and "change".
 	 */
 	let { studio }: { studio: Studio } = $props();
@@ -30,12 +34,26 @@
 		else delete open[changingKey];
 	};
 	let approvedNow = $state(false);
+
+	let writing = $state(false);
+	let writeProblem = $state<string | null>(null);
+	async function writeCandidates() {
+		if (writing) return;
+		writing = true;
+		writeProblem = null;
+		try {
+			await writeValues(studio);
+		} catch (e) {
+			writeProblem = e instanceof Error ? e.message : String(e);
+		} finally {
+			writing = false;
+		}
+	}
 	const fresh = $derived(!!draft && strategyProgress(draft.strategy).open.length > 0 && draft.path !== 'existing');
 </script>
 
 <div class="grid min-w-0 grid-cols-1 gap-6">
 	<header class="grid gap-1">
-		<p class="eyebrow text-muted-foreground">Values</p>
 		<h2 class="heading text-2xl sm:text-3xl">What the brand stands for</h2>
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			Five or six values, each with what it means here and three to five keywords. Typeface, colour, shape and voice are
@@ -72,10 +90,9 @@
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div class="grid gap-0.5">
 						<h3 id="values-decided" class="heading text-lg">The brand's {decided.length} values</h3>
-						<p class="text-sm text-muted-foreground" role="status">
-							{#if approvedNow}Approved. The later steps are chosen from these keywords.
-							{:else if origin}Read from the material.
-							{:else}Approved.{/if}
+						<!-- Read from the material: the card above says so, and from where. -->
+						<p class="text-sm text-muted-foreground empty:hidden" role="status">
+							{#if approvedNow}Approved. The later steps are chosen from these keywords.{:else if !origin}Approved.{/if}
 						</p>
 					</div>
 					<Button variant="outline" onclick={() => (setChanging(true), (approvedNow = false))}><Pencil />Change</Button>
@@ -114,23 +131,22 @@
 					<h3 class="heading text-lg">No candidates yet</h3>
 					<p class="max-w-2xl text-sm text-muted-foreground">
 						{#if studio.state.agent}
-							Ask the studio's agent to put eight to ten candidates on the table from the strategy, or write the values
-							yourself below.
+							Have eight to ten candidates written from the strategy and pick from them, or write the values yourself
+							below.
 						{:else}
 							Write the values yourself below: a name, what it means for this brand in a sentence, and three to five
 							keywords that a typeface or a colour could be. An agent connected over MCP can also propose candidates.
 						{/if}
 					</p>
 					{#if studio.state.agent}
-						<div>
-							<Button
-								variant="outline"
-								disabled={studio.isBusy('chat')}
-								onclick={() => studio.send('Please propose eight to ten candidate values from the strategy.')}
-							>
-								Ask the agent for candidates
+						<div class="flex flex-wrap items-center gap-3">
+							<Button variant="outline" disabled={writing} onclick={writeCandidates}>
+								{#if writing}<LoaderCircle class="animate-spin motion-reduce:animate-none" />Writing candidates…{:else}<Sparkles />Write candidates{/if}
 							</Button>
 						</div>
+						{#if writeProblem}
+							<p class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{writeProblem}</p>
+						{/if}
 					{/if}
 				</section>
 			{/if}

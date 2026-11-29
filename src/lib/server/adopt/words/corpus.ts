@@ -80,7 +80,7 @@ export function quoted(text: string, quote: string): boolean {
 }
 
 /** A block of material must not be able to close its own tag and speak as the prompt. */
-const fenced = (text: string) => text.replace(/<(\/?)(source)/gi, '‹$1$2');
+export const fenced = (text: string) => text.replace(/<(\/?)(source)/gi, '‹$1$2');
 
 const clean = (text: string | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 

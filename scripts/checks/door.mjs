@@ -7,7 +7,7 @@
 import { get, getRetrying, names, SCRIPT_ACCEPT } from './lib.mjs';
 
 /** Brand routes that must not exist without a prefix (any brand route would do; these are the ones people type). */
-export const UNPREFIXED = ['/studio', '/studio/api/state', '/kit', '/kit/colors', '/brand', '/brand/export/brand.json', '/llms.txt', '/start', '/capture', '/team', '/sources/x/y.png'];
+export const UNPREFIXED = ['/studio', '/guide', '/studio/api/state', '/kit', '/kit/colors', '/brand', '/brand/export/brand.json', '/llms.txt', '/start', '/capture', '/team', '/sources/x/y.png'];
 
 /** The voice page's endpoints, each with a request that would spend nothing even if it got through. */
 const VOICE_API = [

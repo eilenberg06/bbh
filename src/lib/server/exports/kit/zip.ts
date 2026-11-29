@@ -120,7 +120,9 @@ export async function collect(context: ExportContext): Promise<{ packed: Packed[
 		} catch (e) {
 			// Busy is not a reason to leave a file out of a zip that is then kept: the whole zip waits.
 			if (e instanceof RenderBusy) throw e;
-			const why = e instanceof NotAvailable ? e.message : `it could not be made (${e instanceof Error ? e.message : String(e)})`;
+			// The error's own words can name a folder of the server; they go to the log, not into the zip.
+			if (!(e instanceof NotAvailable)) console.error(`[kit zip] ${entry.file} could not be made:`, e);
+			const why = e instanceof NotAvailable ? e.message : 'it could not be made on this server';
 			left.push({ file: entry.file, title: entry.title, why });
 			continue;
 		}

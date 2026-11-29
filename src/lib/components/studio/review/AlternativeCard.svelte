@@ -8,7 +8,8 @@
 	/**
 	 * One way out of a finding as a card: its letter, title, what it does, and the colours it would
 	 * bring. A card with an action applies on click; one without is advice and says so, since
-	 * there is nothing the studio can run for it.
+	 * there is nothing the studio can run for it. The card under the pointer or the keyboard, and
+	 * the one being applied, stand out with a bold edge in the brand colour, not a hairline.
 	 */
 	let {
 		alternative,
@@ -69,7 +70,10 @@
 {#if alternative.action}
 	<button
 		type="button"
-		class="group flex h-full w-full flex-col rounded-lg border border-border bg-card p-3 text-start text-card-foreground shadow-xs transition-colors outline-none hover:border-primary hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+		class={cn(
+			'group flex h-full w-full flex-col rounded-lg border-2 border-border bg-card p-3 text-start text-card-foreground shadow-xs transition-colors outline-none hover:border-primary hover:ring-[3px] hover:ring-primary/25 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+			pending && 'border-primary ring-[3px] ring-primary/25 disabled:opacity-100'
+		)}
 		disabled={disabled || pending}
 		aria-busy={pending}
 		onclick={onapply}
@@ -77,7 +81,7 @@
 		{@render body()}
 	</button>
 {:else}
-	<div class="flex h-full flex-col rounded-lg border border-dashed border-border p-3">
+	<div class="flex h-full flex-col rounded-lg border-2 border-dashed border-border p-3">
 		{@render body()}
 	</div>
 {/if}

@@ -92,7 +92,14 @@ export async function renderGuidelines(): Promise<Uint8Array> {
 		const scale = `scale=${PRINT_SCALE}`;
 		await load(page, address(scale));
 		const first = new Uint8Array(await print(page));
-		const pages = await chapterPages(first);
+		// The page numbers are an extra: where the print cannot be read back, it goes out without them.
+		let pages: (number | null)[];
+		try {
+			pages = await chapterPages(first);
+		} catch (e) {
+			console.error('[kit pdf] the page numbers of the contents could not be read:', e);
+			return first;
+		}
 		if (pages.every((n) => n === null)) return first;
 		// The contents are one page either way, so the numbers found hold for the second print.
 		await load(page, address(`${scale}&pages=${encodeURIComponent(pagesParam(pages))}`));

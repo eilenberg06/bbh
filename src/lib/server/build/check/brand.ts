@@ -26,6 +26,8 @@ export type Reference = {
 	duration: number;
 	durationCss: string;
 	easing: string;
+	/** The brand's own speed and curve for what appears on load or on scroll, where it has one. */
+	entrance?: { duration: number; durationCss: string; easing: string };
 	fonts: { heading: string; body: string; mono: string };
 	/** The colours of the chosen logo's SVG, so an inline copy of the logo is not reported. */
 	logoColours: string[];
@@ -157,6 +159,9 @@ export function referenceOf(draft: Draft, logoSvg?: string, look: Look = lookOf(
 		duration: millis(look.motion.duration) ?? 150,
 		durationCss: look.motion.duration,
 		easing: look.motion.easing,
+		...(look.motion.entrance
+			? { entrance: { duration: millis(look.motion.entrance.duration) ?? 0, durationCss: look.motion.entrance.duration, easing: look.motion.entrance.easing } }
+			: {}),
 		fonts: { heading: look.fonts.heading.family, body: look.fonts.body.family, mono: look.fonts.mono.family },
 		logoColours: logoSvg ? svgColours(logoSvg) : []
 	};

@@ -25,7 +25,14 @@ export interface DeclaredStyle {
   usage?: string;
   page: string;
 }
+/** A duration or a timing function the guidelines state for motion. */
+export interface DeclaredMotion {
+  durations: { ms: number; hover: boolean; page: string }[];
+  easings: { value: string; page: string }[];
+}
 export interface Declared {
+  /** Missing where the guidelines say nothing about motion. */
+  motion?: DeclaredMotion;
   colors: DeclaredColor[];
   typefaces: DeclaredTypeface[];
   scale: DeclaredStyle[];
@@ -82,6 +89,33 @@ function rulesIn(pages: RawPage[]): { text: string; page: string }[] {
       if (out.length >= 24) return out;
     }
   return out;
+}
+
+/**
+ * Motion stated in prose or a table: durations ("220 ms", "0.3s") and timing functions
+ * (cubic-bezier(...), ease-out) in a sentence that is about motion. A number elsewhere on the
+ * page ("72 hours", "96 pixels") is none of these.
+ */
+function motionIn(pages: RawPage[]): DeclaredMotion | undefined {
+  const durations: DeclaredMotion["durations"] = [];
+  const easings: DeclaredMotion["easings"] = [];
+  for (const p of pages)
+    for (const sentence of p.text.split(/(?<=[.!?])\s+|\n+/)) {
+      if (sentence.length > 300 || !/\b(transitions?|motion|animat\w+|easing|eases?|hover\w*|durations?)\b/i.test(sentence)) continue;
+      const hover = /\bhover/i.test(sentence);
+      for (const m of sentence.matchAll(/(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec|seconds?)\b/gi)) {
+        const ms = Math.round(parseFloat(m[1]) * (/^m/i.test(m[2]) ? 1 : 1000));
+        if (ms < 50 || ms > 3000 || durations.some((d) => d.ms === ms) || durations.length >= 6) continue;
+        durations.push({ ms, hover, page: p.url });
+      }
+      for (const m of sentence.matchAll(/cubic-bezier\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*,\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)|\bease-in-out\b|\bease-out\b|\bease-in\b/gi)) {
+        // Written the way a browser reports it, so it meets the same curve measured on the site.
+        const value = m[0].toLowerCase().replace(/\s+/g, "").replace(/,/g, ", ");
+        if (easings.some((x) => x.value === value) || easings.length >= 4) continue;
+        easings.push({ value, page: p.url });
+      }
+    }
+  return durations.length || easings.length ? { durations, easings } : undefined;
 }
 
 /**
@@ -191,7 +225,8 @@ export function parseDeclared(pages: RawPage[], known: string[] = []): Declared 
       c.role = "gradient";
       c.name = `${c.name} gradient stop`;
     }
-  return { colors, typefaces, scale, rules: rulesIn(pages), logos, by: "parser" };
+  const motion = motionIn(pages);
+  return { colors, typefaces, scale, rules: rulesIn(pages), logos, ...(motion ? { motion } : {}), by: "parser" };
 }
 
 /** "ABC Diatype Variable" -> "diatype" so declared and loaded names can be compared. */

@@ -1,6 +1,7 @@
 import { parse } from 'culori';
 import { TOKENS, type Draft, type FontFace, type OptionStep, type Token, type Tokens } from '#lib/brand.ts';
 import { headingWeight, type Look } from '#lib/theme.ts';
+import { typeScale } from '#lib/components/kit/typography/scale.ts';
 import { brandUrl } from '#lib/server/links.ts';
 import { publicReason } from '#lib/exports.ts';
 import type { ExportContext } from '../index.ts';
@@ -67,6 +68,8 @@ export type TextStyle = {
 	name: string;
 	role: FontRole;
 	size: number;
+	/** The size on a phone, where a heading shrinks with the screen. */
+	minSize?: number;
 	/** A multiple of the size. */
 	lineHeight: number;
 	/** In px, for formats that have no `em`. */
@@ -106,7 +109,16 @@ export type BrandTokens = {
 	shadows: Shadow[];
 	/** Shadow CSS that could not be read into layers, with the size it belongs to. Empty normally. */
 	unreadShadows: string[];
-	motion: { duration: string; ms: number; easing: string; curve: Curve; exact: boolean; description: string };
+	motion: {
+		duration: string;
+		ms: number;
+		easing: string;
+		curve: Curve;
+		exact: boolean;
+		description: string;
+		/** How things appear on load or on scroll, where the brand has a speed of its own for that. */
+		entrance?: { duration: string; ms: number; easing: string; curve: Curve; exact: boolean };
+	};
 	text: TextStyle[];
 	/** What each visual step is, for a group's description, with where it came from. */
 	about: Record<'fonts' | 'colors' | 'roundness' | 'surface' | 'motion', string>;
@@ -277,12 +289,16 @@ export function brandTokens(context: ExportContext): BrandTokens {
 		letterSpacingEm: em,
 		weight
 	});
-	// The sizes and leading of shadcn/ui's type (Tailwind's steps), the same as in brand.json.
+	// Headings from the kit's type scale (its Typography page), the same as in brand.json; the text
+	// steps are the sizes and leading shadcn/ui's components are set in.
+	const scale = typeScale(look.fonts);
 	const text = [
-		style('heading-1', 'Heading 1', heading, 36, 1.2, -0.025, heading.weight),
-		style('heading-2', 'Heading 2', heading, 30, 1.25, -0.02, heading.weight),
-		style('heading-3', 'Heading 3', heading, 24, 1.3, -0.015, heading.weight),
-		style('heading-4', 'Heading 4', heading, 20, 1.4, -0.01, heading.weight),
+		...scale.steps
+			.filter((step) => /^h[1-4]$/.test(step.id))
+			.map((step) => ({
+				...style(`heading-${step.id.slice(1)}`, step.name, heading, step.px, step.lineHeight, step.tracking, headingWeight(look.fonts.heading)),
+				...(step.minPx < step.px ? { minSize: step.minPx } : {})
+			})),
 		style('body', 'Body', body, 16, 1.5, 0, weightUpTo(body.face, 400)),
 		style('small', 'Small', body, 14, 1.43, 0, weightUpTo(body.face, 400)),
 		style('button', 'Button', body, 14, 1.43, 0, weightUpTo(body.face, 500)),
@@ -320,7 +336,10 @@ export function brandTokens(context: ExportContext): BrandTokens {
 			easing: look.motion.easing,
 			curve,
 			exact,
-			description: about.motion
+			description: about.motion,
+			...(look.motion.entrance
+				? { entrance: { duration: look.motion.entrance.duration, ms: msOf(look.motion.entrance.duration), easing: look.motion.entrance.easing, ...curveOf(look.motion.entrance.easing) } }
+				: {})
 		},
 		text,
 		about

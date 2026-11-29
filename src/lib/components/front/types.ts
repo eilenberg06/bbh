@@ -12,6 +12,12 @@ export type BrandSummary = {
 	 * null while none is chosen. By address, not inline: a list of brands would otherwise carry every logo.
 	 */
 	logo: string | null;
+	/**
+	 * The file of the logo that reads on the card's tile in the front door's light and dark page
+	 * (`frameLogo` in `server/studio/frame-logo.ts`), with the brand's prefix; `null` in a mode where
+	 * no version reads (the card sets the initial). Absent while no logo is chosen.
+	 */
+	logos?: Record<'light' | 'dark', { address: string; tile?: string } | null>;
 	passed: number;
 	total: number;
 	/** The first gate that is not passed, by its title, or null when all are. */

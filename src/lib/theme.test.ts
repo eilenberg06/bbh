@@ -100,3 +100,14 @@ describe('the button radius', () => {
 		expect(sharedVars(pills)['--radius']).toBe(DEFAULT_LOOK.roundness.radius);
 	});
 });
+
+describe('the entrance', () => {
+	it('is a speed and curve of its own only for a brand that has them', () => {
+		const plain = sharedVars(DEFAULT_LOOK);
+		expect(plain['--duration-entrance']).toBeUndefined();
+		expect(plain['--easing-entrance']).toBeUndefined();
+		const lively: Look = { ...DEFAULT_LOOK, motion: { ...DEFAULT_LOOK.motion, entrance: { duration: '600ms', easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' } } };
+		expect(sharedVars(lively)).toMatchObject({ '--duration-entrance': '600ms', '--easing-entrance': 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+		expect(sharedVars(lively)['--duration']).toBe(DEFAULT_LOOK.motion.duration);
+	});
+});

@@ -71,7 +71,7 @@
 				<span class="eyebrow inline-flex size-6 items-center justify-center rounded-full bg-foreground text-xs tracking-normal text-background" aria-hidden="true">
 					{option.label}
 				</span>
-				<span class="eyebrow text-muted-foreground">Option {option.label}</span>
+				<span class="sr-only">Option {option.label}</span>
 				{#if badge}<Provenance provenance={from} />{/if}
 			</p>
 			<h3 id="{uid}-title" class="heading text-2xl/[1.15] text-balance">{option.title}</h3>

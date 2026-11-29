@@ -193,6 +193,8 @@ ${corpus}`,
       : fallback.scale,
     rules: out.rules.map((r) => ({ text: r, page: pages[0]?.url || "" })),
     logos: fallback.logos,
+    // Motion is not asked of the model; what the parser read stands.
+    ...(fallback.motion ? { motion: fallback.motion } : {}),
     by: "claude",
   };
 }

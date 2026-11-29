@@ -3,7 +3,7 @@ import { colourSheet, type Formats } from '#lib/components/kit/colors/sheet.ts';
 import { clearSpace, minimum, type Measure } from '#lib/components/kit/logos/geometry.ts';
 import { ANIMATED, KNOWN, versionsOf } from '#lib/components/kit/logos/versions.ts';
 import { briefText, imagePrompt, mediaOf, photoBrief } from '#lib/components/kit/media/media.ts';
-import { REDUCED_CSS, snippetsOf } from '#lib/components/kit/media/motion.ts';
+import { ENTRANCE_NOTE, REDUCED_CSS, snippetsOf } from '#lib/components/kit/media/motion.ts';
 import { longDate } from '#lib/components/kit/shell/nav.ts';
 import { ROLE_NAMES, facesOf, loadsFrom, stackOf, weightName } from '#lib/components/kit/typography/faces.ts';
 import { typeRules } from '#lib/components/kit/typography/rules.ts';
@@ -367,6 +367,7 @@ function motion(add: Add, draft: Draft, chosen: ReturnType<typeof lookOf>['motio
 		'',
 		`- Duration: \`${chosen.duration}\``,
 		`- Easing: \`${chosen.easing}\``,
+		...(chosen.entrance ? [`- Entrances: \`${chosen.entrance.duration}\` \`${chosen.entrance.easing}\`. ${ENTRANCE_NOTE}`] : []),
 		'',
 		'Use the one duration for everything small: a colour, a button, a switch, a menu. Something large or far (a sheet, a page) may take up to twice as long, on the same curve. Leaving is as quick as arriving, or quicker. Nothing waits for an animation to finish.'
 	);

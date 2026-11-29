@@ -10,7 +10,9 @@ vi.mock('$app/env/private', () => ({ GEMINI_API_KEY: undefined, ANTHROPIC_API_KE
 const { parseDeclared } = await import('./analyze/declared.ts');
 const { pickSitePages } = await import('./run.ts');
 const { fontInfo, familyStem } = await import('./fontinfo.ts');
-const { unifyFamilies, familyEntries, textStyleEntries, motionEntries, colorEntries, aggregateColors, cardEntry } = await import('./analyze/observed.ts');
+const { unifyFamilies, familyEntries, textStyleEntries, motionEntries, motionFacts, colorEntries, aggregateColors, cardEntry } = await import('./analyze/observed.ts');
+const { mergeMotion } = await import('./analyze/merge.ts');
+const { cleanPlayed } = await import('./crawl/crawl.ts');
 
 /** A page as extract.js returns it, with only what a test sets. */
 function raw(over: Partial<RawPage>): RawPage {
@@ -245,6 +247,112 @@ describe('motion', () => {
 		const { durations } = motionEntries([page]);
 		expect(durations.map((d) => `${d.value.value} ${d.role}`)).toEqual(['150ms micro', '300ms standard', '700ms entrance']);
 		expect(durations[2].value.name).toBe('entrance animations');
+	});
+
+	/** One thing the motion watcher saw start. */
+	const seen = (over: Partial<NonNullable<RawPage['played']>[number]>) => ({ type: 'transition' as const, name: 'background-color', duration: 220, delay: 0, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', iterations: 1, element: 'button' as const, phase: 'hover' as const, target: 1, ...over });
+
+	it('reads a page captured before the motion watcher exactly as it was read then', () => {
+		const old = raw({
+			durations: { 150: { count: 97, props: { color: 97 } }, 300: { count: 71, props: { transform: 71 } }, 700: { count: 5, props: { animation: 5 } } },
+			easings: { 'cubic-bezier(0.4, 0, 0.2, 1)': 120, linear: 4 },
+			animations: [{ name: 'fade', duration: 700, easing: 'ease-out', iterations: 1 }, { name: 'spin', duration: 900, easing: 'linear', iterations: Infinity }]
+		});
+		// The same page as a capture stores it now when nothing moved: the new fields there, and empty.
+		const still = { ...old, played: [], declaredAnimations: [], reveals: {}, libraries: [], reducedMotion: false };
+		const strip = (m: ReturnType<typeof motionEntries>) => JSON.parse(JSON.stringify(m, (k, v) => (k === 'id' ? undefined : v)));
+		const before = strip(motionEntries([old]));
+		expect(strip(motionEntries([still]))).toEqual(before);
+		expect(before.durations).toEqual([
+			{ value: { value: '150ms', ms: 150, name: 'color' }, role: 'micro', source: 'observed', confidence: 0.9, evidence: [{ page: 'https://example.com/', where: 'transition on color', count: 97 }] },
+			{ value: { value: '300ms', ms: 300, name: 'transform' }, role: 'standard', source: 'observed', confidence: 0.9, evidence: [{ page: 'https://example.com/', where: 'transition on transform', count: 71 }] },
+			{ value: { value: '700ms', ms: 700, name: 'entrance animations' }, role: 'entrance', source: 'observed', confidence: 0.5, evidence: [{ page: 'https://example.com/', where: 'entrance animation on 6 elements', count: 6 }] }
+		]);
+		expect(before.easings.map((e: { value: { value: string } }) => e.value.value)).toEqual(['cubic-bezier(0.4, 0, 0.2, 1)', 'ease-out']);
+		expect(motionFacts([old])).toEqual({ libraries: [], reducedMotion: false });
+	});
+
+	it('gives a transition seen on a hover the role "hover", and three times the weight of a declaration', () => {
+		const page = raw({
+			// 300 ms is declared on six cards, 220 ms on two buttons only: by declarations 300 ms leads.
+			durations: { 300: { count: 6, props: { 'box-shadow': 6 } }, 220: { count: 2, props: { 'background-color': 2 } } },
+			easings: { 'cubic-bezier(0.2, 0.7, 0.2, 1)': 8 },
+			// Two properties of one button are one button; the same button hovered twice is still one.
+			played: [seen({ target: 1 }), seen({ target: 1, name: 'transform' }), seen({ target: 1 }), seen({ target: 2 }), seen({ target: 3, element: 'link' })]
+		});
+		const { durations } = motionEntries([page]);
+		expect(durations.map((d) => `${d.value.value} ${d.role}`)).toEqual(['220ms hover', '300ms standard']);
+		expect(durations[0].value).toEqual({ value: '220ms', ms: 220, name: 'background color', trigger: 'hover', plays: 3, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+		expect(durations[0].evidence.map((e) => e.where)).toEqual(['seen on hovering 2 buttons and 1 link', 'transition on background color']);
+		expect(durations[1].value).toEqual({ value: '300ms', ms: 300, name: 'box shadow' });
+		// One play is not enough against six declarations: 2 + 3 against 6 keeps the declared order.
+		const once = motionEntries([{ ...page, played: [seen({ target: 1 })] }]).durations;
+		expect(once.map((d) => `${d.value.value} ${d.role}`)).toEqual(['300ms standard', '220ms hover']);
+		expect(once[1].evidence[0].where).toBe('seen on hovering 1 button');
+	});
+
+	it('tells what plays on scroll (a reveal) from what plays as the page loads (an entrance)', () => {
+		const page = raw({
+			// The revealed section still declares its 500 ms on opacity and transform; that is the reveal, not an interaction.
+			durations: { 150: { count: 3, props: { color: 3 } }, 500: { count: 2, props: { opacity: 1, transform: 1 } } },
+			easings: {},
+			animations: [{ name: 'rise', duration: 600, easing: 'ease-out', iterations: 1 }],
+			declaredAnimations: [
+				{ name: 'rise', duration: 600, delay: 0, easing: 'ease-out', iterations: 1, count: 1 },
+				{ name: 'spin', duration: 800, delay: 0, easing: 'linear', iterations: -1, count: 4 }
+			],
+			played: [
+				seen({ type: 'animation', name: 'rise', duration: 600, easing: 'ease-out', phase: 'load', element: 'section', target: 1 }),
+				seen({ name: 'opacity', duration: 500, phase: 'scroll', element: 'section', target: 2 }),
+				seen({ name: 'transform', duration: 500, phase: 'scroll', element: 'section', target: 2 }),
+				// A header that changes colour as the page scrolls is not something appearing.
+				seen({ name: 'background-color', duration: 150, phase: 'scroll', element: 'section', target: 3 })
+			]
+		});
+		const { durations } = motionEntries([page]);
+		expect(durations.map((d) => `${d.value.value} ${d.role} ${d.value.trigger ?? '-'} ${d.value.plays ?? '-'}`)).toEqual(['150ms micro - -', '600ms entrance load 1', '500ms reveal scroll 1']);
+		expect(durations[1].evidence[0].where).toBe('entrance animation on 1 element');
+		expect(durations[2].value.name).toBe('scroll reveal');
+		expect(durations[2].evidence[0].where).toBe('entrance on scroll, seen on 1 section');
+	});
+
+	it('takes elements still waiting at opacity 0 for a reveal only as a weak guess', () => {
+		const waiting = motionEntries([raw({ reveals: { 200: { count: 9, easings: {} }, 600: { count: 4, easings: { 'ease-out': 4 } } } })]).durations;
+		// 200 ms is how a hover overlay waits; 600 ms on four elements may be a reveal the scroll did not reach.
+		expect(waiting.map((d) => `${d.value.value} ${d.role} ${d.confidence}`)).toEqual(['600ms reveal 0.3']);
+		expect(waiting[0].value.trigger).toBeUndefined();
+		expect(motionEntries([raw({ reveals: { 600: { count: 1, easings: {} } } })]).durations).toEqual([]);
+	});
+
+	it('names the animation libraries and the reduced-motion rule a site has', () => {
+		expect(motionFacts([raw({ libraries: ['swiper', 'gsap'] }), raw({ libraries: ['gsap', 'not-a-library'], reducedMotion: true })])).toEqual({ libraries: ['gsap', 'swiper'], reducedMotion: true });
+		// A stylesheet from another origin is read from the text the capture kept.
+		expect(motionFacts([raw({})], ['@media (prefers-reduced-motion: reduce) { * { animation: none } }'])).toEqual({ libraries: [], reducedMotion: true });
+	});
+
+	it('keeps of the watcher\'s list only entries that are what they should be', () => {
+		const good = seen({});
+		const cleaned = cleanPlayed([good, { ...good, name: '<script>alert(1)</script>' }, { ...good, element: 'h1.secret-headline' }, { ...good, phase: 'click' }, { ...good, duration: 'long' }, { ...good, easing: 'x'.repeat(200) }, null, 'text', ...Array.from({ length: 500 }, () => good)]);
+		expect(cleaned).toHaveLength(395);
+		expect(cleaned[1].name).toBe('');
+		expect(cleaned[2].easing).toBe('');
+		expect(cleanPlayed({ length: 3 })).toEqual([]);
+	});
+
+	it('reads motion a guideline states, and joins it with what the site does', () => {
+		const guide = raw({ kind: 'guideline', url: 'http://fixture/brand.html', text: 'Motion\nButtons and links answer a hover with a 220 ms transition on cubic-bezier(0.2, 0.7, 0.2, 1). Nothing bounces.\nLogo\nMinimum width 96 pixels. Dough rests for 72 hours, never 3 s less.\nPage sections animate in over 0.6s with ease-out.' });
+		const declared = parseDeclared([guide]);
+		expect(declared.motion).toEqual({
+			durations: [{ ms: 220, hover: true, page: 'http://fixture/brand.html' }, { ms: 600, hover: false, page: 'http://fixture/brand.html' }],
+			easings: [{ value: 'cubic-bezier(0.2, 0.7, 0.2, 1)', page: 'http://fixture/brand.html' }, { value: 'ease-out', page: 'http://fixture/brand.html' }]
+		});
+		expect(parseDeclared([raw({ kind: 'guideline', text: 'Colours\nCrust rust\n#B4472B' })]).motion).toBeUndefined();
+		const observed = motionEntries([raw({ durations: { 220: { count: 2, props: { 'background-color': 2 } } }, easings: { 'cubic-bezier(0.2, 0.7, 0.2, 1)': 2 }, played: [seen({})] })]);
+		const merged = mergeMotion(observed, declared);
+		expect(merged.durations.map((d) => `${d.value.value} ${d.role} ${d.source}`)).toEqual(['220ms hover both', '600ms expressive declared']);
+		expect(merged.durations[0].evidence[0].where).toBe('guidelines · motion · 220 ms on hover');
+		expect(merged.easings.map((e) => `${e.value.value} ${e.source}`)).toEqual(['cubic-bezier(0.2, 0.7, 0.2, 1) both', 'ease-out declared']);
+		expect(mergeMotion(observed, null)).toBe(observed);
 	});
 });
 

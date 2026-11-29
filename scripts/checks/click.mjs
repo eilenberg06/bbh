@@ -86,7 +86,7 @@ function studioActions({ model }) {
 		chat: async (page) => {
 			// On a wide screen the conversation may already be open beside the panel.
 			const box = page.getByPlaceholder(/Write to the assistant|Speak, or write here/).first();
-			if (!(await box.isVisible())) await page.getByRole('button', { name: 'Conversation' }).first().click();
+			if (!(await box.isVisible())) await page.getByRole('button', { name: 'Talk it through' }).first().click();
 			await box.waitFor({ timeout: 15_000 });
 			if (!model) return 'opened the conversation (no model, nothing sent)';
 			await box.fill('Say hello in five words.');

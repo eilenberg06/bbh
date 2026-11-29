@@ -85,11 +85,10 @@
 					{/each}
 				</ul>
 			{/if}
-			<div class="flex flex-wrap items-center gap-3">
+			<div>
 				<Button variant="outline" onclick={() => studio.go('review')}>
 					{open ? `Review ${open} open point${open === 1 ? '' : 's'}` : 'Review the brand'}<ArrowRight />
 				</Button>
-				<span class="text-xs text-muted-foreground">{studio.state.completeness}% complete</span>
 			</div>
 		</div>
 	{/if}

@@ -118,10 +118,57 @@
   const occluderAncestorArea = new Map(); // el -> area to subtract
   const bgEls = [];
 
+  // ---------- motion that the visible elements alone would not show ----------
+  const msOf = (d) => (d.endsWith("ms") ? parseFloat(d) : parseFloat(d) * 1000) || 0;
+  const listOf = (s) => (s || "").split(/,(?![^(]*\))/).map((x) => x.trim());
+  // Declared CSS animations, grouped: an entrance that ended before this script ran is no longer
+  // among document.getAnimations(), but its element still names it.
+  const declaredAnims = new Map();
+  const usedKeyframes = new Set();
+  const noteAnimation = (cs) => {
+    const names = cs.animationName;
+    if (!names || names === "none") return;
+    const ds = listOf(cs.animationDuration), es = listOf(cs.animationTimingFunction), dl = listOf(cs.animationDelay), it = listOf(cs.animationIterationCount);
+    listOf(names).forEach((n, idx) => {
+      if (!n || n === "none") return;
+      usedKeyframes.add(n);
+      const duration = Math.round(msOf(ds[idx % ds.length] || "0s"));
+      if (!duration) return;
+      const iter = it[idx % it.length] || "1";
+      const a = { name: n.slice(0, 64), duration, delay: Math.round(msOf(dl[idx % dl.length] || "0s")), easing: (es[idx % es.length] || "").slice(0, 80), iterations: iter === "infinite" ? -1 : parseFloat(iter) || 1, count: 0 };
+      const k = [a.name, a.duration, a.delay, a.easing, a.iterations].join("|");
+      if (!declaredAnims.has(k) && declaredAnims.size >= 60) return;
+      const e = declaredAnims.get(k) || a;
+      e.count++;
+      declaredAnims.set(k, e);
+    });
+  };
+  // Waiting at opacity 0 with a transition on opacity or movement: something that fades or slides in.
+  const reveals = {};
+  const noteReveal = (cs) => {
+    if (cs.display === "none" || cs.visibility !== "visible" || parseFloat(cs.opacity) !== 0) return;
+    if (!cs.transitionDuration || cs.transitionDuration === "0s") return;
+    const ds = listOf(cs.transitionDuration), es = listOf(cs.transitionTimingFunction), props = listOf(cs.transitionProperty);
+    for (let idx = 0; idx < props.length; idx++) {
+      if (!/^(opacity|transform|translate|scale|all)$/.test(props[idx])) continue;
+      const ms = Math.round(msOf(ds[idx % ds.length] || "0s"));
+      if (!ms) continue;
+      const e = reveals[ms] || (reveals[ms] = { count: 0, easings: {} });
+      e.count++;
+      const ease = (es[idx % es.length] || "").slice(0, 80);
+      if (ease) e.easings[ease] = (e.easings[ease] || 0) + 1;
+      return;
+    }
+  };
+
   for (const el of all) {
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
-    if (!visible(el)) continue;
     const cs = getComputedStyle(el);
+    noteAnimation(cs);
+    if (!visible(el)) {
+      noteReveal(cs);
+      continue;
+    }
     const r = rectOf(el);
     if (r.area < 1) continue;
     info.set(el, { cs, r });
@@ -207,6 +254,11 @@
     let text = "";
     for (const n of el.childNodes) if (n.nodeType === 3) text += n.textContent;
     text = text.replace(/\s+/g, " ").trim();
+    // A sentence with words in links or emphasis ("U1, U2, and U3") is whole only with them:
+    // the element's own text nodes alone would read ", , and ".
+    let whole = text;
+    if (el.children.length && [...el.children].every((c) => /^(a|span|strong|em|b|i|u|small|mark|br)$/i.test(c.tagName)))
+      whole = (el.innerText || "").replace(/\s+/g, " ").trim() || text;
     if (text.length > 1 && r.area > 0) {
       const fs = px(cs.fontSize);
       const col = parseRGBA(cs.color);
@@ -233,7 +285,8 @@
       st.chars += text.length;
       st.count += 1;
       st.top = Math.min(st.top, r.y);
-      if (st.samples.length < 4 && !st.samples.includes(text)) st.samples.push(text.slice(0, 160));
+      const sample = kind === "body" ? whole : text;
+      if (st.samples.length < 4 && !st.samples.includes(sample.slice(0, 160))) st.samples.push(sample.slice(0, 160));
 
       if (kind === "button" && text.length < 40) copy.buttons.push(text);
       else if ((kind.startsWith("h") || fs >= 26) && text.length >= 3 && text.length <= 160) {
@@ -242,7 +295,7 @@
         const full = (block.innerText || text).replace(/\s+/g, " ").trim();
         copy.headlines.push({ text: full.length <= 160 ? full : text, size: fs, y: r.y });
       }
-      else if (kind === "body" && text.length >= 40) copy.body.push(text.slice(0, 500));
+      else if (kind === "body" && whole.length >= 40) copy.body.push(whole.slice(0, 500));
     }
 
     // borders
@@ -284,6 +337,7 @@
       const ds = cs.transitionDuration.split(",").map((s) => s.trim());
       const es = cs.transitionTimingFunction.split(/,(?![^(]*\))/).map((s) => s.trim());
       const props = cs.transitionProperty.split(",").map((s) => s.trim());
+      const dls = listOf(cs.transitionDelay);
       ds.forEach((d, idx) => {
         const ms = d.endsWith("ms") ? parseFloat(d) : parseFloat(d) * 1000;
         if (!ms) return;
@@ -294,6 +348,12 @@
         durations[dk].props[pr] = (durations[dk].props[pr] || 0) + 1;
         const e = es[idx] || es[0];
         easings[e] = (easings[e] || 0) + 1;
+        // A delay is how a group staggers; counted beside the duration it belongs to.
+        const wait = Math.round(msOf(dls[idx % dls.length] || "0s"));
+        if (wait > 0) {
+          const delays = durations[dk].delays || (durations[dk].delays = {});
+          if (wait in delays || Object.keys(delays).length < 12) delays[wait] = (delays[wait] || 0) + 1;
+        }
       });
     }
 
@@ -393,6 +453,8 @@
   const varNames = new Set();
   const keyframes = [];
   const fontFaces = [];
+  let reducedMotion = false;
+  const mentionsReduced = (t) => typeof t === "string" && t.includes("prefers-reduced-motion");
   for (const sheet of Array.from(document.styleSheets)) {
     let rules;
     try {
@@ -400,8 +462,13 @@
     } catch (e) {
       continue;
     }
+    try {
+      if (mentionsReduced(sheet.media && sheet.media.mediaText)) reducedMotion = true;
+    } catch (e) {}
     const walk = (list) => {
       for (const rule of Array.from(list)) {
+        // Only whether the site answers the visitor's wish for less motion: the condition, never the rules inside.
+        if (mentionsReduced(rule.conditionText) || mentionsReduced(rule.media && rule.media.mediaText)) reducedMotion = true;
         if (rule.style) for (let k = 0; k < rule.style.length; k++) if (rule.style[k].startsWith("--")) varNames.add(rule.style[k]);
         if (rule.type === 7) keyframes.push(rule.name);
         if (rule.type === 5 && fontFaces.length < 400) fontFaces.push({ family: rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim(), src: rule.style.getPropertyValue("src"), weight: rule.style.getPropertyValue("font-weight") || "400", style: rule.style.getPropertyValue("font-style") || "normal", base: sheet.href || location.href });
@@ -410,6 +477,35 @@
     };
     walk(rules);
   }
+  // Animation libraries, from a fixed list: by the global each sets, or the attributes and classes it is known by.
+  const libraries = [];
+  const has = (sel) => {
+    try {
+      return !!document.querySelector(sel);
+    } catch (e) {
+      return false;
+    }
+  };
+  const lib = (name, found) => {
+    try {
+      if (found()) libraries.push(name);
+    } catch (e) {}
+  };
+  lib("gsap", () => !!(window.gsap || window.TweenMax || window.TweenLite));
+  lib("ScrollTrigger", () => !!window.ScrollTrigger);
+  lib("lottie", () => !!(window.lottie || window.bodymovin) || has("lottie-player,dotlottie-player,dotlottie-wc"));
+  lib("framer-motion", () => has("[data-framer-appear-id],[data-framer-name],[data-projection-id]"));
+  lib("aos", () => !!window.AOS || has("[data-aos]"));
+  lib("anime", () => typeof window.anime === "function");
+  lib("lenis", () => !!window.Lenis || has("html.lenis"));
+  lib("swiper", () => !!window.Swiper || has(".swiper,.swiper-container"));
+
+  // What the motion watcher (motion-watch.js) saw playing so far; crawl.ts reads it once more after hovering.
+  let played = [];
+  try {
+    if (window.__boMotion) played = window.__boMotion.read();
+  } catch (e) {}
+
   const rootCs = getComputedStyle(de);
   const cssVars = [];
   for (const n of Array.from(varNames).slice(0, 800)) {
@@ -438,18 +534,37 @@
     });
     // <use href="#logo-symbol"> points at a symbol elsewhere in the page (a sprite): copy what it
     // points at into the logo, or the logo is an empty frame once it leaves the page.
+    // What it points at lies outside this SVG, so currentColor inside it would take the colour of
+    // nothing once copied (black on its own, or a guess later): it gets the colour the <use> shows
+    // it in, as the logo's own parts got theirs above.
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     const copied = new Set();
-    for (const use of Array.from(clone.querySelectorAll("use"))) {
+    const srcUses = Array.from(svg.querySelectorAll("use"));
+    Array.from(clone.querySelectorAll("use")).forEach((use, idx) => {
       const ref = (use.getAttribute("href") || use.getAttribute("xlink:href") || "").trim();
-      if (!ref.startsWith("#") || copied.has(ref)) continue;
+      if (!ref.startsWith("#") || copied.has(ref)) return;
       copied.add(ref);
       let target = null;
       try {
         target = document.getElementById(ref.slice(1));
       } catch (e) {}
-      if (target && !clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) defs.appendChild(target.cloneNode(true));
-    }
+      if (!target || clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) return;
+      const copy = target.cloneNode(true);
+      let ink = "";
+      try {
+        ink = getComputedStyle(srcUses[idx] || svg).color;
+      } catch (e) {}
+      if (ink) {
+        for (const el of [copy, ...copy.querySelectorAll("*")]) {
+          if (!el.getAttribute) continue;
+          for (const attr of ["fill", "stroke", "color", "stop-color", "flood-color", "style"]) {
+            const v = el.getAttribute(attr);
+            if (v && /currentcolor/i.test(v)) el.setAttribute(attr, v.replace(/currentcolor/gi, ink));
+          }
+        }
+      }
+      defs.appendChild(copy);
+    });
     if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
     // An SVG written inside HTML has no namespace of its own; outside the page it needs one.
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -546,7 +661,13 @@
     durations,
     easings,
     animations,
-    keyframes: Array.from(new Set(keyframes)).slice(0, 50),
+    // Only the keyframes an element uses: a framework's stylesheet defines dozens nobody plays.
+    keyframes: Array.from(new Set(keyframes)).filter((k) => usedKeyframes.has(k)).slice(0, 50),
+    declaredAnimations: Array.from(declaredAnims.values()),
+    reveals,
+    played,
+    libraries,
+    reducedMotion,
     cssVars,
     logos: logos.slice(0, 5),
     favicons,

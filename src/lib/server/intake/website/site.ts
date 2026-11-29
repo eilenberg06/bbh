@@ -29,6 +29,8 @@ export type SiteFacts = {
 	pages: SitePage[];
 	/** What the capture could not open, in plain words ("/shop: Timeout 30000ms exceeded"). */
 	skipped: string[];
+	/** Set when the address given cut the connection and its other form (www or bare) was read. */
+	readInstead?: { given: string; read: string };
 };
 
 /** The most text kept per page: enough for voice and strategy, small enough to keep many pages. */

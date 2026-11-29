@@ -5,7 +5,8 @@
 
 	/**
 	 * A motion preset: its curve drawn out, three things that keep moving on a fixed beat so the
-	 * presets can be compared side by side, and two things to try with the pointer.
+	 * presets can be compared side by side, and two things to try with the pointer. A brand whose
+	 * own site was seen bringing things in at another speed says so in a quiet second row.
 	 */
 	let { motion, copy }: { motion: Motion; copy: Copy } = $props();
 
@@ -28,6 +29,14 @@
 			<p class="mt-1.5 text-sm text-muted-foreground">{motion.note}</p>
 		</div>
 	</div>
+
+	{#if motion.entrance}
+		<dl class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border pt-3">
+			<dt class="eyebrow text-muted-foreground">Entrances</dt>
+			<dd class="font-mono text-sm">{motion.entrance.duration}</dd>
+			<dd class="min-w-0 font-mono text-[11px] break-words text-muted-foreground">{motion.entrance.easing}</dd>
+		</dl>
+	{/if}
 
 	<div class="motion-beat grid gap-4 rounded-lg bg-muted/60 p-4">
 		<div class="relative h-5">

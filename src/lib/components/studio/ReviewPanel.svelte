@@ -2,11 +2,10 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 	import CircleX from '@lucide/svelte/icons/circle-x';
-	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import SearchX from '@lucide/svelte/icons/search-x';
 	import X from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
-	import { KIND_NAMES, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
+	import type { Finding } from '#lib/audit.ts';
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { STEPS, type OptionStep } from '#lib/brand.ts';
@@ -20,14 +19,11 @@
 	import GateSection from './review/GateSection.svelte';
 	import {
 		NO_FILTER,
-		SEVERITY_NAMES,
 		blocks,
 		groupByGate,
-		narrowed,
 		outcomeLines,
 		outcomeOf,
-		statusOf,
-		summaryOf,
+		shownGroups,
 		tallyLine,
 		viewOf,
 		type Filter,
@@ -35,9 +31,10 @@
 	} from './review/review.ts';
 
 	/**
-	 * The audit in the studio: what is missing, unclear or wrong with the brand, grouped by gate,
-	 * each finding with its ways out as cards that apply on click, "accept as it is", and the way to
-	 * the step's panel. For a brand that already exists this is where the person sees what we found
+	 * The audit in the studio: what is missing, unclear or wrong with the brand, one finding after
+	 * another under the gate it holds (only gates with something open; the stepper lists them all),
+	 * each with its ways out as cards that apply on click, "accept as it is", and the way to the
+	 * step's panel. Above them only the heading, one tally line and a small "Show" control. For a brand that already exists this is where the person sees what we found
 	 * and picks the way out, so every action says afterwards what it changed.
 	 *
 	 * Everything goes through the audit's tools (`apply_fix`, `accept_finding`, `reopen_finding`),
@@ -52,32 +49,15 @@
 	const gates = $derived(now.gates);
 
 	let filter = $state<Filter>({ ...NO_FILTER });
-	const groups = $derived(groupByGate(gates, findings, filter));
+	/** Only the findings that keep a gate from passing. */
+	let onlyBlocking = $state(false);
+	const groups = $derived(shownGroups(groupByGate(gates, findings, filter), gates, onlyBlocking));
 	const open = $derived(findings.filter((finding) => !finding.accepted));
 	const accepted = $derived(findings.length - open.length);
-	const shown = $derived(groups.reduce((sum, group) => sum + group.findings.length, 0));
 	const complete = $derived(isComplete(gates));
 	const ready = $derived(readyToSignOff(gates));
 	const blocking = $derived(open.filter((finding) => blocks(finding, gates)).length);
 
-	const KINDS: FindingKind[] = ['missing', 'unclear', 'wrong'];
-	const SEVERITIES: Severity[] = ['blocker', 'should', 'nice'];
-	const countKind = (kind: FindingKind) => open.filter((finding) => finding.kind === kind).length;
-	const countSeverity = (severity: Severity) => open.filter((finding) => finding.severity === severity).length;
-
-	// A gate the person folded or unfolded stays that way; the others follow what they hold.
-	let folded = $state<Record<string, boolean>>({});
-	const isOpen = (group: (typeof groups)[number]) =>
-		folded[group.state.gate.id] ?? group.findings.some((finding) => !finding.accepted || filter.accepted);
-
-	function jump(id: string) {
-		folded[id] = true;
-		void tick().then(() => {
-			const section = document.getElementById(`gate-${id}`);
-			section?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-			section?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-		});
-	}
 
 	/** What the card that is running is doing. */
 	let pending = $state<{ id: string; what: string } | null>(null);
@@ -187,7 +167,7 @@
 
 	const chip = (active: boolean) =>
 		cn(
-			'inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
+			'inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
 			active ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-accent hover:text-accent-foreground'
 		);
 </script>
@@ -195,49 +175,29 @@
 <svelte:window onkeydown={(event) => note && closeNote(event)} />
 
 <div class="grid gap-6">
-	<header class="grid gap-3">
-		<p class="eyebrow text-muted-foreground">Review</p>
+	<header class="grid gap-2">
 		{#if draft}
 			<h2 class="heading text-2xl leading-tight sm:text-3xl">What we found in {draft.name}</h2>
-			<p class="text-sm text-muted-foreground">
-				{tallyLine(findings)}{#if accepted}, {accepted} accepted as {accepted === 1 ? 'it is' : 'they are'}{/if}.
-				{#if blocking}{blocking} of them {blocking === 1 ? 'holds' : 'hold'} a gate.{/if}
-				{now.completeness}% complete{#if draft.published}, signed off{/if}.
-			</p>
-			<div
-				class="h-1.5 overflow-hidden rounded-full bg-muted"
-				role="progressbar"
-				aria-label="How complete the design system is"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={now.completeness}
-			>
-				<div class="h-full rounded-full bg-primary transition-[width]" style:width="{now.completeness}%"></div>
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+				<p class="text-sm text-muted-foreground">
+					{tallyLine(findings)}{#if accepted}, {accepted} accepted as {accepted === 1 ? 'it is' : 'they are'}{/if}.
+				</p>
+				{#if open.length || accepted}
+					<!-- A filter is for reading, not for skipping: one small control, everything shown by default. -->
+					<div class="flex flex-wrap items-center gap-1 text-xs" role="group" aria-label="Show">
+						<span class="text-muted-foreground" aria-hidden="true">Show:</span>
+						<button type="button" class={chip(!onlyBlocking)} aria-pressed={!onlyBlocking} onclick={() => (onlyBlocking = false)}>All</button>
+						<button type="button" class={chip(onlyBlocking)} aria-pressed={onlyBlocking} onclick={() => (onlyBlocking = true)}>
+							Blocking<span class="tabular-nums opacity-70">{blocking}</span>
+						</button>
+						{#if accepted}
+							<button type="button" class={chip(filter.accepted)} aria-pressed={filter.accepted} onclick={() => (filter.accepted = !filter.accepted)}>
+								Accepted<span class="tabular-nums opacity-70">{accepted}</span>
+							</button>
+						{/if}
+					</div>
+				{/if}
 			</div>
-			{#if gates.length}
-				<nav aria-label="Gates">
-					<ol class="flex flex-wrap gap-1.5">
-						{#each groups as group (group.state.gate.id)}
-							{@const status = statusOf(group.state, gates)}
-							<li>
-								<button
-									type="button"
-									class={cn(
-										'inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring',
-										status === 'current' && 'border-primary',
-										status === 'later' && 'text-muted-foreground'
-									)}
-									onclick={() => jump(group.state.gate.id)}
-								>
-									{#if status === 'passed'}<CircleCheck class="size-3.5 text-primary" aria-label="passed" />{/if}
-									{group.state.gate.title}
-									{#if group.open.length}<span class="text-muted-foreground tabular-nums">{group.open.length}</span>{/if}
-								</button>
-							</li>
-						{/each}
-					</ol>
-				</nav>
-			{/if}
 		{:else}
 			<h2 class="heading text-2xl leading-tight">Nothing to review yet</h2>
 		{/if}
@@ -259,56 +219,8 @@
 			</Button>
 		</div>
 	{:else}
-		{#if findings.length}
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="group" aria-label="Filter the findings">
-				<ListFilter class="hidden size-4 text-muted-foreground sm:block" aria-hidden="true" />
-				{#if open.length}
-					<div class="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
-						<button type="button" class={chip(filter.kind === 'all')} aria-pressed={filter.kind === 'all'} onclick={() => (filter.kind = 'all')}>
-							All kinds
-						</button>
-						{#each KINDS as kind (kind)}
-							<button
-								type="button"
-								class={chip(filter.kind === kind)}
-								aria-pressed={filter.kind === kind}
-								onclick={() => (filter.kind = filter.kind === kind ? 'all' : kind)}
-							>
-								{KIND_NAMES[kind]}<span class="tabular-nums opacity-70">{countKind(kind)}</span>
-							</button>
-						{/each}
-					</div>
-					<div class="flex flex-wrap gap-1.5" role="group" aria-label="Severity">
-						<button
-							type="button"
-							class={chip(filter.severity === 'all')}
-							aria-pressed={filter.severity === 'all'}
-							onclick={() => (filter.severity = 'all')}
-						>
-							Any severity
-						</button>
-						{#each SEVERITIES as severity (severity)}
-							<button
-								type="button"
-								class={chip(filter.severity === severity)}
-								aria-pressed={filter.severity === severity}
-								onclick={() => (filter.severity = filter.severity === severity ? 'all' : severity)}
-							>
-								{SEVERITY_NAMES[severity]}<span class="tabular-nums opacity-70">{countSeverity(severity)}</span>
-							</button>
-						{/each}
-					</div>
-				{/if}
-				{#if accepted}
-					<button type="button" class={chip(filter.accepted)} aria-pressed={filter.accepted} onclick={() => (filter.accepted = !filter.accepted)}>
-						Accepted<span class="tabular-nums opacity-70">{accepted}</span>
-					</button>
-				{/if}
-			</div>
-		{/if}
-
 		<!-- "Everything is ready" would contradict new options waiting on a decided step, which come first. -->
-		{#if !waiting.length && (!open.length || ((ready || complete) && !narrowed(filter)))}
+		{#if !waiting.length && (!open.length || ((ready || complete) && !onlyBlocking))}
 			<div class="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
 				<CircleCheck class="size-6 text-primary" aria-hidden="true" />
 				{#if complete}
@@ -329,11 +241,11 @@
 					</p>
 				{/if}
 			</div>
-		{:else if narrowed(filter) && !groups.some((group) => group.findings.some((finding) => !finding.accepted))}
+		{:else if onlyBlocking && !groups.some((group) => group.findings.some((finding) => !finding.accepted))}
 			<div class="grid justify-items-start gap-3 rounded-lg border border-dashed border-border p-6">
 				<SearchX class="size-5 text-muted-foreground" aria-hidden="true" />
-				<p class="text-sm text-muted-foreground">No open finding matches these filters.</p>
-				<Button variant="outline" size="sm" onclick={() => (filter = { ...NO_FILTER, accepted: filter.accepted })}>Show every finding</Button>
+				<p class="text-sm text-muted-foreground">No open finding holds a gate. The rest are worth a look before the sign-off.</p>
+				<Button variant="outline" size="sm" onclick={() => (onlyBlocking = false)}>Show every finding</Button>
 			</div>
 		{/if}
 
@@ -368,48 +280,29 @@
 			</article>
 		{/each}
 
-		<div class="grid gap-4">
+		<div class="grid gap-6">
 			{#each groups as group (group.state.gate.id)}
 				{@const id = group.state.gate.id}
-				<GateSection
-					{id}
-					title={group.state.gate.title}
-					note={group.state.gate.note}
-					status={statusOf(group.state, gates)}
-					summary={summaryOf(group, gates)}
-					count={group.findings.length}
-					open={isOpen(group)}
-					ontoggle={() => (folded[id] = !isOpen(group))}
-				>
-					{#if group.findings.length}
-						<ul class="grid gap-3">
-							{#each group.findings as finding, index (`${finding.id}:${index}`)}
-								<li>
-									<FindingCard
-										{finding}
-										blocks={blocks(finding, gates)}
-										quiet={quietStale(draft) && finding.rule === 'step-open' && finding.id.startsWith('step-stale:')}
-										pending={pending?.id === finding.id ? pending.what : null}
-										busy={studio.isBusy()}
-										onapply={(label) => apply(finding, label)}
-										onaccept={() => accept(finding)}
-										onreopen={() => reopen(finding)}
-										ongo={go}
-									/>
-								</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="text-sm text-muted-foreground">
-							{#if group.open.length}
-								{group.open.length === 1 ? 'Its finding is' : `Its ${group.open.length} findings are`} hidden by the filters.
-							{:else if group.state.passed}
-								Nothing is open here.
-							{:else}
-								No finding here. {group.besides.length ? 'What is left are decisions, made in their own panels.' : ''}
-							{/if}
-						</p>
-					{/if}
+				{@const first = group.findings.findIndex((finding) => !finding.accepted)}
+				<GateSection {id} title={group.state.gate.title} count={group.findings.length}>
+					<ul class="grid gap-3">
+						{#each group.findings as finding, index (`${finding.id}:${index}`)}
+							<li>
+								<FindingCard
+									{finding}
+									blocks={blocks(finding, gates)}
+									primary={index === first}
+									quiet={quietStale(draft) && finding.rule === 'step-open' && finding.id.startsWith('step-stale:')}
+									pending={pending?.id === finding.id ? pending.what : null}
+									busy={studio.isBusy()}
+									onapply={(label) => apply(finding, label)}
+									onaccept={() => accept(finding)}
+									onreopen={() => reopen(finding)}
+									ongo={go}
+								/>
+							</li>
+						{/each}
+					</ul>
 				</GateSection>
 			{/each}
 		</div>

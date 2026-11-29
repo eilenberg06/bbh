@@ -138,7 +138,19 @@ export type Surface = {
 	shadow: { sm: string; md: string; lg: string };
 };
 
-export type Motion = { id: string; title: string; note: string; duration: string; easing: string };
+export type Motion = {
+	id: string;
+	title: string;
+	note: string;
+	duration: string;
+	easing: string;
+	/**
+	 * How things appear (as the page opens, or on scroll) where a brand's own site was seen doing
+	 * that at a speed of its own. Only an adopted brand has one; the presets leave it out, and
+	 * everything then appears at `duration`.
+	 */
+	entrance?: { duration: string; easing: string };
+};
 
 export type Voice = {
 	traits: { trait: string; description: string }[];

@@ -46,8 +46,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		if (!user) redirect(303, signInAddress(url.pathname));
 		error(404, 'Not found');
 	}
-	// A brand nobody has started yet opens at its start page, where the two ways in are.
-	if (member) redirect(303, inMode(url, `${home}${state.started ? '/studio' : '/start'}`));
+	// A brand nobody has started yet opens at its start page, where the two ways in are; a started one in the guide, the default way to work on it (the studio is one link away).
+	if (member) redirect(303, inMode(url, `${home}${state.started ? '/guide' : '/start'}`));
 	if (state.published) redirect(303, inMode(url, `${home}/kit`));
 	if (!user) redirect(303, signInAddress(home));
 	error(404, 'Not found');

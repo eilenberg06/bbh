@@ -7,7 +7,9 @@ import {
 	bodyVars,
 	busyLine,
 	darkGround,
+	framePick,
 	inkOfPixels,
+	inkReads,
 	logoFor,
 	needLine,
 	ownMode,
@@ -344,6 +346,18 @@ describe('the brand-owner path: options, second looks, step names, the logo on t
 		expect(ownMode(draft())).toBe('light');
 		expect(ownMode(null)).toBe('light');
 	});
+	it('opens in the mode the material was read in until the colours are decided', () => {
+		expect(ownMode(null, { mode: 'dark' })).toBe('dark');
+		expect(ownMode(draft(), { mode: 'dark' })).toBe('dark');
+		expect(ownMode(draft({ chosen: { colors: {} as never } }), { mode: 'dark' })).toBe('light');
+	});
+	it('says when a logo with no other version is lost on the bar', () => {
+		expect(inkReads(null, true)).toBe(true);
+		expect(inkReads(0.05, true)).toBe(false);
+		expect(inkReads(0.9, true)).toBe(true);
+		expect(inkReads(0.05, false)).toBe(true);
+		expect(inkReads(0.95, false)).toBe(false);
+	});
 	it('picks the version of the logo that reads on the bar', () => {
 		const versions = { logo: 'logo', onDark: 'dark', onLight: 'black' };
 		expect(logoFor(null, true, versions)).toBe('logo');
@@ -355,5 +369,20 @@ describe('the brand-owner path: options, second looks, step names, the logo on t
 		// White pixels and transparent ones: the transparent ones do not count.
 		expect(inkOfPixels([255, 255, 255, 255, 0, 0, 0, 0])).toBeCloseTo(1);
 		expect(inkOfPixels([0, 0, 0, 0])).toBeNull();
+	});
+});
+
+describe('framePick', () => {
+	const prefix = (path: string) => `/b/test${path}`;
+	it('gives the measured file with the prefix, null where none reads, undefined without a measure', () => {
+		const frameLogo = { light: { address: '/brand/export/logo-on-light.svg?logo=1' }, dark: null };
+		expect(framePick({ logo: '/brand/export/logo.svg?v=1', frameLogo }, 'light', prefix)).toEqual({ address: '/b/test/brand/export/logo-on-light.svg?logo=1' });
+		expect(framePick({ logo: '/brand/export/logo.svg?v=1', frameLogo }, 'dark', prefix)).toBeNull();
+		expect(framePick({ logo: '/brand/export/logo.svg?v=1' }, 'light', prefix)).toBeUndefined();
+		expect(framePick({ logo: null, frameLogo }, 'light', prefix)).toBeUndefined();
+	});
+	it('keeps the tile a lone logo is set on', () => {
+		const frameLogo = { light: { address: '/brand/export/logo.svg?v=1', tile: '#0a0a0a' }, dark: { address: '/brand/export/logo.svg?v=1' } };
+		expect(framePick({ logo: '/brand/export/logo.svg?v=1', frameLogo }, 'light', prefix)?.tile).toBe('#0a0a0a');
 	});
 });

@@ -20,7 +20,7 @@ export function outcome(status, location = '') {
 	return `HTTP ${status}${location ? ` to ${location}` : ''}`;
 }
 
-export const TARGETS = ['studio', 'act', 'kit', 'export', 'picture', 'document', 'mcp edit', 'mcp build', 'team'];
+export const TARGETS = ['studio', 'guide', 'act', 'kit', 'export', 'picture', 'document', 'mcp edit', 'mcp build', 'team'];
 export const ROLES = ['anonymous', 'member', 'stranger', 'admin', 'edit key', 'build key'];
 
 /**
@@ -36,9 +36,9 @@ export const ROLES = ['anonymous', 'member', 'stranger', 'admin', 'edit key', 'b
  *      gets 404. A key holder is not signed in: a key opens nothing but its MCP endpoint, even
  *      when sent as a header or a query.
  */
-const ANON = { studio: 'sign-in', act: '401', kit: 'sign-in', export: 'sign-in', picture: 'sign-in', document: 'sign-in', 'mcp edit': '404', 'mcp build': '404', team: 'sign-in' };
-const INSIDE = { studio: 'open', act: 'open', kit: 'open', export: 'open', picture: 'open', document: 'open', 'mcp edit': '404', 'mcp build': '404', team: 'open' };
-const STRANGER = { studio: '404', act: '404', kit: '404', export: '404', picture: '404', document: '404', 'mcp edit': '404', 'mcp build': '404', team: '404' };
+const ANON = { studio: 'sign-in', guide: 'sign-in', act: '401', kit: 'sign-in', export: 'sign-in', picture: 'sign-in', document: 'sign-in', 'mcp edit': '404', 'mcp build': '404', team: 'sign-in' };
+const INSIDE = { studio: 'open', guide: 'open', act: 'open', kit: 'open', export: 'open', picture: 'open', document: 'open', 'mcp edit': '404', 'mcp build': '404', team: 'open' };
+const STRANGER = { studio: '404', guide: '404', act: '404', kit: '404', export: '404', picture: '404', document: '404', 'mcp edit': '404', 'mcp build': '404', team: '404' };
 const PUBLIC = { kit: 'open', export: 'open', picture: 'open' };
 export const EXPECTED = {
 	unpublished: {
@@ -220,7 +220,7 @@ export async function access({ base, brand, cookie, people, keys, dataDir, kitPa
 	const picture = all.find((source) => source.name === 'check-access.png');
 	const pdf = all.find((source) => source.name === 'check-access.pdf');
 	const fileOf = (source) => (source?.file?.path ? `/sources/${encodeURIComponent(source.id)}/${source.file.path.split('/').map(encodeURIComponent).join('/')}` : undefined);
-	const paths = { studio: '/studio', act: '/studio/api/act', kit: '/kit', export: '/brand/export/brand.json', picture: fileOf(picture), document: fileOf(pdf), team: '/team' };
+	const paths = { studio: '/studio', guide: '/guide', act: '/studio/api/act', kit: '/kit', export: '/brand/export/brand.json', picture: fileOf(picture), document: fileOf(pdf), team: '/team' };
 	for (const [target, address] of Object.entries(paths)) if (!address) results.fail('setup', target, 'no address for it (the upload left no file)');
 	await plantMaterial({ dataDir, brand, cookie, marker: markers.material, competitor: markers.competitor });
 
@@ -302,7 +302,7 @@ export async function refusals({ brandUrl, cookie, paths }, results) {
 		await own.body?.cancel().catch(() => {});
 		results.add("a member's change from this site", 'let through', own.status === 200, `HTTP ${own.status}`);
 	} else results.fail("a member's change from another site", 'refused (403)', 'no member to send it as');
-	for (const target of ['studio', 'act', 'kit', 'team']) {
+	for (const target of ['studio', 'guide', 'act', 'kit', 'team']) {
 		const address = `${brandUrl}${paths[target]}`;
 		const response =
 			target === 'act'
@@ -388,7 +388,7 @@ export async function removedMember({ brandUrl, cookie, makeMember }, results) {
 	const removed = await teamForm(brandUrl, cookie, 'remove', { account });
 	const text = await removed.text();
 	results.add('removed member', 'the team page removes them', removed.status === 200 && /no longer belongs/.test(text), `HTTP ${removed.status}`);
-	for (const [target, path] of [['studio', '/studio'], ['team', '/team'], ['kit', '/kit']]) {
+	for (const [target, path] of [['studio', '/studio'], ['guide', '/guide'], ['team', '/team'], ['kit', '/kit']]) {
 		const said = await pageOutcome(`${brandUrl}${path}`, member.cookie);
 		results.add('removed member', `${target}: 404`, said === '404', said);
 	}

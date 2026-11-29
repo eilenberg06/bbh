@@ -2,7 +2,8 @@
 import fs from "fs";
 import path from "path";
 import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
-import { launchGuardedBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
+import { launchGuardedBrowser, Session, capturePage, download, fetchText, PAGE_DEADLINE, type RawPage } from "./crawl/crawl";
+import { CUT_OFF, CUT_OFF_ADVICE, CUT_OFF_REASON, readStart } from "./start.ts";
 import {
   aggregateColors,
   colorEntries,
@@ -14,6 +15,7 @@ import {
   scaleEntry,
   shapeEntries,
   motionEntries,
+  motionFacts,
   buttonEntries,
   cardEntry,
   copyEntries,
@@ -21,7 +23,7 @@ import {
   shortUrl,
 } from "./analyze/observed";
 import { parseDeclared, type Declared } from "./analyze/declared";
-import { mergeColors, mergeFamilies, mergeStyles, pct } from "./analyze/merge";
+import { mergeColors, mergeFamilies, mergeStyles, mergeMotion, pct } from "./analyze/merge";
 import { analyseBrand, readGuidelines, claudeAvailable, MODEL, type Analysis } from "./analyze/claude";
 import { NOTE_FAILED, NOTE_NO_KEY } from "#lib/brand-json.ts";
 import { emit, runDir } from "./runs";
@@ -112,9 +114,15 @@ export async function runBrand(id: string, input: RunInput) {
     await session.init();
     // 1. Homepage
     step("open", `Opening ${host}`);
-    const home = await capturePage(session, input.url, "site", dir, 0).catch((e) => {
+    // A start address that cuts the connection is tried once more, then under its other name
+    // (www or bare); each try needs room for a whole page before the capture's own limit.
+    const start = await readStart(input.url, (u) => capturePage(session, u, "site", dir, 0, true), {
+      mayRetry: () => !expired && DEADLINE - (Date.now() - t0) > PAGE_DEADLINE + 30_000,
+    }).catch((e) => {
       throw new Error(`${cap(host)} could not be read: ${plainError(e)}.`);
     });
+    const home = start.page;
+    if (start.insteadOf) find("open", `${cap(host)} closed the connection, so ${shortUrl(start.url)} was read instead`);
     pageEvent(home);
     find("open", `Rendered “${clip(home.title, 60)}”, ${home.docH.toLocaleString("en")}px tall`);
     step("open", `Opened ${host}`, "done");
@@ -122,7 +130,7 @@ export async function runBrand(id: string, input: RunInput) {
     // 2. Pick internal pages + start guideline crawl in parallel
     step("explore", "Choosing which pages to read");
     // The guideline page is read as guidelines, not as one of the site's pages too.
-    const picks = pickSitePages(home, input.url).filter((u) => !input.guidelineUrl || norm(u) !== norm(input.guidelineUrl));
+    const picks = pickSitePages(home, start.url).filter((u) => !input.guidelineUrl || norm(u) !== norm(input.guidelineUrl));
     find("explore", picks.length ? `Picked ${plural(picks.length, "page")}: ${picks.map((u) => new URL(u).pathname).join(", ")}` : "No internal pages found, working from the homepage");
     step("explore", `Reading ${plural(picks.length + 1, "page")}`, "done");
 
@@ -132,7 +140,8 @@ export async function runBrand(id: string, input: RunInput) {
     const sitePages: RawPage[] = [home];
     await pool(picks, 3, async (u, i) => {
       try {
-        const p = await capturePage(session, u, "site", dir, i + 1);
+        // Hovering is tried on the homepage and the first two inner pages: enough to see the site's habit.
+        const p = await capturePage(session, u, "site", dir, i + 1, i < 2);
         // A link that redirects off the site (an app store, a login portal) is not the brand's page.
         if (new URL(p.url).host.replace(/^www\./, "") !== new URL(home.url).host.replace(/^www\./, "")) {
           for (const f of [p.screenshot, p.viewport]) fs.rmSync(path.join(dir, f), { force: true });
@@ -185,7 +194,7 @@ export async function runBrand(id: string, input: RunInput) {
     // 5. Shape, space, motion
     step("shape", "Measuring shape, space and motion");
     const shape = shapeEntries(sitePages);
-    const motion = motionEntries(sitePages);
+    let motion = motionEntries(sitePages);
     if (shape.radii.length) find("shape", `Corners: ${shape.radii.map((r) => (r.value.px >= 9999 ? "pill" : `${r.value.px}px`)).join(", ")}${shape.shadows.length ? ` · ${plural(shape.shadows.length, "shadow style")}` : ""}`);
     if (shape.baseUnit) find("shape", `Spacing sits on a ${shape.baseUnit}px grid (${shape.spacing.slice(0, 6).map((s) => s.value.px).join(", ")}…)`);
     if (motion.durations.length) find("shape", `Motion: ${motion.durations.map((d) => `${d.value.value} ${d.value.name}`).slice(0, 3).join(", ")}${motion.easings[0] ? ` · ${motion.easings[0].value.name}` : ""}`);
@@ -270,6 +279,7 @@ export async function runBrand(id: string, input: RunInput) {
       const ms = mergeStyles(styles, declared, families);
       styles = ms.styles;
       declaredStyles = ms.declaredStyles;
+      motion = mergeMotion(motion, declared);
       conflicts.push(...mc.conflicts, ...mf.conflicts, ...ms.conflicts);
       const matched = colors.filter((c) => c.source === "both").length;
       find("compare", `${matched} of ${declared.colors.length} declared colours appear on the live site`, { swatches: colors.filter((c) => c.source === "both").map((c) => c.value.hex) });
@@ -363,6 +373,7 @@ export async function runBrand(id: string, input: RunInput) {
       handles: socialHandles(allPages.flatMap((p) => p.links.map((l) => l.href))),
       pages: allPages.map((p) => ({ url: p.url, title: p.title, kind: p.kind, text: p.text.slice(0, PAGE_TEXT) })),
       skipped,
+      ...(start.insteadOf ? { readInstead: { given: start.insteadOf, read: start.url } } : {}),
     };
     fs.writeFileSync(path.join(dir, SITE_FILE), JSON.stringify(site, null, 2));
 
@@ -382,7 +393,7 @@ export async function runBrand(id: string, input: RunInput) {
       cssVariables: collectVars(sitePages),
       typography: { families, styles: declaredStyles.length ? mergeStyleLists(styles, declaredStyles) : styles, scale },
       shape,
-      motion,
+      motion: { ...motion, ...motionFacts(sitePages, session.cssTexts.values()) },
       components: { buttons, card },
       assets: { favicon, images },
       copy,
@@ -565,7 +576,8 @@ const norm = (u: string) => u.replace(/#.*$/, "").replace(/\/$/, "").replace(/^h
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const dedupe = (a: string[]) => [...new Set(a)];
-const errMsg = (e: unknown) => (e instanceof Error ? e.message.split("\n")[0].slice(0, 140) : String(e));
+// The first line, long enough for a whole sentence of ours with its advice (140 characters cut those short).
+const errMsg = (e: unknown) => (e instanceof Error ? e.message.split("\n")[0].slice(0, 320) : String(e));
 const normText = (s: string) =>
   s
     .toLowerCase()
@@ -658,7 +670,9 @@ export function plainError(e: unknown): string {
   const known: [RegExp, string][] = [
     [/ERR_NAME_NOT_RESOLVED|ENOTFOUND/, "the address could not be found; check its spelling"],
     [/ERR_CONNECTION_REFUSED|ECONNREFUSED/, "nothing answered at that address"],
-    [/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE/, "the site closed the connection"],
+    [CUT_OFF, `${CUT_OFF_REASON}. ${CUT_OFF_ADVICE}`],
+    // The guard proxy could not connect to any of the site's addresses (a refusal by the guard is said before this).
+    [/ERR_TUNNEL_CONNECTION_FAILED|ERR_PROXY_CONNECTION_FAILED/, "this server could not connect to the site; try again in a moment"],
     [/ERR_CERT|ERR_SSL/, "the site's certificate is not valid, so it was not read"],
     [/ERR_TOO_MANY_REDIRECTS/, "the site keeps redirecting and never shows a page"],
     [/ERR_BLOCKED_BY_CLIENT/, "the address leads to a private network or this server, which a capture does not open"],

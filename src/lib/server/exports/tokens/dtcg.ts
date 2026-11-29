@@ -114,7 +114,10 @@ export function dtcgTokens(tokens: BrandTokens): Json {
 		},
 		duration: {
 			$type: 'duration',
-			standard: { $value: { value: tokens.motion.ms, unit: 'ms' }, $description: `How long a transition takes. ${tokens.motion.description}` }
+			standard: { $value: { value: tokens.motion.ms, unit: 'ms' }, $description: `How long a transition takes. ${tokens.motion.description}` },
+			...(tokens.motion.entrance
+				? { entrance: { $value: { value: tokens.motion.entrance.ms, unit: 'ms' }, $description: 'How long something takes to appear as a page opens or scrolls into view.' } }
+				: {})
 		},
 		easing: {
 			$type: 'cubicBezier',
@@ -123,14 +126,32 @@ export function dtcgTokens(tokens: BrandTokens): Json {
 				$description: tokens.motion.exact
 					? `The curve of every transition: ${tokens.motion.easing}.`
 					: `The brand's easing (${tokens.motion.easing}) is no curve; this is the nearest the format can hold.`
-			}
+			},
+			...(tokens.motion.entrance
+				? {
+						entrance: {
+							$value: tokens.motion.entrance.curve,
+							$description: tokens.motion.entrance.exact
+								? `The curve of what appears: ${tokens.motion.entrance.easing}.`
+								: `The brand's entrance easing (${tokens.motion.entrance.easing}) is no curve; this is the nearest the format can hold.`
+						}
+					}
+				: {})
 		},
 		transition: {
 			$type: 'transition',
 			standard: {
 				$value: { duration: '{duration.standard}', delay: { value: 0, unit: 'ms' }, timingFunction: '{easing.standard}' },
 				$description: 'The transition of the brand: hover, open and close, switching.'
-			}
+			},
+			...(tokens.motion.entrance
+				? {
+						entrance: {
+							$value: { duration: '{duration.entrance}', delay: { value: 0, unit: 'ms' }, timingFunction: '{easing.entrance}' },
+							$description: 'How something appears as a page opens or scrolls into view.'
+						}
+					}
+				: {})
 		},
 		typography: {
 			$type: 'typography',
@@ -146,7 +167,7 @@ export function dtcgTokens(tokens: BrandTokens): Json {
 							letterSpacing: px(style.letterSpacing),
 							lineHeight: style.lineHeight
 						},
-						$description: `${style.name}: ${style.size} px.`
+						$description: `${style.name}: ${style.size} px${style.minSize ? `, ${style.minSize} px on a phone` : ''}.`
 					}
 				])
 			)

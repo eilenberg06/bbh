@@ -145,7 +145,7 @@ function rulesOf(draft: Draft, look: Look, stated: string[], check: boolean): st
 			? 'No shadows: this brand is flat. Separate with border and bg-card, not shadow.'
 			: 'Depth only through shadow-sm, shadow-md, shadow-lg, never a box-shadow of your own.',
 		'Type only in the three faces: font-heading for headings, font-sans for text, font-mono for code. No other font, no font-family of your own.',
-		'Motion: transition-* utilities already take the brand’s duration and easing; do not set durations of your own. Honour prefers-reduced-motion.',
+		`Motion: transition-* utilities already take the brand’s duration and easing; do not set durations of your own.${look.motion.entrance ? ' What appears as a page opens or scrolls into view uses var(--duration-entrance) with var(--easing-entrance).' : ''} Honour prefers-reduced-motion.`,
 		'The logo only as the files from list_assets, never redrawn, recoloured or stretched.',
 		`Copy in the brand’s voice: call get_voice before writing any text a person reads${check ? '; check it with check_copy' : ''}. No lorem ipsum.`,
 		...(check ? ['Before you finish, run check_on_brand on every file you changed and fix what it reports.'] : []),
@@ -195,7 +195,7 @@ export function designSystemText(draft: Draft, origin: string, stated: string[],
 			? ['The brand appears dark: its own pages open in dark mode. Put the class "dark" on <html> by default and offer light as the alternative.']
 			: []),
 		`Surface: ${look.surface.title}${placeholder('surface')}, ${look.surface.borderWidth} borders${look.surface.outline ? ' in the text colour' : ''}, ${flat ? 'no shadows (shadow-* are empty)' : `shadow-sm ${look.surface.shadow.sm}; shadow-md ${look.surface.shadow.md}`}.`,
-		`Motion: ${look.motion.duration} ${look.motion.easing} (${look.motion.title}${placeholder('motion')}); the default of every transition-* utility, ease-brand, var(--duration) and var(--easing).`,
+		`Motion: ${look.motion.duration} ${look.motion.easing} (${look.motion.title}${placeholder('motion')}); the default of every transition-* utility, ease-brand, var(--duration) and var(--easing).${look.motion.entrance ? ` Entrances (what appears on load or on scroll): ${look.motion.entrance.duration} ${look.motion.entrance.easing}, as var(--duration-entrance) with var(--easing-entrance).` : ''}`,
 		'',
 		'## Voice',
 		voice

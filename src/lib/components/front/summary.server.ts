@@ -10,6 +10,10 @@ import { runInBrand } from '#lib/server/brands/context.ts';
 import { brandDir, membersOf } from '#lib/server/brands/registry.ts';
 import { loadDraft } from '#lib/server/draft.ts';
 import { listSources } from '#lib/server/intake/sources.ts';
+import { brandPath } from '#lib/server/links.ts';
+import { frameLogo } from '#lib/server/studio/frame-logo.ts';
+import { DEFAULT_LOOK, lookOf } from '#lib/theme.ts';
+import type { Draft } from '#lib/brand.ts';
 import type { BrandSummary } from './types.ts';
 
 /**
@@ -36,6 +40,21 @@ async function changedAt(meta: BrandMeta): Promise<string> {
 	return new Date(latest).toISOString();
 }
 
+/**
+ * The logo for the card's tile, measured on the front door's own grounds (its look is the product's
+ * neutral one): an off-white logo from a dark site gets its version for a light ground, or a tile
+ * of the colour it reads on. Undefined when it cannot be measured; the card then shows it as it is.
+ */
+function cardLogos(draft: Draft, svg: string, logo: string): BrandSummary['logos'] {
+	try {
+		const { light, dark } = DEFAULT_LOOK.colors;
+		const grounds = { light: light.background, dark: dark.background, brand: light.primary };
+		return frameLogo(draft.chosen.logo ?? 0, svg, logo, lookOf(draft).colors, grounds, true, brandPath);
+	} catch {
+		return undefined;
+	}
+}
+
 type Visit = { origin: string; fetch: typeof fetch; access: Access };
 
 /** One brand's card. A brand whose files cannot be read still gets one, empty, so it can be opened and looked at. */
@@ -60,12 +79,14 @@ export async function summarize(meta: BrandMeta, visit: Visit): Promise<BrandSum
 			const [sources, findings] = await Promise.all([listSources(), audit(draft)]);
 			const gates = gateStates(draft, findings, sources);
 			const svg = draft.chosen.logo === undefined ? undefined : await file(`logo-${draft.chosen.logo}.svg`).catch(() => undefined);
+			const logo = svg ? brandPath(`/brand/export/logo.svg?v=${createHash('sha1').update(svg).digest('hex').slice(0, 10)}`) : null;
 			return {
 				...base,
 				name: draft.name || base.name,
 				started: true,
 				// The version names the drawing, so the export can be kept by the browser until the logo changes.
-				logo: svg ? `/b/${meta.slug}/brand/export/logo.svg?v=${createHash('sha1').update(svg).digest('hex').slice(0, 10)}` : null,
+				logo,
+				...(svg && logo ? { logos: cardLogos(draft, svg, logo) } : {}),
 				passed: gates.filter((gate) => gate.passed).length,
 				total: gates.length,
 				current: gates.find((gate) => !gate.passed)?.gate.title ?? null,

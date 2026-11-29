@@ -1108,20 +1108,8 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		missing[file] = why;
 		out[file] = { body: '', type: 'text/plain', unavailable: why };
 	};
-	if (raster) {
-		leave('logo-mono-black.svg', RASTER_MONO);
-		leave('logo-mono-white.svg', RASTER_MONO);
-	} else {
-		out['logo-mono-black.svg'] = groundFile(mono(art, '#000000'), 'light');
-		out['logo-mono-white.svg'] = groundFile(mono(art, '#ffffff'), 'dark');
-	}
-	const ground = grounds(input.colors);
-	for (const [file, against, ink, needed] of [
-		['logo-on-dark.svg', ground.dark, ground.onDark, DARK_READABLE],
-		['logo-on-light.svg', ground.light, ground.onLight, READABLE]
-	] as const) {
-		const version = groundVersion(art, against, ink, needed, file === 'logo-on-light.svg' ? 'light' : 'dark');
-		if (version.art) out[file] = groundFile(version.art, file === 'logo-on-dark.svg' ? 'dark' : 'light');
+	for (const [file, version] of Object.entries(groundVersions(art, input.colors)) as [GroundFile, { svg?: string; unavailable?: string }][]) {
+		if (version.svg !== undefined) out[file] = svgFile(version.svg);
 		else leave(file, version.unavailable!);
 	}
 	const forPrimary = primaryVersion(art, input.colors);
@@ -1158,6 +1146,37 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		entries[file] = typeof body === 'string' ? strToU8(body) : body;
 	}
 	out['logos.zip'] = { body: zipSync(entries, { level: 6 }), type: 'application/zip' };
+	return out;
+}
+
+/** The drawn versions of the logo for a ground: one colour in black and in white, and one each for the light and the dark ground. */
+export const GROUND_FILES = ['logo-on-light.svg', 'logo-on-dark.svg', 'logo-mono-black.svg', 'logo-mono-white.svg'] as const;
+export type GroundFile = (typeof GROUND_FILES)[number];
+
+/**
+ * The pack's versions of the logo for grounds, as SVG, each marked with the ground it is made for
+ * (`data-ground`, as adoption marks the logo itself), or why it cannot be made. Only measures, no
+ * pictures: cheap enough for the studio's frame, which picks among them (`studio/frame-logo.ts`).
+ */
+export function groundVersions(art: Art, colors: Palette): Record<GroundFile, { svg?: string; unavailable?: string }> {
+	const marked = (a: Art, ground: 'light' | 'dark') =>
+		serialize({ ...a, attrs: [...a.attrs.filter(([key]) => key !== 'data-ground'), ['data-ground', ground] as Attr] });
+	const out = {} as Record<GroundFile, { svg?: string; unavailable?: string }>;
+	if (isRaster(art)) {
+		out['logo-mono-black.svg'] = { unavailable: RASTER_MONO };
+		out['logo-mono-white.svg'] = { unavailable: RASTER_MONO };
+	} else {
+		out['logo-mono-black.svg'] = { svg: marked(mono(art, '#000000'), 'light') };
+		out['logo-mono-white.svg'] = { svg: marked(mono(art, '#ffffff'), 'dark') };
+	}
+	const ground = grounds(colors);
+	for (const [file, against, ink, needed, kind] of [
+		['logo-on-dark.svg', ground.dark, ground.onDark, DARK_READABLE, 'dark'],
+		['logo-on-light.svg', ground.light, ground.onLight, READABLE, 'light']
+	] as const) {
+		const version = groundVersion(art, against, ink, needed, kind);
+		out[file] = version.art ? { svg: marked(version.art, kind) } : { unavailable: version.unavailable };
+	}
 	return out;
 }
 

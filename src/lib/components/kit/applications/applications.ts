@@ -162,10 +162,18 @@ export type Brand = {
 	mode: 'light' | 'dark';
 };
 
-/** A file name from a brand name: lower case, dashes (as the exports name their files). */
+/**
+ * A file name from a brand name, the same rule as the exports' `slug` (`server/exports/slug.ts`,
+ * which a page cannot import): "Rocket & Code" is `rocket-and-code` in every file of a brand. A test
+ * keeps the two alike.
+ */
 export const slug = (name: string) =>
 	name
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/ß/g, 'ss')
 		.toLowerCase()
+		.replace(/&/g, ' and ')
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '') || 'brand';
 

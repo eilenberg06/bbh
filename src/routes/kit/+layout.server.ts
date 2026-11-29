@@ -11,7 +11,7 @@ import { ownModeOf } from '#lib/components/kit/shell/nav.ts';
 import { frameLogos, logoAddress } from './logo-grounds.ts';
 import { luminance } from './logos/measure.ts';
 import { listSources } from '#lib/server/intake/sources.ts';
-import { publicDraft, publicSources, viewer } from '#lib/server/public-view.ts';
+import { exportDraft, publicSources, viewer } from '#lib/server/public-view.ts';
 import { open } from '#lib/audit.ts';
 import { gateStates, isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
 import type { Source } from '#lib/intake.ts';
@@ -97,7 +97,10 @@ export const load: LayoutServerLoad = async ({ url, fetch }) => {
 	// Worked out on everything, so the public sees the same "complete" as the team does.
 	const findings = whole ? await audit(whole) : [];
 	const gates = whole ? gateStates(whole, findings, all) : [];
-	const draft = whole && everyone ? publicDraft(whole) : whole;
+	// The public gets the draft as an export carries it for them (`exportDraft`): the public kit's,
+	// and without the competitors or a reason that names them, which the page data would otherwise
+	// carry to the browser even where no page shows them.
+	const draft = whole && everyone ? exportDraft(whole) : whole;
 	const sources = everyone ? publicSources(all) : all;
 	return {
 		/** Who is looking: `public` on a published kit, else `member` or `admin`. A page hides what only the team can use from the public. */

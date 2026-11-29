@@ -1,4 +1,5 @@
-import { APPLICATIONS, parsePngFile, pixels, pngFile, slug, type Application } from '#lib/components/kit/applications/applications.ts';
+import { APPLICATIONS, parsePngFile, pixels, pngFile, type Application } from '#lib/components/kit/applications/applications.ts';
+import { slug } from '../slug.ts';
 import { fontFaceCss } from '#lib/theme.ts';
 import { currentBrand } from '../../brands/context.ts';
 import { onAnyChange } from '../../draft.ts';

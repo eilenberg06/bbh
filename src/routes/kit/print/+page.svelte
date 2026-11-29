@@ -44,7 +44,8 @@
 	import Samples from '#lib/components/kit/words/Samples.svelte';
 	import Values from '#lib/components/kit/words/Values.svelte';
 	import Words from '#lib/components/kit/words/Words.svelte';
-	import { STRATEGY_NAMES, answered, materialTexts, voiceBrief, whereFrom, wordLists } from '#lib/components/kit/words/words.ts';
+	import { STRATEGY_NAMES, answered, kitReason, materialTexts, voiceBrief, whereFrom, wordLists } from '#lib/components/kit/words/words.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { EXPORT_GROUPS, EXPORT_GROUP_NAMES } from '#lib/exports.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import { CHAPTERS, type ChapterId } from './chapters.ts';
@@ -61,6 +62,9 @@
 	 * Always light: paper is. The dark values are printed in the colour tables.
 	 */
 	let { data }: PageProps = $props();
+	// The comparison with competitors, and a reason that names them, are the team's working material:
+	// a published brand's PDF fetched by anyone carries none of it (as the Story and Colours pages).
+	const team = useTeam();
 
 	const draft = $derived(data.draft);
 	const look = $derived(lookOf(draft));
@@ -269,7 +273,7 @@
 			{#if open.length === STRATEGY_FIELDS.length}
 				<div class="mb-14">{@render notYet('The strategy is not written yet.')}</div>
 			{:else}
-				{@const from = whereFrom(draft.origins?.strategy, data.sources)}
+				{@const from = whereFrom(draft.origins?.strategy, data.sources, team())}
 				<Section id="purpose" title="Purpose" note="Why the brand exists, beyond what it sells.">
 					{#if s.purpose}
 						<blockquote class="border-s-2 border-primary ps-6">
@@ -287,9 +291,9 @@
 						{/each}
 					</div>
 				</Section>
-				<Section id="positioning" title="Positioning" note="Where {draft.name} stands, and next to whom.">
+				<Section id="positioning" title="Positioning" note={team() ? `Where ${draft.name} stands, and next to whom.` : `Where ${draft.name} stands.`}>
 					{#if s.positioning}<p class="max-w-[60ch] text-xl/8 text-pretty">{s.positioning}</p>{:else}{@render notYet('Not written yet.')}{/if}
-					{#if s.competitors?.length}
+					{#if team() && s.competitors?.length}
 						<h3 class="eyebrow mt-10 mb-3 text-muted-foreground">Next to whom</h3>
 						<Competitors name={draft.name} competitors={s.competitors} anchor={draft.chosen.colors?.recipe.anchor} />
 					{/if}
@@ -399,7 +403,7 @@
 
 		<!-- 03 Colours -->
 		<section class="chapter" id="colours">
-			{@render opener('colours', sheet?.title ? `${sheet.title}. ${sheet.reason ?? ''}`.trim() : `Every colour of ${draft.name} with its values and its role, in light and dark, with contrast.`)}
+			{@render opener('colours', sheet?.title ? `${sheet.title}. ${kitReason(sheet.reason, draft, team())}`.trim() : `Every colour of ${draft.name} with its values and its role, in light and dark, with contrast.`)}
 			{#if !sheet}
 				{@render notYet('The colours are not decided yet.')}
 			{:else}
@@ -424,7 +428,7 @@
 					<Proportions shares={sheet.shares} />
 				</Section>
 				<Section id="origin" title="Where the palette came from">
-					<PaletteOrigin {sheet} />
+					<PaletteOrigin {sheet} showReason={team()} />
 				</Section>
 			{/if}
 		</section>

@@ -12,6 +12,7 @@ import {
 	pixels,
 	pngFile,
 	signatureHtml,
+	slug,
 	stepFor,
 	svgShape,
 	typeAt,
@@ -163,5 +164,14 @@ describe('signatureHtml', () => {
 		expect(html).toContain('href="https://www.lumenandrye.example"');
 		expect(html).not.toContain('oklch');
 		expect(html).toMatch(/#[0-9A-F]{6}/);
+	});
+});
+
+describe('file names', () => {
+	it('spells the brand as every other export does', async () => {
+		const { slug: exportSlug } = await import('#lib/server/exports/slug.ts');
+		for (const name of ['Rocket & Code', 'Bäckerei Straße', 'Lumen & Rye', 'Werkzeugverleihgenossenschaft Kreuzberg!', '***'])
+			expect(slug(name)).toBe(exportSlug(name));
+		expect(slug('Rocket & Code')).toBe('rocket-and-code');
 	});
 });

@@ -44,6 +44,14 @@ describe('onGround', () => {
 		expect(onGround(RAILS, LIFTLOG.page).lost).toBeLessThan(0.02);
 	});
 
+	it('reads soft edges as their own colour: a white one-colour logo on a mid blue loses nothing', () => {
+		// Thin slanted strokes: most pixels are anti-aliased edges at 96 px. Read as plain colour,
+		// resvg's premultiplied edge pixels looked blue-grey and about a fifth counted as lost.
+		const lines = Array.from({ length: 8 }, (_, i) => `<path d="M${8 + i * 6.3} 8 L${12 + i * 6.3} 56" stroke="#ffffff" stroke-width="1.1"/>`).join('');
+		const white = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${lines}<circle cx="32" cy="32" r="3" fill="#ffffff"/></svg>`;
+		expect(onGround(white, '#1f6fd1').lost).toBeLessThan(0.01);
+	});
+
 	it('puts a mark mostly in the brand colour on it in one colour, and says what fails', () => {
 		const head = onGrounds(HEAD, LIFTLOG);
 		expect(head.problems).toEqual([]);

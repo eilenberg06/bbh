@@ -18,11 +18,27 @@ const MAX_ANIMATE_CHARS = 120_000;
  */
 export type Attempt = { subject: string; drawn: boolean; clean: boolean; problems: string };
 
-/** Models cannot read SVG as an image, so the reviewer and the animator get a PNG render. */
-export function png(svg: string, width = 512, background = 'white'): string {
-	const image = new Resvg(svg, { fitTo: { mode: 'width', value: width }, background });
-	return Buffer.from(image.render().asPng()).toString('base64');
+/**
+ * A bounded render: the drawing's longer side is `size` pixels, whatever its shape, so a logo with
+ * `viewBox="0 0 1 300"` cannot ask for a picture of 1024 by 307,200 (seen: 3 GB for one request).
+ * Every render of a logo should go through this or `png`; `checkedSvg` also refuses drawings
+ * longer than 20 to 1, so no later render meets one.
+ */
+export function boundedPng(svg: string, size = 512, background?: string): Buffer {
+	const fitTo = (width: number, height: number) =>
+		({ mode: width >= height ? 'width' : 'height', value: size }) as const;
+	const { width, height } = new Resvg(svg, { font: { loadSystemFonts: false } });
+	const image = new Resvg(svg, { fitTo: fitTo(width, height), ...(background ? { background } : {}) });
+	return Buffer.from(image.render().asPng());
 }
+
+/** Models cannot read SVG as an image, so the reviewer and the animator get a PNG render (base64, longer side `size`). */
+export function png(svg: string, size = 512, background = 'white'): string {
+	return boundedPng(svg, size, background).toString('base64');
+}
+
+/** Longer than this to one, a drawing is a line or a strip, not a logo, and its renders get huge. */
+const MAX_ASPECT = 20;
 
 const image = (svg: string, width?: number, background?: string): Part => ({ type: 'image', mediaType: 'image/png', data: png(svg, width, background) });
 
@@ -38,8 +54,9 @@ async function unlessRefused<T>(running: Promise<T>, declined: string): Promise<
 
 /**
  * Pulls the SVG out of a model's reply (or a file) and checks it: it must parse, and it must not
- * contain scripts, event attributes or outside references. Returns it without comments and
- * without `<foreignObject>` parts (Illustrator's fallbacks; never needed to draw a mark).
+ * contain scripts, event attributes or outside references, nor be longer than 20 to 1. Returns a
+ * document written anew from what was accepted (`inspectSvg`): no comments, CDATA, metadata,
+ * `<foreignObject>` parts or editor data, never a copy of the source text.
  *
  * The SVG leaves this server inlined as HTML (the logo components, `brand-logo.js`, the Claude
  * Design export), where a script would run, so this is a real check, not a regex: `inspectSvg`
@@ -61,11 +78,15 @@ export function checkedSvg(reply: string, what: string, { rasters = false }: { r
 		if (e instanceof Unsafe) throw new Error(`The ${what} contained scripts or external references (${e.message})`);
 		throw new Error(`The ${what} came back as a broken SVG`);
 	}
+	let size: { width: number; height: number };
 	try {
-		new Resvg(clean, { font: { loadSystemFonts: false } }); // throws if the SVG does not parse
+		size = new Resvg(clean, { font: { loadSystemFonts: false } }); // throws if the SVG does not parse
 	} catch {
 		throw new Error(`The ${what} came back as a broken SVG`);
 	}
+	const { width, height } = size;
+	if (!(width > 0 && height > 0) || Math.max(width / height, height / width) > MAX_ASPECT)
+		throw new Error(`The ${what} is ${width} by ${height}: more than ${MAX_ASPECT} times longer one way than the other, which no logo is`);
 	return clean;
 }
 
@@ -134,46 +155,60 @@ function checkCss(text: string, where: string) {
 	if (found) throw new Unsafe(`${found.trim()} in ${where}`);
 }
 
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+/** Prefixed attributes that are part of SVG itself and are kept; every other prefixed one is editor data. */
+const KEPT_PREFIXED = /^(?:xlink:(?:href|title)|xml:(?:space|lang))$/;
+
+/** Text as markup that every parser reads as text: XML and HTML alike. */
+const escapeText = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeValue = (text: string) => escapeText(text).replace(/"/g, '&quot;');
+
 /**
  * Reads the SVG tag by tag (the well-formed XML subset a drawing needs: elements, attributes in
- * quotes, text, CDATA, comments) and throws `Unsafe` or `Broken` for anything else. Returns the
- * SVG without comments and `<foreignObject>` parts. Comments are dropped and everything else is
- * read as markup, so an HTML parser that later reads the result sees exactly the tags seen here.
+ * quotes, text, CDATA in a style sheet, comments) and throws `Unsafe` or `Broken` for anything
+ * else. The answer is not the source text but a new document written from what was read and
+ * accepted: elements of the SVG namespace from the allow-list, their checked attributes, text
+ * escaped, CDATA turned into escaped text. Comments, `<metadata>`, `<foreignObject>` and the
+ * elements of editors' own namespaces (Inkscape, Illustrator, RDF) are left out with everything
+ * inside them, so an HTML parser that later reads the result can only meet what was checked.
  */
 function inspectSvg(svg: string, rasters = false): string {
 	const out: string[] = [];
-	// Open elements: name, namespace bindings in scope, and whether it is inside a dropped part.
-	const stack: { name: string; ns: Map<string, string>; dropped: boolean; style: boolean }[] = [];
+	// Open elements: name, namespace bindings in scope, whether it is left out, whether it is a style sheet.
+	const stack: { name: string; written: string; ns: Map<string, string>; dropped: boolean; style: boolean }[] = [];
 	let rootClosed = false;
 	let at = 0;
-	const emit = (text: string) => {
-		if (!stack.at(-1)?.dropped) out.push(text);
-	};
+	const keep = () => stack.length > 0 && !stack.at(-1)!.dropped;
 	while (at < svg.length) {
 		const lt = svg.indexOf('<', at);
 		const text = svg.slice(at, lt < 0 ? svg.length : lt);
 		if (text) {
 			if (rootClosed || !stack.length) {
 				if (text.trim()) throw new Broken('text outside the root element');
-			} else {
+			} else if (keep()) {
 				const decoded = decodeXml(text);
 				if (stack.at(-1)!.style) checkCss(decoded, '<style>');
-				emit(text);
-			}
+				out.push(escapeText(decoded));
+			} else decodeXml(text); // still well-formed, even where it is left out
 		}
 		if (lt < 0) break;
 		at = lt;
 		if (svg.startsWith('<!--', at)) {
 			const end = svg.indexOf('-->', at + 4);
 			if (end < 0 || svg.slice(at + 4, end).includes('--')) throw new Broken('a comment');
-			at = end + 3; // dropped: a comment reads differently in XML and in HTML (`<!-->`)
+			at = end + 3; // left out: a comment reads differently in XML and in HTML (`<!-->`)
 			continue;
 		}
 		if (svg.startsWith('<![CDATA[', at)) {
 			const end = svg.indexOf(']]>', at);
 			if (end < 0 || !stack.length) throw new Broken('a CDATA section');
-			if (stack.at(-1)!.style) checkCss(svg.slice(at + 9, end), '<style>');
-			emit(svg.slice(at, end + 3));
+			const inside = svg.slice(at + 9, end);
+			if (keep()) {
+				// Only a style sheet has a use for CDATA; anywhere else it is a way to hide markup.
+				if (!stack.at(-1)!.style) throw new Unsafe('a CDATA section outside a style sheet');
+				checkCss(inside, '<style>');
+				out.push(escapeText(inside));
+			}
 			at = end + 3;
 			continue;
 		}
@@ -184,7 +219,7 @@ function inspectSvg(svg: string, rasters = false): string {
 			const match = close.exec(svg);
 			const open = stack.pop();
 			if (!match || !open || open.name !== match[1]) throw new Broken('a closing tag');
-			if (!open.dropped) out.push(match[0]);
+			if (!open.dropped) out.push(`</${open.written}>`);
 			if (!stack.length) rootClosed = true;
 			at = close.lastIndex;
 			continue;
@@ -210,6 +245,7 @@ function inspectSvg(svg: string, rasters = false): string {
 		const ending = end.exec(svg);
 		if (!ending) throw new Broken(`the tag <${name}>`);
 		const selfClosing = ending[1] === '/';
+		at = end.lastIndex;
 
 		const parent = stack.at(-1);
 		const ns = new Map(parent?.ns ?? [['', SVG_NS]]);
@@ -219,33 +255,54 @@ function inspectSvg(svg: string, rasters = false): string {
 			ns.set(key === 'xmlns' ? '' : key.slice(6), value.trim());
 		}
 		const colon = name.indexOf(':');
+		const prefix = colon < 0 ? '' : name.slice(0, colon);
 		const local = (colon < 0 ? name : name.slice(colon + 1)).toLowerCase();
-		const space = ns.get(colon < 0 ? '' : name.slice(0, colon));
-		// A prefix the document binds to another vocabulary (Inkscape, RDF) draws nothing anywhere.
-		const isSvg = space === SVG_NS || space === undefined;
-		const dropped = !!parent?.dropped || (isSvg && local === 'foreignobject');
+		const space = ns.get(prefix);
+		let dropped = !!parent?.dropped;
 		if (!dropped) {
-			if (isSvg && !ALLOWED.has(local)) throw new Unsafe(`the element <${name}>`);
+			if (space !== SVG_NS) {
+				// Editors keep their own data under a prefix (sodipodi:namedview, i:pgf): it draws
+				// nothing and is left out. An unprefixed element in another namespace is HTML waiting
+				// to break out of <svg> (`<p xmlns="urn:x">`): refused.
+				if (!prefix) throw new Unsafe(`the element <${name}> outside the SVG namespace`);
+				dropped = true;
+			} else if (!ALLOWED.has(local) && local !== 'foreignobject') throw new Unsafe(`the element <${name}>`);
+			else if (local === 'metadata' || local === 'foreignobject') dropped = true;
+		}
+		const style = !dropped && local === 'style';
+		if (!dropped) {
+			// Written without a prefix: the root declares the SVG namespace and xlink, nothing else.
+			const kept: string[] = [];
 			for (const [key, value] of attributes) {
+				if (key === 'xmlns' || key.startsWith('xmlns:')) continue;
 				const split = key.indexOf(':');
 				const bare = (split < 0 ? key : key.slice(split + 1)).toLowerCase();
 				if (bare.startsWith('on')) throw new Unsafe(`the event attribute ${key}`);
+				if (split >= 0) {
+					const bound = key.slice(0, split) === 'xml' || ns.get(key.slice(0, split)) === XLINK_NS;
+					const asKept = key.slice(0, split) === 'xml' ? key : `xlink:${key.slice(split + 1)}`;
+					if (!bound || !KEPT_PREFIXED.test(asKept)) continue; // editor data: left out
+				}
+				const written = split < 0 ? key : key.slice(0, split) === 'xml' ? key : `xlink:${key.slice(split + 1)}`;
 				// A picture carried inside the file, where the caller asks for it (a raster logo wrapped in SVG).
-				if (rasters && isSvg && local === 'image' && bare === 'href' && RASTER.test(value)) continue;
-				if ((bare === 'href' || bare === 'src') && !value.trim().startsWith('#'))
-					throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
-				if (/^(?:javascript|vbscript|data):/i.test(value.replace(/[\s\u0000-\u001f]+/g, '')))
-					throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
-				if (isSvg && ANIMATION.has(local) && bare === 'attributename' && /(?:^|:)(?:href|src)$|^(?:[\w-]+:)?on/i.test(value.trim()))
+				if (rasters && local === 'image' && bare === 'href' && RASTER.test(value)) {
+					kept.push(` ${written}="${escapeValue(value.trim())}"`);
+					continue;
+				}
+				if ((bare === 'href' || bare === 'src') && !value.trim().startsWith('#')) throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
+				if (/^(?:javascript|vbscript|data):/i.test(value.replace(/[\s\u0000-\u001f]+/g, ''))) throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
+				if (ANIMATION.has(local) && bare === 'attributename' && /(?:^|:)(?:href|src)$|^(?:[\w-]+:)?on/i.test(value.trim()))
 					throw new Unsafe(`<${name}> changing ${value}`);
 				checkCss(value, `${key}="${value.slice(0, 60)}"`);
+				kept.push(` ${written}="${escapeValue(value)}"`);
 			}
-		}
-		const style = isSvg && local === 'style';
-		if (!dropped) out.push(svg.slice(at, end.lastIndex));
-		if (!selfClosing) stack.push({ name, ns, dropped, style });
-		else if (!stack.length) rootClosed = true;
-		at = end.lastIndex;
+			const root = !stack.length;
+			const declared = root ? ` xmlns="${SVG_NS}"${kept.some((a) => a.startsWith(' xlink:')) || /\sxlink:/.test(svg) ? ` xmlns:xlink="${XLINK_NS}"` : ''}` : '';
+			const written = colon < 0 ? name : name.slice(colon + 1);
+			out.push(`<${written}${declared}${kept.join('')}${selfClosing ? '/>' : '>'}`);
+			if (!selfClosing) stack.push({ name, written, ns, dropped, style });
+		} else if (!selfClosing) stack.push({ name, written: name, ns, dropped, style });
+		if (selfClosing && !stack.length) rootClosed = true;
 	}
 	if (stack.length || !rootClosed) throw new Broken('an element that is never closed');
 	return out.join('');
@@ -302,7 +359,9 @@ export type OnGround = { lost: number; paints: string[] };
  * page are. `as` paints every part of the mark in one colour (the one-colour version).
  */
 export function onGround(svg: string, ground: string, as?: string): OnGround {
-	const rendered = new Resvg(svg, { fitTo: { mode: 'width', value: 96 }, font: { loadSystemFonts: false } }).render();
+	const quick = { font: { loadSystemFonts: false } };
+	const shape = new Resvg(svg, quick);
+	const rendered = new Resvg(svg, { ...quick, fitTo: { mode: shape.width >= shape.height ? 'width' : 'height', value: 96 } }).render();
 	const { width, height, pixels } = rendered;
 	const back = rgb(ground) ?? { mode: 'rgb' as const, r: 1, g: 1, b: 1 };
 	const solid = as ? rgb(as) : undefined;
@@ -312,7 +371,14 @@ export function onGround(svg: string, ground: string, as?: string): OnGround {
 	const paint: string[] = [];
 	for (let i = 0; i < size; i++) {
 		const a = pixels[i * 4 + 3] / 255;
-		const own = solid ?? { mode: 'rgb' as const, r: pixels[i * 4] / 255, g: pixels[i * 4 + 1] / 255, b: pixels[i * 4 + 2] / 255 };
+		// resvg's pixels are premultiplied by alpha: divide it out, or a soft white edge reads as grey.
+		const straight = a > 0 ? 255 * a : 255;
+		const own = solid ?? {
+			mode: 'rgb' as const,
+			r: Math.min(1, pixels[i * 4] / straight),
+			g: Math.min(1, pixels[i * 4 + 1] / straight),
+			b: Math.min(1, pixels[i * 4 + 2] / straight)
+		};
 		const seen = { mode: 'rgb' as const, r: own.r * a + back.r * (1 - a), g: own.g * a + back.g * (1 - a), b: own.b * a + back.b * (1 - a) };
 		like[i] = distance(seen, back) < MERGES ? 1 : 0;
 		if (a >= 0.5) (inMark[i] = 1), (paint[i] = formatHex(own));

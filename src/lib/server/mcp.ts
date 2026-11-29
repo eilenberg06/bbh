@@ -6,6 +6,7 @@ import {
 	type JsonSchemaType
 } from '@modelcontextprotocol/server';
 import { plainValidator } from './input.ts';
+import { signOffAnswer, standing } from './audit/apply.ts';
 import { perform, screen } from './board.ts';
 import { currentBrand } from './brands/context.ts';
 import { describeError } from './claude.ts';
@@ -30,7 +31,8 @@ const text = (value: string) => ({ type: 'text' as const, text: value });
 /** A person-only tool's schema with `confirmed` added, for the MCP client to pass the person's word in. */
 function withConfirmed(tool: Tool): Tool['input_schema'] {
 	const rule = PERSON_ONLY[tool.name];
-	if (!rule || rule.word) return tool.input_schema;
+	// The acts that never run over MCP take no confirmation: there is nothing to confirm here.
+	if (!rule || rule.where) return tool.input_schema;
 	return { ...tool.input_schema, properties: { ...tool.input_schema.properties, confirmed: CONFIRMED_PROPERTY } };
 }
 
@@ -55,7 +57,13 @@ async function call(tool: Tool, given: unknown, origin: string, place: Place): P
 	// The person's word for an act only they may do travels in the call itself; the tool gets it in its context.
 	const { confirmed, ...input } = (given ?? {}) as Record<string, unknown>;
 	const who = { by: 'mcp' as const, confirmed: confirmed === true };
-	const refused = personGate(tool.name, input, who);
+	let refused = personGate(tool.name, input, who, (path) => brandUrl(origin, path));
+	// The sign-off is not done over MCP, but what it still needs is worth saying first, so the
+	// person is not sent to the studio for a sign-off that would be refused there.
+	if (refused && tool.name === 'publish_brand') {
+		const missing = await standing().then((now) => signOffAnswer(now, origin)).catch(() => undefined);
+		if (missing) refused = missing.text;
+	}
 	if (refused) return { content: [text(refused), ...(tool.standalone ? [] : [text(await next())])], isError: true };
 	if (tool.run) {
 		try {

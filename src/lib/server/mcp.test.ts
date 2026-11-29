@@ -252,7 +252,8 @@ describe('what only the person may do', () => {
 		await callTool(edit('demo'), 'add_source', { kind: 'text', name: 'Leaflet', text: planted });
 		const before = readFileSync(path.join(brandFolder('demo'), 'draft.json'), 'utf8');
 		const signOff = await callTool(edit('demo'), 'publish_brand', {});
-		expect(signOff).toContain('Only the person can sign off the design system. Nothing was changed.');
+		expect(signOff).toContain('Only the person can sign off the design system, and only by doing it themselves in the studio. Nothing was changed.');
+		expect(signOff).toContain(`They do it themselves at ${ORIGIN}/b/demo/studio?view=finish.`);
 		const accept = await callTool(edit('demo'), 'accept_finding', { finding: 'logo-colors' });
 		expect(accept).toContain('Only the person can accept a finding as it is.');
 		const remove = await callTool(edit('demo'), 'remove_source', { id: 'anything' });
@@ -260,14 +261,27 @@ describe('what only the person may do', () => {
 		expect(readFileSync(path.join(brandFolder('demo'), 'draft.json'), 'utf8')).toBe(before);
 	});
 
-	it('offers confirmed on those tools only, and lets a confirmed call through to the tool', async () => {
+	it('offers confirmed only on the acts that may run over MCP, and lets a confirmed call through to the tool', async () => {
 		const { result } = await rpc(edit('demo'), 'tools/list', {});
 		const named = (name: string) => result.tools.find((tool: { name: string }) => tool.name === name);
-		expect(named('publish_brand').inputSchema.properties.confirmed.type).toBe('boolean');
+		expect(named('accept_finding').inputSchema.properties.confirmed.type).toBe('boolean');
+		expect(named('publish_brand').inputSchema.properties.confirmed).toBeUndefined();
 		expect(named('get_brand').inputSchema.properties.confirmed).toBeUndefined();
 		expect(named('start_brand').inputSchema.properties.confirmed).toBeUndefined();
+		expect(named('start_brand').inputSchema.properties.confirm).toBeUndefined();
 		const accept = await callTool(edit('demo'), 'accept_finding', { finding: 'no-such-finding', confirmed: true });
 		expect(accept).not.toContain('Only the person');
+	});
+
+	it('never signs off or discards the brand over MCP, whatever the call says', async () => {
+		const before = readFileSync(path.join(brandFolder('demo'), 'draft.json'), 'utf8');
+		const signOff = await callTool(edit('demo'), 'publish_brand', { confirmed: true });
+		expect(signOff).toContain('confirmed is not taken here');
+		const discard = await callTool(edit('demo'), 'start_brand', { name: 'Other', idea: 'Another idea.', material: '', replace: true });
+		expect(discard).toContain('Only the person can discard the brand and start another');
+		expect(discard).toContain(`They do it themselves at ${ORIGIN}/b/demo/start.`);
+		expect(readFileSync(path.join(brandFolder('demo'), 'draft.json'), 'utf8')).toBe(before);
+		expect(JSON.parse(before).published).toBeUndefined();
 	});
 
 	it('refuses the studio agent, and a call from inside that says nobody', async () => {

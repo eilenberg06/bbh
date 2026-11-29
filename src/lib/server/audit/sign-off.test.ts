@@ -58,10 +58,17 @@ describe('who signs off', () => {
 		expect(reply.text).toContain('3 findings that block nothing stay open as the person chose');
 	});
 
-	it('records an MCP sign-off the person confirmed by word', async () => {
+	it('never signs off over MCP, confirmed or not: it gives the address where the person does it, and the act endpoint as the person signs off', async () => {
+		const { callTool } = await import('../call.ts');
 		const dir = brand();
-		await inBrand(dir, () => publishBrand('http://x', { by: 'mcp', confirmed: true }));
-		expect(draftOf(dir).published?.signed).toMatchObject({ by: 'mcp', how: 'over MCP, confirmed by word' });
+		for (const confirmed of [false, true]) {
+			const refused = await inBrand(dir, () => callTool('publish_brand', {}, 'http://x', { by: 'mcp', confirmed }));
+			expect(refused).toMatchObject({ isError: true, text: expect.stringContaining('They do it themselves at http://x/b/test/studio?view=finish.') });
+			expect(draftOf(dir).published).toBeUndefined();
+		}
+		const clicked = await inBrand(dir, () => callTool('publish_brand', {}, 'http://x', { by: 'person', account: 'lena@halde.example' }));
+		expect(clicked.isError).toBe(false);
+		expect(draftOf(dir).published?.signed).toMatchObject({ by: 'person', account: 'lena@halde.example' });
 	});
 
 	// Proves the whole chain once the MCP server passes `by: 'mcp'` and `confirmed` into the tool

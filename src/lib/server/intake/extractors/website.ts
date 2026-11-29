@@ -7,6 +7,7 @@ import { runDir } from '../../capture/runs.ts';
 import { captureEnded, captureState, startCapture } from '../../capture/tools.ts';
 import { buildExtract } from '../website/extract.ts';
 import { checkOpenable } from '../address.ts';
+import { plainReason } from '../website/failure.ts';
 
 /**
  * A website source is read by the capture of an existing brand (`capture/run.ts`): Playwright
@@ -24,20 +25,8 @@ const LONGEST = 10 * 60_000;
 
 const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
 
-/** The browser's own words for the usual failures, said plainly; anything else as it came. */
-export function plainFailure(message = ''): string {
-	const known: [RegExp, string][] = [
-		[/ERR_NAME_NOT_RESOLVED|ENOTFOUND/, 'the address could not be found; check its spelling'],
-		[/ERR_CONNECTION_REFUSED|ECONNREFUSED/, 'nothing answered at that address'],
-		[/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE/, 'the site closed the connection'],
-		[/ERR_CERT|ERR_SSL/, 'the certificate of the site is not valid'],
-		[/ERR_UNSAFE_PORT/, 'the browser does not open addresses on that port'],
-		[/ERR_INTERNET_DISCONNECTED|ERR_NETWORK/, 'this server could not reach the internet'],
-		[/Timeout \d+ms exceeded|ERR_TIMED_OUT/, 'the site did not answer in time']
-	];
-	const hit = known.find(([pattern]) => pattern.test(message));
-	return hit ? `${hit[1]} (${message.replace(/^page\.goto:\s*/, '').split(' at ')[0]})` : message;
-}
+/** The browser's own words for a failure, said plainly (`website/failure.ts`); never the raw text. */
+export const plainFailure = (message = '') => plainReason(message);
 
 export const extractor: Extractor = {
 	kinds: ['website'],
@@ -63,6 +52,9 @@ export const extractor: Extractor = {
 		if (state.state === 'failed') throw new Error(`The capture of ${hostOf(source.url)} stopped: ${plainFailure(state.message)}.`);
 		if (state.state !== 'done') throw new Error(`The capture of ${hostOf(source.url)} ended without a result. Read this source again.`);
 
+		// Removed while the capture ran: its folder is gone. The capture itself cannot be stopped and
+		// stays on its board; nothing of it is copied into a source that no longer exists.
+		if (!fs.existsSync(context.dir)) throw new Error(`${source.name} was removed while it was read; the capture of it stays on its board at /capture/${id}.`);
 		const captureDir = runDir(id);
 		const brand = JSON.parse(fs.readFileSync(path.join(captureDir, 'brand.json'), 'utf8')) as Brand;
 		return buildExtract(brand, { captureDir, sourceDir: context.dir, maxText: MAX_TEXT });

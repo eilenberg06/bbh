@@ -46,7 +46,7 @@ const usedIn = (draft: Draft | undefined, id: string): DecisionArea[] =>
 
 /** A source in a few lines: what it is, how far reading is, what came of it. */
 function describeSource(source: Source, origin: string, draft: Draft | undefined): string {
-	const head = `- ${source.id} (${SOURCE_NAMES[source.kind]}, "${source.name}"): ${isReading(source.id) && source.status !== 'queued' ? 'reading' : source.status === 'queued' ? 'queued (waiting for other readings to finish)' : source.status}`;
+	const head = `- ${source.id} (${SOURCE_NAMES[source.kind]}, "${source.name}"): ${isReading(source.id) && source.status !== 'queued' ? 'reading' : source.status === 'queued' ? 'queued (waiting to be read)' : source.status}`;
 	const lines = [head];
 	if (source.status === 'read' && source.extract) lines.push(`  ${source.extract.summary}`);
 	if (source.status === 'failed') lines.push(`  Failed: ${source.error ?? 'no reason was given.'}`);
@@ -73,8 +73,8 @@ function nextLine(sources: Source[], draft: Draft | undefined): string {
 	if (unused.length && !waiting.length)
 		parts.push(
 			draft
-				? `Read, and no decision taken from ${unused.length === 1 ? 'it' : 'them'} yet: ${unused.map((source) => source.id).join(', ')}. When the person has brought everything, call adopt_brand; decisions that already exist stay unless their area is named in redo.`
-				: 'When the person has brought everything, call adopt_brand: it starts the brand from what was read.'
+				? `Read, and no decision taken from ${unused.length === 1 ? 'it' : 'them'} yet: ${unused.map((source) => source.id).join(', ')}. Look at what was read (get_source), tell the person briefly what you found and ask whether anything is missing or wrong; once they agree, call adopt_brand. Decisions that already exist stay unless their area is named in redo, which needs the person's say-so.`
+				: 'When the person has brought everything, look at what was read (get_source), tell them briefly what you found (name, colours, typefaces, logo, what the texts say) and ask whether anything is missing or wrong; once they agree, call adopt_brand, which starts the brand from it.'
 		);
 	if (!parts.length)
 		parts.push(sources.length ? 'Everything is read and adopted. review_brand says what is still missing, unclear or wrong.' : 'Ask the person what the brand already has and add it with add_source.');
@@ -175,7 +175,7 @@ async function addAndRead(input: NewSource, wait: number, origin: string): Promi
 export const intakeTools: Tool[] = [
 	{
 		name: 'add_source',
-		description: `Add a piece of the brand's own material, for a brand that already exists: its website (with its brand-guideline site if there is one), a social profile, a text (an about page, a leaflet, notes from the person), or a small file (a PDF, an image, a logo, a video, a font file) sent as base64 up to ${size(MAX_INLINE)}. One source per call. The server reads it in the background: colours, fonts, logos, pictures, copy and facts. Waits up to wait_seconds for the reading and says what was found. For files you cannot send (too big, or only on the person's computer), call get_upload_link instead. When everything the person has is added and read, call adopt_brand; list_sources shows how far reading is.`,
+		description: `Add a piece of the brand's own material, for a brand that already exists: its website (with its brand-guideline site if there is one), a social profile, a text (an about page, a leaflet, notes from the person), or a small file (a PDF, an image, a logo, a video, a font file) sent as base64 up to ${size(MAX_INLINE)}. One source per call. The server reads it in the background: colours, fonts, logos, pictures, copy and facts. Waits up to wait_seconds for the reading and says what was found. For files you cannot send (too big, or only on the person's computer), call get_upload_link instead. list_sources shows how far reading is. When everything the person has is read, show them what was found and ask before calling adopt_brand.`,
 		input_schema: object(
 			{
 				kind: { type: 'string', enum: [...SOURCE_KINDS], description: 'What it is. A file of kind "text" is kept as text; a PNG or JPEG may be given as "logo".' },

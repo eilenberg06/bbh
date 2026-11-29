@@ -182,6 +182,24 @@ export function storedName(name: string): string {
 
 const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
 
+/** The host and the first segment of the path ("example.com/de"), or the host alone. */
+const hostAndFirst = (url: string) => {
+	const first = new URL(url).pathname.split('/').find(Boolean);
+	return first ? `${hostOf(url)}/${decodeURIComponent(first).slice(0, 40)}` : hostOf(url);
+};
+
+/**
+ * What a website source is called in lists: its host; with the first part of its path where
+ * another source already has that host (two parts of one site, or two sites on one server); and
+ * with its guideline address, so the person sees which source carries the guidelines.
+ */
+export function websiteName(url: string, guidelineUrl: string | undefined, others: Pick<Source, 'url'>[]): string {
+	const host = hostOf(url);
+	const shared = others.some((other) => other.url && hostOf(other.url) === host);
+	const name = shared ? hostAndFirst(url) : host;
+	return guidelineUrl ? `${name}, with guidelines at ${hostAndFirst(guidelineUrl)}` : name;
+}
+
 /**
  * Adds a source to the list with status `queued`, storing its file if it has one. It is not read
  * yet: `readSource` in `extract.ts` does that.
@@ -194,7 +212,7 @@ export async function addSource(input: NewSource): Promise<Source> {
 	if (input.kind === 'website') {
 		const url = httpUrl(input.url);
 		const guidelineUrl = input.guidelineUrl?.trim() ? httpUrl(input.guidelineUrl) : undefined;
-		source = { ...base, name: hostOf(url), url, guidelineUrl };
+		source = { ...base, name: websiteName(url, guidelineUrl, await load()), url, guidelineUrl };
 	} else if (input.kind === 'social') {
 		const url = httpUrl(input.url);
 		source = { ...base, name: `${hostOf(url)}${new URL(url).pathname.replace(/\/$/, '')}`, url };

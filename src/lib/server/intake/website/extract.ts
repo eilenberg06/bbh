@@ -4,6 +4,7 @@ import { NOTE_NO_KEY, OLD_NOTE_NO_KEY, readByModel, type Brand, type Entry, type
 import type { Extract, SeenColor, SeenFont, SeenImage, SeenLogo } from '#lib/intake.ts';
 import { brandName, logoLabel, looksLikeTagline, taglineOf } from './name.ts';
 import { readSiteFacts } from './site.ts';
+import { plainReason } from './failure.ts';
 import { checkedSvg } from '../../logo.ts';
 import { sniff } from '../pixels/decode.ts';
 import { cleanSvg } from '../pixels/svg.ts';
@@ -119,6 +120,17 @@ export function checkedFile(bytes: Buffer, what: Expected, name: string): Buffer
 		return clean ? Buffer.from(clean) : undefined;
 	}
 	return svgName ? undefined : bytes;
+}
+
+/**
+ * A line of what the capture skipped ("/about on the site (page.goto: net::ERR_…)") as what it
+ * was and why, in plain words; whether it is the guideline site.
+ */
+export function skippedLine(line: string): { what: string; reason: string; guideline: boolean } {
+	const open = line.indexOf(' (');
+	const what = (open > 0 ? line.slice(0, open) : line).trim();
+	const raw = open > 0 ? line.slice(open + 2).replace(/\)\s*$/, '') : '';
+	return { what, reason: plainReason(raw, 'it could not be opened'), guideline: /^the guideline site\b/i.test(what) };
 }
 
 export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
@@ -284,7 +296,11 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 		notes.push(
 			`The capture did not describe the voice and imagery: ${brand.meta.analysis.note === NOTE_NO_KEY || brand.meta.analysis.note === OLD_NOTE_NO_KEY ? 'this server has no model key' : 'the model could not read them'}. The words of the pages are kept here, so they can be read when the brand is adopted.`
 		);
-	if (brand.meta.guidelineUrl && !guidePages.length) notes.push(`The guideline site (${host(brand.meta.guidelineUrl)}) could not be opened; only the website was read.`);
+	// The capture's own lines carry the browser's raw error in brackets; each becomes one plain sentence here.
+	const skipped = (site?.skipped ?? []).map(skippedLine);
+	const guideSkip = skipped.find((line) => line.guideline);
+	if (brand.meta.guidelineUrl && !guidePages.length)
+		notes.push(`The guideline site (${host(brand.meta.guidelineUrl)}) could not be opened${guideSkip ? `: ${guideSkip.reason}` : ''}; only the website was read.`);
 	else if (brand.meta.guidelineUrl) {
 		const declared = brand.colors.some((entry) => entry.source !== 'observed') || brand.typography.families.some((entry) => entry.source !== 'observed') || rules.length > 0;
 		if (!declared) notes.push('The guideline pages were read, but no colours, typefaces or rules were found declared there in a form the capture understands. What is here was measured on the site.');
@@ -294,7 +310,7 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	if (!images.length) notes.push('No large pictures were found on the pages read.');
 	if (brand.conflicts.length)
 		notes.push(`${plural(brand.conflicts.length, 'question')} where the site disagrees with itself or with its guidelines, listed on the capture board: ${brand.conflicts.map((conflict) => conflict.question).slice(0, 3).join(' ')}`);
-	for (const line of site?.skipped ?? []) notes.push(`Not read: ${line}.`);
+	for (const line of skipped) if (!line.guideline || guidePages.length) notes.push(`Not read: ${line.what}, because ${line.reason}.`);
 	if (refused.length)
 		notes.push(`${plural(refused.length, 'file')} of the capture left out, because ${refused.length === 1 ? 'it is' : 'they are'} not the picture or font file ${refused.length === 1 ? 'it claims' : 'they claim'} to be: ${refused.slice(0, 4).join(', ')}.`);
 	if (missing.length) notes.push(`${plural(missing.length, 'file')} of the capture could not be found any more: ${missing.slice(0, 4).join(', ')}.`);

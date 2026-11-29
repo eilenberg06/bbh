@@ -92,16 +92,14 @@ export async function quit() {
  * A page that records itself. `name` names its WebM; `mark()` returns the second of the recording
  * that is "now", which is where a piece of the scene is later cut from.
  */
-export async function openPane(name, { width = 1920, height = 1080, scale = 1, signedIn = true, scheme } = {}) {
+export async function openPane(name, { width = 1920, height = 1080, zoom = 1, signedIn = true, scheme } = {}) {
 	await launch();
 	const dir = path.join(rawDir, name);
 	await rm(dir, { recursive: true, force: true });
 	await mkdir(dir, { recursive: true });
 	const context = await browser.newContext({
 		viewport: { width, height },
-		// `scale`: the page is laid out at width x height and drawn (and recorded) that many times larger.
-		deviceScaleFactor: scale,
-		recordVideo: { dir, size: { width: Math.round(width * scale), height: Math.round(height * scale) } },
+		recordVideo: { dir, size: { width, height } },
 		colorScheme: scheme,
 		reducedMotion: 'no-preference',
 		ignoreHTTPSErrors: true
@@ -111,6 +109,8 @@ export async function openPane(name, { width = 1920, height = 1080, scale = 1, s
 		await context.addCookies([{ name: cookieName, value: value.join('='), url: BASE }]);
 	}
 	await context.addInitScript(INIT);
+	// `zoom`: everything drawn that many times larger, sharp (the pointer and px scroll amounts are not adjusted for it).
+	if (zoom !== 1) await context.addInitScript(`(() => { const z = () => document.documentElement && (document.documentElement.style.zoom = '${zoom}'); z(); document.addEventListener('DOMContentLoaded', z); })();`);
 	const started = Date.now();
 	const page = await context.newPage();
 	const pane = {

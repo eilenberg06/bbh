@@ -42,10 +42,10 @@ export const hero = STANDIN ? 'reson8' : 'code';
  */
 export const pane = { width: 800, height: 1350 };
 /**
- * A full-screen scene of the product is laid out at this CSS size and drawn `scale` times larger
- * (1280x720 at 1.5 is 1920x1080): at a real 1920 px the kit's column fills less than half the screen.
+ * A full-screen scene of the product is drawn this many times larger: at 1920 px and normal size
+ * the kit's column fills less than half the screen and its text is small in a video.
  */
-export const full = { width: 1280, height: 720, scale: 1.5 };
+export const full = { width: 1920, height: 1080, zoom: 1.5 };
 
 /** Seconds per scene; they must add up to 120. */
 export const lengths = { 1: 6, 2: 8, 3: 8, 4: 18, 5: 9, 6: 18, 7: 13, 8: 15, 9: 20, 10: 5 };

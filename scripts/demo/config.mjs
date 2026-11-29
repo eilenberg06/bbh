@@ -30,7 +30,7 @@ export const brands = [
 	// `mode`: 'light' or 'dark' to force one (adds ?mode=); null leaves the brand's own.
 	// `logoGround`: the tile the logo sits on in the end card.
 	{ slug: 'atreum', name: 'Atreum', address: 'atreum.de', mode: null, logoGround: 'light' },
-	{ slug: 'code', name: 'CODE', address: 'code.berlin/en', mode: null, logoGround: 'light' },
+	{ slug: 'code', name: 'CODE', address: 'code.berlin/en', mode: null, logoGround: STANDIN ? 'light' : 'dark' },
 	{ slug: 'reson8', name: 'Reson8', address: 'reson8.dev', mode: null, logoGround: STANDIN ? 'light' : 'dark' }
 ];
 /** The brand of the full-screen scenes (6, 7, 8, 9). */
@@ -41,6 +41,11 @@ export const hero = STANDIN ? 'reson8' : 'code';
  * guide falls into its phone layout (one option in view); from 768 the options stand side by side.
  */
 export const pane = { width: 800, height: 1350 };
+/**
+ * A full-screen scene of the product is laid out at this CSS size and drawn `scale` times larger
+ * (1280x720 at 1.5 is 1920x1080): at a real 1920 px the kit's column fills less than half the screen.
+ */
+export const full = { width: 1280, height: 720, scale: 1.5 };
 
 /** Seconds per scene; they must add up to 120. */
 export const lengths = { 1: 6, 2: 8, 3: 8, 4: 18, 5: 9, 6: 18, 7: 13, 8: 15, 9: 20, 10: 5 };
@@ -95,14 +100,14 @@ export const signedOff = 'signed off';
 
 /** Scene 6: the kit pages shown full screen, with seconds on each and how far each scrolls (px). */
 export const kitTour = [
-	{ path: '/kit', seconds: 4.5, scroll: 700 },
-	{ path: '/kit/logos', seconds: 4.5, scroll: 800 },
-	{ path: '/kit/colors', seconds: 4.5, scroll: 900 },
-	{ path: '/kit/typography', seconds: 4.5, scroll: 900 }
+	{ path: '/kit', seconds: 4.5, scroll: 520 },
+	{ path: '/kit/logos', seconds: 4.5, scroll: 620 },
+	{ path: '/kit/colors', seconds: 4.5, scroll: 700 },
+	{ path: '/kit/typography', seconds: 4.5, scroll: 700 }
 ];
 
 /** Scene 7: the kitchen sink. Full screen it scrolls `scroll` px; the three-way split lasts `split` s, starting `splitFrom` px down. */
-export const sink = { path: '/kit/components', scroll: 5200, split: 2.5, splitFrom: 1400, splitScroll: 500 };
+export const sink = { path: '/kit/components', scroll: 4200, split: 2.5, splitFrom: 1400, splitScroll: 500 };
 
 /** The host shown in place of the local server's address, wherever an answer of the server is put on screen. */
 export const shownHost = 'https://brand.studio';
@@ -121,7 +126,7 @@ export const exportsShown = [
 export const mcp = {
 	brand: STANDIN ? 'reson8' : 'code',
 	server: STANDIN ? 'reson8-brand' : 'code-brand',
-	design: { file: '03-get_design_system.json', lines: 7 },
+	design: { file: '03-get_design_system.json', lines: 6 },
 	off: { file: '06-check_on_brand-off.json', lines: 6 },
 	fixed: { file: '07-check_on_brand-fixed.json', lines: 3 },
 	/** Seconds: typing speed per character, and the rest after each answer. */

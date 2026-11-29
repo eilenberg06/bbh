@@ -8,7 +8,7 @@ export const stage = 3;
 export default async function sink(length) {
 	const { path, scroll, split, splitFrom, splitScroll } = config.sink;
 	const brand = config.brands.find((b) => b.slug === config.hero);
-	const [pane, panes] = await Promise.all([openPane('07-sink'), openPanes('07')]);
+	const [pane, panes] = await Promise.all([openPane('07-sink', config.full), openPanes('07')]);
 	await Promise.all([pane, ...panes].map((p) => show(p.page, withMode(brandUrl((p.brand ?? brand).slug, path), p.brand ?? brand))));
 	await scrollTogether(panes, splitFrom, 50);
 	await sleep(800);

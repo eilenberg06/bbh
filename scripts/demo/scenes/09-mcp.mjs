@@ -13,7 +13,7 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>
 	html,body{margin:0;height:100%;background:#0b0b0d;overflow:hidden}
 	#bar{height:56px;background:#1a1a1e;display:flex;align-items:center;gap:10px;padding:0 24px;font:500 20px Inter,sans-serif;color:#8b8b88}
 	#bar i{width:14px;height:14px;border-radius:50%;background:#3a3a40} #bar span{margin-left:16px}
-	#term{position:absolute;inset:56px 0 0 0;overflow:hidden;padding:30px 48px 0;font:23px/1.5 'DejaVu Sans Mono','Liberation Mono',monospace;color:#d8d8d4;white-space:pre-wrap;word-break:break-word}
+	#term{position:absolute;inset:56px 0 0 0;overflow:hidden;padding:30px 48px 0;font:24px/1.5 'DejaVu Sans Mono','Liberation Mono',monospace;color:#d8d8d4;white-space:pre-wrap;word-break:break-word}
 	.cmd{color:#f4f4f2;margin-top:18px}.cmd::before{content:attr(data-p);color:#7aa2f7}
 	.dim{color:#77777c}.out{color:#b9b9b5}.red{color:#ff6b6b}.green{color:#6bdc8c}.head{color:#f4f4f2}
 	.cursor::after{content:'▍';color:#f4f4f2;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
@@ -45,7 +45,7 @@ async function call(file) {
 /** What may be put on screen: no key, no local address. */
 const shown = (text) => text.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/g, config.shownHost).replace(/\/mcp\/[^/\s"]+/g, '/mcp/••••••••');
 /** The first lines of an answer, each cut to fit, with "…" where something was left out. */
-const first = (text, count, width = 140) => {
+const first = (text, count, width = 124) => {
 	const lines = text.split('\n').filter((line) => line.trim());
 	const kept = lines.slice(0, count).map((line) => (line.length > width ? `${line.slice(0, width - 1)}…` : line));
 	return lines.length > count ? [...kept, '…'] : kept;

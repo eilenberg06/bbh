@@ -7,7 +7,7 @@ export const stage = 3;
 
 export default async function kit() {
 	const brand = config.brands.find((b) => b.slug === config.hero);
-	const pane = await openPane('06-kit');
+	const pane = await openPane('06-kit', config.full);
 	const cuts = [];
 	for (const stop of config.kitTour) {
 		await show(pane.page, withMode(brandUrl(brand.slug, stop.path), brand));

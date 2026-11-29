@@ -2,6 +2,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Info from '@lucide/svelte/icons/info';
 	import Play from '@lucide/svelte/icons/play';
+	import { at } from '#lib/at.ts';
 	import { sourceFileUrl, type Extract, type Source } from '#lib/intake.ts';
 	import FontSample from './FontSample.svelte';
 	import { safeHex, shapeLabels } from './describe.ts';
@@ -15,7 +16,7 @@
 	 */
 	let { source, extract }: { source: Source; extract: Extract } = $props();
 
-	const file = (path: string) => sourceFileUrl(source.id, path);
+	const file = (path: string) => at(sourceFileUrl(source.id, path));
 	const colors = $derived(
 		(extract.colors ?? []).flatMap((color) => {
 			const hex = safeHex(color.hex);

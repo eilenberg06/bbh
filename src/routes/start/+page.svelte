@@ -3,6 +3,7 @@
 	import Lightbulb from '@lucide/svelte/icons/lightbulb';
 	import Shapes from '@lucide/svelte/icons/shapes';
 	import { onMount } from 'svelte';
+	import { at } from '#lib/at.ts';
 	import ModeSwitch from '#lib/components/brand/ModeSwitch.svelte';
 	import AddSources from '#lib/components/studio/sources/AddSources.svelte';
 	import SourceList from '#lib/components/studio/sources/SourceList.svelte';
@@ -42,7 +43,7 @@
 <div class={['chrome min-h-screen bg-background text-foreground', data.mode]}>
 	<header class="border-b border-border">
 		<div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-			<a href="/start" class="flex items-center gap-2 text-sm font-semibold">
+			<a href={at('/start')} class="flex items-center gap-2 text-sm font-semibold">
 				<span class="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
 					<Shapes class="size-4" aria-hidden="true" />
 				</span>
@@ -50,7 +51,7 @@
 			</a>
 			<div class="ms-auto flex items-center gap-2">
 				<ModeSwitch mode={data.mode} />
-				<Button variant="ghost" size="sm" href="/studio">Open the studio</Button>
+				<Button variant="ghost" size="sm" href={at('/studio')}>Open the studio</Button>
 			</div>
 		</div>
 	</header>
@@ -88,7 +89,7 @@
 				{/if}
 
 				<div class="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-					<Button size="lg" href="/studio?view=collect" disabled={!hasSources} class="w-full sm:w-fit">
+					<Button size="lg" href={at('/studio?view=collect')} disabled={!hasSources} class="w-full sm:w-fit">
 						Continue in the studio<ArrowRight />
 					</Button>
 					<p class="text-xs text-muted-foreground">

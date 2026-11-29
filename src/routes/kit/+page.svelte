@@ -2,7 +2,7 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Download from '@lucide/svelte/icons/download';
 	import { at } from '#lib/at.ts';
-		import Section from '#lib/components/kit/Section.svelte';
+	import Section from '#lib/components/kit/Section.svelte';
 	import Preview from '#lib/components/kit/shell/Preview.svelte';
 	import { onDarkLogo, pageHref, quickDownloads } from '#lib/components/kit/shell/nav.ts';
 	import { heroWords, pictures, standing } from '#lib/components/kit/shell/previews.ts';
@@ -21,7 +21,8 @@
 	const draft = $derived(data.draft);
 	const look = $derived(lookOf(draft));
 	const copy = $derived(draft ? heroWords(draft) : null);
-	const logo = $derived((data.mode === 'dark' && data.logo && onDarkLogo(data.exports)) || data.logo);
+	const onDark = $derived(data.mode === 'dark' && data.logo ? onDarkLogo(data.exports) : undefined);
+	const logo = $derived(onDark ? at(onDark) : data.logo);
 	const quick = $derived(quickDownloads(data.exports));
 	const kit = $derived(data.exports.find((entry) => entry.file === 'brand-kit.zip' && !entry.unavailable));
 	const shown = $derived(pictures(data.sources));
@@ -62,7 +63,7 @@
 				{#if copy.body}<p class="mt-5 max-w-[56ch] text-lg/7 text-pretty text-muted-foreground">{copy.body}</p>{/if}
 				<div class="no-print mt-8 flex flex-wrap gap-3">
 					{#if kit}
-						<a class={buttonVariants({ size: 'lg' })} href={kit.href} download data-sveltekit-reload>
+						<a class={buttonVariants({ size: 'lg' })} href={at(kit.href)} download data-sveltekit-reload>
 							<Download aria-hidden="true" />Download the brand kit
 						</a>
 					{:else}
@@ -100,7 +101,7 @@
 					{#each quick as entry (entry.file)}
 						<li class="min-w-0">
 							<a
-								href={entry.href}
+								href={at(entry.href)}
 								download
 								data-sveltekit-reload
 								class="group flex h-full items-start gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"

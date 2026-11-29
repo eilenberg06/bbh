@@ -47,7 +47,7 @@
 	<div class="max-w-xl rounded-lg border border-dashed border-border bg-card p-6 text-card-foreground">
 		<p class="heading text-xl">No brand has been started yet</p>
 		<p class="mt-2 text-muted-foreground">The files are made from the brand’s decisions. Start a brand, and this page fills in as it is decided.</p>
-		<div class="mt-4"><Button href="/start">Start a brand</Button></div>
+		<div class="mt-4"><Button href={at('/start')}>Start a brand</Button></div>
 	</div>
 {:else}
 	<PageHeader eyebrow="Build" title="Downloads" {lead}>

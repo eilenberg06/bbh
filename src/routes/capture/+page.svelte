@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import Mark from '#lib/components/capture/Mark.svelte';
 	import StartForm from '#lib/components/capture/StartForm.svelte';
 	import type { PageProps } from './$types';
@@ -31,7 +32,7 @@
 					<ul class="divide-y divide-line border-y border-line">
 						{#each data.runs as r (r.id)}
 							<li>
-								<a href="/capture/{r.id}" class="group flex items-center justify-between py-2.5 text-[13px] text-ink-2 hover:text-ink">
+								<a href={at(`/capture/${r.id}`)} class="group flex items-center justify-between py-2.5 text-[13px] text-ink-2 hover:text-ink">
 									<span class="truncate">
 										<span class="text-ink">{r.name || host(r.url)}</span>
 										<span class="text-muted"> · {host(r.url)}</span>

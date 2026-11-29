@@ -4,9 +4,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Download from '@lucide/svelte/icons/download';
 	import Plug from '@lucide/svelte/icons/plug';
-	import { page } from '$app/state';
 	import { at } from '#lib/at.ts';
-	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
@@ -17,8 +15,9 @@
 	/**
 	 * The end of the way: what is complete and what is not, gate by gate, the sign-off (a person
 	 * confirms the whole design system; `publish_brand`), which opens once nothing but the sign-off
-	 * is left, and the ways out: the brand kit, the downloads, and the address of the MCP server
-	 * that coding agents build with.
+	 * is left, and the ways out: the brand kit, the downloads, and the MCP server that coding agents
+	 * build with. Its address holds the brand's secret key, so it is copied on the team page, which
+	 * can also renew it; this panel links there.
 	 */
 	let { studio }: { studio: Studio } = $props();
 
@@ -39,8 +38,6 @@
 		});
 	});
 	const open = $derived(entries.filter((entry) => own[entry.index].length > 0));
-	const mcp = $derived(`${page.url.origin}${at('/mcp/build')}`);
-	const command = $derived(`claude mcp add --transport http ${serverName(draft)} ${mcp}`);
 	const busy = $derived(studio.isBusy('publish_brand') || studio.isBusy('unpublish_brand'));
 
 	const date = (iso: string) => {
@@ -182,17 +179,11 @@
 						Coding agents connect here to build with {draft.name}: the tokens, the components, the logo and the voice.
 					</p>
 				</div>
-				<div class="flex min-w-0 items-center gap-2">
-					<code class="min-w-0 flex-1 truncate rounded-md bg-muted px-2.5 py-1.5 font-mono text-sm">{mcp}</code>
-					<CopyButton text={mcp} />
-				</div>
-				<div class="grid gap-1">
-					<p class="text-xs text-muted-foreground">In Claude Code</p>
-					<div class="flex min-w-0 items-center gap-2">
-						<code class="min-w-0 flex-1 overflow-x-auto rounded-md bg-muted px-2.5 py-1.5 font-mono text-xs whitespace-nowrap">{command}</code>
-						<CopyButton text={command} />
-					</div>
-				</div>
+				<p class="text-sm text-muted-foreground">
+					Its address holds a key of {draft.name}’s own. Copy it on the team page, where it can also be renewed; in Claude Code it goes in
+					<code class="font-mono text-xs">claude mcp add --transport http {serverName(draft)}</code> followed by the address.
+				</p>
+				<div><Button href={at('/team')} variant="outline" size="sm">Copy the address on the team page</Button></div>
 			</div>
 		</section>
 	</div>

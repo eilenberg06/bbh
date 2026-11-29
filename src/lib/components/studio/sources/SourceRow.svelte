@@ -2,6 +2,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Trash from '@lucide/svelte/icons/trash';
+	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { sourceFileUrl, type Source } from '#lib/intake.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
@@ -19,7 +20,8 @@
 	let confirming = $state(false);
 	const busy = $derived(studio.isBusy('sources'));
 	const waiting = $derived(source.status === 'queued' || source.status === 'reading');
-	const preview = $derived(filePreview(source));
+	const stored = $derived(filePreview(source));
+	const preview = $derived(stored && at(stored));
 	// The uploaded picture is the best thing to show until reading has found its own pictures.
 	const showPreview = $derived(
 		preview && (source.status !== 'read' || !(source.extract?.logos?.length || source.extract?.images?.length))
@@ -56,10 +58,10 @@
 					</a>
 				{/if}
 				{#if source.captureId}
-					<a class="underline-offset-2 hover:text-foreground hover:underline" href="/capture/{encodeURIComponent(source.captureId)}">See the capture</a>
+					<a class="underline-offset-2 hover:text-foreground hover:underline" href={at(`/capture/${encodeURIComponent(source.captureId)}`)}>See the capture</a>
 				{/if}
 				{#if source.file && !preview}
-					<a class="underline-offset-2 hover:text-foreground hover:underline" href={sourceFileUrl(source.id, source.file.path)} target="_blank" rel="noopener noreferrer">
+					<a class="underline-offset-2 hover:text-foreground hover:underline" href={at(sourceFileUrl(source.id, source.file.path))} target="_blank" rel="noopener noreferrer">
 						Open the file
 					</a>
 				{/if}

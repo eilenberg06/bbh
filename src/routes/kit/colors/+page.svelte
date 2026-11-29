@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
@@ -12,6 +13,8 @@
 	import UseColours from '#lib/components/kit/colors/UseColours.svelte';
 	import type { Mode } from '#lib/components/kit/colors/sheet.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { at } from '#lib/at.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
 
@@ -27,6 +30,7 @@
 	const look = $derived(lookOf(draft));
 	const copy = $derived(copyOf(draft));
 	const MODES: Mode[] = ['light', 'dark'];
+	const team = useTeam();
 	// Which mode's values the brand colour cards list; starts as the page's own.
 	let picked = $state<Mode | undefined>();
 	const valuesMode = $derived(picked ?? data.mode);
@@ -37,9 +41,13 @@
 </script>
 
 <svelte:head>
-	<title>Colours · {draft.name} brand</title>
+	<title>Colours · {data.draft?.name ?? 'Brand'} brand</title>
 </svelte:head>
 
+{#if !data.draft}
+	<PageHeader eyebrow="Brand" title="Colours" lead="Every colour of the brand with its values and its role, in light and dark, with contrast." />
+	<Missing title="No brand has been started yet." view="start" tool="start_brand">This page fills in as the brand is decided.</Missing>
+{:else}
 {#if !sheet}
 	<PageHeader eyebrow="Brand" title="Colours" lead="Every colour of {draft.name} with its values and its role, in light and dark, with contrast." />
 	<div class="max-w-xl rounded-lg border border-dashed border-border bg-card p-6 text-card-foreground">
@@ -52,8 +60,8 @@
 			{/if}
 		</p>
 		<div class="mt-4 flex flex-wrap gap-2">
-			<Button href="/studio">Open the studio</Button>
-			<Button href="/kit{query}" variant="outline">Back to the overview</Button>
+			{#if team()}<Button href={at('/studio?view=colors')}>Open the studio</Button>{/if}
+			<Button href={at(`/kit${query}`)} variant="outline">Back to the overview</Button>
 		</div>
 	</div>
 {:else}
@@ -118,4 +126,5 @@
 	<Section id="origin" title="Where the palette came from">
 		<PaletteOrigin {sheet} />
 	</Section>
+{/if}
 {/if}

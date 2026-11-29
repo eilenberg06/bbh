@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import { CONFIDENT } from '#lib/brand.ts';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
@@ -9,6 +10,7 @@
 	import ScaleTable from '#lib/components/kit/typography/ScaleTable.svelte';
 	import SetTogether from '#lib/components/kit/typography/SetTogether.svelte';
 	import TypeRules from '#lib/components/kit/typography/TypeRules.svelte';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { facesOf } from '#lib/components/kit/typography/faces.ts';
 	import { typeRules } from '#lib/components/kit/typography/rules.ts';
 	import { scaleCss, scaleTailwind, typeScale } from '#lib/components/kit/typography/scale.ts';
@@ -32,6 +34,7 @@
 	const rules = $derived(typeRules(fonts, scale));
 	const copy = $derived(draft ? copyOf(draft) : { headline: 'Brand kit', body: '', button: 'Get started' });
 	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
+	const team = useTeam();
 
 	// Words a person types to see in every face; the brand's headline until then.
 	let typed = $state('');
@@ -70,7 +73,7 @@
 		<CopyButton text={scaleCss(scale, fonts)} label="Copy scale as CSS" />
 		<CopyButton text={scaleTailwind(scale)} label="Copy as Tailwind" />
 		{#if theme}
-			<a class="inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground" href={theme.href} download
+			<a class="inline-flex h-7 items-center rounded-md border border-border bg-background px-2 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground" href={at(theme.href)} download
 				>theme.css</a
 			>
 		{/if}
@@ -81,15 +84,15 @@
 	<div class="mb-10 rounded-lg border-(length:--border-width) border-dashed border-border bg-muted/50 p-5 text-sm">
 		<p class="font-medium">The typefaces are not decided yet.</p>
 		<p class="mt-1 text-muted-foreground">
-			Until they are, the theme uses its defaults, and this page shows them: {lead} Decide the fonts in the
-			<a class="font-medium text-foreground underline underline-offset-4" href="/studio">studio</a>, and it follows.
+			Until they are, the theme uses its defaults, and this page shows them: {lead}
+			{#if team()}Decide the fonts in the <a class="font-medium text-foreground underline underline-offset-4" href={at('/studio?view=fonts')}>studio</a>, and it follows.{/if}
 		</p>
 	</div>
 {:else if provenance || stale}
 	<div class="mb-10 grid gap-1 text-sm text-muted-foreground">
 		{#if provenance}<p class="max-w-[75ch]">{provenance}</p>{/if}
 		{#if stale}
-			<p>An earlier decision changed after these faces were picked; they are marked for a second look in the <a class="underline underline-offset-4" href="/studio">studio</a>.</p>
+			<p>An earlier decision changed after these faces were picked; they are marked for a second look{#if team()} in the <a class="underline underline-offset-4" href={at('/studio?view=fonts')}>studio</a>{/if}.</p>
 		{/if}
 	</div>
 {/if}
@@ -129,5 +132,5 @@
 </Section>
 
 <p class="no-print text-sm text-muted-foreground">
-	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href="/kit/downloads{query}">Downloads</a>.
+	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href={at(`/kit/downloads${query}`)}>Downloads</a>.
 </p>

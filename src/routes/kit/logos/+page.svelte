@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
@@ -11,7 +12,9 @@
 	import { MOSTLY_LOST, READS_WELL, clearSpace, minimum, type Ground as GroundName } from '#lib/components/kit/logos/geometry.ts';
 	import { ANIMATED, PACK, availableFile, forGround, headTags, versionsOf } from '#lib/components/kit/logos/versions.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { lookOf } from '#lib/theme.ts';
+	import { at } from '#lib/at.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -31,7 +34,8 @@
 	const svgFile = $derived(availableFile(data.exports, 'logo.svg'));
 	const pngFile = $derived(availableFile(data.exports, 'logo.png'));
 	const animated = $derived(availableFile(data.exports, ANIMATED));
-	const tags = $derived(headTags(data.exports, data.origin));
+	const tags = $derived(headTags(data.exports, (path) => `${data.origin}${at(path)}`));
+	const team = useTeam();
 	const measure = $derived(data.measure);
 	const logoMissing = $derived(data.exports.find((entry) => entry.file === 'logo.svg')?.unavailable);
 
@@ -50,7 +54,7 @@
 			};
 			return {
 				ground,
-				src: version?.href ?? data.logo!,
+				src: version ? at(version.href) : data.logo!,
 				file: version?.file ?? 'logo.svg',
 				note:
 					!version && share < READS_WELL
@@ -66,18 +70,22 @@
 </script>
 
 <svelte:head>
-	<title>Logo · {name} brand</title>
+	<title>Logo · {data.draft?.name ?? 'Brand'} brand</title>
 </svelte:head>
 
+{#if !data.draft}
+	<PageHeader eyebrow="Brand" title="Logo" lead="The logo in every version, with its clear space, sizes and downloads." />
+	<Missing title="No brand has been started yet." view="start" tool="start_brand">This page fills in as the brand is decided.</Missing>
+{:else}
 {#snippet downloads()}
 	{#if pack}
-		<Button href={pack.href} download={pack.file}>Download the logo pack</Button>
+		<Button href={at(pack.href)} download={pack.file}>Download the logo pack</Button>
 	{/if}
 	{#if svgFile}
-		<Button href={svgFile.href} download="logo.svg" variant={pack ? 'outline' : 'default'}>SVG</Button>
+		<Button href={at(svgFile.href)} download="logo.svg" variant={pack ? 'outline' : 'default'}>SVG</Button>
 	{/if}
 	{#if pngFile}
-		<Button href={pngFile.href} download="logo.png" variant="outline">PNG</Button>
+		<Button href={at(pngFile.href)} download="logo.png" variant="outline">PNG</Button>
 	{/if}
 {/snippet}
 
@@ -102,7 +110,7 @@
 				logo in the studio and choose it again.
 			{/if}
 		</p>
-		<Button href="/studio" class="no-print mt-5">Open the studio</Button>
+		{#if team()}<Button href={at('/studio?view=logo')} class="no-print mt-5">Open the studio</Button>{/if}
 	</div>
 {:else}
 	<!-- Every repeat below takes the logo from this one variable, as a background. -->
@@ -209,12 +217,12 @@
 			<Section id="animated" title="In motion" note={data.story?.motion ?? 'The approved animation of the logo.'}>
 				{#snippet actions()}
 					<Button variant="outline" size="sm" onclick={() => replay++}>Play again</Button>
-					<Button href={animated.href} download={ANIMATED} variant="outline" size="sm">Download</Button>
+					<Button href={at(animated.href)} download={ANIMATED} variant="outline" size="sm">Download</Button>
 				{/snippet}
 				<Ground {look} ground="light" class="rounded-lg border border-border p-8 shadow-sm sm:p-12">
 					{#key replay}
 						<img
-							src="{animated.href}{replay ? `?replay=${replay}` : ''}"
+							src="{at(animated.href)}{replay ? `?replay=${replay}` : ''}"
 							alt="{name} logo, animated"
 							class="max-h-80 w-auto max-w-full object-contain"
 							style:aspect-ratio={ratio}
@@ -228,4 +236,5 @@
 			</Section>
 		{/if}
 	</div>
+{/if}
 {/if}

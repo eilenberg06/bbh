@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Download from '@lucide/svelte/icons/download';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import { at } from '#lib/at.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 
@@ -13,7 +15,8 @@
 
 	const ready = $derived(animated && !animated.unavailable ? animated : undefined);
 	let play = $state(0);
-	const src = $derived(ready ? `${ready.href}${play ? `?play=${play}` : ''}` : undefined);
+	const src = $derived(ready ? `${at(ready.href)}${play ? `?play=${play}` : ''}` : undefined);
+	const team = useTeam();
 </script>
 
 {#if ready && src}
@@ -30,7 +33,7 @@
 			</p>
 			<div class="no-print flex flex-wrap gap-2">
 				<Button variant="outline" size="sm" onclick={() => (play += 1)}><RotateCcw /> Replay</Button>
-				<Button variant="outline" size="sm" href={ready.href} download="logo-animated.svg"><Download /> logo-animated.svg</Button>
+				<Button variant="outline" size="sm" href={at(ready.href)} download="logo-animated.svg"><Download /> logo-animated.svg</Button>
 			</div>
 		</div>
 	</div>
@@ -49,6 +52,6 @@
 					: 'Once the logo is chosen in the studio, its animation is built there too and plays here.'}
 			</p>
 		</div>
-		<Button href="/studio" variant="outline" class="no-print">Open the studio</Button>
+		{#if team()}<Button href={at('/studio?view=logo')} variant="outline" class="no-print">Open the studio</Button>{/if}
 	</div>
 {/if}

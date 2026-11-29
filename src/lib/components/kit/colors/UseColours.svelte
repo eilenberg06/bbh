@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { ExportEntry } from '#lib/exports.ts';
@@ -9,7 +10,7 @@
 	 * had yet.
 	 */
 	let { css, tailwind, downloads, origin }: { css: string; tailwind: string; downloads: ExportEntry[]; origin: string } = $props();
-	const command = (entry: ExportEntry) => entry.install?.replaceAll('{url}', `${origin}${entry.href}`);
+	const command = (entry: ExportEntry) => entry.install?.replaceAll('{url}', `${origin}${at(entry.href)}`);
 
 	const CODES = $derived([
 		{ id: 'css', title: 'CSS variables', what: 'Light on :root and dark under .dark, the way shadcn/ui reads them.', label: 'Copy as CSS', text: css },
@@ -51,7 +52,7 @@
 							{/if}
 						</div>
 						{#if !entry.unavailable}
-							<Button href={entry.href} variant="outline" size="sm" download={entry.file.split('/').pop()}>Download</Button>
+							<Button href={at(entry.href)} variant="outline" size="sm" download={entry.file.split('/').pop()}>Download</Button>
 						{/if}
 					</li>
 				{/each}

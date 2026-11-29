@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { at } from '#lib/at.ts';
 	import type { Brand } from '#lib/brand-json.ts';
 	import type { RunEvent } from '#lib/capture-events.ts';
 	import Board from './Board.svelte';
@@ -25,7 +26,7 @@
 	// Progress: replayed and then live from the server; closed once the board is shown.
 	$effect(() => {
 		if (brand && !showLog) return;
-		const es = new EventSource(`/capture/api/${id}/events`);
+		const es = new EventSource(at(`/capture/api/${id}/events`));
 		const seen: RunEvent[] = [];
 		es.onmessage = (m) => {
 			const ev = JSON.parse(m.data) as RunEvent;
@@ -34,7 +35,7 @@
 			if (ev.type === 'done') {
 				es.close();
 				if (!brand)
-					fetch(`/capture/api/${id}`)
+					fetch(at(`/capture/api/${id}`))
 						.then((r) => r.json())
 						.then((b) => setTimeout(() => (brand = b), 900));
 			}
@@ -91,7 +92,7 @@
 				const name = `run-${slug(e.font.family)}`;
 				if ([...document.fonts].some((f) => f.family === name)) continue;
 				try {
-					const face = new FontFace(name, `url("${encodeURI(e.font.css)}")`, { display: 'swap' });
+					const face = new FontFace(name, `url("${encodeURI(at(e.font.css))}")`, { display: 'swap' });
 					document.fonts.add(face);
 					face.load().catch(() => {});
 				} catch {
@@ -145,7 +146,7 @@
 											{#if f.font?.css}
 												<span class="shrink-0 text-[18px] leading-5 text-ink" style="font-family:'run-{slug(f.font.family)}', system-ui">Aa</span>
 											{/if}
-											{#if f.image}<img src={f.image} alt="" class="hairline h-8 w-12 shrink-0 rounded-[4px] object-cover" />{/if}
+											{#if f.image}<img src={at(f.image)} alt="" class="hairline h-8 w-12 shrink-0 rounded-[4px] object-cover" />{/if}
 											<span class="min-w-0">{f.text}</span>
 										</li>
 									{/each}
@@ -161,7 +162,7 @@
 					<div class="hairline mt-4 rounded-[10px] bg-tile p-4 text-[13px] text-ink-2">
 						<div class="mb-1 font-medium text-ink">The capture stopped</div>
 						{error}
-						<div class="mt-3"><a href="/capture" class="underline underline-offset-2">Try again</a></div>
+						<div class="mt-3"><a href={at('/capture')} class="underline underline-offset-2">Try again</a></div>
 					</div>
 				{/if}
 				{#if done && !brand}<div class="rise pl-8 text-[13px] text-muted">Laying out the board…</div>{/if}
@@ -174,7 +175,7 @@
 						{#each pages as p, i (i)}
 							<figure class="rise">
 								<div class="hairline aspect-[16/10] overflow-hidden rounded-[8px] bg-tile">
-									<img src="/capture/api/{id}/files/{p.thumb}" alt="" class="h-full w-full object-cover object-top" />
+									<img src={at(`/capture/api/${id}/files/${p.thumb}`)} alt="" class="h-full w-full object-cover object-top" />
 								</div>
 								<figcaption class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted">
 									<span class="truncate">{pathOf(p.url)}</span>

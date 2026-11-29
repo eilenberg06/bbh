@@ -25,6 +25,10 @@ describe('the reference', () => {
 });
 
 describe('what passes', () => {
+	it('passes the button corners the design system names', () => {
+		expect(texts('<button className="rounded-[var(--radius-button)] bg-primary text-primary-foreground">Borrow</button>')).toEqual([]);
+	});
+
 	it('passes token utilities, variants and opacity modifiers', () => {
 		const code = `<div className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md rounded-lg shadow-sm border border-border duration-150 transition-colors ease-brand font-heading font-semibold text-sm">x</div>`;
 		expect(texts(code)).toEqual([]);

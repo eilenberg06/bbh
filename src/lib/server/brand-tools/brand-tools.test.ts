@@ -146,6 +146,41 @@ describe('addressed', () => {
 	});
 });
 
+describe('set_strategy on a captured strategy', () => {
+	it('says when the uncertain reading is settled by what the person wrote', async () => {
+		const draft = newDraft('Probe', 'An idea.', '', 'existing');
+		draft.origins = { strategy: { from: 'captured', sources: ['s1'], confidence: 0.45, note: 'Stated in the material: purpose. Read between the lines, to confirm: audience.' } };
+		await saveDraft(draft);
+		const reply = await tool('set_strategy').run!({ audience: 'Neighbours in Prenzlauer Berg who care where their flour comes from.' }, { origin: '' });
+		expect(reply.text).toContain('captured-unsure:strategy is resolved');
+		const again = await tool('set_strategy').run!({ vision: 'Good bread is normal again.' }, { origin: '' });
+		expect(again.text).not.toContain('resolved');
+	});
+});
+
+describe('choose and where a decision came from', () => {
+	it("keeps the sources of the brand's own option and makes it confirmed; a preset stays without origin", async () => {
+		const draft = newDraft('Probe', 'An idea.', '', 'existing');
+		const read = { from: 'captured' as const, sources: ['website-1'], confidence: 0.5, note: 'Cards 20 px on example.test.' };
+		draft.options.roundness = [0, 1, 2].map((index, at) => ({
+			label: 'ABC'[at] as 'A',
+			title: 't',
+			reason: 'r',
+			value: PRESETS.roundness[index],
+			...(at === 0 ? { origin: read } : {})
+		}));
+		await saveDraft(draft);
+		await tool('choose').run!({ step: 'roundness', label: 'A' }, { origin: '' });
+		expect(stored().origins.roundness).toEqual({ ...read, confidence: 1 });
+
+		const again = stored();
+		again.options.roundness = draft.options.roundness;
+		writeFileSync(path.join(data.dir, 'draft.json'), JSON.stringify(again));
+		await tool('choose').run!({ step: 'roundness', label: 'B' }, { origin: '' });
+		expect(stored().origins.roundness).toBeUndefined();
+	});
+});
+
 describe('after a change', () => {
 	it('keep names a colour that is gone, a gone option and "you", and takes a rewrite', async () => {
 		const draft = newDraft('Woolgather', 'Yarn.', '');

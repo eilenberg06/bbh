@@ -187,6 +187,13 @@ export function designSystemText(draft: Draft, origin: string, stated: string[],
 		'',
 		'## Shape, depth, motion',
 		`Radius ${look.roundness.radius} (${look.roundness.title}${placeholder('roundness')}): rounded-lg = var(--radius); rounded-sm/md are smaller, rounded-xl/2xl larger.`,
+		// Pill buttons beside small-cornered cards are a brand's own; the theme carries them as a variable of their own.
+		...(look.roundness.buttonRadius
+			? [`Buttons have corners of their own: --radius-button (${look.roundness.buttonRadius}${parseFloat(look.roundness.buttonRadius) >= 999 ? ', pills' : ''}). Give every button rounded-[var(--radius-button)]; cards and inputs keep the scale above.`]
+			: []),
+		...(look.colors.ownMode === 'dark'
+			? ['The brand appears dark: its own pages open in dark mode. Put the class "dark" on <html> by default and offer light as the alternative.']
+			: []),
 		`Surface: ${look.surface.title}${placeholder('surface')}, ${look.surface.borderWidth} borders${look.surface.outline ? ' in the text colour' : ''}, ${flat ? 'no shadows (shadow-* are empty)' : `shadow-sm ${look.surface.shadow.sm}; shadow-md ${look.surface.shadow.md}`}.`,
 		`Motion: ${look.motion.duration} ${look.motion.easing} (${look.motion.title}${placeholder('motion')}); the default of every transition-* utility, ease-brand, var(--duration) and var(--easing).`,
 		'',

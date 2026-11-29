@@ -58,6 +58,17 @@ describe('get_design_system', () => {
 		expect(designSystemText(fresh(), ORIGIN, ['Never say artisanal.'], tools)).toContain('From the brand’s guidelines: Never say artisanal.');
 	});
 
+	it("names the brand's own button corners and its own mode where it has them", () => {
+		const draft = fresh();
+		draft.chosen.roundness = { ...draft.chosen.roundness!, buttonRadius: '9999px' };
+		draft.chosen.colors = { ...draft.chosen.colors!, ownMode: 'dark' };
+		const own = designSystemText(draft, ORIGIN, [], tools);
+		expect(own).toContain('Buttons have corners of their own: --radius-button (9999px, pills). Give every button rounded-[var(--radius-button)]');
+		expect(own).toContain('The brand appears dark: its own pages open in dark mode.');
+		expect(text).not.toContain('--radius-button');
+		expect(text).not.toContain('appears dark');
+	});
+
 	it('has no empty runs of lines', () => {
 		expect(text).not.toMatch(/\n\n\n/);
 	});

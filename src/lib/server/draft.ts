@@ -173,7 +173,9 @@ export function choose(draft: Draft, step: OptionStep, label: Label): Option {
 	draft.reasons = { ...draft.reasons, [step]: { title: picked.title, reason: picked.reason } };
 	// Where the decision came from: the material if the picked option was read from it, else a proposal.
 	draft.origins = { ...draft.origins };
-	if (picked.origin) draft.origins[step] = picked.origin;
+	// A pick of the brand's own option keeps where it was read and is confirmed by the person now;
+	// a preset or computed option carries no origin and stays the person's choice among proposals.
+	if (picked.origin) draft.origins[step] = picked.origin.from === 'captured' ? { ...picked.origin, confidence: 1 } : picked.origin;
 	else delete draft.origins[step];
 	delete draft.options[step];
 	return picked;

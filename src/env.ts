@@ -68,6 +68,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Local work only: 1 (or an email) makes `npm run dev` treat every visitor as an admin (dev@localhost), with no password or code. Ignored by a build. ?signedout=1 turns it off for one browser'
 	},
+	MAX_BRANDS_PER_ACCOUNT: {
+		schema: optional,
+		description: 'How many brands one customer may start (default 10). Admins are not limited'
+	},
 	ALLOW_TEST_SESSION: {
 		schema: optional,
 		description: 'Tests only, never on a host: 1 lets the production build honour TEST_SESSION (scripts/with-server.mjs --build sets it). Never set in the Dockerfile'

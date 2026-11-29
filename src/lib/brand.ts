@@ -107,6 +107,12 @@ export type Palette = {
 	 * throughout). Pages open in this mode when the address names none. Left out: light.
 	 */
 	ownMode?: 'light' | 'dark';
+	/**
+	 * What the person said the colours of an existing brand are for (`set_colors`): which one leads,
+	 * which are accents, and which two shades are meant to be one. Changes no colour; the audit
+	 * reads it as the answer to its questions about them.
+	 */
+	roles?: { lead?: string; accents: string[]; merged: { from: string; into: string }[] };
 };
 
 export type Roundness = {

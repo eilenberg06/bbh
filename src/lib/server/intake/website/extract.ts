@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NOTE_NO_KEY, OLD_NOTE_NO_KEY, readByModel, type Brand, type Entry, type Evidence } from '#lib/brand-json.ts';
 import type { Extract, SeenColor, SeenFont, SeenImage, SeenLogo } from '#lib/intake.ts';
-import { brandName, logoLabel, looksLikeTagline, taglineOf } from './name.ts';
+import { brandName, logoLabel, logoText, looksLikeTagline, taglineOf } from './name.ts';
 import { readSiteFacts } from './site.ts';
 import { plainReason } from './failure.ts';
 import { checkedSvg } from '../../logo.ts';
@@ -176,6 +176,7 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 		// A capture made before the name was fixed: name it again from what it kept.
 		const derived = brandName({
 			logoLabels: brand.logos.flatMap((logo) => (logo.value.svg ? [logoLabel(logo.value.svg) ?? ''] : [])),
+			logoTexts: brand.logos.flatMap((logo) => (logo.value.svg ? [logoText(logo.value.svg) ?? ''] : [])),
 			titles: brand.meta.pages.map((page) => page.title),
 			host: host(brand.meta.url),
 			claude: readByModel(brand.meta.analysis) ? brand.meta.name : undefined

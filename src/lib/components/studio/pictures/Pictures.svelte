@@ -13,8 +13,10 @@
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import { onMount } from 'svelte';
 	import { FIELD } from '../steps/field.ts';
-	import { FORMAT_NAMES, FORMATS, mayGenerate, notMade, subjectsOf, type Format } from './pictures.ts';
+	import { picturesAvailable } from '../steps/suggest.ts';
+	import { FORMAT_NAMES, FORMATS, inPlace, madeAgain, mayGenerate, notMade, subjectsOf, type Format } from './pictures.ts';
 
 	/**
 	 * "Pictures in this style", under a decided imagery. A brand from an idea can have a first set
@@ -25,9 +27,19 @@
 	let { studio, draft }: { studio: Studio; draft: Draft } = $props();
 
 	const uid = $props.id();
+	// Whether the server has an image model at all; the state does not say. Until it is known, the form is offered.
+	let model = $state<boolean | undefined>(undefined);
+	onMount(async () => {
+		model = await picturesAvailable();
+	});
 	const fresh = $derived(mayGenerate(draft));
-	const pictures = $derived(mediaOf(studio.state.sources).filter((item) => item.kind === 'image'));
+	const canMake = $derived(fresh && model !== false);
+	// Pictures made again in this visit, by id: the place of the one each replaced.
+	let places = $state<Record<string, number>>({});
+	const pictures = $derived(inPlace(mediaOf(studio.state.sources).filter((item) => item.kind === 'image'), places));
 	const SHOWN = 12;
+	// The waiting tiles take the shape asked for, so the grid does not jump when the pictures arrive.
+	const ASPECT: Record<Format, string> = { '3:2': 'aspect-[3/2]', '1:1': 'aspect-square', '4:5': 'aspect-[4/5]', '16:9': 'aspect-video', '9:16': 'aspect-[9/16]' };
 
 	let count = $state(3);
 	let format = $state<Format>('3:2');
@@ -46,11 +58,14 @@
 
 	async function generate() {
 		problem = null;
-		making = n;
+		const asked = n;
+		making = asked;
 		try {
 			const result = await studio.act('generate_pictures', wanted.length ? { subjects: wanted, format } : { count, format });
 			problem = result ? notMade(result.text) : studio.error;
 			if (result && !problem) subjects = '';
+			// The tool's reply is written for a model (ids, addresses, what to do next); the person needs a line.
+			if (result) studio.notice = problem ? 'Some pictures were made; see below why the others were not.' : `Made ${asked} picture${asked === 1 ? '' : 's'} in ${draft.name}’s imagery style.`;
 		} finally {
 			making = 0;
 		}
@@ -59,10 +74,17 @@
 	async function redo(item: MediaItem) {
 		problem = null;
 		redoing = item.sourceId;
+		const at = pictures.findIndex((entry) => entry.sourceId === item.sourceId);
 		try {
 			const result = await studio.act('redo_picture', { id: item.sourceId, ...(change.trim() && { change: change.trim() }) });
 			problem = result ? null : studio.error;
-			if (result) (open = null), (change = '');
+			if (result) {
+				const made = madeAgain(result.text);
+				if (made && at >= 0) places = { ...places, [made]: at };
+				studio.notice = 'Made it again, in the same place.';
+				open = null;
+				change = '';
+			}
 		} finally {
 			redoing = null;
 		}
@@ -80,10 +102,13 @@
 	<div class="grid gap-1">
 		<h3 id="{uid}-title" class="heading text-lg">Pictures in this style</h3>
 		<p class="max-w-[68ch] text-sm text-pretty text-muted-foreground">
-			{#if fresh}
+			{#if canMake}
 				{pictures.length
 					? 'Keep the ones that fit, make one again with a note, or replace them with your own.'
 					: `${draft.name} has no pictures yet. An image model can make a first set in this style, with the brand’s colours and mood; or upload your own.`}
+			{:else if fresh}
+				{pictures.length ? 'Keep the ones that fit, or replace them with your own.' : `${draft.name} has no pictures yet.`}
+				This server has no image model, so none can be generated here: upload a few in this style, so it is shown and not only described.
 			{:else}
 				{pictures.length
 					? `${draft.name}’s own pictures, from its material.`
@@ -138,7 +163,7 @@
 								</form>
 							{:else}
 								<div class="flex flex-wrap gap-1">
-									{#if item.generated}
+									{#if item.generated && canMake}
 										<Button
 											size="sm"
 											variant="outline"
@@ -160,7 +185,7 @@
 				</li>
 			{/each}
 			{#each { length: making } as _, i (i)}
-				<li class="grid aspect-[3/2] place-items-center rounded-lg border-(length:--border-width) border-dashed border-border bg-muted/60 text-sm text-muted-foreground">
+				<li class="grid {ASPECT[format]} place-items-center rounded-lg border-(length:--border-width) border-dashed border-border bg-muted/60 text-sm text-muted-foreground">
 					<span class="inline-flex items-center gap-2"><LoaderCircle class="size-4 animate-spin" aria-hidden="true" />Making picture {i + 1} of {making}…</span>
 				</li>
 			{/each}
@@ -174,7 +199,7 @@
 		<p class="text-sm text-destructive" role="alert">{problem}</p>
 	{/if}
 
-	{#if fresh}
+	{#if canMake}
 		<form
 			class="grid gap-3 border-t border-border pt-4"
 			onsubmit={(event) => {

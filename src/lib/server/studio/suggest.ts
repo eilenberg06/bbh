@@ -189,7 +189,13 @@ export function suggestFonts(draft: Draft, seenFamilies: string[] = []): Suggest
 		const faces = preset.heading.family === preset.body.family ? preset.heading.family : `${preset.heading.family} over ${preset.body.family}`;
 		const parts: string[] = [];
 		if (seen.length) parts.push(`${list(seen)} ${seen.length === 1 ? 'is' : 'are'} already in your material.`);
-		if (hit.length) parts.push(`${faces}: ${preset.moods.join(', ')}, which answers ${answered(hit)}.`);
+		// The same words for every option would say nothing about the choice: after A, a system that
+		// answers no new word is told by how it differs.
+		const lead = picked[0].cues.map((cue) => cue.word);
+		const fresh = hit.filter((cue) => !lead.includes(cue.word));
+		if (hit.length && i > 0 && !fresh.length)
+			parts.push(`${faces}: ${preset.moods.join(', ')}, the same words in a ${preset.character} hand: ${lower(preset.note)}`);
+		else if (hit.length) parts.push(`${faces}: ${preset.moods.join(', ')}, which answers ${answered(i > 0 ? fresh : hit)}.`);
 		else if (seen.length) parts.push(`${faces}: ${lower(preset.note)}`);
 		else if (!cues.length) parts.push(`${NO_WORDS}: ${faces}, ${lower(preset.note)}`);
 		else parts.push(`${faces}, a ${preset.character} contrast to the others to compare with: ${lower(preset.note)}`);
@@ -364,6 +370,8 @@ export function hueName(hex: string): string {
 		return l > 0.9 ? 'white' : l < 0.25 ? 'black' : 'grey';
 	}
 	const h = color.h ?? 0;
+	// Bright colours around this hue are yellow to the eye; dark ones olive or amber.
+	if (h >= 85 && h <= 125 && color.l >= 0.8) return 'yellow';
 	return HUES.reduce((best, entry) => (hueGap(entry[0], h) < hueGap(best[0], h) ? entry : best))[1];
 }
 
@@ -570,6 +578,18 @@ export function written(step: 'voice' | 'imagery', value: Voice | Imagery, title
 		],
 		note: `Recorded what you wrote as the ${step === 'voice' ? 'voice' : 'imagery'}.`
 	};
+}
+
+/**
+ * Marks a decision the person wrote as theirs (`from: 'person'`), so the kit, `brand.json` and the
+ * Claude Design export say "stated by the team" and not "proposed". The propose tools cannot carry
+ * an origin, so this runs after `written`'s calls; it only marks a decision that is still the one
+ * written (its reason is `OWN_REASON`), and says whether it did.
+ */
+export function markOwn(draft: Draft, step: 'voice' | 'imagery'): boolean {
+	if (draft.chosen[step] === undefined || draft.reasons[step]?.reason !== OWN_REASON) return false;
+	draft.origins = { ...draft.origins, [step]: { from: 'person', sources: [], confidence: 1, note: 'Written in the studio.' } };
+	return true;
 }
 
 /** The steps "Suggest three" works for without a model. */

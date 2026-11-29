@@ -1,4 +1,5 @@
 import { at } from '#lib/at.ts';
+import type { StudioState } from '#lib/studio.ts';
 import type { Studio } from '#lib/studio/client.svelte.ts';
 
 /**
@@ -8,7 +9,7 @@ import type { Studio } from '#lib/studio/client.svelte.ts';
  */
 
 /** Shapes of `src/lib/server/studio/suggest.ts`, repeated here because that file is server only. */
-type Suggestion = { calls: { tool: string; input: Record<string, unknown> }[]; note: string };
+type Suggestion = { calls: { tool: string; input: Record<string, unknown> }[]; note: string; state?: StudioState };
 export type ColorHints = { anchors: { hex: string; where: string }[]; competitors: { name: string; colors: string[] }[]; current?: string };
 
 async function ask<T>(init?: RequestInit, query = ''): Promise<T> {
@@ -24,7 +25,8 @@ async function ask<T>(init?: RequestInit, query = ''): Promise<T> {
 }
 
 /**
- * Asks for a suggestion and makes its calls in order. Returns the suggestion's note once every
+ * Asks for a suggestion and makes its calls in order (what the person wrote comes back recorded
+ * already, with the state after it). Returns the suggestion's note once every
  * call went through, or `undefined` if something refused (the studio's `error` then says what).
  */
 export async function suggest(studio: Studio, body: Record<string, unknown>): Promise<string | undefined> {
@@ -39,6 +41,7 @@ export async function suggest(studio: Studio, body: Record<string, unknown>): Pr
 		studio.error = e instanceof Error ? e.message : String(e);
 		return undefined;
 	}
+	if (suggestion.state) studio.state = suggestion.state;
 	for (const call of suggestion.calls) {
 		const result = await studio.act(call.tool, call.input);
 		if (!result || result.isError) return undefined;
@@ -53,5 +56,14 @@ export async function colorHints(): Promise<ColorHints> {
 		return await ask<ColorHints>(undefined, '?step=colors');
 	} catch {
 		return { anchors: [], competitors: [] };
+	}
+}
+
+/** Whether this server can generate pictures (it has an image model key). `undefined` if that cannot be found out. */
+export async function picturesAvailable(): Promise<boolean | undefined> {
+	try {
+		return (await ask<{ pictures: boolean }>(undefined, '?step=imagery')).pictures;
+	} catch {
+		return undefined;
 	}
 }

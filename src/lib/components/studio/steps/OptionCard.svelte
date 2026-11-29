@@ -7,6 +7,7 @@
 	import Theme from '#lib/components/brand/Theme.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Look } from '#lib/theme.ts';
 	import { provenance } from './describe.ts';
 	import Provenance from './Provenance.svelte';
@@ -23,8 +24,9 @@
 		step,
 		option,
 		look,
-		mode
-	}: { studio: Studio; draft: Draft; step: OptionStep; option: Option; look: Look; mode: Mode } = $props();
+		mode,
+		id
+	}: { studio: Studio; draft: Draft; step: OptionStep; option: Option; look: Look; mode: Mode; id?: string } = $props();
 
 	let picking = $state(false);
 	const from = $derived(provenance(option.origin, studio.state.sources));
@@ -34,7 +36,13 @@
 	async function pick() {
 		picking = true;
 		try {
-			await studio.act('choose', { step, label: option.label });
+			const before = new Set(draft.stale);
+			const result = await studio.act('choose', { step, label: option.label });
+			// The tool's reply is written for a model ("Next: propose_..."); the person gets a line in words.
+			if (result && !result.isError) {
+				const second = (result.state.draft?.stale ?? []).filter((later) => !before.has(later)).length;
+				studio.notice = `${option.title} is decided for ${VIEW_NAMES[step].toLowerCase()}.${second ? ` ${second === 1 ? 'One later decision is' : `${second} later decisions are`} marked for a second look.` : ''}`;
+			}
 		} finally {
 			picking = false;
 		}
@@ -42,7 +50,8 @@
 </script>
 
 <article
-	class="overflow-hidden rounded-xl border-(length:--border-width) border-border shadow-sm @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0"
+	{id}
+	class="scroll-mt-32 overflow-hidden rounded-xl border-(length:--border-width) border-border shadow-sm @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0"
 	aria-labelledby="{uid}-title"
 >
 	<Theme {look} {mode} class="h-full bg-background text-foreground @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0">

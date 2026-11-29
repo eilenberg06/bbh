@@ -12,6 +12,7 @@ import {
 	colorsIn,
 	cuesOf,
 	hueName,
+	markOwn,
 	suggestColors,
 	suggestFonts,
 	suggestMotion,
@@ -87,6 +88,13 @@ describe('fonts', () => {
 		const ids = optionsOf(suggestFonts(blank(), ['Fraunces', 'DM Sans'])).map((option) => option.id);
 		expect(ids).toContain('fraunces');
 		expect(ids).toContain('newspaper');
+	});
+
+	it('does not repeat the same matched words in every reason', () => {
+		const [a, b, c] = optionsOf(suggestFonts(withValues(['earthy', 'personal', 'honest', 'handmade'])));
+		const words = (reason: string) => reason.match(/answers (.*)\./)?.[1];
+		expect(words(a.reason)).toBeTruthy();
+		for (const other of [b, c]) expect(words(other.reason) === words(a.reason)).toBe(false);
 	});
 
 	it('says so when there are no words to go by', () => {
@@ -185,6 +193,8 @@ describe('colours', () => {
 		expect(hueName('#1F6F54')).toBe('teal');
 		expect(hueName('#22AA22')).toBe('green');
 		expect(hueName('#FFFFFF')).toBe('white');
+		expect(hueName('#FFE600')).toBe('yellow');
+		expect(hueName('#8A7A12')).not.toBe('yellow');
 	});
 
 	it('offers the brand colours of the material, without backgrounds and greys', () => {
@@ -209,5 +219,22 @@ describe('written by hand', () => {
 		expect(options[0].title).toBe('Our own voice');
 		expect(options[0].traits).toEqual(voice.traits);
 		expect(suggestion.calls[1].input).toEqual({ step: 'voice', label: 'A' });
+	});
+
+	it('marks a written decision as the person’s, and only while it is the one written', () => {
+		const voice = { traits: [{ trait: 'Plain', description: 'Short.' }], samples: { headline: 'H', body: 'B', button: 'Go' } };
+		const own = written('voice', voice).calls[0].input.options as { reason: string; title: string }[];
+		const draft = {
+			chosen: { voice },
+			reasons: { voice: { title: own[0].title, reason: own[0].reason } },
+			origins: { colors: { from: 'captured', sources: ['s'], confidence: 0.9 } }
+		} as unknown as Draft;
+		expect(markOwn(draft, 'voice')).toBe(true);
+		expect(draft.origins?.voice?.from).toBe('person');
+		expect(draft.origins?.colors?.from).toBe('captured');
+		const proposed = { chosen: { voice }, reasons: { voice: { title: 'Dry', reason: 'Fits the values.' } } } as unknown as Draft;
+		expect(markOwn(proposed, 'voice')).toBe(false);
+		expect(proposed.origins).toBeUndefined();
+		expect(markOwn({ chosen: {}, reasons: {} } as unknown as Draft, 'imagery')).toBe(false);
 	});
 });

@@ -92,6 +92,8 @@ export function cleanFamily(raw: string): string {
 	if (parts && STYLE_PART.test(parts[2])) name = parts[1];
 	name = name.replace(/[\s-]+(variable|vf|var)$/i, '').replace(/[-_]+/g, ' ');
 	if (!/\s/.test(name)) name = name.replace(/([a-z])([A-Z])/g, '$1 $2');
+	// A stylesheet that wrote the family in lower case ("proxima nova") did not mean it: title case.
+	if (!/\p{Lu}/u.test(name)) name = name.replace(/(^|[\s-])(\p{Ll})/gu, (_, gap: string, letter: string) => `${gap}${letter.toUpperCase()}`);
 	return name
 		.replace(/[^\p{L}\p{N} &'.]/gu, '')
 		.replace(/\s+/g, ' ')

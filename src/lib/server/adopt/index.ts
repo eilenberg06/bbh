@@ -130,6 +130,13 @@ export type AdoptLine = {
 
 const LABELS: Label[] = ['A', 'B', 'C'];
 
+/**
+ * Whether a reading of an option step is decided at once: when there is nothing else to choose
+ * from. Options go on the table only when there are at least two real ones; a lone reading, however
+ * unsure, is decided at its confidence, and the review asks the person to confirm it when that is low.
+ */
+export const decides = (reading: Pick<Reading, 'alternatives'>) => !reading.alternatives?.length;
+
 /** Writes one reading into the brand. Returns what happened, for the report. */
 async function apply(draft: Draft, reading: AnyReading): Promise<AdoptLine> {
 	const origins = (draft.origins = { ...draft.origins });
@@ -174,7 +181,7 @@ async function apply(draft: Draft, reading: AnyReading): Promise<AdoptLine> {
 		}
 		default: {
 			const step = reading.area;
-			const sure = (reading.origin.confidence >= CONFIDENT || reading.settle) && !reading.alternatives?.length;
+			const sure = decides(reading);
 			if (sure) {
 				(draft.chosen as Record<string, unknown>)[step] = reading.value;
 				draft.reasons = { ...draft.reasons, [step]: { title: reading.title, reason: reading.reason } };

@@ -363,13 +363,19 @@ function describe(mapping: Mapping): string {
 	const { primary, page, ink, dark, accents } = mapping;
 	const where = whereOf(primary, 3);
 	const sentences = [`Keeps ${named(primary)} as the brand colour${where ? ` (${where})` : ''}.`];
-	if (page && ink) sentences.push(`The page is ${named(page)} with ${named(ink)} text.`);
+	// A dark-first brand: its own page is the dark one, and the light sheet is made from it.
+	if (mapping.darkSite && dark) {
+		const text = mapping.seen.darkForeground ? mapping.page : undefined;
+		sentences.push(`Its own mode is dark: the page is ${named(dark)}${text ? ` with ${named(text)} text` : ''}.`);
+	} else if (page && ink) sentences.push(`The page is ${named(page)} with ${named(ink)} text.`);
 	else if (page) sentences.push(`The page is ${named(page)}.`);
 	else if (ink) sentences.push(`The text is ${named(ink)}.`);
 	const further = list(accents.map(named));
 	if (accents.length) sentences.push(`${further.charAt(0).toUpperCase()}${further.slice(1)} ${accents.length === 1 ? 'is the further colour' : 'are the further colours'}.`);
 	if (mapping.darkSite)
-		sentences.push("The site is dark throughout, so dark is the brand's own mode: its pages open in it, and light mode is completed from the brand's colours.");
+		sentences.push(
+			`The site is dark throughout, so its pages open in dark mode; light mode is derived from it${page && ink ? ` (${named(page)} page, ${named(ink)} text)` : ''}.`
+		);
 	else sentences.push(
 		dark && mapping.seen.darkBackground
 			? `Dark mode is built on the brand's own ${named(dark)}${mapping.seen.darkForeground && page ? ` with ${named(page)} text` : ''}.`

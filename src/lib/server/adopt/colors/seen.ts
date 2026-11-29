@@ -194,7 +194,10 @@ export function logoShares(svg: string): Map<string, number> {
 	if (!named.length) return shares;
 	let pixels: Uint8Array;
 	try {
-		pixels = new Resvg(svg, { fitTo: { mode: 'width', value: 96 }, font: { loadSystemFonts: false } }).render().pixels;
+		// The longer side is fitted: a logo 1 wide and 300 tall, fitted by width, would render 96 by 28,800.
+		const size = new Resvg(svg, { font: { loadSystemFonts: false } });
+		const fitTo = size.width >= size.height ? { mode: 'width' as const, value: 96 } : { mode: 'height' as const, value: 96 };
+		pixels = new Resvg(svg, { fitTo, font: { loadSystemFonts: false } }).render().pixels;
 	} catch {
 		return shares;
 	}

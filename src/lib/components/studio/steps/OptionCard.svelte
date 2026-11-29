@@ -9,7 +9,7 @@
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Look } from '#lib/theme.ts';
-	import { provenance } from './describe.ts';
+	import { specimenDraft, provenance } from './describe.ts';
 	import Provenance from './Provenance.svelte';
 
 	/**
@@ -25,8 +25,19 @@
 		option,
 		look,
 		mode,
-		id
-	}: { studio: Studio; draft: Draft; step: OptionStep; option: Option; look: Look; mode: Mode; id?: string } = $props();
+		id,
+		badge = true
+	}: {
+		studio: Studio;
+		draft: Draft;
+		step: OptionStep;
+		option: Option;
+		look: Look;
+		mode: Mode;
+		id?: string;
+		/** Show where the option came from; off when every option on the table has the same origin. */
+		badge?: boolean;
+	} = $props();
 
 	let picking = $state(false);
 	const from = $derived(provenance(option.origin, studio.state.sources));
@@ -61,7 +72,7 @@
 					{option.label}
 				</span>
 				<span class="eyebrow text-muted-foreground">Option {option.label}</span>
-				<Provenance provenance={from} />
+				{#if badge}<Provenance provenance={from} />{/if}
 			</p>
 			<h3 id="{uid}-title" class="heading text-2xl/[1.15] text-balance">{option.title}</h3>
 			<p class="text-[15px]/6 text-pretty text-muted-foreground">{option.reason}</p>
@@ -69,7 +80,7 @@
 		</header>
 		<!-- The container is this row, not the card: a container cannot pass the shared rows on. -->
 		<div class="@container border-t border-border px-5 pt-5 pb-6">
-			<Specimen {draft} {step} value={option.value} {look} />
+			<Specimen draft={specimenDraft(draft)} {step} value={option.value} {look} />
 		</div>
 		<footer class="border-t border-border bg-muted/40 px-5 py-4">
 			<Button class="w-full" onclick={pick} disabled={choosing} aria-describedby="{uid}-title">

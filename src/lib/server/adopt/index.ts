@@ -83,7 +83,11 @@ export type StrategyReading = { area: 'strategy'; strategy: Partial<Strategy>; o
 /** Values the material states (`approved`, for example on a guideline page), or candidates read between the lines. */
 export type ValuesReading = { area: 'values'; values: Value[]; approved: boolean; origin: Origin };
 
-/** The brand's logo as checked SVG (`checkedSvg`); a raster logo is not adopted, the audit asks for a vector. */
+/**
+ * The brand's logo as checked SVG (`checkedSvg`). A raster logo is adopted too, as a PNG inside an
+ * SVG (`checkedSvg` with `rasters`, marked `data-raster="true"`); the audit then asks for a vector
+ * original without blocking.
+ */
 export type LogoReading = { area: 'logo'; svg: string; description: string; origin: Origin };
 
 export type AnyReading = Reading | StrategyReading | ValuesReading | LogoReading;
@@ -129,6 +133,44 @@ export type AdoptLine = {
 };
 
 const LABELS: Label[] = ['A', 'B', 'C'];
+
+/** How long one adopter may read. Model calls end at 300 s on their own; nothing else may hang adoption. */
+export const ADOPTER_LIMIT_MS = 5 * 60_000;
+
+const AREA_WORDS: Record<DecisionArea, string> = {
+	strategy: 'the strategy',
+	values: 'the values',
+	fonts: 'the typefaces',
+	colors: 'the colours',
+	roundness: 'the roundness',
+	surface: 'the surface',
+	motion: 'the motion',
+	voice: 'the voice',
+	imagery: 'the imagery',
+	logo: 'the logo'
+};
+
+/** An adopter that passed its time limit; its message is the sentence for the person. */
+export class TooLong extends Error {}
+
+/**
+ * Runs one adopter against the time limit. Past it, the reading is given up (whatever it still does
+ * comes to nothing) and adoption goes on with the others, so `adopt_brand` never waits without end.
+ */
+export async function readWithin(adopter: Adopter, evidence: Evidence, limit = ADOPTER_LIMIT_MS): Promise<AnyReading | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(
+			() => reject(new TooLong(`reading ${AREA_WORDS[adopter.area]} took too long and was given up; read it again (adopt_brand with redo ["${adopter.area}"])`)),
+			limit
+		);
+	});
+	try {
+		return await Promise.race([adopter.read(evidence), late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 /**
  * Whether a reading of an option step is decided at once: when there is nothing else to choose
@@ -245,9 +287,10 @@ export async function adoptBrand(
 			const adopter = adopters.find((entry) => entry.area === area);
 			if (!adopter) return { area, reading: undefined };
 			try {
-				return { area, reading: await adopter.read(evidence) };
+				return { area, reading: await readWithin(adopter, evidence) };
 			} catch (e) {
 				if (e instanceof Skipped) return { area, skipped: e.message };
+				if (e instanceof TooLong) return { area, error: e.message, plain: true };
 				return { area, error: describeError(e) };
 			}
 		})
@@ -258,9 +301,9 @@ export async function adoptBrand(
 	const result = await updateDraft(async (current) => {
 		current.path ??= 'existing';
 		current.language ??= language;
-		for (const { area, reading, error, skipped } of readings) {
+		for (const { area, reading, error, skipped, plain } of readings) {
 			if (skipped) lines.push({ area, outcome: 'skipped', text: `not read: ${skipped}` });
-			else if (error) lines.push({ area, outcome: 'failed', text: `could not be read: ${error}` });
+			else if (error) lines.push({ area, outcome: 'failed', text: plain ? error : `could not be read: ${error}` });
 			else if (!reading) lines.push({ area, outcome: 'nothing', text: 'the material says nothing about it' });
 			// Someone decided it while the adopters were reading: their decision stands.
 			else if (!redo.has(area) && isDecided(current, area) && area !== 'strategy')

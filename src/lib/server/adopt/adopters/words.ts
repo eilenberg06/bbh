@@ -1,3 +1,4 @@
+import { vendorName } from '../../llm/index.ts';
 import type { Adopter, Evidence, Reading } from '../index.ts';
 import { Skipped } from '../skipped.ts';
 import {
@@ -98,7 +99,7 @@ export const adopters: Adopter[] = [
 			const plain = plainVoiceReading(
 				corpus,
 				name,
-				model ? "Claude's reading of the voice did not hold up against the material." : (why ?? '')
+				model ? `${vendorName()}'s reading of the voice did not hold up against the material.` : (why ?? '')
 			);
 			if ('missing' in plain) {
 				if (model) return undefined;

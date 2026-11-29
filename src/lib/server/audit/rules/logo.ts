@@ -593,7 +593,9 @@ export const rules: Rule[] = [
 							alternatives: [monogram(draft, 'A', 'Replaces the broken file with a mark that is sure to open.')]
 						})
 					];
-				if (report.images && !report.shapes.length && !report.texts.length && draft.path === 'existing')
+				// An adopted picture logo is wrapped in an SVG marked data-raster="true" on its root (adopt/adopters/logo.ts).
+				const adoptedPicture = /^\s*<svg\b[^>]*\sdata-raster="true"/i.test(logoSvg);
+				if (adoptedPicture || (report.images && !report.shapes.length && !report.texts.length && draft.path === 'existing'))
 					// A brand that exists may only have its logo as a picture (a café's rabbit drawn in 2011).
 					// It is the logo all the same: the vector is wanted, but the Logo gate does not wait for it.
 					return [

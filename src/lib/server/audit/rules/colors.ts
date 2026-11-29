@@ -997,6 +997,9 @@ const competitor: Rule = {
 	}
 };
 
+/** The share of the measured page ground and surfaces that must be dark for a site to count as dark throughout. */
+const DARK_THROUGHOUT = 0.7;
+
 const darkSite: Rule = {
 	id: 'colors-dark-site',
 	area: 'colors',
@@ -1006,13 +1009,19 @@ const darkSite: Rule = {
 		const page = captured.colors.filter((entry) => entry.role === 'background').sort((a, b) => b.value.share - a.value.share)[0];
 		const seen = page && lch(page.value.hex);
 		const light = lch(palette.light.background);
-		// Most of the site sits on a dark page, while the kit and the exports open in light mode.
-		if (!seen || !light || page.value.share < 0.5 || seen.l > 0.35 || light.l < 0.6 || palette.ownMode) return [];
+		// The site is dark throughout, while the kit and the exports open in light mode. One dark band
+		// (Ritter Sport's 54% navy section between white ones) is not a dark site: the page ground and the
+		// surfaces on it together must be dark over most of what was seen.
+		const grounds = captured.colors.filter((entry) => entry.role === 'background' || entry.role === 'surface');
+		const darkShare = grounds.filter((entry) => (lch(entry.value.hex)?.l ?? 1) <= 0.35).reduce((sum, entry) => sum + entry.value.share, 0);
+		const lightShare = grounds.filter((entry) => (lch(entry.value.hex)?.l ?? 0) > 0.35).reduce((sum, entry) => sum + entry.value.share, 0);
+		if (!seen || !light || seen.l > 0.35 || light.l < 0.6 || palette.ownMode) return [];
+		if (darkShare < DARK_THROUGHOUT || lightShare > 0.05) return [];
 		const site = place(captured.meta.url);
 		return [
 			finding('colors-dark-site', 'unclear', 'should', {
 				title: 'The site is dark, but the kit opens in light mode',
-				detail: `${Math.round(page.value.share * 100)}% of ${site} sits on ${hexOf(page.value.hex)}, a dark page; the palette's light mode (page ${hexOf(palette.light.background)}) is what the kit, the components and the exports show first. The dark mode (page ${hexOf(palette.dark.background)}) is the one that looks like the brand.`,
+				detail: `${Math.round(darkShare * 100)}% of what was measured on ${site} is dark ground (the page ${hexOf(page.value.hex)} and the surfaces on it); the palette's light mode (page ${hexOf(palette.light.background)}) is what the kit, the components and the exports show first. The dark mode (page ${hexOf(palette.dark.background)}) is the one that looks like the brand.`,
 				evidence: page.evidence.slice(0, 2).map((evidence) => `${place(evidence.page)}: ${evidence.where}`),
 				fix: 'Ask the person whether the brand is dark first, and record the answer with set_colors (own_mode).',
 				todo: 'Say whether the brand is dark first, so its pages open in the mode it lives in.',

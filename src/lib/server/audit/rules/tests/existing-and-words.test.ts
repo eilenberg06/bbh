@@ -99,6 +99,16 @@ describe('a brand that exists keeps its own colour', () => {
 			}) as unknown as Brand;
 		expect(await ids(context(existing('#5E6AD2'), { captured: site('#08090A') }))).toContain('colors-dark-site');
 		expect(await ids(context(existing('#5E6AD2'), { captured: site('#FCFAF5') }))).not.toContain('colors-dark-site');
+		// Ritter Sport: one navy band over half the pages, between white ones, is not a dark site.
+		const band = {
+			meta: { url: 'https://ritter-sport.com/', pages: [] },
+			colors: [
+				{ id: 'c1', role: 'background', value: { hex: '#182462', share: 0.54 }, evidence: [], source: 'observed' },
+				{ id: 'c2', role: 'surface', value: { hex: '#FFFFFF', share: 0.08 }, evidence: [], source: 'observed' }
+			],
+			...EMPTY_CAPTURE
+		} as unknown as Brand;
+		expect(await ids(context(existing('#164194'), { captured: band }))).not.toContain('colors-dark-site');
 		const dark = (await audit(context(existing('#5E6AD2'), { captured: site('#08090A') }))).find((f) => f.id === 'colors-dark-site')!;
 		expect(dark.alternatives?.[0].action).toEqual({ tool: 'set_colors', input: { own_mode: 'dark' } });
 		const answered = existing('#5E6AD2');
@@ -147,6 +157,18 @@ describe('a picture logo of a brand that exists', () => {
 		expect(raster.severity).toBe('should');
 		expect(raster.alternatives?.[0].title).toBe('Use the picture as it is');
 		expect((await audit(context(fresh(), { logoSvg: wrapped }))).find((f) => f.id === 'logo-vector:embedded-raster')?.severity).toBe('blocker');
+	});
+
+	it('knows a picture the adopter wrapped by its marker, and never offers to adopt it again', async () => {
+		const adopted = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 313 403" width="313" height="403" data-ground="light" data-raster="true"><image width="313" height="403" href="data:image/png;base64,${png}"/></svg>`;
+		for (const draft of [existing('#111111'), fresh()]) {
+			const raster = (await audit(context(draft, { logoSvg: adopted }))).find((f) => f.rule === 'logo-vector')!;
+			expect(raster.id).toBe('logo-vector:embedded-raster');
+			expect(raster.severity).toBe('should');
+			expect(raster.alternatives?.[0]).toMatchObject({ title: 'Use the picture as it is' });
+			expect(raster.alternatives?.[0].action).toBeUndefined();
+			expect(raster.alternatives?.some((a) => a.action?.tool === 'adopt_brand')).toBe(false);
+		}
 	});
 });
 

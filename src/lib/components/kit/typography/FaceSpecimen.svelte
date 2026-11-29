@@ -17,6 +17,7 @@
 		type Face
 	} from './faces.ts';
 	import { FAMILY_VAR } from './scale.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 
 	/**
 	 * One family as a specimen: its name in itself, the roles it plays, every weight in the brand's
@@ -29,6 +30,7 @@
 	const source = $derived(sourceOf(face));
 	// The face is set through the theme's variable, so the page shows exactly what the theme sets.
 	const family = $derived(`font-family:${FAMILY_VAR[entry.roles[0]]}`);
+	const team = useTeam();
 	const rules = $derived(source === 'files' ? fontFaceRules(face, origin, at) : '');
 
 	type Status = 'checking' | 'loaded' | 'fallback' | 'system';
@@ -87,7 +89,7 @@
 		<div>
 			<p class="eyebrow text-muted-foreground">Weights</p>
 			<ul class="mt-2 grid gap-1">
-				{#each face.weights as weight (weight)}
+				{#each face.weights as weight, i (i)}
 					<li class="grid grid-cols-1 gap-x-4 gap-y-0.5 border-t border-border py-2 first:border-t-0 sm:grid-cols-[8rem_1fr] sm:items-baseline">
 						<span class="font-mono text-xs text-muted-foreground">{weight} {weightName(weight)}</span>
 						<span class="min-w-0 truncate text-2xl" style="{family};font-weight:{weight}">{sample}</span>
@@ -148,7 +150,7 @@
 					</ul>
 					<div><CopyButton text={rules} label="Copy @font-face" /></div>
 				{:else}
-					<p class="text-muted-foreground">No files are on record for this face. Add them as a source in the studio, or the fallback is what readers see.</p>
+					<p class="text-muted-foreground">No files are on record for this face, so readers see the fallback.{team() ? ' Add them as a source in the studio.' : ''}</p>
 				{/if}
 				<p class="text-muted-foreground">Check the licence before the files go onto other sites or apps.</p>
 			</div>

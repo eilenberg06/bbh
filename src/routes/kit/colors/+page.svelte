@@ -105,8 +105,8 @@
 		<ContrastTable pairs={sheet.pairs} {look} sample={copy.headline} />
 		{#if failing.length}
 			<p class="mt-4 max-w-2xl text-sm text-muted-foreground">
-				{failing.length === 1 ? 'One pair is' : `${failing.length} pairs are`} below 4.5 to 1. Use them for large text or shapes only, or change the
-				colours in the studio.
+				{failing.length === 1 ? 'One pair is' : `${failing.length} pairs are`} below 4.5 to 1. Use {failing.length === 1 ? 'it' : 'them'} for large text or shapes only{#if team()}, or change the
+				colours in the studio{/if}.
 			</p>
 		{/if}
 	</Section>

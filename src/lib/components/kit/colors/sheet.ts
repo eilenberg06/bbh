@@ -118,6 +118,18 @@ export function cmykOf(r: number, g: number, b: number): string {
 /** Contrast the WCAG 2 way, on the colours as an 8-bit screen shows them, to two decimals. */
 export const contrastOf = (text: string, on: string) => round(wcagContrast(hex(text), hex(on)), 2);
 
+/**
+ * The colour to write on a swatch: the palette's own ink when it reads (4.5 to 1), else whichever
+ * of black and white reads better. A label on a swatch is text, whatever the palette pairs.
+ */
+export function legibleOn(swatch: string, ink: string): string {
+	if (contrastOf(ink, swatch) >= 4.5) return ink;
+	return contrastOf('#000000', swatch) >= contrastOf('#ffffff', swatch) ? '#000000' : '#ffffff';
+}
+
+/** A name inside a CSS comment, so that a brand whose name holds the comment's end cannot end it early. */
+const commentSafe = (text: string) => text.replace(/\*\//g, '* /');
+
 export function levelOf(ratio: number): Level {
 	if (ratio >= 7) return 'AAA';
 	if (ratio >= 4.5) return 'AA';
@@ -265,14 +277,14 @@ const block = (selector: string, palette: Palette, mode: Mode, indent = '\t') =>
 
 /** The colour variables as plain CSS: light on `:root`, dark under `.dark`, the way shadcn/ui reads them. */
 export function cssOf(name: string, palette: Palette): string {
-	return [`/* ${name}: colours. Light on :root, dark under .dark. */`, block(':root', palette, 'light'), block('.dark', palette, 'dark')].join('\n\n');
+	return [`/* ${commentSafe(name)}: colours. Light on :root, dark under .dark. */`, block(':root', palette, 'light'), block('.dark', palette, 'dark')].join('\n\n');
 }
 
 /** The same for Tailwind 4: the variables, the dark variant and `@theme inline`, so `bg-primary` follows the mode. */
 export function tailwindOf(name: string, palette: Palette): string {
 	const theme = `@theme inline {\n${TOKENS.map((token) => `\t--color-${token}: var(--${token});`).join('\n')}\n}`;
 	return [
-		`/* ${name}: colours for Tailwind 4. Paste under @import "tailwindcss"; then use bg-primary, text-muted-foreground and so on. */`,
+		`/* ${commentSafe(name)}: colours for Tailwind 4. Paste under @import "tailwindcss"; then use bg-primary, text-muted-foreground and so on. */`,
 		'@custom-variant dark (&:is(.dark *));',
 		block(':root', palette, 'light'),
 		block('.dark', palette, 'dark'),
@@ -307,6 +319,8 @@ export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet |
 	const palette = draft.chosen.colors;
 	if (!palette) return undefined;
 	const at = (mode: Mode, token: Token | 'white') => (token === 'white' ? '#ffffff' : palette[mode][token]);
+	// The swatch carries its own name and value: in its ink where that reads, else in black or white.
+	const ink = (mode: Mode, token: Token, role: Token | 'white') => legibleOn(palette[mode][token], at(mode, role));
 
 	const seen = new Set<string>();
 	const brand: BrandColour[] = [];
@@ -322,7 +336,7 @@ export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet |
 			alsoAs: TOKENS.filter((token) => token !== entry.token && hex(palette.light[token]) === key),
 			light: formatsOf(palette.light[entry.token]),
 			dark: formatsOf(palette.dark[entry.token]),
-			ink: { light: at('light', entry.ink), dark: at('dark', entry.ink) }
+			ink: { light: ink('light', entry.token, entry.ink), dark: ink('dark', entry.token, entry.ink) }
 		});
 	}
 

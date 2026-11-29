@@ -52,6 +52,8 @@
 				dark: 'It needs a version for dark grounds.',
 				brand: 'Use a one-colour version here.'
 			};
+			// A one-colour version stands in where the full-colour logo would get lost; say so, since it is a rule.
+			const standIn = version && share < READS_WELL && /mono/.test(version.file);
 			return {
 				ground,
 				src: version ? at(version.href) : data.logo!,
@@ -59,14 +61,22 @@
 				note:
 					!version && share < READS_WELL
 						? `${amount} of the logo get${amount === 'Much' ? 's' : ''} lost on the ${GROUND_NAMES[ground].toLowerCase()}. ${advice[ground]}`
-						: undefined
+						: undefined,
+				rule: standIn ? `The full-colour logo gets lost here, so this ground takes the ${version.file.includes('white') ? 'white' : 'black'} version.` : undefined
 			};
 		})
 	);
 
+	// The ground the logo's own drawings (idea, clear space, sizes, misuse) are shown on: light,
+	// unless the logo gets lost there and reads better on dark (a pale or nearly white logo).
+	const stage = $derived<'light' | 'dark'>(measure && measure.reads.light < READS_WELL && measure.reads.dark > measure.reads.light ? 'dark' : 'light');
+	// The master files are shown on that ground too, else a pale logo's own cards look empty.
+	const shown = $derived(versions.map((version) => (stage === 'dark' && /^logo\.(svg|png)$/.test(version.file) ? { ...version, ground: 'dark' as const } : version)));
+
 	// The animated logo restarts when its image is loaded again.
 	let replay = $state(0);
 	const ratio = $derived(measure ? `${measure.width} / ${measure.height}` : undefined);
+	const smallest = $derived(minimum(measure?.box ?? { x: 0, y: 0, width: 1, height: 1 }));
 </script>
 
 <svelte:head>
@@ -128,6 +138,7 @@
 								<span class="font-mono text-xs text-muted-foreground">{ground.file}</span>
 							</span>
 							{#if ground.note}<span class="text-destructive">{ground.note}</span>{/if}
+							{#if ground.rule}<span class="text-muted-foreground">{ground.rule}</span>{/if}
 						</figcaption>
 					</figure>
 				{/each}
@@ -138,7 +149,7 @@
 			{@const story = data.story}
 			<Section id="idea" title="The idea behind it">
 				<div class="grid gap-6 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8 md:grid-cols-[2fr_3fr] md:items-center">
-					<Ground {look} ground="light" class="aspect-square max-h-64 rounded-md p-6 md:max-h-none">
+					<Ground {look} ground={stage} class="aspect-square max-h-64 rounded-md p-6 md:max-h-none">
 						<img src={data.logo} alt="{name} logo" class="max-h-full w-auto max-w-full object-contain" />
 					</Ground>
 					<div class="grid content-start gap-4">
@@ -175,7 +186,7 @@
 		>
 			{#if versions.length}
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{#each versions as version (version.file)}
+					{#each shown as version (version.file)}
 						<VersionCard {version} {look} origin={data.origin} {name} />
 					{/each}
 				</div>
@@ -198,19 +209,19 @@
 				? `Keep a band of x free on every side: x is a quarter of the logo’s ${measure.box.width >= measure.box.height ? 'height' : 'width'}, measured from the drawing itself (${Math.round(clearSpace(measure.box).x)} units of the file). Nothing enters it: no text, no edge, no other logo.`
 				: 'Keep a band of x free on every side: x is a quarter of the logo’s shorter side. Nothing enters it: no text, no edge, no other logo.'}
 		>
-			<ClearSpace {measure} {look} {name} />
+			<ClearSpace {measure} {look} {name} ground={stage} />
 		</Section>
 
 		<Section
 			id="minimum-size"
 			title="Smallest size"
-			note={`Never smaller than ${minimum(measure?.box ?? { x: 0, y: 0, width: 1, height: 1 }).screen} pixels wide on screen. These are real pixels.`}
+			note={`Never smaller than ${smallest.screen} pixels ${smallest.side === 'height' ? 'high' : 'wide'} on screen. These are real pixels.`}
 		>
-			<MinimumSize {measure} {look} {name} />
+			<MinimumSize {measure} {look} {name} ground={stage} />
 		</Section>
 
 		<Section id="misuse" title="What not to do" note="The logo is only ever used as it is in the files above.">
-			<Misuse {measure} {look} {name} headline={copy.headline} />
+			<Misuse {measure} {look} {name} headline={copy.headline} ground={stage} />
 		</Section>
 
 		{#if animated}

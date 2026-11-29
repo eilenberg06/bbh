@@ -116,6 +116,15 @@ describe('prompt and brief', () => {
 		expect(imagePrompt(bare)).not.toContain('accent');
 	});
 
+	it('keeps the ground the style names, in the brief as in the prompt', () => {
+		const colour = photoBrief(halde)!.find((part) => part.title === 'Colour')!.lines.join(' ');
+		expect(halde.chosen.imagery!.summary).toContain('warm-grey ground');
+		expect(colour).not.toContain('Grounds and surfaces near');
+		expect(colour).toMatch(/^Darks near #[0-9A-F]{6}\./);
+		const plain: Draft = { ...halde, chosen: { ...halde.chosen, imagery: { summary: 'Hands at work, close up.', attributes: ['daylight'] } } };
+		expect(photoBrief(plain)!.find((part) => part.title === 'Colour')!.lines[0]).toMatch(/^Grounds and surfaces near #/);
+	});
+
 	it('writes the brief as text', () => {
 		const text = briefText('Halde', photoBrief(halde)!);
 		expect(text.startsWith('Picture brief: Halde\n\nAbout Halde\n')).toBe(true);

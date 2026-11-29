@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TOKENS, type Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
-import { cmykOf, colourSheet, contrastOf, cssOf, familyOf, formatsOf, levelOf, tailwindOf } from './sheet.ts';
+import { cmykOf, colourSheet, contrastOf, cssOf, familyOf, formatsOf, legibleOn, levelOf, tailwindOf } from './sheet.ts';
 
 const fresh = JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
 
@@ -151,5 +151,28 @@ describe('colourSheet', () => {
 		const draft: Draft = structuredClone(fresh);
 		draft.chosen.colors!.recipe.anchor = '#33AA77';
 		expect(colourSheet(draft)!.anchor).toEqual({ given: '#33AA77', used: sheet.brand[0].light.hex });
+	});
+});
+
+describe('legibleOn', () => {
+	it('keeps the palette’s ink where it reads, and falls back to black or white where it does not', () => {
+		expect(legibleOn('#1F6F54', '#F3FDF8')).toBe('#F3FDF8');
+		// White on a light error red (the fresh fixture's dark mode) is 2.86 to 1: the label goes black.
+		expect(legibleOn('#FF6668', '#ffffff')).toBe('#000000');
+		expect(legibleOn('#111111', '#222222')).toBe('#ffffff');
+	});
+
+	it('gives every brand colour card a label that reads', () => {
+		const sheet = colourSheet(fresh)!;
+		for (const colour of sheet.brand)
+			for (const mode of ['light', 'dark'] as const) expect(contrastOf(colour.ink[mode], colour[mode].css)).toBeGreaterThanOrEqual(4.5);
+	});
+});
+
+describe('cssOf with a hostile name', () => {
+	it('cannot end its comment early', () => {
+		const css = cssOf('Evil */ body { display: none } /*', fresh.chosen.colors!);
+		expect(css.split('\n')[0]).toMatch(/^\/\* Evil \* \/ body .* \*\/$/);
+		expect(css.match(/\*\//g)).toHaveLength(1);
 	});
 });

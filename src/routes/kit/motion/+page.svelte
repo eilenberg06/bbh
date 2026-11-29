@@ -10,6 +10,8 @@
 	import MotionExamples from '#lib/components/kit/media/MotionExamples.svelte';
 	import MotionSnippets from '#lib/components/kit/media/MotionSnippets.svelte';
 	import Origin from '#lib/components/kit/media/Origin.svelte';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
+	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import { REDUCED_CSS, durationMs } from '#lib/components/kit/media/motion.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { lookOf } from '#lib/theme.ts';
@@ -43,6 +45,7 @@
 		return () => query.removeEventListener('change', update);
 	});
 
+	const team = useTeam();
 	let replay = $state(0);
 	const animated = $derived(data.exports.find((entry) => entry.file === 'logo-animated.svg'));
 
@@ -71,7 +74,7 @@
 	</PageHeader>
 
 	<div style:--duration={played}>
-		<Section id="speed" title="Speed and curve" note={decided ? undefined : 'Not decided yet: shown with the default until the motion step is done in the studio.'}>
+		<Section id="speed" title="Speed and curve" note={decided ? undefined : 'Not decided yet: shown with the default until the motion is decided.'}>
 			<div class="grid items-start gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
 				<div class="grid content-start gap-6">
 					<div class="flex flex-wrap items-end gap-x-10 gap-y-5">
@@ -141,7 +144,13 @@
 		</div>
 	</Section>
 
-	<Section id="logo" title="The logo in motion">
-		<AnimatedLogo name={draft.name} logo={data.logo} {animated} />
-	</Section>
+	<!-- The public sees the logo in motion once there is one; until then the section is the team's to-do. -->
+	{#if (animated && !animated.unavailable) || team()}
+		<Section id="logo" title="The logo in motion">
+			<AnimatedLogo name={draft.name} logo={data.logo} {animated} />
+		</Section>
+	{/if}
+{:else}
+	<PageHeader eyebrow="Brand" title="Motion" lead="How things move in the brand: one speed and one curve for everything, from a button to the logo." />
+	<Missing title="No brand has been started yet." view="start" tool="start_brand">This page fills in as the brand is decided.</Missing>
 {/if}

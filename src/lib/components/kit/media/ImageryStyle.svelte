@@ -2,7 +2,7 @@
 	import type { Draft } from '#lib/brand.ts';
 	import type { Source } from '#lib/intake.ts';
 	import CopyButton from '../CopyButton.svelte';
-	import { pictureColors } from './media.ts';
+	import { ownGround, pictureColors } from './media.ts';
 	import Origin from './Origin.svelte';
 
 	/** The imagery style in words: the sentence large, its attributes as a numbered list, the colours pictures sit in. */
@@ -13,7 +13,8 @@
 	const swatches = $derived(
 		colors
 			? [
-					{ name: 'Ground', hex: colors.ground },
+					// A style that names its own ground keeps it: the page colour is not offered as a second one.
+					...(ownGround(imagery) ? [] : [{ name: 'Ground', hex: colors.ground }]),
 					{ name: 'Darks', hex: colors.ink },
 					{ name: 'Accent, once', hex: colors.accent }
 				]
@@ -29,7 +30,7 @@
 	<div class="grid content-start gap-6">
 		{#if imagery.attributes.length}
 			<ol class="grid">
-				{#each imagery.attributes as attribute, i (attribute)}
+				{#each imagery.attributes as attribute, i (i)}
 					<li class="flex items-baseline gap-3 border-t border-border py-2.5">
 						<span class="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
 						{attribute}
@@ -44,7 +45,7 @@
 					{#each swatches as swatch (swatch.name)}
 						<CopyButton text={swatch.hex} class="group grid gap-1.5">
 							{#snippet children(copied)}
-								<span class="block h-12 rounded-md border-(length:--border-width) border-border" style:background-color={swatch.hex}></span>
+								<span class="block h-12 rounded-md border-(length:--border-width) border-border [print-color-adjust:exact]" style:background-color={swatch.hex}></span>
 								<span class="text-xs font-medium">{swatch.name}</span>
 								<span class="font-mono text-[11px] text-muted-foreground">{copied ? 'Copied' : swatch.hex}</span>
 							{/snippet}

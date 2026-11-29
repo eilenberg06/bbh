@@ -87,9 +87,14 @@ export function headTags(exports: ExportEntry[], absolute: (href: string) => str
 	return lines.filter(Boolean).join('\n');
 }
 
-/** Which version to put on each ground: the one made for it if the pack has it, else the logo itself. */
+/**
+ * Which version to put on each ground: the one made for it if the pack has it, else the logo
+ * itself. A logo that gets lost on the light ground (a pale or nearly white one) is shown there in
+ * black, as a designer would set it, rather than as an empty tile.
+ */
 export function forGround(exports: ExportEntry[], ground: Ground, brandTextIsLight: boolean, logoReads: boolean): ExportEntry | undefined {
 	if (ground === 'dark') return availableFile(exports, 'logo-on-dark.svg') ?? (logoReads ? undefined : availableFile(exports, 'logo-mono-white.svg'));
 	if (ground === 'brand' && !logoReads) return availableFile(exports, brandTextIsLight ? 'logo-mono-white.svg' : 'logo-mono-black.svg');
+	if (ground === 'light' && !logoReads) return availableFile(exports, 'logo-mono-black.svg');
 	return undefined;
 }

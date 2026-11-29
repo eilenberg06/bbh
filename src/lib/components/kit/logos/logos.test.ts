@@ -85,9 +85,14 @@ describe('forGround', () => {
 	});
 
 	it('keeps the logo itself where it reads, or where nothing better exists', () => {
-		expect(forGround(pack, 'light', true, false)).toBeUndefined();
+		expect(forGround(pack, 'light', true, true)).toBeUndefined();
+		expect(forGround([entry('logo-on-dark.svg')], 'light', true, false)).toBeUndefined();
 		expect(forGround(pack, 'brand', true, true)).toBeUndefined();
 		expect(forGround([], 'dark', true, false)).toBeUndefined();
+	});
+
+	it('sets a logo that gets lost on the light ground in black there', () => {
+		expect(forGround(pack, 'light', true, false)?.file).toBe('logo-mono-black.svg');
 	});
 
 	it('picks the one-colour version that matches the text on the brand colour', () => {

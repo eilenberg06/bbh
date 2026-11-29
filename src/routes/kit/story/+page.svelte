@@ -8,7 +8,7 @@
 	import Entry from '#lib/components/kit/words/Entry.svelte';
 	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import Values from '#lib/components/kit/words/Values.svelte';
-	import { STRATEGY_NAMES, answered, storyText, valuesText, whereFrom } from '#lib/components/kit/words/words.ts';
+	import { STRATEGY_NAMES, answered, fileSlug, storyText, valuesText, whereFrom } from '#lib/components/kit/words/words.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -24,7 +24,7 @@
 	const strategyFrom = $derived(whereFrom(draft?.origins?.strategy, data.sources));
 	const valuesFrom = $derived(whereFrom(draft?.origins?.values, data.sources));
 	const values = $derived(draft?.chosen.values ?? []);
-	const slug = $derived((draft?.name ?? 'brand').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand');
+	const slug = $derived(fileSlug(draft?.name ?? ''));
 	const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 </script>
 
@@ -57,7 +57,7 @@
 				<Missing
 					title={open.length === STRATEGY_FIELDS.length
 						? 'The strategy is not written yet.'
-						: `${open.length} of ${STRATEGY_FIELDS.length} sections are still open: ${list(open.map((field) => STRATEGY_NAMES[field].toLowerCase()))}.`}
+						: `${open.length} of ${STRATEGY_FIELDS.length} sections ${open.length === 1 ? 'is' : 'are'} still open: ${list(open.map((field) => STRATEGY_NAMES[field].toLowerCase()))}.`}
 					view="strategy"
 					tool="set_strategy"
 				>
@@ -115,8 +115,8 @@
 			<Section id="personality" title="Personality" note="If {draft.name} were a person, this is how it would come across.">
 				{#if s.personality?.length}
 					<ul class="flex flex-wrap items-baseline gap-x-8 gap-y-2 @3xl:gap-x-10">
-						{#each s.personality as trait (trait)}
-							<li class="heading text-3xl/tight @3xl:text-4xl/tight">{trait}</li>
+						{#each s.personality as trait, i (i)}
+							<li class="heading max-w-full min-w-0 text-3xl/tight wrap-break-word hyphens-auto @3xl:text-4xl/tight">{trait}</li>
 						{/each}
 					</ul>
 				{:else}

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
-import { answered, competitorColors, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
+import { answered, competitorColors, fileSlug, materialTexts, ruleParts, storyText, valuesText, voiceBrief, whereFrom, wordLists } from './words.ts';
 import { TEXT_ID } from '#lib/existing-fixture.ts';
 
 const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
@@ -26,6 +26,16 @@ describe('ruleParts', () => {
 		});
 		expect(ruleParts('Talk like a neighbour — not a brochure.')).toEqual({ dos: ['Talk like a neighbour.'], donts: ['Not a brochure.'] });
 		expect(ruleParts('')).toEqual({ dos: [], donts: [] });
+	});
+
+	it('cuts at a negation joined on by "and" or "but", as the bakery’s adopted voice writes it', () => {
+		expect(ruleParts("Names ingredients, times, and methods plainly and never uses the word 'artisanal'.")).toEqual({
+			dos: ['Names ingredients, times, and methods plainly.'],
+			donts: ["Never uses the word 'artisanal'."]
+		});
+		expect(ruleParts('Friendly but not familiar.')).toEqual({ dos: ['Friendly.'], donts: ['Not familiar.'] });
+		// "and nothing more" stays whole: it closes the clause, it is no rule of its own.
+		expect(ruleParts('Says what it costs and nothing more.')).toEqual({ dos: ['Says what it costs and nothing more.'], donts: [] });
 	});
 });
 
@@ -68,6 +78,10 @@ describe('wordLists', () => {
 });
 
 describe('competitorColors', () => {
+	it('draws brown, gold and dark grey as people mean them, not as CSS names them', () => {
+		expect(competitorColors('brown and white, gold and black').map((c) => c.hex)).toEqual(['#7a4a2a', '#ffffff', '#c9a227', '#000000']);
+	});
+
 	it('draws a swatch for every named colour', () => {
 		expect(competitorColors('signal red, white')).toEqual([
 			{ label: 'signal red', hex: '#ff0000' },
@@ -75,7 +89,7 @@ describe('competitorColors', () => {
 		]);
 		expect(competitorColors('orange, dark grey')).toEqual([
 			{ label: 'orange', hex: '#ffa500' },
-			{ label: 'dark grey', hex: '#a9a9a9' }
+			{ label: 'dark grey', hex: '#4b4b4b' }
 		]);
 		expect(competitorColors('brown and white')).toHaveLength(2);
 	});
@@ -122,5 +136,14 @@ describe('texts to take away', () => {
 		expect(whereFrom({ from: 'captured', sources: ['gone'], confidence: 0.4 }, sources)).toBe(
 			'Read from the brand’s material (read between the lines, worth confirming).'
 		);
+	});
+});
+
+describe('fileSlug', () => {
+	it('spells out German letters and drops other accents', () => {
+		expect(fileSlug('Bäckerei Groß & Söhne')).toBe('baeckerei-gross-soehne');
+		expect(fileSlug('Café Noël')).toBe('cafe-noel');
+		expect(fileSlug('Halde */ <b>')).toBe('halde-b');
+		expect(fileSlug('***')).toBe('brand');
 	});
 });

@@ -34,7 +34,11 @@ export function ruleParts(rule: string): { dos: string[]; donts: string[] } {
 	for (const part of rule.split(/(?<=[.!?])\s+/)) {
 		// Cut at commas, semicolons and dashes only where a negation follows, so a plain list
 		// ("short, warm and direct") stays one rule.
-		const pieces = part.split(/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)/i);
+		// "... plainly and never uses the word 'artisanal'": a negation joined on by "and" or "but"
+		// is a don't of its own too, without a comma before it.
+		const pieces = part.split(
+			/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)|\s+(?=(?:and|but)\s+(?:never|no|not|nor|don['’]t|do not|avoid)\b)/i
+		);
 		for (const piece of pieces) {
 			const text = piece.replace(/^(?:and|but)\s+/i, '');
 			// "No exclamation marks, no urgency": a list of things not to do is one don't each.
@@ -152,6 +156,12 @@ export type NamedColor = { label: string; hex?: string };
  * last word that is a CSS colour name gives the swatch ("signal red" is drawn red). Words that name
  * no colour keep their label and get no swatch.
  */
+/**
+ * Words whose CSS colour is not what a person means by them: CSS "brown" is a dark red and "gold"
+ * a lemon yellow (and CSS "darkgrey" is lighter than "grey"), so a competitor "in brown and gold" would be drawn red and yellow.
+ */
+const SPOKEN: Record<string, string> = { brown: '#7a4a2a', gold: '#c9a227', golden: '#c9a227', beige: '#d9c7a7', cream: '#f3ead6', rust: '#a9472b', bronze: '#a0703a', copper: '#b4643c', mustard: '#d4a72c', petrol: '#1f5f6b', mint: '#9fd8bf', burgundy: '#7c1d2e', sand: '#d8c4a0', darkgrey: '#4b4b4b', darkgray: '#4b4b4b' };
+
 export function competitorColors(text: string): NamedColor[] {
 	return text
 		.split(/\s*(?:,|;|\/|\+|&|\band\b|\bwith\b)\s*/i)
@@ -166,6 +176,7 @@ export function competitorColors(text: string): NamedColor[] {
 				const pair = words[i + 1] ? `${words[i + 1]}${word}` : '';
 				for (const name of [pair, word]) {
 					if (!name || name === 'transparent' || name === 'currentcolor') continue;
+					if (SPOKEN[name]) return { label, hex: SPOKEN[name] };
 					const color = parse(name);
 					if (color) return { label, hex: formatHex(color) };
 				}
@@ -280,6 +291,22 @@ export function voiceBrief(draft: Draft, words: WordLists): string {
 		lines.push('Match their length, rhythm and tone. Do not copy them word for word.', '');
 	}
 	return lines.join('\n').trim() + '\n';
+}
+
+/**
+ * The brand's name as the start of a file name: "Bäckerei Groß & Söhne" is "baeckerei-gross-soehne",
+ * not "b-ckerei-gro-s-hne". German letters are spelt out, other accents dropped.
+ */
+export function fileSlug(name: string): string {
+	const spelt = name
+		.toLowerCase()
+		.replace(/ä/g, 'ae')
+		.replace(/ö/g, 'oe')
+		.replace(/ü/g, 'ue')
+		.replace(/ß/g, 'ss')
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '');
+	return spelt.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand';
 }
 
 /** The number of words in a line, for the notes under the samples. */

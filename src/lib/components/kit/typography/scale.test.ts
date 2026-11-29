@@ -154,4 +154,11 @@ describe('typeRules', () => {
 		const rule = typeRules(system, typeScale(system)).find((entry) => entry.id === 'weights');
 		expect(rule?.title).toContain('has no bold');
 	});
+
+	it('names two weights, not the same one twice, for a text face without a medium', () => {
+		const system: FontSystem = { ...preset('fraunces'), body: { ...preset('fraunces').body, weights: [400, 700] } };
+		const rule = typeRules(system, typeScale(system)).find((entry) => entry.id === 'weights')!;
+		expect(rule.title).toBe('Two weights of text');
+		expect(rule.text.match(/Regular 400/g)).toHaveLength(1);
+	});
 });

@@ -18,7 +18,7 @@
 			<CopyButton text={colour.light.hex} class="block w-full">
 				{#snippet children(copied)}
 					<span
-						class={['flex flex-col justify-between gap-6 p-4', index === 0 ? 'h-44' : 'h-36']}
+						class={['flex flex-col justify-between gap-6 p-4 [print-color-adjust:exact]', index === 0 ? 'h-44' : 'h-36']}
 						style:background-color={colour.light.css}
 						style:color={colour.ink.light}
 					>
@@ -32,7 +32,7 @@
 			</CopyButton>
 			<CopyButton text={colour.dark.hex} class="block w-full">
 				{#snippet children(copied)}
-					<span class="flex h-11 items-center justify-between gap-2 px-4" style:background-color={colour.dark.css} style:color={colour.ink.dark}>
+					<span class="flex h-11 items-center justify-between gap-2 px-4 [print-color-adjust:exact]" style:background-color={colour.dark.css} style:color={colour.ink.dark}>
 						<span class="eyebrow opacity-75">Dark</span>
 						<span class="font-mono text-xs" aria-live="polite">{copied ? 'Copied' : colour.dark.hex}</span>
 					</span>

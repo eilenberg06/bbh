@@ -76,12 +76,12 @@ export const pace = 1500;
 export const guideSteps = [
 	{ heading: 'typefaces', tile: 'B', hover: true, pause: 1100 },
 	{ tile: 'C', hover: true, pause: 1100 },
-	{ button: 'Keep what is decided', pause: 2300 },
+	{ button: 'Keep what is decided', pause: 1700 },
 	{ heading: 'colours', tile: 'C', hover: true, pause: 900 },
 	// The real brands take the captured palette; the stand-in keeps what is decided.
 	...(STANDIN
-		? [{ tile: 'A', hover: true, pause: 1500 }, { button: 'Keep what is decided', pause: 2500 }]
-		: [{ tile: 'A', perBrand: { reson8: { tile: 'B' } }, pause: 1500 }, { button: 'Use', pause: 2500 }])
+		? [{ tile: 'A', hover: true, pause: 1500 }, { button: 'Keep what is decided', pause: 1500 }]
+		: [{ tile: 'A', perBrand: { reson8: { tile: 'B' } }, pause: 1500 }, { button: 'Use', pause: 1500 }])
 ];
 
 /** Scene 5: the sign-off screen's heading, the click, the heading that follows, then the kit. */

@@ -28,6 +28,18 @@ async function token(): Promise<string> {
 	return body.token;
 }
 
+/** How long a speech socket may stay silent before it counts as failed. */
+const TTS_WAIT = 10_000;
+
+/** The promise, or an error with `what` once `ms` pass first (and `giveUp` to clean up). */
+function within<T>(promise: Promise<T>, ms: number, what: string, giveUp: () => void): Promise<T> {
+	let timer: ReturnType<typeof setTimeout>;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => (giveUp(), reject(new Error(`${what} within ${ms / 1000} s`))), ms);
+	});
+	return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 function toBase64(bytes: Uint8Array): string {
 	let binary = '';
 	for (let i = 0; i < bytes.length; i += 0x8000)
@@ -187,7 +199,7 @@ export function createVoice(handlers: Handlers) {
 	/** Opens a text-to-speech socket and resolves once Gradium is ready for text. */
 	async function openTts(): Promise<WebSocket> {
 		const socket = new WebSocket(`${API}/tts?token=${await token()}`);
-		await new Promise<void>((resolve, reject) => {
+		const ready = new Promise<void>((resolve, reject) => {
 			socket.onopen = () =>
 				socket.send(
 					JSON.stringify({
@@ -205,6 +217,8 @@ export function createVoice(handlers: Handlers) {
 			socket.onerror = () => reject(new Error('text-to-speech connection failed'));
 			socket.onclose = () => reject(new Error('text-to-speech closed before it was ready'));
 		});
+		// A socket that neither opens nor fails would hold the turn, and so the page, for ever.
+		await within(ready, TTS_WAIT, 'text-to-speech did not get ready', () => socket.close());
 		return socket;
 	}
 
@@ -213,9 +227,13 @@ export function createVoice(handlers: Handlers) {
 		const audio = context;
 		if (!audio) return socket.close();
 		let playAt = 0;
-		await new Promise<void>((resolve, reject) => {
+		let heardFrom = Date.now();
+		const spoken = new Promise<void>((resolve, reject) => {
 			socket.onmessage = (event) => {
+				heardFrom = Date.now();
 				const message = JSON.parse(event.data);
+				// Voice switched off mid-reply: the audio context is closed and takes no more buffers.
+				if (audio.state === 'closed') return resolve();
 				if (message.type === 'audio') {
 					const bytes = fromBase64(message.audio);
 					const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
@@ -240,7 +258,20 @@ export function createVoice(handlers: Handlers) {
 			socket.send(JSON.stringify({ type: 'text', text }));
 			socket.send(JSON.stringify({ type: 'end_of_stream' }));
 		});
-		socket.close();
+		// Gradium sends audio steadily; a socket that goes quiet without ending must not hold the turn.
+		const stalled = new Promise<void>((_, reject) => {
+			const check = setInterval(() => {
+				if (Date.now() - heardFrom < TTS_WAIT) return;
+				clearInterval(check);
+				reject(new Error('text-to-speech stopped sending audio'));
+			}, 1000);
+			spoken.finally(() => clearInterval(check)).catch(() => {});
+		});
+		try {
+			await Promise.race([spoken, stalled]);
+		} finally {
+			socket.close();
+		}
 		// Wait for the queued audio to play out, plus a short tail for room echo.
 		const remaining = playAt - audio.currentTime;
 		if (remaining > 0) await new Promise((r) => setTimeout(r, remaining * 1000 + 300));

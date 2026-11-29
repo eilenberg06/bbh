@@ -37,20 +37,208 @@ async function unlessRefused<T>(running: Promise<T>, declined: string): Promise<
 }
 
 /**
- * Pulls the SVG out of a model's reply and checks it: it must parse, and it must not contain
- * scripts, event attributes or external references. It is shown through <img> either way.
+ * Pulls the SVG out of a model's reply (or a file) and checks it: it must parse, and it must not
+ * contain scripts, event attributes or outside references. Returns it without comments and
+ * without `<foreignObject>` parts (Illustrator's fallbacks; never needed to draw a mark).
+ *
+ * The SVG leaves this server inlined as HTML (the logo components, `brand-logo.js`, the Claude
+ * Design export), where a script would run, so this is a real check, not a regex: `inspectSvg`
+ * reads every tag with a strict tokenizer and keeps an allow-list of elements.
  */
 export function checkedSvg(reply: string, what: string): string {
 	const svg = reply.match(/<svg[\s\S]*<\/svg>/)?.[0];
 	if (!svg) throw new Error(`The ${what} came back without an SVG`);
+	if (svg.length > MAX_SVG_CHARS) throw new Error(`The ${what} is too large (over 5 MB)`);
+	let clean: string;
 	try {
-		png(svg); // throws if the SVG does not parse
+		clean = inspectSvg(svg);
+	} catch (e) {
+		if (e instanceof Unsafe) throw new Error(`The ${what} contained scripts or external references (${e.message})`);
+		throw new Error(`The ${what} came back as a broken SVG`);
+	}
+	try {
+		new Resvg(clean, { font: { loadSystemFonts: false } }); // throws if the SVG does not parse
 	} catch {
 		throw new Error(`The ${what} came back as a broken SVG`);
 	}
-	if (/<script|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|@import|url\(\s*(?!["']?#)/i.test(svg))
-		throw new Error(`The ${what} contained scripts or external references`);
-	return svg;
+	return clean;
+}
+
+/** Larger than any logo or animation needs; the same limit as an uploaded SVG. */
+const MAX_SVG_CHARS = 5 * 1024 * 1024;
+
+/** Something that could run or reach outside: the message says what, for the log and the person. */
+class Unsafe extends Error {}
+/** Not the well-formed XML subset this accepts. */
+class Broken extends Error {}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const HTML_NAMESPACES = /^\s*http:\/\/www\.w3\.org\/(?:1999\/xhtml|1998\/Math\/MathML)\s*$/i;
+
+/** Elements of the SVG namespace a logo or an animation may use, by lower-case local name. */
+const ALLOWED = new Set(
+	`svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textpath title desc
+	metadata style lineargradient radialgradient stop pattern clippath mask marker image a switch view
+	animate animatetransform animatemotion mpath set filter feblend fecolormatrix fecomponenttransfer
+	fecomposite feconvolvematrix fediffuselighting fedisplacementmap fedistantlight fedropshadow feflood
+	fefunca fefuncb fefuncg fefuncr fegaussianblur feimage femerge femergenode femorphology feoffset
+	fepointlight fespecularlighting fespotlight fetile feturbulence`.split(/\s+/)
+);
+const ANIMATION = new Set(['animate', 'animatetransform', 'animatemotion', 'set']);
+
+const XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+/** XML character references and the five predefined entities; anything else is not XML without a doctype. */
+function decodeXml(text: string): string {
+	return text.replace(/&([^;&\s]*);?/g, (whole, code: string) => {
+		if (!whole.endsWith(';')) throw new Broken('a bare &');
+		if (code[0] !== '#') {
+			if (!(code in XML_ENTITIES)) throw new Broken(`the entity &${code};`);
+			return XML_ENTITIES[code];
+		}
+		const hex = code[1] === 'x';
+		const digits = code.slice(hex ? 2 : 1);
+		if (!(hex ? /^[0-9a-f]+$/i : /^\d+$/).test(digits)) throw new Broken(`the reference &${code};`);
+		const point = parseInt(digits, hex ? 16 : 10);
+		if (!(point > 0 && point <= 0x10ffff)) throw new Broken(`the reference &${code};`);
+		return String.fromCodePoint(point);
+	});
+}
+
+/** CSS as a browser reads it: escapes resolved (`\75 rl(` is `url(`), comments taken out. */
+function decodeCss(text: string): string {
+	return text
+		.replace(/\\([0-9a-f]{1,6})[ \t\n\r\f]?/gi, (_, hex: string) => {
+			const point = parseInt(hex, 16);
+			return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '�';
+		})
+		.replace(/\\\r?\n/g, '')
+		.replace(/\\(.)/g, '$1')
+		.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/** What in CSS (or an attribute a browser reads as CSS) fetches or runs something. `url(#id)` stays. */
+const CSS_OUTSIDE =
+	/url\(\s*(?!['"]?\s*#)|@import|expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:|(?:^|[^\w-])(?:-webkit-)?(?:image-set|image|cross-fade|src)\s*\(/i;
+
+function checkCss(text: string, where: string) {
+	const found = decodeCss(text).match(CSS_OUTSIDE)?.[0];
+	if (found) throw new Unsafe(`${found.trim()} in ${where}`);
+}
+
+/**
+ * Reads the SVG tag by tag (the well-formed XML subset a drawing needs: elements, attributes in
+ * quotes, text, CDATA, comments) and throws `Unsafe` or `Broken` for anything else. Returns the
+ * SVG without comments and `<foreignObject>` parts. Comments are dropped and everything else is
+ * read as markup, so an HTML parser that later reads the result sees exactly the tags seen here.
+ */
+function inspectSvg(svg: string): string {
+	const out: string[] = [];
+	// Open elements: name, namespace bindings in scope, and whether it is inside a dropped part.
+	const stack: { name: string; ns: Map<string, string>; dropped: boolean; style: boolean }[] = [];
+	let rootClosed = false;
+	let at = 0;
+	const emit = (text: string) => {
+		if (!stack.at(-1)?.dropped) out.push(text);
+	};
+	while (at < svg.length) {
+		const lt = svg.indexOf('<', at);
+		const text = svg.slice(at, lt < 0 ? svg.length : lt);
+		if (text) {
+			if (rootClosed || !stack.length) {
+				if (text.trim()) throw new Broken('text outside the root element');
+			} else {
+				const decoded = decodeXml(text);
+				if (stack.at(-1)!.style) checkCss(decoded, '<style>');
+				emit(text);
+			}
+		}
+		if (lt < 0) break;
+		at = lt;
+		if (svg.startsWith('<!--', at)) {
+			const end = svg.indexOf('-->', at + 4);
+			if (end < 0 || svg.slice(at + 4, end).includes('--')) throw new Broken('a comment');
+			at = end + 3; // dropped: a comment reads differently in XML and in HTML (`<!-->`)
+			continue;
+		}
+		if (svg.startsWith('<![CDATA[', at)) {
+			const end = svg.indexOf(']]>', at);
+			if (end < 0 || !stack.length) throw new Broken('a CDATA section');
+			if (stack.at(-1)!.style) checkCss(svg.slice(at + 9, end), '<style>');
+			emit(svg.slice(at, end + 3));
+			at = end + 3;
+			continue;
+		}
+		if (svg.startsWith('<?', at) || svg.startsWith('<!', at)) throw new Unsafe('a doctype, entity declaration or processing instruction');
+		if (svg.startsWith('</', at)) {
+			const close = /<\/([A-Za-z_][\w.:-]*)\s*>/y;
+			close.lastIndex = at;
+			const match = close.exec(svg);
+			const open = stack.pop();
+			if (!match || !open || open.name !== match[1]) throw new Broken('a closing tag');
+			if (!open.dropped) out.push(match[0]);
+			if (!stack.length) rootClosed = true;
+			at = close.lastIndex;
+			continue;
+		}
+		if (rootClosed) throw new Broken('a second root element');
+		const tag = /<([A-Za-z_][\w.:-]*)/y;
+		tag.lastIndex = at;
+		const name = tag.exec(svg)?.[1];
+		if (!name) throw new Broken('a "<" that starts no tag');
+		let cursor = tag.lastIndex;
+		const attributes: [string, string][] = [];
+		const attribute = /\s+([A-Za-z_][\w.:-]*)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
+		for (;;) {
+			attribute.lastIndex = cursor;
+			const found = attribute.exec(svg);
+			if (!found) break;
+			if (attributes.some(([seen]) => seen === found[1])) throw new Broken(`the attribute ${found[1]} twice`);
+			attributes.push([found[1], decodeXml(found[2] ?? found[3])]);
+			cursor = attribute.lastIndex;
+		}
+		const end = /\s*(\/?)>/y;
+		end.lastIndex = cursor;
+		const ending = end.exec(svg);
+		if (!ending) throw new Broken(`the tag <${name}>`);
+		const selfClosing = ending[1] === '/';
+
+		const parent = stack.at(-1);
+		const ns = new Map(parent?.ns ?? [['', SVG_NS]]);
+		for (const [key, value] of attributes) {
+			if (key !== 'xmlns' && !key.startsWith('xmlns:')) continue;
+			if (HTML_NAMESPACES.test(value)) throw new Unsafe(`the HTML namespace on <${name}>`);
+			ns.set(key === 'xmlns' ? '' : key.slice(6), value.trim());
+		}
+		const colon = name.indexOf(':');
+		const local = (colon < 0 ? name : name.slice(colon + 1)).toLowerCase();
+		const space = ns.get(colon < 0 ? '' : name.slice(0, colon));
+		// A prefix the document binds to another vocabulary (Inkscape, RDF) draws nothing anywhere.
+		const isSvg = space === SVG_NS || space === undefined;
+		const dropped = !!parent?.dropped || (isSvg && local === 'foreignobject');
+		if (!dropped) {
+			if (isSvg && !ALLOWED.has(local)) throw new Unsafe(`the element <${name}>`);
+			for (const [key, value] of attributes) {
+				const split = key.indexOf(':');
+				const bare = (split < 0 ? key : key.slice(split + 1)).toLowerCase();
+				if (bare.startsWith('on')) throw new Unsafe(`the event attribute ${key}`);
+				if ((bare === 'href' || bare === 'src') && !value.trim().startsWith('#'))
+					throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
+				if (/^(?:javascript|vbscript|data):/i.test(value.replace(/[\s\u0000-\u001f]+/g, '')))
+					throw new Unsafe(`${key}="${value.slice(0, 60)}"`);
+				if (isSvg && ANIMATION.has(local) && bare === 'attributename' && /(?:^|:)(?:href|src)$|^(?:[\w-]+:)?on/i.test(value.trim()))
+					throw new Unsafe(`<${name}> changing ${value}`);
+				checkCss(value, `${key}="${value.slice(0, 60)}"`);
+			}
+		}
+		const style = isSvg && local === 'style';
+		if (!dropped) out.push(svg.slice(at, end.lastIndex));
+		if (!selfClosing) stack.push({ name, ns, dropped, style });
+		else if (!stack.length) rootClosed = true;
+		at = end.lastIndex;
+	}
+	if (stack.length || !rootClosed) throw new Broken('an element that is never closed');
+	return out.join('');
 }
 
 /** The colours a stylised mark is drawn in when the brand has a palette, as hex values. */
@@ -127,7 +315,8 @@ export async function drawReviewed(subject: string, name: string, stylised: bool
 	let shown = -1;
 	for (let i = 0; i < MAX_DRAWINGS; i++) {
 		try {
-			svg = stylised ? await designSvg(name, subject, fix, colours) : await f13Svg(subject);
+			// F13's drawing is checked too: a logo leaves this server inlined in components and exports.
+			svg = stylised ? await designSvg(name, subject, fix, colours) : checkedSvg(await f13Svg(subject), 'F13 drawing');
 			shown = i;
 		} catch (e) {
 			if (!svg) throw e; // the first drawing failed: nothing to show
@@ -238,7 +427,7 @@ Reply with the SVG document only, nothing before or after it.`;
  */
 export async function animate(svg: string, motion: string, previous?: string): Promise<string> {
 	const source = previous ?? svg;
-	if (source.length > MAX_ANIMATE_CHARS) throw new Error('This logo is too detailed to animate');
+	if (source.length > MAX_ANIMATE_CHARS || svg.length > MAX_ANIMATE_CHARS) throw new Error('This logo is too detailed to animate');
 	const task = previous
 		? `The image is the still logo; the source above is its current animation. Change the animation: ${motion}. Keep everything else as it is.`
 		: `The image is the logo; the source above is its SVG. Animate it: ${motion}.`;

@@ -11,12 +11,10 @@ import { object, type Tool } from '../tool.ts';
  */
 
 /**
- * What the person said the brand's colours are for. Kept on the palette beside the tokens, which
- * it does not change: the theme still carries one brand colour, and these are the brand's word
- * on the rest. (Not yet a field of `Palette` in `src/lib/brand.ts`; it is stored there as written.)
+ * What the person said the brand's colours are for (`Palette.roles`). Kept beside the tokens, which
+ * it does not change: the theme still carries one brand colour, and these are the brand's word on the rest.
  */
-export type ColorRoles = { lead?: string; accents: string[]; merged: { from: string; into: string }[] };
-type WithRoles = Palette & { roles?: ColorRoles };
+type ColorRoles = NonNullable<Palette['roles']>;
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -62,7 +60,7 @@ export const answersTools: Tool[] = [
 		),
 		run: (input: { lead?: string; accents?: string[]; merge?: { from: string; into: string }[]; own_mode?: 'light' | 'dark' }) =>
 			updateDraft((draft) => {
-				const palette = draft.chosen.colors as WithRoles | undefined;
+				const palette = draft.chosen.colors;
 				if (!palette) throw new Error('The colours are not decided yet: propose_colors first, or adopt_brand for a brand with material.');
 				if (input.lead === undefined && input.accents === undefined && input.merge === undefined && input.own_mode === undefined)
 					throw new Error('Nothing to record: give lead, accents, merge or own_mode.');

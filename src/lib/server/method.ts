@@ -176,7 +176,7 @@ export async function placeOf(url: string, endpoint: Place['endpoint']): Promise
 	const draft = await loadDraft().catch(() => undefined);
 	const keys = await mcpKeys(brand.id);
 	return {
-		name: draft?.name?.trim() || brand.slug,
+		name: draft?.name?.trim() || brand.name?.trim() || brand.slug,
 		endpoint,
 		key,
 		address: brandUrl(origin, endpoint === 'build' ? `/mcp/${key}/build` : `/mcp/${key}`),

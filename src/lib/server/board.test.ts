@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { enterBrand, inBrand } from '#lib/server/brands/test-support.ts';
 
-const data = vi.hoisted(() => ({ dir: '', fail: true as boolean | 'down' }));
+const data = vi.hoisted(() => ({ dir: '', fail: true as boolean | 'down', seen: [] as (string | undefined)[] }));
 vi.mock('$app/env/private', () => {
 	data.dir = mkdtempSync(path.join(tmpdir(), 'bbh-board-'));
 	return { DATA_DIR: data.dir };
@@ -17,6 +17,7 @@ vi.mock('./logo.ts', () => ({
 	drawReviewed: async (subject: string) => {
 		if (data.fail === 'down') throw new (await import('./providers/f13.ts')).DrawingServiceDown('HTTP 503');
 		if (data.fail) throw new Error('The drawing service did not answer.');
+		data.seen.push(...(await (await import('./board.ts')).board()).logos.filter((logo) => !logo.drawn).map((logo) => logo.step));
 		return { svg: '<svg xmlns="http://www.w3.org/2000/svg"/>', shown: 0, attempts: [{ subject, drawn: true, clean: true, problems: '' }] };
 	}
 }));
@@ -65,7 +66,11 @@ describe('a failed drawing', () => {
 		expect((await board()).lastFailed).toMatchObject({ subject: 'a red fox, sitting', why: 'The drawing service did not answer.' });
 
 		data.fail = false;
+		data.seen = [];
 		const drawn = await draw('a white cup');
+		// While it was drawing, the board said what it was doing; once drawn, it does not.
+		expect(data.seen).toEqual(['drawing, then reviewing (up to three drawings)']);
+		expect((await board()).logos[0].step).toBeUndefined();
 		expect(drawn.note).toMatch(/^Logo 1 is ready/);
 		expect(await screen()).toEqual({ count: 1, ready: [1], built: [] });
 		expect((await board()).lastFailed).toBeUndefined();

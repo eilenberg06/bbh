@@ -59,7 +59,10 @@ describe('assetsText', () => {
 	it('gives each logo with its address and what is missing', () => {
 		const text = assetsText(fresh(), [logo('logo.svg'), logo('logo-on-dark.svg'), logo('logo-animated.svg', 'no animation')], [], ORIGIN);
 		expect(text).toContain(`- logo.svg: ${ORIGIN}/b/test/brand/export/logo.svg`);
-		expect(text).toContain('Not available yet: logo-animated.svg (no animation).');
+		expect(text).toContain('Not available yet:\n- logo-animated.svg: no animation.');
+		const more = assetsText(fresh(), [logo('logo.svg'), logo('logo-on-light.svg'), logo('logo-on-primary.svg', 'the logo does not read on the brand colour.')], [], ORIGIN);
+		expect(more).toContain(`- logo-on-light.svg: ${ORIGIN}/b/test/brand/export/logo-on-light.svg — The logo checked against the light page`);
+		expect(more).toContain('- logo-on-primary.svg: the logo does not read on the brand colour.');
 		expect(text).toContain('class="hidden dark:block"');
 		expect(text).toContain('leave a marked placeholder in this style: Studio photographs');
 	});

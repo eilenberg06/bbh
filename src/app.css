@@ -40,8 +40,9 @@
 	--accent-foreground: oklch(0.205 0 0);
 	--destructive: oklch(0.577 0.245 27.325);
 	--border: oklch(0.89 0 0);
-	--input: oklch(0.89 0 0);
-	--ring: oklch(0.708 0 0);
+	/* The edge of a field and the focus ring must stand out 3 to 1 from the page and from a card. */
+	--input: oklch(0.6 0 0);
+	--ring: oklch(0.55 0 0);
 	--chart-1: oklch(0.646 0.222 41.116);
 	--chart-2: oklch(0.6 0.118 184.704);
 	--chart-3: oklch(0.398 0.07 227.392);
@@ -79,8 +80,8 @@
 	--accent-foreground: oklch(0.985 0 0);
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(0.27 0 0);
-	--input: oklch(0.33 0 0);
-	--ring: oklch(0.556 0 0);
+	--input: oklch(0.52 0 0);
+	--ring: oklch(0.66 0 0);
 }
 
 /*
@@ -138,7 +139,8 @@
 @layer base {
 	* {
 		border-color: var(--border);
-		outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+		/* At full strength: a ring at half strength fell under 3 to 1 in every look that was measured. */
+		outline-color: var(--ring);
 	}
 
 	body {

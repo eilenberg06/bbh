@@ -16,7 +16,8 @@ import { STATUS_WORDS, gateStates } from '#lib/gates.ts';
 import { derivePalette } from '../../../palette.ts';
 import type { AuditContext } from '../../index.ts';
 import { RULES } from '../../index.ts';
-import { drawable, inspect, readableShare } from '../logo.ts';
+import { drawableSvg } from '../../../intake/pixels/svg.ts';
+import { inspect, readableShare } from '../logo.ts';
 
 /** The parts of a captured brand.json the rules read, empty. */
 const EMPTY_CAPTURE = { conflicts: [], logos: [], copy: { headlines: [], body: [] }, typography: { families: [] }, assets: { images: [] } };
@@ -69,18 +70,24 @@ describe('a brand that exists keeps its own colour', () => {
 		expect(await ids(context({ ...existing('#111111'), path: 'fresh', origins: {} }))).toContain('colors-brand-grey');
 	});
 
-	it('answers "which colour leads" without putting new palettes on the table', async () => {
+	it('answers "which colour leads" and "which of two" with set_colors, never with new palettes, and is answered by the roles', async () => {
 		const many = ['#004FE1', '#E85A9A', '#2E8B57', '#F28C28', '#7C3AED', '#14827A'].map((hex) => ({ hex, name: `c${hex}` }));
 		const findings = await audit(context(existing('#004FE1'), { extracts: [text('text-1', many)] }));
 		const count = findings.find((f) => f.id === 'colors-count')!;
 		expect(count.severity).toBe('nice');
 		expect(count.alternatives?.[0].title).toMatch(/^#0[01]4FE1 leads, the others are accents$/);
-		expect(count.alternatives?.some((a) => a.action)).toBe(false);
-		const near = (await audit(context(existing('#004FE1'), { extracts: [text('site-1', [{ hex: '#FF5900', share: 0.001 }, { hex: '#FF6801', share: 0.001 }], 'website')] }))).find(
-			(f) => f.rule === 'colors-near'
-		)!;
+		expect(count.alternatives?.map((a) => a.action?.tool)).toEqual(['set_colors', 'set_colors']);
+		expect((count.alternatives?.[0].action?.input as { accents: string[] }).accents).toEqual(expect.arrayContaining(['#E85A9A', '#2E8B57', '#7C3AED']));
+		const named = existing('#004FE1');
+		named.chosen.colors!.roles = { lead: '#004FE1', accents: [], merged: [] };
+		expect(await ids(context(named, { extracts: [text('text-1', many)] }))).not.toContain('colors-count');
+		const reds = [text('site-1', [{ hex: '#FF5900', share: 0.001 }, { hex: '#FF6801', share: 0.001 }], 'website')];
+		const near = (await audit(context(existing('#004FE1'), { extracts: reds }))).find((f) => f.rule === 'colors-near')!;
 		expect(near.severity).toBe('nice');
-		expect(near.alternatives?.some((a) => a.action)).toBe(false);
+		expect(near.alternatives?.[0].action).toEqual({ tool: 'set_colors', input: { merge: [{ from: '#FF6801', into: '#FF5900' }] } });
+		const merged = existing('#004FE1');
+		merged.chosen.colors!.roles = { accents: [], merged: [{ from: '#FF6801', into: '#FF5900' }] };
+		expect((await ids(context(merged, { extracts: reds }))).some((id) => id.startsWith('colors-near'))).toBe(false);
 	});
 
 	it('says a dark site whose kit opens light, and not a light one', async () => {
@@ -92,6 +99,11 @@ describe('a brand that exists keeps its own colour', () => {
 			}) as unknown as Brand;
 		expect(await ids(context(existing('#5E6AD2'), { captured: site('#08090A') }))).toContain('colors-dark-site');
 		expect(await ids(context(existing('#5E6AD2'), { captured: site('#FCFAF5') }))).not.toContain('colors-dark-site');
+		const dark = (await audit(context(existing('#5E6AD2'), { captured: site('#08090A') }))).find((f) => f.id === 'colors-dark-site')!;
+		expect(dark.alternatives?.[0].action).toEqual({ tool: 'set_colors', input: { own_mode: 'dark' } });
+		const answered = existing('#5E6AD2');
+		answered.chosen.colors!.ownMode = 'dark';
+		expect(await ids(context(answered, { captured: site('#08090A') }))).not.toContain('colors-dark-site');
 	});
 });
 
@@ -253,7 +265,7 @@ describe('renders', () => {
 		// Without the guard resvg draws the file: the test would prove nothing otherwise.
 		const unguarded = new Resvg(svg).render().pixels;
 		expect(unguarded.some((value, i) => i % 4 === 3 && value > 0)).toBe(true);
-		expect(drawable(svg)).not.toContain(file);
+		expect(drawableSvg(svg)).not.toContain(file);
 		expect(readableShare(inspect(svg), '#ffffff')).toBeUndefined();
 	});
 });

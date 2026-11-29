@@ -1,5 +1,5 @@
 import { KIND_NAMES, SEVERITY_RANK, restatesRequirement, tally, type Alternative, type Area, type Finding, type Severity } from '#lib/audit.ts';
-import type { Draft } from '#lib/brand.ts';
+import type { Draft, Signature } from '#lib/brand.ts';
 import {
 	GATES,
 	SIGN_OFF_MISSING,
@@ -15,31 +15,19 @@ import type { Source } from '#lib/intake.ts';
 import { loadDraft, requireDraft, updateDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
 import { brandUrl } from '../links.ts';
-import type { Context } from '../tool.ts';
+import type { Context, Who } from '../tool.ts';
 import { audit } from './index.ts';
 
-/**
- * Who is calling a tool that only a person may use (signing off, accepting a finding). The tool
- * context carries it once the studio and the MCP server say so; until then every field is absent
- * and the call is recorded as not saying who made it. `person`: a click in the studio, with the
- * account. `assistant`: the studio's own agent. `mcp`: an MCP client; `confirmed` when the person
- * supplied the confirmation word for this call.
- */
-export type Caller = { by?: 'person' | 'assistant' | 'mcp'; account?: string; confirmed?: boolean };
+/** Who is calling a tool that only a person may use (signing off, accepting a finding): the tool context's `Who`. */
+export type Caller = Who;
 
-/** Who did it and how, kept on the brand beside a sign-off and an accepted finding. */
-export type Signature = { by: 'person' | 'mcp' | 'unknown'; account?: string; how: string; at: string };
-
-/** The caller as the tool context gives it; fields the context does not carry yet are absent. */
-export const callerOf = (context?: Partial<Context>): Caller => {
-	const given = (context ?? {}) as Caller;
-	return { by: given.by, account: given.account, confirmed: given.confirmed };
-};
+/** The caller as the tool context gives it. */
+export const callerOf = (context?: Partial<Context>): Caller => ({ by: context?.by, account: context?.account, confirmed: context?.confirmed });
 
 /**
  * Refuses a person's act when no person is behind it: the studio's agent never, an MCP client only
- * with the person's confirmation word. A caller that does not say who it is is let through and
- * recorded as such, so nothing breaks before the studio and the MCP server pass `by`.
+ * with the person's confirmation word. A call from inside the server (no `by`) is let through and
+ * recorded as not saying who made it.
  */
 export function personOnly(caller: Caller, act: string): void {
 	if (caller.by === 'assistant')
@@ -59,13 +47,8 @@ export function signature(caller: Caller): Signature {
 	return { by: 'unknown', how: 'by a tool call that did not say who made it', at };
 }
 
-/** The sign-off with who gave it. `draft.published` is typed `{ at }` in brand.ts; the rest is kept beside it. */
-type Published = { at: string; signed?: Signature };
-const publishedOf = (draft: Draft) => draft.published as Published | undefined;
-
-/** Who accepted which finding, kept beside `draft.accepted` (not typed in brand.ts yet). */
-type WithAcceptedBy = Draft & { acceptedBy?: Record<string, Signature> };
-export const acceptedBy = (draft: Draft, id: string): Signature | undefined => (draft as WithAcceptedBy).acceptedBy?.[id];
+/** Who accepted this finding, if it is accepted. */
+export const acceptedBy = (draft: Draft, id: string): Signature | undefined => draft.acceptedBy?.[id];
 
 /**
  * Findings that only restate a requirement of a gate: an open step, a step marked for a second
@@ -223,7 +206,7 @@ const day = (draft: Draft) => draft.published?.at.slice(0, 10) ?? '';
 
 /** " in the studio by mara@…" or " over MCP, confirmed by word"; nothing for a sign-off from before this was kept. */
 const signedText = (draft: Draft) => {
-	const signed = publishedOf(draft)?.signed;
+	const signed = draft.published?.signed;
 	return signed ? ` ${signed.how}` : '';
 };
 
@@ -231,19 +214,31 @@ const signedText = (draft: Draft) => {
  * Where the sign-off stands, in a sentence, or `undefined` while there is still work before it:
  * signed off, ready to be signed off, or signed off and something has changed or been found since.
  */
-export function releaseLine(draft: Draft, states: GateState[]): string | undefined {
+export function releaseLine(draft: Draft, states: GateState[], findings: Finding[] = []): string | undefined {
 	if (draft.published)
 		return isComplete(states)
 			? `Signed off on ${day(draft)}${signedText(draft)}: the design system is released.`
 			: `Signed off on ${day(draft)}${signedText(draft)}, but since then something was changed or found that holds a gate. Settle what is listed; if the design system should be a draft again, unpublish_brand takes the sign-off back.`;
-	if (readyToSignOff(states))
-		return 'Everything is ready: what is left is the sign-off. Once the person has looked at the whole design system and confirms it, publish_brand signs it off.';
+	if (readyToSignOff(states)) return readyLine(findings);
 	return undefined;
 }
 
+/**
+ * The sign-off is in reach. Findings that block nothing may still be open: they are the person's to
+ * see before the sign-off, not extras to skip (the "Next:" line of `guide()` in draft.ts says the same).
+ */
+function readyLine(findings: Finding[]): string {
+	const count = tally(findings);
+	const left = count.should + count.nice;
+	if (!left)
+		return 'Everything is ready: nothing is open, and what is left is the sign-off. Once the person has looked at the whole design system and confirms it, publish_brand signs it off.';
+	const parts = [count.should && plural(count.should, 'finding') + ' worth fixing', count.nice && plural(count.nice, 'remark')].filter(Boolean).join(' and ');
+	return `Nothing blocks the sign-off any more, but ${parts} ${left === 1 ? 'is' : 'are'} still open, and each is the person's to see before it. Take them to the person one at a time (review_brand lists them); once each is fixed, accepted by the person, or seen and left open by their choice, and the person confirms the whole design system, publish_brand signs it off.`;
+}
+
 /** Where the work is now, in a sentence: the gate being worked on, or the sign-off. */
-function whereNow(draft: Draft, states: GateState[]): string {
-	const release = releaseLine(draft, states);
+function whereNow(draft: Draft, states: GateState[], findings: Finding[]): string {
+	const release = releaseLine(draft, states, findings);
 	if (release) return release;
 	const current = currentGate(states);
 	return current ? `Being worked on: ${current.gate.title}.` : 'Every gate is passed.';
@@ -277,7 +272,7 @@ export function reviewText({ draft, findings, states, sources }: Standing, filte
 		`Review of ${draft.name}: ${tallyText(findings)}. ${completeness(draft, findings, sources)}% complete.` +
 			(filtered.length ? ` Showing only ${filtered.join(', ')}.` : '')
 	];
-	const release = releaseLine(draft, states);
+	const release = releaseLine(draft, states, findings);
 	if (release) lines.push(release);
 
 	for (const state of states) {
@@ -296,7 +291,7 @@ export function reviewText({ draft, findings, states, sources }: Standing, filte
 				: isComplete(states)
 					? 'Nothing is open, every gate is passed, and the design system is signed off.'
 					: readyToSignOff(states)
-						? 'Nothing is open and everything is ready. What is left is the sign-off: once the person has looked at the whole design system and confirms it, publish_brand signs it off.'
+						? readyLine(findings)
 						: 'No finding is open. What the gates above still need is the work left.'
 		);
 	}
@@ -338,7 +333,7 @@ export function gatesText({ draft, findings, states, sources }: Standing): strin
 		if (!state.passed) for (const line of gateNeeds(state, findings)) lines.push(`  - ${line}`);
 	}
 	lines.push('');
-	const release = releaseLine(draft, states);
+	const release = releaseLine(draft, states, findings);
 	if (release) lines.push(release);
 	else if (current) lines.push(`Being worked on: ${current.gate.title}. review_brand lists its findings with the ways out.`);
 	return lines.join('\n');
@@ -403,7 +398,7 @@ export function changes(before: Standing, after: Standing, id: string): string[]
 	if (passed.length) lines.push(`${passed.length === 1 ? 'Gate' : 'Gates'} now passed: ${list(passed)}.`);
 	if (lost.length) lines.push(`${lost.length === 1 ? 'Gate' : 'Gates'} no longer passed: ${list(lost)}.`);
 	lines.push(`The audit now: ${tallyText(after.findings)}.`);
-	lines.push(whereNow(after.draft, after.states));
+	lines.push(whereNow(after.draft, after.states, after.findings));
 	return lines;
 }
 
@@ -444,8 +439,7 @@ export async function acceptFinding(id: string, caller: Caller = {}): Promise<st
 	const signed = signature(caller);
 	await updateDraft((draft) => {
 		draft.accepted = [...new Set([...(draft.accepted ?? []), finding.id])];
-		const marks = draft as WithAcceptedBy;
-		marks.acceptedBy = { ...marks.acceptedBy, [finding.id]: signed };
+		draft.acceptedBy = { ...draft.acceptedBy, [finding.id]: signed };
 	});
 	const after = await standing();
 	const moved = after.states.filter((state, index) => state.passed && !before.states[index]?.passed).map((state) => state.gate.title);
@@ -453,7 +447,7 @@ export async function acceptFinding(id: string, caller: Caller = {}): Promise<st
 		`Accepted as it is: ${finding.id} (${finding.title}). It no longer blocks anything; reopen_finding takes that back.`,
 		...(moved.length ? [`Now passed: ${list(moved)}.`] : []),
 		`The audit now: ${tallyText(after.findings)}.`,
-		whereNow(after.draft, after.states)
+		whereNow(after.draft, after.states, after.findings)
 	].join('\n');
 }
 
@@ -471,8 +465,7 @@ export async function reopenFinding(id: string): Promise<string> {
 	const before = await standing();
 	await updateDraft((current) => {
 		current.accepted = (current.accepted ?? []).filter((other) => other !== wanted);
-		const marks = current as WithAcceptedBy;
-		if (marks.acceptedBy) marks.acceptedBy = Object.fromEntries(Object.entries(marks.acceptedBy).filter(([key]) => key !== wanted));
+		if (current.acceptedBy) current.acceptedBy = Object.fromEntries(Object.entries(current.acceptedBy).filter(([key]) => key !== wanted));
 	});
 	const after = await standing();
 	const finding = after.findings.find((other) => other.id === wanted);
@@ -517,12 +510,19 @@ export async function publishBrand(origin: string, caller: Caller = {}): Promise
 	personOnly(caller, 'sign off the design system');
 	const signed = signature(caller);
 	await updateDraft((current) => {
-		current.published = { at: signed.at, signed } as Published;
+		current.published = { at: signed.at, signed };
 	});
 	return {
-		text: `${now.draft.name} is signed off${signed.by === 'unknown' ? '' : ` ${signed.how}`}: the whole design system is confirmed and released. The brand kit is public, and the kit and the build server no longer call it a draft.\n${ways(origin)}`,
+		text: `${now.draft.name} is signed off${signed.by === 'unknown' ? '' : ` ${signed.how}`}: the whole design system is confirmed and released. The brand kit is public, and the kit and the build server no longer call it a draft.${leftOpen(now.findings)}\n${ways(origin)}`,
 		isError: false
 	};
+}
+
+/** What the sign-off leaves open by the person's choice, as a sentence after the reply; empty when nothing is. */
+function leftOpen(findings: Finding[]): string {
+	const count = tally(findings);
+	const left = count.should + count.nice;
+	return left ? ` ${plural(left, 'finding')} that block${left === 1 ? 's' : ''} nothing ${left === 1 ? 'stays' : 'stay'} open as the person chose; review_brand lists ${left === 1 ? 'it' : 'them'}.` : '';
 }
 
 /**

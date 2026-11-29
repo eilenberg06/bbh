@@ -122,7 +122,7 @@ describe('reviewText', () => {
 	it('says plainly when nothing is open and only the sign-off is left', () => {
 		const text = reviewText(standingOf(fresh(), []));
 		expect(text).toContain('nothing open');
-		expect(text).toContain('Everything is ready: what is left is the sign-off.');
+		expect(text).toContain('Everything is ready: nothing is open, and what is left is the sign-off.');
 		expect(text).toContain('publish_brand signs it off');
 		expect(text).not.toContain('can be published');
 	});
@@ -231,7 +231,7 @@ describe('changes', () => {
 		expect(lines).toContain('New since: voice-long');
 		// Resolving it lets every gate through that only waited for Colour, in one line.
 		expect(lines).toContain('Gates now passed: Colour, Roundness, Surface, Motion, Voice, Imagery, Logo, Assets.');
-		expect(lines).toContain('Everything is ready: what is left is the sign-off.');
+		expect(lines).toContain('Nothing blocks the sign-off any more, but 1 remark is still open');
 	});
 
 	it('says the finding is still open', () => {

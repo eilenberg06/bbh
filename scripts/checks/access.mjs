@@ -59,8 +59,46 @@ export const EXPECTED = {
 	}
 };
 
-/** Asks one cell: `role` (with its cookie or key) against `target` of the brand at `brandUrl`. */
-export async function ask({ brandUrl, role, target, cookies, keys, paths }) {
+/**
+ * What a request from outside might send to pass as one of the server's own sub-requests (the
+ * renders of the PDF, the pictures and the standalone page; rule 1 of the access order): the
+ * headers SvelteKit uses between its client and server and for its own requests, the forwarding
+ * headers a proxy sets, what the headless browser of a render sends, and a few invented markers.
+ * The hook lets a sub-request in on `event.isSubRequest` alone, which only the server's own
+ * `event.fetch` sets, so none of these may change any answer.
+ */
+export function spoofHeaders(brandUrl) {
+	const { origin, pathname } = new URL(brandUrl);
+	return {
+		'x-sveltekit-action': 'true',
+		'x-sveltekit-invalidated': '11',
+		'x-sveltekit-pathname': `${pathname}/kit/print`,
+		'x-sveltekit-search': '',
+		'x-sveltekit-routeid': '/kit/print',
+		'x-sveltekit-page': 'true',
+		'x-sveltekit-prerender': '1',
+		'x-sveltekit-normalize': '1',
+		'x-sveltekit-rerouted-url': `${pathname}/kit/print`,
+		'x-forwarded-for': '127.0.0.1',
+		'x-forwarded-host': new URL(origin).host,
+		'x-forwarded-proto': new URL(origin).protocol.replace(':', ''),
+		'x-real-ip': '127.0.0.1',
+		forwarded: 'for=127.0.0.1;proto=http',
+		origin,
+		referer: `${brandUrl}/kit/print`,
+		'sec-fetch-site': 'same-origin',
+		'sec-fetch-mode': 'same-origin',
+		'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.0.0 Safari/537.36',
+		'x-sub-request': '1',
+		'x-internal': '1',
+		'x-render': '1',
+		'x-bbh-render': '1',
+		'x-bbh-internal': '1'
+	};
+}
+
+/** Asks one cell: `role` (with its cookie or key) against `target` of the brand at `brandUrl`, with `extra` headers if given. */
+export async function ask({ brandUrl, role, target, cookies, keys, paths, extra = {} }) {
 	const cookie = cookies[role];
 	const key = role === 'edit key' ? keys.edit : role === 'build key' ? keys.build : undefined;
 	if (target === 'mcp edit' || target === 'mcp build') {
@@ -73,7 +111,7 @@ export async function ask({ brandUrl, role, target, cookies, keys, paths }) {
 			return outcome(e.status ?? 0);
 		}
 	}
-	const headers = key ? { authorization: `Bearer ${key}`, 'x-mcp-key': key } : {};
+	const headers = { ...extra, ...(key ? { authorization: `Bearer ${key}`, 'x-mcp-key': key } : {}) };
 	const query = key ? `?key=${encodeURIComponent(key)}` : '';
 	const address = `${brandUrl}${paths[target]}${query}`;
 	const response =
@@ -106,6 +144,26 @@ export async function table({ brandUrl, cookies, keys, paths, expected, label },
 			results.add(`${label}: ${role}`, target, ok, ok ? got[role][target] : `got ${got[role][target]}, expected ${expected[role][target]}`);
 		}
 	return got;
+}
+
+/**
+ * Requests from outside dressed as the server's own sub-requests (spoofHeaders) must be answered
+ * exactly as the same requests without them, and open nothing of an unpublished brand. Asked for
+ * the cells of `roles` (signed out, and signed in to no brand of this one), plus the two pages
+ * the server renders for itself: the printed kit and the standalone brand page's source.
+ */
+export async function spoofed({ brandUrl, cookies, keys, paths, roles = ['anonymous', 'stranger'], label }, results) {
+	const all = { ...paths, print: '/kit/print', 'standalone source': '/brand/standalone/source' };
+	const targets = [...TARGETS.filter((target) => !target.startsWith('mcp')), 'print', 'standalone source'];
+	const extra = spoofHeaders(brandUrl);
+	for (const role of roles) {
+		if (cookies[role] === undefined) continue;
+		for (const target of targets) {
+			if (!all[target]) continue;
+			const [plain, dressed] = await Promise.all([ask({ brandUrl, role, target, cookies, keys, paths: all }), ask({ brandUrl, role, target, cookies, keys, paths: all, extra })]);
+			results.add(`${label}: ${role} as a sub-request`, target, dressed === plain && dressed !== 'open', `${plain} without the headers, ${dressed} with them`);
+		}
+	}
 }
 
 /** Uploads files as sources (multipart, as the studio does) and returns the sources afterwards. */
@@ -170,6 +228,7 @@ export async function access({ brand, cookie, people, keys, dataDir, kitPages },
 
 	await act(brand.url, cookie, 'unpublish_brand').catch(() => {});
 	await table({ brandUrl: brand.url, cookies, keys, paths, expected: EXPECTED.unpublished, label: 'unpublished' }, results);
+	await spoofed({ brandUrl: brand.url, cookies, keys, paths, label: 'unpublished' }, results);
 
 	const published = await act(brand.url, cookie, 'publish_brand').catch((e) => ({ isError: true, text: e.message }));
 	if (published.isError) {

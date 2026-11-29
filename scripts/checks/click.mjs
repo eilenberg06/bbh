@@ -4,28 +4,9 @@
 // address outside the brand); the watcher of browser.mjs catches both, plus console and page
 // errors. A control that cannot be found fails too: the check says so, so it is not mistaken
 // for a missed address.
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { watch } from './browser.mjs';
-import { addressProblem, answerCache, isBad, ROOT, sameOrigin, tinyPng, waitFor } from './lib.mjs';
+import { addressProblem, answerCache, isBad, sameOrigin, serveSite, tinyPng, waitFor } from './lib.mjs';
 import { act } from './together.mjs';
-
-/** Serves a folder on a free local port (the fixture website, for a capture). */
-export async function serveFolder(dir) {
-	const server = createServer(async (request, response) => {
-		const name = path.basename(new URL(request.url, 'http://x').pathname) || 'index.html';
-		try {
-			const body = await readFile(path.join(dir, name));
-			const type = name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8';
-			response.writeHead(200, { 'content-type': type }).end(body);
-		} catch {
-			response.writeHead(404).end('not found');
-		}
-	});
-	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-	return { url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) };
-}
 
 const button = (page, name, exact = false) => page.getByRole('button', { name, exact }).first();
 
@@ -175,9 +156,9 @@ export async function click({ context, base, brand, cookie, model, capture = tru
 		return 'switched to dark and back';
 	});
 
-	// A capture of the fixture website, served here, from the brand's capture page.
+	// A capture of a small website served here (SITE_NAME, neither seeded brand), from the brand's capture page.
 	if (capture) {
-		const site = await serveFolder(path.join(ROOT, 'fixtures/site'));
+		const site = await serveSite();
 		try {
 			let id;
 			await run('capture: start', `${brand.url}/capture`, async (p) => {

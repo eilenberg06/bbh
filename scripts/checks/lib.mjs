@@ -5,6 +5,7 @@
 // tiny server of their own.
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -348,6 +349,60 @@ export async function pdfText(bytes) {
 }
 
 export const hash = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+
+// ---------- a website to capture ----------
+
+/**
+ * The name of the small website the checks capture. It is neither seeded brand, so what a
+ * capture leaves in a brand's folder or lists in `list_captures` never looks like one brand
+ * leaking into the other; and it can itself be looked for in the brand that did not capture it.
+ */
+export const SITE_NAME = 'Corvid Lantern Works';
+
+const SITE = {
+	'/index.html': `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${SITE_NAME}</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/logo.svg"></head>
+<body><header><a href="/index.html"><img src="/logo.svg" alt="${SITE_NAME}" width="48" height="48"></a><nav><a href="/about.html">About</a> <a href="/lamps.html">Lamps</a></nav></header>
+<main><h1>Lanterns made by hand in a small workshop</h1><p>${SITE_NAME} builds brass lanterns for gardens, boats and long evenings.</p><a class="button" href="/lamps.html">See the lamps</a></main></body></html>`,
+	'/about.html': `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>About ${SITE_NAME}</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><img src="/logo.svg" alt="${SITE_NAME}" width="48" height="48"></header><main><h1>About us</h1><p>Two people, one bench, since 2009.</p></main></body></html>`,
+	'/lamps.html': `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lamps · ${SITE_NAME}</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><h1>Lamps</h1><div class="card"><h2>Harbour</h2><p>A storm lantern.</p></div></main></body></html>`,
+	'/style.css': `body{margin:0;font-family:Georgia,serif;background:#f6f1e7;color:#1f2a2e}h1{font-size:44px;line-height:1.1;color:#1f2a2e}p{font-size:18px}
+header{display:flex;gap:16px;align-items:center;padding:16px 24px;background:#1f2a2e}nav a{color:#f6f1e7}.button{display:inline-block;background:#c8702a;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.12);padding:20px;transition:transform .2s ease-out}`,
+	'/logo.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#1f2a2e"/><path d="M24 8l10 12v16H14V20z" fill="#c8702a"/></svg>`
+};
+
+/**
+ * Serves that website on a free local port. With `hold`, the home page is not answered until
+ * `release()`: a capture of it stays live, for as long as a check needs, without waiting on a
+ * clock. `requests` counts what was asked for.
+ */
+export async function serveSite({ hold = false } = {}) {
+	let release;
+	const held = hold ? new Promise((resolve) => (release = resolve)) : Promise.resolve();
+	const asked = [];
+	const server = createServer(async (request, response) => {
+		const name = new URL(request.url, 'http://x').pathname.replace(/^\/$/, '/index.html');
+		asked.push(name);
+		if (name === '/index.html') await held;
+		const body = SITE[name];
+		if (body === undefined) return response.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
+		const type = name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8';
+		response.writeHead(200, { 'content-type': type }).end(body);
+	});
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	return {
+		url: `http://127.0.0.1:${server.address().port}`,
+		requests: asked,
+		release: () => release?.(),
+		close: () => {
+			release?.();
+			server.closeAllConnections?.();
+			return new Promise((resolve) => server.close(resolve));
+		}
+	};
+}
 
 /** Every file under a folder, as `{ file, text }`, read as UTF-8 (pictures give noise, which is fine for a search). */
 export async function filesUnder(dir) {

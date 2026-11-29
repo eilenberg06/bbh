@@ -102,9 +102,24 @@ export type Palette = {
 	checks: ContrastCheck[];
 	/** What the server changed to make the pairs pass, in plain words. Empty if nothing. */
 	adjusted: string[];
+	/**
+	 * The mode the brand itself appears in, where its material shows that (a site that is dark
+	 * throughout). Pages open in this mode when the address names none. Left out: light.
+	 */
+	ownMode?: 'light' | 'dark';
 };
 
-export type Roundness = { id: string; title: string; note: string; radius: string };
+export type Roundness = {
+	id: string;
+	title: string;
+	note: string;
+	radius: string;
+	/**
+	 * The radius of buttons where it differs from everything else, as a CSS length: `9999px` for
+	 * pill buttons beside cards with small corners. Left out: buttons take `radius`.
+	 */
+	buttonRadius?: string;
+};
 
 export type Surface = {
 	id: string;

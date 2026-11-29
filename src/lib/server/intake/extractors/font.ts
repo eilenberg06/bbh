@@ -15,6 +15,27 @@ import type { Extractor } from '../extract.ts';
 const unbrotli = promisify(brotliDecompress);
 const unzlib = promisify(inflate);
 
+/**
+ * The most bytes a compressed font table may unpack to. A font's tables are its own declared
+ * lengths; a file of a few hundred bytes can otherwise unpack to gigabytes (a "zip bomb") and take
+ * the whole server down with it.
+ */
+export const MAX_UNPACKED = 32 * 1024 * 1024;
+
+const BOMB = 'it unpacks to far more than it says it holds, so it is not read (a damaged or hostile file)';
+
+/** Unpacks at most `cap` bytes, or throws with a sentence for the person. */
+async function unpacked(kind: 'zlib' | 'brotli', stored: Uint8Array, declared: number): Promise<Uint8Array> {
+	const maxOutputLength = Math.max(1, Math.min(declared, MAX_UNPACKED));
+	try {
+		const out = new Uint8Array(await (kind === 'zlib' ? unzlib(stored, { maxOutputLength }) : unbrotli(stored, { maxOutputLength })));
+		return out;
+	} catch (e) {
+		if (e instanceof RangeError || (e as { code?: string })?.code === 'ERR_BUFFER_TOO_LARGE') throw new Error(BOMB);
+		throw new Error('its compressed tables are damaged');
+	}
+}
+
 /** One face as its file describes it. */
 export type FontInfo = {
 	family: string;
@@ -83,7 +104,7 @@ async function woffTables(bytes: Uint8Array): Promise<Tables> {
 		const original = data.getUint32(record + 12);
 		need(bytes, offset + compressed);
 		const stored = bytes.subarray(offset, offset + compressed);
-		tables.set(tag, compressed < original ? new Uint8Array(await unzlib(stored)) : stored);
+		tables.set(tag, compressed < original ? await unpacked('zlib', stored, original) : stored);
 	}
 	return tables;
 }
@@ -132,7 +153,8 @@ async function woff2Tables(bytes: Uint8Array): Promise<Tables> {
 		entries.push({ tag, length });
 	}
 	need(bytes, at.i + compressedSize);
-	const stream = new Uint8Array(await unbrotli(bytes.subarray(at.i, at.i + compressedSize)));
+	const declared = entries.reduce((sum, entry) => sum + entry.length, 0);
+	const stream = await unpacked('brotli', bytes.subarray(at.i, at.i + compressedSize), declared);
 	const tables: Tables = new Map();
 	let offset = 0;
 	for (const { tag, length } of entries) {

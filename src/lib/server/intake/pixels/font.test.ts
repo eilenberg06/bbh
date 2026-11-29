@@ -186,3 +186,29 @@ describe('parseFont', () => {
 		await expect(parseFont(sfnt([['OS/2', os2(400, false)]]))).rejects.toThrow(/family name/);
 	});
 });
+
+describe('a font that unpacks to far more than it declares', () => {
+	// A stream of zeros, packed small; unpacked it would be far beyond the table it claims to be.
+	const zeros = Buffer.alloc(8 * 1024 * 1024);
+	it('refuses a WOFF2 whose brotli stream outgrows its directory, without unpacking it all', async () => {
+		const honest = woff2([['OS/2', os2(400, false)]]);
+		const packed = brotliCompressSync(zeros);
+		const header = Buffer.from(honest.subarray(0, 48));
+		header.writeUInt32BE(packed.length, 20);
+		// The directory of the honest file (one OS/2 table of 78 bytes), then the bomb.
+		const dir = honest.subarray(48, honest.length - honest.readUInt32BE(20));
+		const bomb = Buffer.concat([header, dir, packed]);
+		expect(bomb.length).toBeLessThan(20_000);
+		await expect(parseFont(bomb)).rejects.toThrow(/unpacks to far more than it says it holds/);
+	});
+	it('refuses a WOFF table whose zlib stream outgrows its declared length', async () => {
+		const honest = woff([['OS/2', os2(400, false)]]);
+		const packed = deflateSync(zeros);
+		const header = Buffer.from(honest.subarray(0, 64));
+		header.writeUInt32BE(packed.length, 44 + 8);
+		// It says it unpacks to 4 MB (so it is unpacked at all), and would unpack to 8 MB.
+		header.writeUInt32BE(4 * 1024 * 1024, 44 + 12);
+		const bomb = Buffer.concat([header, packed]);
+		await expect(parseFont(bomb)).rejects.toThrow(/unpacks to far more than it says it holds/);
+	});
+});

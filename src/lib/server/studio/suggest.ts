@@ -592,6 +592,64 @@ export function markOwn(draft: Draft, step: 'voice' | 'imagery'): boolean {
 	return true;
 }
 
+// ------------------------------------------------------------------ brands in another language
+
+/** Whether the brand's words are in a language other than English (`draft.language`; left out is English). */
+export const foreign = (draft: Draft) => Boolean(draft.language?.trim()) && !/^en\b/i.test(draft.language!.trim());
+
+/**
+ * The draft to suggest from for a brand in another language. The word families above are English,
+ * so a German value matches only where a word happens to be the same in both languages: the
+ * suggestion goes by the options' own characters instead (and still by what the material shows).
+ */
+export function wordless(draft: Draft): Draft {
+	return { ...draft, chosen: { ...draft.chosen, values: undefined }, strategy: { ...draft.strategy, personality: undefined } };
+}
+
+const hasShadow = (shadow: string) => shadow.trim() !== 'none' && !/^0 0 #0000$/.test(shadow.trim());
+
+/**
+ * A suggestion for a brand in another language, told in neutral facts only: the titles and reasons
+ * end up in its kit and PDF, where English sentences ("Short and direct. It answers …") do not
+ * belong. Each option keeps a plain description of itself (faces, radius, line and shadow,
+ * duration and curve, colour) and claims nothing about the brand's values.
+ */
+export function plain(suggestion: Suggestion): Suggestion {
+	const calls = suggestion.calls.map((call) => {
+		const options = (call.input.options as Record<string, unknown>[] | undefined)?.map((option) => {
+			const id = String(option.id ?? '');
+			switch (call.tool) {
+				case 'propose_fonts': {
+					const preset = FONT_SYSTEMS.find((entry) => entry.id === id)!;
+					const faces = [...new Set([preset.heading.family, preset.body.family, preset.mono.family])];
+					return { ...option, title: faces.slice(0, 2).join(' / '), reason: faces.join(' · ') };
+				}
+				case 'propose_roundness': {
+					const preset = ROUNDNESS.find((entry) => entry.id === id)!;
+					return { ...option, title: preset.radius, reason: `${preset.radius} · ${Math.round(radiusPx(preset.radius))} px` };
+				}
+				case 'propose_surface': {
+					const preset = SURFACES.find((entry) => entry.id === id)!;
+					const shadow = hasShadow(preset.shadow.md);
+					return { ...option, title: `${preset.borderWidth}${shadow ? ' + shadow' : ''}`, reason: `border ${preset.borderWidth}; box-shadow ${shadow ? preset.shadow.md : 'none'}` };
+				}
+				case 'propose_motion': {
+					const preset = MOTIONS.find((entry) => entry.id === id)!;
+					return { ...option, title: preset.duration, reason: `${preset.duration} · ${preset.easing}` };
+				}
+				case 'propose_colors': {
+					const anchor = String(option.anchor);
+					return { ...option, title: anchor, reason: `${anchor} · ${hueOf(anchor) === undefined ? '—' : `${Math.round(hueOf(anchor)!)}°`}` };
+				}
+				default:
+					return option;
+			}
+		});
+		return options ? { ...call, input: { ...call.input, options } } : call;
+	});
+	return { calls, note: suggestion.note };
+}
+
 /** The steps "Suggest three" works for without a model. */
 export const SUGGESTIBLE = ['fonts', 'colors', 'roundness', 'surface', 'motion'] as const satisfies readonly OptionStep[];
 export type Suggestible = (typeof SUGGESTIBLE)[number];

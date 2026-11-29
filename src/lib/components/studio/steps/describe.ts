@@ -1,6 +1,7 @@
 import { CONFIDENT, STEPS, missingStrategy, type Draft, type Option, type OptionStep, type Origin, type Step } from '#lib/brand.ts';
 import { converter, differenceEuclidean, parse } from 'culori';
 import type { Source } from '#lib/intake.ts';
+import { VIEW_NAMES } from '#lib/studio.ts';
 
 /**
  * Words and small decisions the step panel needs, kept apart from the markup so they can be
@@ -172,11 +173,12 @@ export function lostColours(draft: Draft, step: OptionStep): string[] {
 
 /** What to ask the studio's agent for, when a step is written rather than picked. */
 export function askFor(step: OptionStep, draft: Draft): string {
+	// Shown under "You", so no tool names; and it must not switch the conversation to English.
 	const again = draft.chosen[step] !== undefined ? ' The current decision stays until I pick one.' : '';
-	if (step === 'voice')
-		return `Please propose three tones of voice for ${draft.name} with propose_voice, each with traits and sample lines.${again}`;
-	if (step === 'imagery') return `Please propose three imagery styles for ${draft.name} with propose_imagery.${again}`;
-	return `Please propose three options for ${step}.${again}`;
+	const tongue = ' Please answer in the language we have been speaking, and write the options in the brand’s own language.';
+	if (step === 'voice') return `Please propose three tones of voice for ${draft.name}, each with traits and sample lines.${again}${tongue}`;
+	if (step === 'imagery') return `Please propose three imagery styles for ${draft.name}.${again}${tongue}`;
+	return `Please propose three options for the ${VIEW_NAMES[step].toLowerCase()} of ${draft.name}.${again}${tongue}`;
 }
 
 /**

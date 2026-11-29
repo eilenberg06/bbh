@@ -13,6 +13,9 @@ import {
 	cuesOf,
 	hueName,
 	markOwn,
+	plain,
+	wordless,
+	foreign,
 	suggestColors,
 	suggestFonts,
 	suggestMotion,
@@ -236,5 +239,30 @@ describe('written by hand', () => {
 		expect(markOwn(proposed, 'voice')).toBe(false);
 		expect(proposed.origins).toBeUndefined();
 		expect(markOwn({ chosen: {}, reasons: {} } as unknown as Draft, 'imagery')).toBe(false);
+	});
+});
+
+describe('a brand in another language', () => {
+	const german = () => ({ ...withValues(['handfest', 'robust', 'klar']), language: 'de' }) as Draft;
+	it('knows which brands are not in English', () => {
+		expect(foreign(german())).toBe(true);
+		expect(foreign({ ...german(), language: 'en-GB' })).toBe(false);
+		expect(foreign({ ...german(), language: undefined })).toBe(false);
+	});
+	it('tells every option in neutral facts, without English words about the brand', () => {
+		const draft = wordless(german());
+		expect(cuesOf(draft)).toEqual([]);
+		const all = [suggestFonts(draft), suggestRoundness(draft), suggestSurface(draft), suggestMotion(draft), suggestColors(draft, '#2F6B4F')].map(plain);
+		for (const suggestion of all)
+			for (const option of optionsOf(suggestion) as unknown as { title: string; reason: string }[]) {
+				expect(option.reason).not.toMatch(/answers|value|Brisk|Short and direct|Your|neighbour|counterpoint/);
+				expect(option.title).not.toMatch(/Brisk|Calm|Expressive|Square|Round|Soft|Flat|Bold|Your/);
+			}
+		const motion = optionsOf(plain(suggestMotion(draft))) as unknown as { id: string; title: string; reason: string }[];
+		const brisk = motion.find((option) => option.id === 'brisk')!;
+		expect(brisk.title).toBe('150ms');
+		expect(brisk.reason).toContain('cubic-bezier');
+		const round = optionsOf(plain(suggestRoundness(draft))) as unknown as { id: string; title: string }[];
+		for (const option of round) expect(option.title).toMatch(/^\d+(\.\d+)?rem$/);
 	});
 });

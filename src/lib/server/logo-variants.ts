@@ -579,6 +579,9 @@ const readsOn = (art: Art, ground: string, needed = READABLE, asItIs = false) =>
 /** The share of a version that may merge into its ground by `onGround`'s measure (the reviewer's figure). */
 const MAY_MERGE = 0.08;
 
+/** Closer to the ground than this, a colour of the logo is the ground itself (a panel or a cut-out). */
+const GROUND_LIKE = 1.3;
+
 /** The brand's own logo on its own light page ground: this contrast over this share of its area (see `groundVersion`). */
 const OWN_LIGHT = 1.8;
 const OWN_LIGHT_AREA = 0.85;
@@ -633,11 +636,14 @@ export function groundVersion(
 	ground: string,
 	ink: string,
 	needed = READABLE,
-	ownLight = false
+	kind?: 'light' | 'dark'
 ): { art?: Art; how?: 'as is' | 'inked' | 'mono'; unavailable?: string } {
+	// A logo made for this kind of ground (adoption records it as `data-ground`) is its own version
+	// for it: its light panel or white fur belongs to it, nothing to repair.
+	if (kind && get(art.attrs, 'data-ground') === kind) return { art, how: 'as is' };
 	// The rule every part shares: the brand's own logo reads on its own light page when 85% of its
 	// area differs from the ground by 1.8 to 1 or more, so a vivid orange mark on cream stays itself.
-	if (ownLight && readability(art, ground, OWN_LIGHT).area >= OWN_LIGHT_AREA) return { art, how: 'as is' };
+	if (kind === 'light' && readability(art, ground, OWN_LIGHT).area >= OWN_LIGHT_AREA) return { art, how: 'as is' };
 	if (readsOn(art, ground, needed, true)) return { art, how: 'as is' };
 	if (isRaster(art))
 		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on ${ground}: ask for the vector original (SVG)` };
@@ -645,7 +651,14 @@ export function groundVersion(
 	const inkColour = parse(ink)!;
 	const inkReads = wcagContrast(inkColour, bg) >= needed;
 	const opaque = (color: Color) => toHex({ ...color, alpha: 1 });
-	const failing = [...new Set(paintsOf(art).filter((color) => wcagContrast(color, bg) < needed).map(opaque))];
+	const paints = paintsOf(art);
+	const reading = paints.some((color) => wcagContrast(color, bg) >= needed);
+	// A colour that is the ground itself (a panel, a cut-out, a background inside the logo) is never
+	// inked while other colours of the logo read: that would turn a badge's white panel black.
+	const groundLike = (color: Color) => reading && wcagContrast(color, bg) < GROUND_LIKE;
+	const failing = [...new Set(paints.filter((color) => wcagContrast(color, bg) < needed && !groundLike(color)).map(opaque))];
+	// Only its panel is the ground's colour and its outline reads: the logo is right as it is.
+	if (!failing.length && reading && readability(art, ground, needed).edge >= READS) return { art, how: 'as is' };
 	if (inkReads && failing.length && failing.length <= FLAT_COLOURS) {
 		// The fewest colours that need the ink, so a light panel inside a badge stays light when only
 		// its frame vanishes: every subset, smallest first (at most fifteen small renders).
@@ -656,7 +669,7 @@ export function groundVersion(
 			if (readability(inked, ground, needed).edge >= READS) return { art: inked, how: 'inked' };
 		}
 	}
-	const adapted = adapt(art, ground);
+	const adapted = recolour(art, (color) => (wcagContrast(color, bg) >= needed || groundLike(color) ? color : lift(color, bg)));
 	if (readsOn(adapted, ground, needed)) return { art: adapted, how: 'inked' };
 	const single = mono(art, inkReads ? ink : lightness(bg) < 0.5 ? '#ffffff' : '#000000');
 	if (readsOn(single, ground, needed)) return { art: single, how: 'mono' };
@@ -695,7 +708,7 @@ export function forLightGround(svg: string, colors: Palette): string {
 	try {
 		const art = parseArt(svg);
 		const { light, onLight } = grounds(colors);
-		const version = groundVersion(art, light, onLight, READABLE, true);
+		const version = groundVersion(art, light, onLight, READABLE, 'light');
 		return version.art && version.how !== 'as is' ? serialize(version.art) : svg;
 	} catch {
 		return svg;
@@ -721,9 +734,9 @@ export function variantGaps(svg: string, colors: Palette): Partial<Record<Varian
 		out['logo-mono-black.svg'] = RASTER_MONO;
 		out['logo-mono-white.svg'] = RASTER_MONO;
 	}
-	const forDark = groundVersion(art, dark, onDark, DARK_READABLE);
+	const forDark = groundVersion(art, dark, onDark, DARK_READABLE, 'dark');
 	if (forDark.unavailable) out['logo-on-dark.svg'] = forDark.unavailable;
-	const forLight = groundVersion(art, light, onLight, READABLE, true);
+	const forLight = groundVersion(art, light, onLight, READABLE, 'light');
 	if (forLight.unavailable) out['logo-on-light.svg'] = forLight.unavailable;
 	const forPrimary = primaryVersion(art, colors);
 	if (forPrimary.unavailable) out['logo-on-primary.svg'] = forPrimary.unavailable;
@@ -1076,9 +1089,11 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 	const raster = isRaster(art);
 	const mark = squareMark(art);
 	const square = mark ?? monogram(input.name, input.colors, input.heading);
-	// A picture cannot be recoloured: it is used as it is wherever it goes.
+	// A picture cannot be recoloured: it is used as it is wherever it goes. A monogram is built for
+	// its grounds already (a tile of the brand colour with the letter in the colour made for it):
+	// on the brand colour the tile melts in and the letter stays; on white the tile keeps its colours.
 	const fit = (a: Art, background: string, monoColour: string, adaptFirst = true) =>
-		raster ? { art: a, how: 'as is' as const } : artFor(a, background, monoColour, adaptFirst);
+		raster || !mark ? { art: a, how: 'as is' as const } : artFor(a, background, monoColour, adaptFirst);
 
 	const tabLight = fit(square, '#ffffff', '#000000');
 	const tabDark = edgeContrast(tabLight.art, DARK_TAB) >= READS ? tabLight : fit(square, DARK_TAB, '#ffffff');
@@ -1105,7 +1120,7 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		['logo-on-dark.svg', ground.dark, ground.onDark, DARK_READABLE],
 		['logo-on-light.svg', ground.light, ground.onLight, READABLE]
 	] as const) {
-		const version = groundVersion(art, against, ink, needed, file === 'logo-on-light.svg');
+		const version = groundVersion(art, against, ink, needed, file === 'logo-on-light.svg' ? 'light' : 'dark');
 		if (version.art) out[file] = groundFile(version.art, file === 'logo-on-dark.svg' ? 'dark' : 'light');
 		else leave(file, version.unavailable!);
 	}

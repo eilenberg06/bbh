@@ -23,6 +23,17 @@ type Guard = {
 };
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+/** A text the person reads on a card, cut at a word if it is long. */
+const clip = (value: string, max = 140) => (value.length <= max ? value : `${value.slice(0, max - 1).replace(/\s+\S*$/, '')}…`);
+
+/**
+ * The act a card stands for, so a newer card for the same act replaces an older one that was never
+ * answered: the tool and what it acts on (a step, a source, a finding, a logo).
+ */
+export function actOf(tool: string, input: Record<string, unknown>): string {
+	const on = ['step', 'id', 'finding', 'logo', 'url'].map((key) => input[key]).find((value) => value !== undefined);
+	return `${tool}:${on === undefined ? '' : String(on)}${tool === 'approve_animation' ? `:${String(input.label ?? '')}` : ''}`;
+}
 const quoted = (value: unknown, fallback: string) => (text(value) ? `“${text(value).slice(0, 120)}”` : fallback);
 const stepName = (step: unknown) => (typeof step === 'string' && step in VIEW_NAMES ? VIEW_NAMES[step as View] : text(step) || 'the step');
 
@@ -104,8 +115,12 @@ export const GUARDED: Record<string, Guard> = {
 	set_values: {
 		why: 'Approves the brand’s values, which only the person can.',
 		sentence: (input) => {
+			// Each value is `{ value, meaning }`.
 			const names = Array.isArray(input.values)
-				? input.values.flatMap((value) => (text((value as { name?: unknown })?.name) ? [text((value as { name: string }).name)] : []))
+				? input.values.flatMap((entry) => {
+						const name = text((entry as { value?: unknown })?.value) || text((entry as { name?: unknown })?.name);
+						return name ? [name] : [];
+					})
 				: [];
 			return names.length ? `Approve these values: ${names.join(', ')}.` : 'Approve the values as proposed.';
 		}
@@ -115,8 +130,16 @@ export const GUARDED: Record<string, Guard> = {
 		sentence: (input) => `Choose option ${text(input.label).toUpperCase() || '?'} for ${stepName(input.step)}.`
 	},
 	keep: {
-		why: 'Says a decision marked for a second look still holds, which is the person’s call.',
-		sentence: (input) => `Keep ${input.step === 'brand' ? 'every decision marked for a second look' : `the ${stepName(input.step)} decision`} as it is.`
+		why: 'Says a decision marked for a second look still holds, which is the person’s call; with new words, it also rewrites them.',
+		sentence: (input) => {
+			const what = input.step === 'brand' ? 'every decision marked for a second look' : stepName(input.step);
+			// A keep with new words changes what the kit says; the card must say so, not "as it is".
+			const changes = [
+				text(input.summary) && `its description changed to “${clip(text(input.summary).replace(/[.!?]+$/, ''))}”`,
+				text(input.reason) && `its reason changed to “${clip(text(input.reason).replace(/[.!?]+$/, ''))}”`
+			].filter(Boolean);
+			return changes.length ? `Keep ${what}, with ${changes.join(' and ')}.` : `Keep ${what} as it is.`;
+		}
 	},
 	choose_logo: {
 		why: 'Decides the brand’s logo.',

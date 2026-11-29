@@ -23,6 +23,7 @@ vi.mock('$app/env/private', () => ({
 const { startTurn, answerConfirmation } = await import('./brain.ts');
 const { loadConversation, forgetConversation, trimHistory } = await import('./history.ts');
 const { GUARDED, PERSON_ONLY, namedByPerson } = await import('./confirm.ts');
+const { CARRY_ON } = await import('./brain.ts');
 const { loadDraft, deleteDraft } = await import('../draft.ts');
 const { callTool } = await import('../call.ts');
 const { listSources, removeSource } = await import('../intake/sources.ts');
@@ -270,5 +271,71 @@ describe('a plan agreed ahead', () => {
 		const idle = await carryOn();
 		expect(idle).toEqual([{ type: 'error', message: 'There is nothing to carry on with.' }]);
 		expect((await loadConversation()).messages).toHaveLength(stored.messages.length);
+	});
+});
+
+describe('several cards in one reply', () => {
+	const STEPS_KEPT = ['roundness', 'surface', 'motion', 'voice'];
+	const keepAll = () => [
+		...STEPS_KEPT.map((step, i) => call(`k${i}`, 'keep', { step }, i ? undefined : 's')),
+		call('k4', 'keep', { step: 'imagery', summary: 'Calm daylight photographs of real workshops, with petrol instead of green.' })
+	];
+	const carryOn = async () => {
+		const turn = startTurn({ text: '', origin: ORIGIN, carryOn: true });
+		if (!turn) throw new Error('busy');
+		const events: ChatEvent[] = [];
+		for await (const event of turn) events.push(event);
+		return events;
+	};
+
+	it('needs five clicks, then one follow-up turn that hears all five answers, and no duplicate cards', async () => {
+		server.script({ events: [chunk({ tool_calls: keepAll() }), chunk({}, 'stop')] }, says('Five cards wait for you.'));
+		const events = await run('Corners, surface, motion and voice stay; in the imagery only replace the green by petrol.');
+		const cards = events.flatMap((event) => (event.type === 'confirm' ? [event.confirm] : []));
+		expect(cards).toHaveLength(5);
+		expect(cards[4].sentence).toBe('Keep Imagery, with its description changed to “Calm daylight photographs of real workshops, with petrol instead of green”.');
+
+		// Each click says how many of the reply still wait; only the last one lets the assistant go on.
+		const waiting: number[] = [];
+		for (const card of cards) {
+			const answer = await answerConfirmation(card.id, true, ORIGIN);
+			waiting.push('waiting' in answer ? answer.waiting : -1);
+		}
+		expect(waiting).toEqual([4, 3, 2, 1, 0]);
+
+		server.script(says('All five are settled.'));
+		const follow = await carryOn();
+		expect(follow.some((event) => event.type === 'confirm')).toBe(false);
+		const heard = server.seen.at(-1)!.body.messages.at(-1).content.map((part: { text: string }) => part.text).join('\n');
+		expect(heard.match(/- keep /g)).toHaveLength(5);
+		expect(heard).toContain(CARRY_ON);
+		const stored = await loadConversation();
+		expect(stored.messages.filter((message) => message.role === 'assistant')).toHaveLength(2);
+		expect(stored.messages.flatMap((message) => message.confirm ?? []).filter((card) => card.state === 'waiting')).toHaveLength(0);
+	});
+
+	it('closes an unanswered card when a newer one for the same act comes', async () => {
+		server.script({ events: [chunk({ tool_calls: [call('a', 'keep', { step: 'motion' }, 's')] }), chunk({}, 'stop')] }, says('Waits.'));
+		const [old] = (await run('Keep motion.')).flatMap((event) => (event.type === 'confirm' ? [event.confirm] : []));
+		server.script({ events: [chunk({ tool_calls: [call('b', 'keep', { step: 'motion' }, 's')] }), chunk({}, 'stop')] }, says('Waits again.'));
+		const again = await run('Did you get that?');
+		const event = again.find((entry) => entry.type === 'confirm');
+		expect(event && event.type === 'confirm' && event.supersedes).toEqual([old.id]);
+		const stored = (await loadConversation()).messages.flatMap((message) => message.confirm ?? []);
+		expect(stored.map((card) => card.state)).toEqual(['superseded', 'waiting']);
+		expect(await answerConfirmation(old.id, true, ORIGIN)).toMatchObject({ status: 409 });
+	});
+});
+
+describe('what a card says', () => {
+	it('says what a keep with new words changes, and names the values', async () => {
+		expect(await GUARDED.keep.sentence({ step: 'colors' })).toBe('Keep Colour as it is.');
+		expect(await GUARDED.keep.sentence({ step: 'voice', reason: 'Plain and dry, like the people in the workshop.' })).toBe(
+			'Keep Voice, with its reason changed to “Plain and dry, like the people in the workshop”.'
+		);
+		expect(await GUARDED.keep.sentence({ step: 'imagery', summary: 'x '.repeat(200) })).toMatch(/…”\.$/);
+		expect(await GUARDED.set_values.sentence({ values: [{ value: 'Exact', meaning: 'm' }, { value: 'Plain', meaning: 'm' }] })).toBe(
+			'Approve these values: Exact, Plain.'
+		);
 	});
 });

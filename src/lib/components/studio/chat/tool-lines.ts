@@ -298,6 +298,7 @@ export function toolLine(tool: ChatTool, known: Known = {}): ToolLine {
 export function answeredLine(confirm: { tool: string; input: Record<string, unknown>; state: string }, known: Known = {}): string {
 	const phrase = phraseOf({ name: confirm.tool, input: confirm.input }, known);
 	if (confirm.state === 'declined') return 'Not done: you said no.';
+	if (confirm.state === 'superseded') return 'No longer open: a newer request replaced it.';
 	if (confirm.state === 'failed') return `${phrase.failed}.`;
 	return `${phrase.done}.`;
 }

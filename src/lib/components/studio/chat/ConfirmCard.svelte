@@ -34,7 +34,7 @@
 </script>
 
 <li class="grid gap-2 rounded-lg border-(length:--border-width) border-border bg-background p-3 text-sm">
-	<p class="eyebrow text-muted-foreground">{confirm.state === 'waiting' ? 'Needs your go-ahead' : 'You answered'}</p>
+	<p class="eyebrow text-muted-foreground">{confirm.state === 'waiting' ? 'Needs your go-ahead' : confirm.state === 'superseded' ? 'No longer open' : 'You answered'}</p>
 	<p class="break-words">{confirm.sentence}</p>
 	{#if confirm.state === 'waiting'}
 		<div class="flex flex-wrap items-center gap-2">
@@ -44,6 +44,8 @@
 			<Button variant="outline" size="sm" disabled={locked || pending} onclick={() => onanswer(false)}>No</Button>
 			{#if locked}<span class="text-xs text-muted-foreground">Once the reply is done.</span>{/if}
 		</div>
+	{:else if confirm.state === 'superseded'}
+		<p class="text-xs text-muted-foreground">{outcome}</p>
 	{:else if confirm.state === 'declined'}
 		<p class="flex items-center gap-1.5 text-xs text-muted-foreground"><X class="size-3.5" aria-hidden="true" />{outcome}</p>
 	{:else if confirm.state === 'done'}

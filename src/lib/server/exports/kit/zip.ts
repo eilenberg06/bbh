@@ -1,8 +1,12 @@
+import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { longDate } from '#lib/components/kit/shell/nav.ts';
 import { EXPORT_GROUPS, EXPORT_GROUP_NAMES, type ExportEntry, type ExportGroup } from '#lib/exports.ts';
 import { NotAvailable, exportFile, listExports } from '../../export.ts';
 import { brandUrl } from '../../links.ts';
+import { RenderBusy } from '../../render.ts';
+import { sourcePath } from '../../intake/sources.ts';
+import { visibleSources } from '../../public-view.ts';
 import { exporterFor, slug, type ExportContext } from '../index.ts';
 
 /**
@@ -11,7 +15,9 @@ import { exporterFor, slug, type ExportContext } from '../index.ts';
  * install the theme, and which exports are not in it and why.
  *
  * Each file is made the way its own address makes it (`exportFile`), inside this server, so
- * nothing goes out to the network. The zip leaves out itself, and a zip whose every file is in it
+ * nothing goes out to the network. The brand's pictures go in `imagery/`, as whoever asks may see
+ * them (`visibleSources`: the public gets what the public kit shows), so a designer has them in
+ * one go. The zip leaves out itself, and a zip whose every file is in it
  * already (the logo pack beside its versions).
  */
 
@@ -32,6 +38,53 @@ export const FOLDERS: Record<ExportGroup, string> = {
 const PACKED = /\.(zip|png|jpe?g|webp|gif|avif|woff2?|pdf|mp4|webm)$/i;
 
 export type Packed = { file: string; group: ExportGroup; title: string; what: string; install?: string; size: number };
+export type Picture = { file: string; alt: string; size: number };
+
+/** At most this many pictures, and this many bytes of them, go into the zip; the rest stay online. */
+const MAX_PICTURES = 60;
+const MAX_PICTURE_BYTES = 80 * 1024 * 1024;
+const PICTURE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+
+/** A file name inside `imagery/`: the source's id before the picture's own name, nothing that leaves the folder. */
+const pictureName = (sourceId: string, file: string) => `${sourceId}-${file.split('/').pop()!.replace(/[^\w.-]+/g, '-')}`;
+
+/** The brand's pictures as whoever asks may see them: uploaded and generated pictures, and those read out of its sources. */
+export async function pictures(): Promise<{ files: Zippable; list: Picture[]; more: number }> {
+	const files: Zippable = {};
+	const list: Picture[] = [];
+	let bytes = 0;
+	let more = 0;
+	for (const source of await visibleSources()) {
+		if (source.status !== 'read') continue;
+		const found = source.extract?.images?.length
+			? source.extract.images.map((image) => ({ file: image.file, alt: image.alt ?? '' }))
+			: source.kind === 'image' && source.file
+				? [{ file: source.file.path, alt: source.name }]
+				: [];
+		for (const picture of found) {
+			if (!picture.file || !PICTURE.test(picture.file)) continue;
+			if (list.length >= MAX_PICTURES) {
+				more++;
+				continue;
+			}
+			let data: Uint8Array;
+			try {
+				data = new Uint8Array(await readFile(sourcePath(source.id, ...picture.file.split('/'))));
+			} catch {
+				continue;
+			}
+			if (bytes + data.byteLength > MAX_PICTURE_BYTES) {
+				more++;
+				continue;
+			}
+			bytes += data.byteLength;
+			const name = pictureName(source.id, picture.file);
+			files[`imagery/${name}`] = [data, { level: PACKED.test(name) ? 0 : 9 }];
+			list.push({ file: name, alt: picture.alt, size: data.byteLength });
+		}
+	}
+	return { files, list, more };
+}
 export type Left = { file: string; title: string; why: string };
 
 /**
@@ -65,10 +118,13 @@ export async function collect(context: ExportContext): Promise<{ packed: Packed[
 		try {
 			response = await exportFile(entry.file, context.origin, context.fetch);
 		} catch (e) {
+			// Busy is not a reason to leave a file out of a zip that is then kept: the whole zip waits.
+			if (e instanceof RenderBusy) throw e;
 			const why = e instanceof NotAvailable ? e.message : `it could not be made (${e instanceof Error ? e.message : String(e)})`;
 			left.push({ file: entry.file, title: entry.title, why });
 			continue;
 		}
+		if (response.status === 503 && response.headers.has('retry-after')) throw new RenderBusy();
 		if (!response.ok) {
 			const text = (await response.text().catch(() => '')).trim();
 			left.push({ file: entry.file, title: entry.title, why: text || `it could not be made (${response.status})` });
@@ -93,7 +149,7 @@ const size = (bytes: number) =>
 	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /** The README at the top of the zip. */
-export function readme(context: ExportContext, packed: Packed[], left: Left[], asOf: string): string {
+export function readme(context: ExportContext, packed: Packed[], left: Left[], asOf: string, shown: { list: Picture[]; more: number } = { list: [], more: 0 }): string {
 	const { draft, origin } = context;
 	const name = draft.name;
 	const date = longDate(draft.published?.at ?? asOf);
@@ -134,6 +190,12 @@ export function readme(context: ExportContext, packed: Packed[], left: Left[], a
 		for (const item of items) lines.push(`- \`${item.file}\` (${size(item.size)}): ${item.what}`);
 		lines.push('');
 	}
+	if (shown.list.length) {
+		lines.push(`### Pictures (\`imagery/\`)`, '', `The brand's own pictures, as they are shown in the kit at ${brandUrl(origin, '/kit/imagery')}.`, '');
+		for (const picture of shown.list) lines.push(`- \`${picture.file}\` (${size(picture.size)})${picture.alt ? `: ${picture.alt.replace(/\s+/g, ' ').trim()}` : ''}`);
+		if (shown.more) lines.push(`- ${shown.more} more on the kit's Imagery page, left out here to keep the zip small.`);
+		lines.push('');
+	}
 	if (left.length) {
 		lines.push('## Not in here', '');
 		for (const item of left) lines.push(`- \`${item.file}\`: ${item.why.replace(/\.$/, '')}.`);
@@ -145,8 +207,9 @@ export function readme(context: ExportContext, packed: Packed[], left: Left[], a
 /** The zip itself, and its file name. */
 export async function brandKitZip(context: ExportContext, asOf = new Date().toISOString()): Promise<{ bytes: Uint8Array; filename: string }> {
 	const { packed, files, left } = await collect(context);
+	const shown = await pictures();
 	const folder = `${slug(context.draft.name)}-brand-kit`;
-	const named: Zippable = { [`${folder}/README.md`]: strToU8(readme(context, packed, left, asOf)) };
-	for (const [path, data] of Object.entries(files)) named[`${folder}/${path}`] = data;
+	const named: Zippable = { [`${folder}/README.md`]: strToU8(readme(context, packed, left, asOf, shown)) };
+	for (const [path, data] of Object.entries({ ...files, ...shown.files })) named[`${folder}/${path}`] = data;
 	return { bytes: zipSync(named, { level: 9 }), filename: `${folder}.zip` };
 }

@@ -15,8 +15,9 @@ const origin = 'https://brand.example';
 const logo = { logo: { n: 1, subject: 'a drill' }, svg } as never;
 const context = contextOf(draft, origin, logo, fetch);
 
+const { items } = await registryOf(context);
+
 describe('registryOf', () => {
-	const { items } = registryOf(context);
 
 	it('has every item under its stable name, valid for shadcn', () => {
 		expect(Object.keys(items).sort()).toEqual([...ITEMS].sort());
@@ -59,7 +60,7 @@ describe('registryOf', () => {
 			for (const file of items[name].files ?? []) expect(file.content).not.toContain('dangerouslySetInnerHTML');
 	});
 
-	it('works for a brand with nothing decided and no logo', () => {
+	it('works for a brand with nothing decided and no logo', async () => {
 		const empty: Draft = {
 			name: 'Nordlicht',
 			idea: 'A night train between Hamburg and Oslo.',
@@ -72,7 +73,7 @@ describe('registryOf', () => {
 			reasons: {},
 			stale: []
 		};
-		const { items: bare } = registryOf(contextOf(empty, origin, undefined, fetch));
+		const { items: bare } = await registryOf(contextOf(empty, origin, undefined, fetch));
 		expect(bare['brand-logo'].files![0].content).toContain('const LOGO: Logo | null = null');
 		const words = bare['brand-content'].files![0].content;
 		expect(words).toContain('"headline": "A night train between Hamburg and Oslo."');
@@ -80,9 +81,29 @@ describe('registryOf', () => {
 	});
 });
 
+describe('a brand whose faces load from its own files', () => {
+	it('depends only on the font items that exist, and brings the others in its own CSS', async () => {
+		const fonts = draft.chosen.fonts!;
+		const own: Draft = {
+			...draft,
+			chosen: {
+				...draft.chosen,
+				fonts: {
+					...fonts,
+					heading: { ...fonts.heading, family: 'Lumen Display', source: 'files', files: [{ url: 'https://cdn.example/lumen.woff2', weight: '600', style: 'normal', format: 'woff2' }] },
+					body: { ...fonts.body, family: 'Rye Text', source: 'system' }
+				}
+			}
+		};
+		const { items: mine } = await registryOf(contextOf(own, origin, logo, fetch));
+		expect(mine['brand-theme'].registryDependencies).toEqual([`${origin}/b/test/brand/export/font-mono.json`]);
+		expect(JSON.stringify(mine['brand-theme'].css)).toContain('https://cdn.example/lumen.woff2');
+	});
+});
+
 describe('registryIndex', () => {
-	it('lists every item without the file contents', () => {
-		const index = registryIndex(context, registryOf(context));
+	it('lists every item without the file contents', async () => {
+		const index = registryIndex(context, await registryOf(context));
 		expect(index.name).toBe('halde');
 		expect(index.homepage).toBe(`${origin}/b/test/kit`);
 		expect(index.items.map((i) => i.name)).toEqual([...ITEMS]);

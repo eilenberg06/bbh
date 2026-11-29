@@ -46,6 +46,7 @@ export function tokensCss(tokens: BrandTokens): string {
 		...fontLines,
 		`--radius: ${tokens.radius.css};`,
 		...tokens.radius.steps.map((step) => `--radius-${step.name}: calc(var(--radius) * ${step.factor});`),
+		...(tokens.radius.button ? [`--radius-button: ${tokens.radius.button.css};`] : []),
 		`--border-width: ${tokens.border.css};`,
 		`--duration: ${tokens.motion.duration};`,
 		`--easing: ${tokens.motion.easing};`,
@@ -136,6 +137,7 @@ export function tokensScss(tokens: BrandTokens): string {
 			sassComment(['Shape, depth and motion. Shadows are plain colours: light mode, then dark mode.']),
 			v('radius', tokens.radius.css),
 			...tokens.radius.steps.map((step) => v(`radius-${step.name}`, `$radius * ${step.factor}`)),
+			...(tokens.radius.button ? [v('radius-button', tokens.radius.button.css)] : []),
 			v('border-width', tokens.border.css),
 			...modes.flatMap((mode) => tokens.shadows.map((s) => v(`shadow-${mode === 'dark' ? 'dark-' : ''}${s.size}`, shadowCss(s[mode])))),
 			v('duration', tokens.motion.duration),
@@ -163,7 +165,7 @@ ${tokens.shadows.map((s) => `\t\t--shadow-${s.size}: #{$shadow-dark-${s.size}};`
 ${tokens.shadows.map((s) => `\t\t--shadow-${s.size}: #{$shadow-${s.size}};`).join('\n')}
 ${tokens.fonts.map((font) => `\t\t--font-${font.role}: #{meta.inspect($font-${font.role})};\n\t\t--font-${font.role}-weight: #{$font-${font.role}-weight};`).join('\n')}
 		--radius: #{$radius};
-${tokens.radius.steps.map((step) => `\t\t--radius-${step.name}: #{$radius-${step.name}};`).join('\n')}
+${tokens.radius.steps.map((step) => `\t\t--radius-${step.name}: #{$radius-${step.name}};`).join('\n')}${tokens.radius.button ? '\n\t\t--radius-button: #{$radius-button};' : ''}
 		--border-width: #{$border-width};
 		--duration: #{$duration};
 		--easing: #{$easing};

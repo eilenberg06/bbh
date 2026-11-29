@@ -46,14 +46,19 @@ const pending = (b: AiBrand, step: 'fonts' | 'colors' | 'roundness' | 'surface' 
 const about = (b: AiBrand) => b.draft.strategy.positioning || b.draft.strategy.mission || b.draft.idea || '';
 
 /** The opening lines every file starts with: which brand, and whether it is still a draft. */
+/** The brand's own mode, said once wherever the status is: a dark-first brand is built dark by default. */
+const DARK_FIRST = 'This brand is dark first: its own pages are dark, so build in dark mode (the `.dark` values) unless the person asks for light.';
+
 export function statusLines(b: AiBrand, max = 6): string[] {
-	if (!b.isDraft) return [`Status: complete and published on ${b.published}. These values are the brand's own; follow them exactly.`];
+	const mode = b.tokens.ownMode === 'dark' ? [DARK_FIRST] : [];
+	if (!b.isDraft) return [`Status: complete and published on ${b.published}. These values are the brand's own; follow them exactly.`, ...mode];
 	const open = b.open.slice(0, max);
 	const more = b.open.length - open.length;
 	const state = b.open.length ? 'is not complete yet' : 'is complete but not published yet';
 	return [
 		`**DRAFT.** The ${b.name} brand ${state}, so values may still change: build with them, and tell the person that the brand is a draft.`,
-		...(open.length ? [`Still open: ${open.join('; ')}${more > 0 ? `; and ${more} more` : ''}.`] : [])
+		...(open.length ? [`Still open: ${open.join('; ')}${more > 0 ? `; and ${more} more` : ''}.`] : []),
+		...mode
 	];
 }
 
@@ -125,7 +130,9 @@ function shapeLines(b: AiBrand): string[] {
 /** The logo files that exist, with what each is for. */
 const LOGO_USES: [string, string][] = [
 	['logo.svg', 'on light backgrounds'],
-	['logo-on-dark.svg', 'on dark backgrounds and in dark mode'],
+	['logo-on-light.svg', 'on light backgrounds, measured against the light background'],
+	['logo-on-dark.svg', 'on dark backgrounds and in dark mode, measured against the dark background'],
+	['logo-on-primary.svg', 'on a ground of the brand colour'],
 	['logo-mono-black.svg', 'one colour, black'],
 	['logo-mono-white.svg', 'one colour, white: on photos and on the brand colour'],
 	['favicon.svg', 'the browser tab icon'],
@@ -400,7 +407,8 @@ export function llmsFullTxt(b: AiBrand, files: { theme?: string; tokens?: string
 	const [heading, body, mono] = b.tokens.fonts;
 	const imagery = b.draft.chosen.imagery;
 	const about = b.tokens.about;
-	const exports = b.exports.filter((entry) => entry.group !== 'ai');
+	// Only what can be had now: an agent fetches what a file names, and a 404 would be its first answer.
+	const exports = b.exports.filter((entry) => entry.group !== 'ai' && !entry.unavailable);
 	return `${[
 		`# ${b.name} design system${b.isDraft ? ' (DRAFT)' : ''}`,
 		'',
@@ -479,7 +487,7 @@ export function llmsFullTxt(b: AiBrand, files: { theme?: string; tokens?: string
 		'',
 		'## Files',
 		'',
-		...exports.map((entry) => `- [${linkText(entry.title)}](${entry.url}): ${entry.what}${entry.unavailable ? ` Not available yet: ${sentence(entry.unavailable)}` : ''}${entry.install && !entry.unavailable ? ` Install: \`${entry.install.replace('{url}', entry.url)}\`` : ''}`),
+		...exports.map((entry) => `- [${linkText(entry.title)}](${entry.url}): ${entry.what}${entry.install ? ` Install: \`${entry.install.replace('{url}', entry.url)}\`` : ''}`),
 		...Object.entries(AI_FILES).map(([file, what]) => `- [${file}](${b.urls.exportBase}${file}): ${what}`),
 		`- MCP server for building: its address is secret; the brand's team copies it from the [team page](${b.urls.team}), then \`claude mcp add --transport http ${b.slug}-brand <that address>\``,
 		`- [Brand kit](${b.urls.kit}): the brand as a website, for people.`,

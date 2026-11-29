@@ -3,7 +3,7 @@ import type { FontFace } from '#lib/brand.ts';
 import { copyOf } from '#lib/components/brand/kit.ts';
 import { SVG_HEADERS } from '../../board.ts';
 import { listSources, sourcePath } from '../../intake/sources.ts';
-import { VARIANT_FILES, VARIANT_INFO, isVariantFile, logoVariants, type FontFile } from '../../logo-variants.ts';
+import { VARIANT_FILES, VARIANT_INFO, isVariantFile, logoVariants, variantGaps, type FontFile } from '../../logo-variants.ts';
 import { download, slug, type ExportContext, type Exporter } from '../index.ts';
 
 /**
@@ -56,7 +56,7 @@ function fontFilesOf(faces: FontFace[]): FontFile[] {
 function whyNot(context: ExportContext): string | undefined {
 	const n = context.draft.chosen.logo;
 	if (n === undefined) return 'no logo is chosen yet: draw one with draw_logo and record it with choose_logo, or adopt the brand\'s own logo with adopt_brand';
-	if (!context.logo) return `logo ${n} is chosen but no longer drawn: draw a logo and record it with choose_logo`;
+	if (!context.logo) return `logo ${n} is chosen but cannot be exported (it is no longer drawn, or its SVG does not pass the safety check): draw a logo and record it with choose_logo`;
 	return undefined;
 }
 
@@ -68,7 +68,17 @@ export const exporters: Exporter[] = [
 		group: 'logo',
 		unavailable: whyNot,
 		match: isVariantFile,
-		entries: () => VARIANT_FILES.map((file) => ({ file, ...VARIANT_INFO[file] })),
+		// A version this logo cannot have (one colour from a picture, a ground it cannot be made to
+		// read on) is listed with why, so the kit and the agents pick another.
+		entries: (context) => {
+			let gaps: ReturnType<typeof variantGaps> = {};
+			try {
+				if (context.logo) gaps = variantGaps(context.logo.svg, context.look.colors);
+			} catch {
+				// a logo that cannot be read: build says so
+			}
+			return VARIANT_FILES.map((file) => ({ file, ...VARIANT_INFO[file], ...(gaps[file] ? { unavailable: gaps[file] } : {}) }));
+		},
 		async build(context, name) {
 			if (!isVariantFile(name) || !context.logo) return new Response(`There is no export called ${name}.`, { status: 404 });
 			const { look, draft } = context;
@@ -90,7 +100,9 @@ export const exporters: Exporter[] = [
 					headers: { 'content-type': 'text/plain; charset=utf-8' }
 				});
 			}
-			const { body, type } = all[name];
+			const { body, type, unavailable } = all[name];
+			if (unavailable)
+				return new Response(`${name} cannot be made for this logo: ${unavailable}.`, { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 			if (name === 'logos.zip') return download(body, type, `${slug(draft.name)}-logos.zip`);
 			if (type === 'image/svg+xml') return new Response(body as BodyInit, { headers: SVG_HEADERS });
 			return new Response(body as BodyInit, { headers: { 'content-type': type, 'cache-control': 'no-store' } });

@@ -148,7 +148,20 @@ describe('llms-full.txt', () => {
 		for (const c of b.tokens.colors) expect(text).toContain(`| \`${c.token}\` | \`${c.light.hex8}\``);
 		expect(text).toContain('## theme.css (shadcn/ui on Tailwind 4)');
 		expect(text).toContain('Hilti Fleet Management');
-		expect(text).toContain('Not available yet: no animation is approved yet.');
+		// What cannot be had is not named: an agent would fetch it and get a 404.
+		expect(text).not.toContain('logo-animated.svg');
+	});
+
+	it('names no logo file for a brand without a logo, here and in the skill', () => {
+		const none = 'no logo is chosen yet';
+		const exports = EXPORTS.map((e) => (e.group === 'logo' ? { ...e, unavailable: none } : e));
+		const draft = fresh();
+		delete draft.chosen.logo;
+		const b = brandOf(draft, { exports });
+		const full = llmsFullTxt(b, {});
+		const reference = strFromU8(unzipSync(skillZip(b, {}))['halde-brand/reference.md']);
+		for (const text of [full, reference, llmsTxt(b), brandRulesMd(b)]) expect(text).not.toMatch(/logo(-on-dark|-animated)?\.(svg|png)/);
+		for (const text of [full, reference, brandRulesMd(b)]) expect(text).toContain('No logo file yet');
 	});
 });
 

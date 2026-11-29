@@ -1,5 +1,6 @@
 import type { Browser, BrowserContextOptions, Page } from 'playwright';
 import { launchBrowser } from './capture/crawl/crawl.ts';
+import { browserLoad, withBrowser } from './browsers.ts';
 import { currentBrand, keepBrand } from './brands/context.ts';
 import { brandPrefix, brandUrl, selfFetch } from './links.ts';
 
@@ -17,6 +18,50 @@ import { brandPrefix, brandUrl, selfFetch } from './links.ts';
  */
 
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+
+/**
+ * What a render started by a public visitor may ask the brand for: the pages it renders (the kit,
+ * its printed form), the exports and the brand's public files. The hook decides access, but a
+ * render's own requests inherit the visitor's, so this keeps them to what a public page needs
+ * whatever the hook allows: a kit page that came to embed a studio address shows a hole instead.
+ */
+export function publicRenderMay(path: string): boolean {
+	const pathname = path.split(/[?#]/)[0];
+	if (pathname.split('/').some((part) => part === '..' || part === '.')) return false;
+	return /^\/(kit(\/|$)|brand\/export\/|llms\.txt$|sources\/[^/]+\/)/.test(pathname);
+}
+
+// ---------- turns for the browser ----------
+
+/** Thrown when too many renders wait already: the caller answers 503 with `Retry-After`. */
+export class RenderBusy extends Error {
+	constructor() {
+		super('The server is busy drawing other pictures. Try again in a moment.');
+	}
+}
+
+/** How many renders may wait for a browser, across every brand and kind. */
+export const RENDER_QUEUE = 24;
+/** Seconds a client is told to wait when the queue is full. */
+export const RETRY_AFTER = 20;
+
+/**
+ * Runs `work` holding one of the process's render turns (`browsers.ts`: a few Chromiums at most,
+ * from launch to close, released however the work ends), in the order asked. Refuses at once with
+ * `RenderBusy` when `RENDER_QUEUE` renders wait already, so a visitor asking for every brand's PDF
+ * gets a plain answer instead of a queue that never ends.
+ */
+export async function inRenderTurn<T>(work: () => Promise<T>): Promise<T> {
+	if (browserLoad('render').waiting >= RENDER_QUEUE) throw new RenderBusy();
+	return withBrowser('render', work);
+}
+
+/** How many renders run or wait now. */
+export const rendersPending = () => {
+	const { running, waiting } = browserLoad('render');
+	return running + waiting;
+};
+
 const LOOPBACK = /^(localhost|127(?:\.\d+){3}|\[::1\])$/;
 
 /**
@@ -41,8 +86,9 @@ export type BrandPageOptions = Pick<BrowserContextOptions, 'viewport' | 'deviceS
  */
 export async function serveBrand(page: Page): Promise<(path: string) => string> {
 	// Resolved now: the route handler runs in the browser connection's context, not the brand's.
-	const { origin } = currentBrand();
+	const { origin, access } = currentBrand();
 	const prefix = brandPrefix();
+	const visitor = access === 'public';
 	const assets = assetBase(origin);
 	const fromBrand = keepBrand((path: string) => selfFetch(path));
 	await page.route('**/*', async (route) => {
@@ -58,7 +104,9 @@ export async function serveBrand(page: Page): Promise<(path: string) => string> 
 			let response: Response | undefined;
 			if (url.origin === origin) {
 				const own = url.pathname === prefix || url.pathname.startsWith(`${prefix}/`);
-				response = own ? await fromBrand(`${url.pathname.slice(prefix.length)}${url.search}`) : await fetch(new URL(`${url.pathname}${url.search}`, assets));
+				const path = `${url.pathname.slice(prefix.length)}${url.search}`;
+				if (own && visitor && !publicRenderMay(path)) return route.abort('accessdenied');
+				response = own ? await fromBrand(path) : await fetch(new URL(`${url.pathname}${url.search}`, assets));
 			} else if (url.protocol === 'https:' && FONT_HOSTS.has(url.hostname)) {
 				response = await fetch(url, { headers: { 'user-agent': request.headers()['user-agent'] ?? 'Mozilla/5.0' } });
 			}
@@ -78,17 +126,23 @@ export async function serveBrand(page: Page): Promise<(path: string) => string> 
 
 /**
  * Starts Chromium, opens a page served as `serveBrand` says, hands it to `use` with the address
- * maker, and closes the browser again whatever happens. Call it inside the brand.
+ * maker, and closes the browser again whatever happens. Call it inside the brand. Renders take
+ * turns (`inRenderTurn`); a full queue throws `RenderBusy` without starting anything.
  */
-export async function withBrandPage<T>(options: BrandPageOptions, use: (page: Page, address: (path: string) => string) => Promise<T>): Promise<T> {
+export function withBrandPage<T>(options: BrandPageOptions, use: (page: Page, address: (path: string) => string) => Promise<T>): Promise<T> {
 	const { launch = launchBrowser, ...context } = options;
-	let browser: Browser | undefined;
-	try {
-		browser = await launch();
-		const page = await browser.newPage(context);
-		const address = await serveBrand(page);
-		return await use(page, address);
-	} finally {
-		await browser?.close().catch(() => undefined);
-	}
+	// Resolved now: the queue may run `work` after the asking request's context is gone.
+	return inRenderTurn(
+		keepBrand(async () => {
+			let browser: Browser | undefined;
+			try {
+				browser = await launch();
+				const page = await browser.newPage(context);
+				const address = await serveBrand(page);
+				return await use(page, address);
+			} finally {
+				await browser?.close().catch(() => undefined);
+			}
+		})
+	);
 }

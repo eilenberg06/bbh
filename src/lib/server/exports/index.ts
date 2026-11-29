@@ -37,7 +37,7 @@ export type Exporter = {
 	/** For a family of files: whether this exporter serves `name`. Without it, only `file` itself. */
 	match?(name: string): boolean;
 	/** For a family: the files to list (the family's index first). Without it, only `file` is listed. */
-	entries?(context: ExportContext): { file: string; title: string; what: string }[];
+	entries?(context: ExportContext): { file: string; title: string; what: string; unavailable?: string }[];
 	/** Makes the file. `name` is the requested name (for a family, which member). */
 	build(context: ExportContext, name: string): Response | Promise<Response>;
 };
@@ -89,9 +89,4 @@ export const download = (body: Uint8Array | string, type: string, filename: stri
 		headers: { 'content-type': type, 'content-disposition': `attachment; filename="${filename}"`, ...NO_STORE }
 	});
 
-/** A file name from a brand name: lower case, dashes. */
-export const slug = (name: string) =>
-	name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '') || 'brand';
+export { slug } from './slug.ts';

@@ -1,7 +1,10 @@
 /**
  * Every version of a logo a brand needs, made from the chosen logo's SVG without a model: one
- * colour in black and in white, a version that reads on the dark background, favicons, app icons,
- * a social avatar and a link preview image, and all of it as one zip. The logo may be anything a
+ * colour in black and in white, a version for the light ground and one for the dark ground (each
+ * measured against its ground, whichever the original is made for), favicons, app icons, a social
+ * avatar and a link preview image, and all of it as one zip. A logo that is a picture (a raster
+ * wrapped in SVG) gets what can be made from a picture; the versions that would need its shapes
+ * recoloured are left out with a reason (`unavailable`). The logo may be anything a
  * brand brings: an F13 drawing with dozens of fills, a small mark with live text, colours given as
  * attributes, as `style`, in a `<style>` block or inherited from a group. The SVG is only ever
  * rewritten as text (colours swapped, a viewBox changed) and rendered with resvg; nothing in it is
@@ -16,6 +19,7 @@ import { converter, formatHex, formatHex8, parse, toGamut, wcagContrast, type Co
 import { strToU8, zipSync } from 'fflate';
 import type { FontFace, Palette } from '#lib/brand.ts';
 import { hex } from '#lib/brand-json.ts';
+import { onGround } from './logo.ts';
 
 /** The files this module makes. The names are a contract: the kit's Logos page links to them under `/brand/export/`. */
 export const VARIANT_FILES = [
@@ -23,6 +27,8 @@ export const VARIANT_FILES = [
 	'logo-mono-black.svg',
 	'logo-mono-white.svg',
 	'logo-on-dark.svg',
+	'logo-on-light.svg',
+	'logo-on-primary.svg',
 	'favicon.svg',
 	'favicon.ico',
 	'favicon-32.png',
@@ -41,7 +47,18 @@ export const VARIANT_INFO: Record<VariantFile, { title: string; what: string }> 
 	'logos.zip': { title: 'Logo pack', what: 'Every version of the logo below in one zip, with a README that says what each is for.' },
 	'logo-mono-black.svg': { title: 'Logo, black', what: 'The logo in black only, for print, stamps and light backgrounds where colour is not possible.' },
 	'logo-mono-white.svg': { title: 'Logo, white', what: 'The logo in white only, for photos and dark or coloured backgrounds.' },
-	'logo-on-dark.svg': { title: 'Logo on dark', what: 'The logo in its colours, with the dark parts lifted so it reads on the dark background.' },
+	'logo-on-dark.svg': {
+		title: 'Logo on dark',
+		what: "The logo for the brand's dark background: its colours that read there kept, the ones that would vanish set in the brand's light colour; measured to stand out at 4.5 to 1 or more."
+	},
+	'logo-on-light.svg': {
+		title: 'Logo on light',
+		what: "The logo for the brand's light background: its colours that read there kept, the ones that would vanish set in the brand's text colour; measured to stand out at 3 to 1 or more."
+	},
+	'logo-on-primary.svg': {
+		title: 'Logo on the brand colour',
+		what: "The logo for a ground of the brand colour: as it is where it reads there, else in one colour, the brand colour's own text colour; measured to stand out at 3 to 1 or more."
+	},
 	'favicon.svg': { title: 'Favicon (SVG)', what: 'The square mark for browser tabs; where it would vanish on a dark tab, it carries a dark version the browser switches to.' },
 	'favicon.ico': { title: 'Favicon (ICO)', what: 'The square mark at 16, 32 and 48 pixels, for browsers and tools that want an .ico.' },
 	'favicon-32.png': { title: 'Favicon (PNG)', what: 'The square mark at 32 pixels.' },
@@ -66,7 +83,11 @@ export type LogoInput = {
 	fontFiles?: FontFile[];
 };
 
-export type Built = { body: Uint8Array | string; type: string };
+/**
+ * One file of the pack. `unavailable` says, in words a person can act on, why a version cannot be
+ * made for this logo (its body is then empty and it is not in the zip).
+ */
+export type Built = { body: Uint8Array | string; type: string; unavailable?: string };
 
 // ---------- reading the SVG ----------
 
@@ -130,6 +151,10 @@ function withoutBackdrop(inner: string, box: Box): string {
 		let rest = inner.slice(end + 1);
 		// A <rect ...></rect> pair: drop the closing tag with it.
 		if (!tag.endsWith('/>')) rest = rest.replace(/^\s*<\/rect>/, '');
+		// A panel just inside it makes it a frame (a badge's border), part of the logo, not a backdrop.
+		const next = rest.match(/<rect\b[^>]*>/i)?.[0];
+		const panel = next && attrsOf(next.slice(5));
+		if (panel && (num(get(panel, 'width')) ?? 0) >= box.width * 0.8 && (num(get(panel, 'height')) ?? 0) >= box.height * 0.8) return inner;
 		const without = inner.slice(0, m.index) + rest;
 		return /<(rect|path|circle|ellipse|polygon|polyline|line|text|use|image)\b/i.test(rest) ? without : inner;
 	}
@@ -279,10 +304,28 @@ export function concreteFonts(svg: string, own: string[] = []): string {
 /** A font file of one of the brand's faces (TTF or OTF; resvg reads no WOFF). */
 export type FontFile = { family: string; path: string };
 
+/** A reference resvg may follow: one inside the drawing, or a picture carried in the file itself. */
+const OWN_REFERENCE = /^\s*(#|data:image\/(png|jpe?g|gif|webp);)/i;
+
+/**
+ * The SVG with nothing resvg could load from outside it. resvg reads an `<image href>` that is a
+ * path from the server's disk, so a logo naming `/data/brands/<other>/...` would draw another
+ * brand's file into a picture of this one. Every reference but `#id` and an embedded picture
+ * (`data:image/...`, how a raster logo is wrapped) is taken out, and so are entity declarations,
+ * which could name a file too. Applied to everything this module renders.
+ */
+export function drawableOnly(svg: string): string {
+	return svg
+		.replace(/<!DOCTYPE[^[>]*(\[[\s\S]*?\])?\s*>/gi, '')
+		.replace(/<!ENTITY[\s\S]*?>/gi, '')
+		.replace(/\s(?:xlink:)?href\s*=\s*(["'])([\s\S]*?)\1/gi, (whole, _quote, value: string) => (OWN_REFERENCE.test(value) ? whole : ''))
+		.replace(/\s(?:xlink:)?href\s*=\s*([^\s"'>]+)/gi, (whole, value: string) => (OWN_REFERENCE.test(value) ? whole : ''));
+}
+
 /** resvg with the machine's fonts, the brand's font files, and every font list resolved. */
 function resvg(svg: string, options: Omit<ResvgRenderOptions, 'font'> = {}, files: FontFile[] = []): Resvg {
 	const { sans, serif, mono } = families();
-	return new Resvg(concreteFonts(svg, files.map((file) => file.family)), {
+	return new Resvg(concreteFonts(drawableOnly(svg), files.map((file) => file.family)), {
 		...options,
 		font: {
 			loadSystemFonts: true,
@@ -464,6 +507,16 @@ const luminance = (r: number, g: number, b: number) => {
  * 0 if the logo draws nothing.
  */
 export function edgeContrast(art: Art, background: string): number {
+	return readability(art, background).edge;
+}
+
+/**
+ * How well the logo stands out against `background`, as two shares of its opaque pixels with 3 to 1
+ * or more: of those on its edge (`edge`, see `edgeContrast`) and of all of them (`area`). A mark
+ * whose outline reads but whose body is the ground's colour (dark green on black) passes the first
+ * and fails the second.
+ */
+export function readability(art: Art, background: string, needed = READABLE): { edge: number; area: number } {
 	const size = 200;
 	const wide = art.box.width >= art.box.height;
 	const image = resvg(serialize(art), { fitTo: wide ? { mode: 'width', value: size } : { mode: 'height', value: size } }).render();
@@ -475,20 +528,43 @@ export function edgeContrast(art: Art, background: string): number {
 	const alpha = (x: number, y: number) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : px[(y * width + x) * 4 + 3]);
 	let edge = 0;
 	let reads = 0;
+	let all = 0;
+	let readsAll = 0;
 	for (let y = 0; y < height; y++)
 		for (let x = 0; x < width; x++) {
 			const a = alpha(x, y);
 			if (a < 128) continue;
-			if (alpha(x - 1, y) >= 128 && alpha(x + 1, y) >= 128 && alpha(x, y - 1) >= 128 && alpha(x, y + 1) >= 128) continue;
 			const i = (y * width + x) * 4;
 			// resvg's pixels are premultiplied.
 			const lum = luminance((px[i] * 255) / a, (px[i + 1] * 255) / a, (px[i + 2] * 255) / a);
 			const ratio = (Math.max(lum, bgLum) + 0.05) / (Math.min(lum, bgLum) + 0.05);
+			all++;
+			if (ratio >= needed) readsAll++;
+			if (alpha(x - 1, y) >= 128 && alpha(x + 1, y) >= 128 && alpha(x, y - 1) >= 128 && alpha(x, y + 1) >= 128) continue;
 			edge++;
-			if (ratio >= READABLE) reads++;
+			if (ratio >= needed) reads++;
 		}
-	return edge ? reads / edge : 0;
+	return { edge: edge ? reads / edge : 0, area: all ? readsAll / all : 0 };
 }
+
+/** From this share of the whole drawing standing out on, a version for a ground counts as reading there. */
+const AREA_READS = 0.6;
+
+/**
+ * Whether a version reads on a ground: its outline (`READS`) and most of its body (`AREA_READS`)
+ * stand out at `needed` to 1, and the logo pipeline's own measure (`onGround` in `logo.ts`, which the
+ * reviewer of a mark uses) finds no more than a sliver of it merging into the ground.
+ */
+const readsOn = (art: Art, ground: string, needed = READABLE) => {
+	const { edge, area } = readability(art, ground, needed);
+	return edge >= READS && area >= AREA_READS && onGround(drawableOnly(serialize(art)), ground).lost <= MAY_MERGE;
+};
+
+/** The share of a version that may merge into its ground by `onGround`'s measure (the reviewer's figure). */
+const MAY_MERGE = 0.08;
+
+/** The contrast the version for the dark ground needs: dark modes are read in dim rooms, and greys there look muted. */
+const DARK_READABLE = 4.5;
 
 /** From this share of readable edge on, a version counts as reading on its background. */
 const READS = 0.85;
@@ -505,6 +581,125 @@ export function artFor(art: Art, background: string, monoColour: string, adaptFi
 		if (edgeContrast(adapted, background) >= READS) return { art: adapted, how: 'adapted' };
 	}
 	return { art: mono(art, monoColour), how: 'mono' };
+}
+
+// ---------- the versions for a ground ----------
+
+/** More distinct colours than this that would vanish, and the logo is a drawing whose shades carry detail. */
+const FLAT_COLOURS = 4;
+
+/** Whether the logo is a picture rather than shapes: it draws nothing but embedded raster images. */
+export function isRaster(art: Art): boolean {
+	const shapes = art.inner.replace(/<(defs|clipPath|mask|pattern|symbol)\b[\s\S]*?<\/\1>/g, '');
+	return /<image\b/i.test(shapes) && !/<(path|rect|circle|ellipse|polygon|polyline|line|text)\b/i.test(shapes);
+}
+
+/**
+ * The logo for one ground, measured there. As it is when it reads; else every colour that does not
+ * reach 3 to 1 against the ground is set in `ink` (the brand's own light colour for the dark ground,
+ * its text colour for the light one), so a dark wordmark turns the brand's off-white rather than a
+ * muted grey. A drawing with many such shades keeps its detail instead: they are moved in lightness
+ * (`lift`). If that still does not read, the logo in `ink` alone. Without a version that reads,
+ * the reason, and none is offered.
+ */
+export function groundVersion(
+	art: Art,
+	ground: string,
+	ink: string,
+	needed = READABLE
+): { art?: Art; how?: 'as is' | 'inked' | 'mono'; unavailable?: string } {
+	if (readsOn(art, ground, needed)) return { art, how: 'as is' };
+	if (isRaster(art))
+		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on ${ground}: ask for the vector original (SVG)` };
+	const bg = parse(ground)!;
+	const inkColour = parse(ink)!;
+	const inkReads = wcagContrast(inkColour, bg) >= needed;
+	const opaque = (color: Color) => toHex({ ...color, alpha: 1 });
+	const failing = [...new Set(paintsOf(art).filter((color) => wcagContrast(color, bg) < needed).map(opaque))];
+	if (inkReads && failing.length && failing.length <= FLAT_COLOURS) {
+		// The fewest colours that need the ink, so a light panel inside a badge stays light when only
+		// its frame vanishes: every subset, smallest first (at most fifteen small renders).
+		const subsets = Array.from({ length: (1 << failing.length) - 1 }, (_, i) => failing.filter((__, j) => (i + 1) & (1 << j))).sort((a, b) => a.length - b.length);
+		for (const subset of subsets) {
+			const inked = recolour(art, (color) => (subset.includes(opaque(color)) ? { ...inkColour, alpha: color.alpha } : color));
+			// The outline is what must hold here: a light panel inside a badge is the design, not a loss.
+			if (readability(inked, ground, needed).edge >= READS) return { art: inked, how: 'inked' };
+		}
+	}
+	const adapted = adapt(art, ground);
+	if (readsOn(adapted, ground, needed)) return { art: adapted, how: 'inked' };
+	const single = mono(art, inkReads ? ink : lightness(bg) < 0.5 ? '#ffffff' : '#000000');
+	if (readsOn(single, ground, needed)) return { art: single, how: 'mono' };
+	return { unavailable: `no version of the logo stands out at ${needed} to 1 on ${ground}` };
+}
+
+/** The two grounds of a palette and the colour a vanishing part takes on each: the brand's own where it reads. */
+const grounds = (colors: Palette) => {
+	const dark = hex(colors.dark.background);
+	const light = hex(colors.light.background);
+	const onDark = [hex(colors.light.background), hex(colors.dark.foreground), '#ffffff'].find((c) => wcagContrast(c, dark) >= DARK_READABLE) ?? '#ffffff';
+	const onLight = [hex(colors.light.foreground), hex(colors.dark.background), '#000000'].find((c) => wcagContrast(c, light) >= READABLE) ?? '#000000';
+	return { dark, light, onDark, onLight };
+};
+
+/**
+ * The logo for the brand colour as a ground: as it is where it reads, else in one colour, the
+ * primary's text colour (recoloured parts in a brand colour rarely look like the brand).
+ */
+export function primaryVersion(art: Art, colors: Palette): { art?: Art; unavailable?: string } {
+	const primary = hex(colors.light.primary);
+	if (readsOn(art, primary)) return { art };
+	if (isRaster(art))
+		return { unavailable: `the logo is a picture, not shapes, so it cannot be recoloured, and as it is it does not stand out on the brand colour ${primary}: ask for the vector original (SVG)` };
+	const single = mono(art, hex(colors.light['primary-foreground']));
+	if (readsOn(single, primary)) return { art: single };
+	return { unavailable: `no version of the logo stands out at 3 to 1 on the brand colour ${primary}` };
+}
+
+/**
+ * The logo as it is shown on the brand's light background: itself where it reads there, else its
+ * version for the light ground. A white logo (stored for a dark site) would otherwise be white on
+ * white in every picture made of it, `logo.png` first.
+ */
+export function forLightGround(svg: string, colors: Palette): string {
+	try {
+		const art = parseArt(svg);
+		const { light, onLight } = grounds(colors);
+		const version = groundVersion(art, light, onLight);
+		return version.art && version.how !== 'as is' ? serialize(version.art) : svg;
+	} catch {
+		return svg;
+	}
+}
+
+const RASTER_MONO = 'the logo is a picture, not shapes, so it has no one-colour version: ask for the vector original (SVG)';
+
+const gaps = new Map<string, Partial<Record<VariantFile, string>>>();
+
+/**
+ * Which versions cannot be made for this logo on this palette, with why. Cheap enough for a list
+ * (a few small renders, kept); the files themselves come from `logoVariants`.
+ */
+export function variantGaps(svg: string, colors: Palette): Partial<Record<VariantFile, string>> {
+	const key = JSON.stringify([svg, colors.light.background, colors.light.foreground, colors.light.primary, colors.light['primary-foreground'], colors.dark.background, colors.dark.foreground]);
+	const known = gaps.get(key);
+	if (known) return known;
+	const art = parseArt(svg);
+	const { dark, light, onDark, onLight } = grounds(colors);
+	const out: Partial<Record<VariantFile, string>> = {};
+	if (isRaster(art)) {
+		out['logo-mono-black.svg'] = RASTER_MONO;
+		out['logo-mono-white.svg'] = RASTER_MONO;
+	}
+	const forDark = groundVersion(art, dark, onDark, DARK_READABLE);
+	if (forDark.unavailable) out['logo-on-dark.svg'] = forDark.unavailable;
+	const forLight = groundVersion(art, light, onLight);
+	if (forLight.unavailable) out['logo-on-light.svg'] = forLight.unavailable;
+	const forPrimary = primaryVersion(art, colors);
+	if (forPrimary.unavailable) out['logo-on-primary.svg'] = forPrimary.unavailable;
+	gaps.set(key, out);
+	while (gaps.size > 16) gaps.delete(gaps.keys().next().value!);
+	return out;
 }
 
 // ---------- the square mark ----------
@@ -778,7 +973,17 @@ function ogImage(input: LogoInput, whole: Art, files?: FontFile[]): string {
 }
 
 /** Everything about how the files were made that a person may want to know, for the README. */
-type Notes = { square: 'mark' | 'monogram'; favicon: 'single' | 'switches'; avatar: string; icons: string; fonts: string };
+type Notes = {
+	square: 'mark' | 'monogram';
+	favicon: 'single' | 'switches';
+	avatar: string;
+	icons: string;
+	fonts: string;
+	/** The versions left out, with why. */
+	missing: Partial<Record<VariantFile, string>>;
+	/** The words the logo sets as live text, and the faces it names for them. */
+	live?: { words: string; faces: string };
+};
 
 const README = (input: LogoInput, notes: Notes) => {
 	const { light, dark } = input.colors;
@@ -787,13 +992,17 @@ const README = (input: LogoInput, notes: Notes) => {
 		'',
 		'Every version of the logo, made from the chosen logo. Use the SVG files wherever you can; they stay sharp at any size.',
 		'',
-		...VARIANT_FILES.filter((file) => file !== 'logos.zip').map((file) => `- \`${file}\`: ${VARIANT_INFO[file].what}`),
+		...VARIANT_FILES.filter((file) => file !== 'logos.zip' && !notes.missing[file]).map((file) => `- \`${file}\`: ${VARIANT_INFO[file].what}`),
+		...(Object.keys(notes.missing).length
+			? ['', '## Not in this pack', '', ...Object.entries(notes.missing).map(([file, why]) => `- \`${file}\`: ${why}.`)]
+			: []),
 		'',
 		'## Colours used',
 		'',
 		`- Brand background: ${hex(light.background)} (app icons, link preview)`,
-		`- Brand colour: ${hex(light.primary)} (avatar, the band on the link preview)`,
-		`- Dark background: ${hex(dark.background)} (what \`logo-on-dark.svg\` is made to read on)`,
+		`- Brand colour: ${hex(light.primary)} (avatar, the band on the link preview, what \`logo-on-primary.svg\` is measured against)`,
+		`- Light background: ${hex(light.background)} (what \`logo-on-light.svg\` is measured against)`,
+		`- Dark background: ${hex(dark.background)} (what \`logo-on-dark.svg\` is measured against, at 4.5 to 1)`,
 		'',
 		'## How the versions were made',
 		'',
@@ -805,7 +1014,12 @@ const README = (input: LogoInput, notes: Notes) => {
 			: '- `favicon.svg` reads on light and dark browser tabs as it is.',
 		`- App icons: ${notes.icons}.`,
 		`- Avatar: ${notes.avatar}.`,
-		'- Single-colour versions: light shapes inside the logo (white or cream) become cut-outs, as on a stamp.',
+		...(notes.missing['logo-mono-black.svg'] ? [] : ['- Single-colour versions: light shapes inside the logo (white or cream) become cut-outs, as on a stamp.']),
+		...(notes.live
+			? [
+					`- The logo sets "${notes.live.words}" as live text in ${notes.live.faces}. An SVG file shown as a picture cannot load fonts, so wherever that face is not installed the words show in a stand-in face (the PNGs here use ${standIn({ family: '', weights: [400], fallback: notes.live.faces }) ?? "the machine's default"}). For a logo that looks the same everywhere, have the original exported with its text converted to outlines.`
+				]
+			: []),
 		`- ${notes.fonts}`,
 		''
 	];
@@ -826,20 +1040,45 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 	const svgFile = (a: Art | string): Built => ({ body: typeof a === 'string' ? a : serialize(a), type: 'image/svg+xml' });
 	const png = (body: Uint8Array): Built => ({ body, type: 'image/png' });
 
+	const raster = isRaster(art);
 	const mark = squareMark(art);
 	const square = mark ?? monogram(input.name, input.colors, input.heading);
+	// A picture cannot be recoloured: it is used as it is wherever it goes.
+	const fit = (a: Art, background: string, monoColour: string, adaptFirst = true) =>
+		raster ? { art: a, how: 'as is' as const } : artFor(a, background, monoColour, adaptFirst);
 
-	const tabLight = artFor(square, '#ffffff', '#000000');
-	const tabDark = edgeContrast(tabLight.art, DARK_TAB) >= READS ? tabLight : artFor(square, DARK_TAB, '#ffffff');
+	const tabLight = fit(square, '#ffffff', '#000000');
+	const tabDark = edgeContrast(tabLight.art, DARK_TAB) >= READS ? tabLight : fit(square, DARK_TAB, '#ffffff');
 	const bg = hex(light.background);
-	const onBackground = artFor(square, bg, hex(light.foreground));
+	const onBackground = fit(square, bg, hex(light.foreground));
 	const primary = hex(light.primary);
-	const onPrimary = artFor(square, primary, hex(light['primary-foreground']), false);
+	const onPrimary = fit(square, primary, hex(light['primary-foreground']), false);
 
 	const out = {} as Record<VariantFile, Built>;
-	out['logo-mono-black.svg'] = svgFile(mono(art, '#000000'));
-	out['logo-mono-white.svg'] = svgFile(mono(art, '#ffffff'));
-	out['logo-on-dark.svg'] = svgFile(adapt(art, hex(dark.background)));
+	const missing: Partial<Record<VariantFile, string>> = {};
+	const leave = (file: VariantFile, why: string) => {
+		missing[file] = why;
+		out[file] = { body: '', type: 'text/plain', unavailable: why };
+	};
+	if (raster) {
+		leave('logo-mono-black.svg', RASTER_MONO);
+		leave('logo-mono-white.svg', RASTER_MONO);
+	} else {
+		out['logo-mono-black.svg'] = svgFile(mono(art, '#000000'));
+		out['logo-mono-white.svg'] = svgFile(mono(art, '#ffffff'));
+	}
+	const ground = grounds(input.colors);
+	for (const [file, against, ink, needed] of [
+		['logo-on-dark.svg', ground.dark, ground.onDark, DARK_READABLE],
+		['logo-on-light.svg', ground.light, ground.onLight, READABLE]
+	] as const) {
+		const version = groundVersion(art, against, ink, needed);
+		if (version.art) out[file] = svgFile(version.art);
+		else leave(file, version.unavailable!);
+	}
+	const forPrimary = primaryVersion(art, input.colors);
+	if (forPrimary.art) out['logo-on-primary.svg'] = svgFile(forPrimary.art);
+	else leave('logo-on-primary.svg', forPrimary.unavailable!);
 	out['favicon.svg'] = svgFile(faviconSvg(tabLight.art, tabDark.art));
 	const small = [16, 32, 48].map((size) => ({ size, png: icon(tabLight.art, size, 0, undefined, files) }));
 	out['favicon.ico'] = { body: ico(small), type: 'image/x-icon' };
@@ -858,13 +1097,15 @@ function buildAll(input: LogoInput): Record<VariantFile, Built> {
 		favicon: serialize(tabLight.art) === serialize(tabDark.art) ? 'single' : 'switches',
 		icons: HOW[onBackground.how],
 		avatar: HOW[onPrimary.how],
+		missing,
+		...(liveText(art) ? { live: { words: liveText(art), faces: [...new Set([...art.inner.matchAll(/font-family\s*[=:]\s*["']?([^"';>]+)/g)].map((m) => m[1].trim()))].join('; ') || 'the default face' } } : {}),
 		fonts: faces.length
 			? `The link preview sets the name and tagline in a system typeface${stand ? ` (${stand})` : ''} standing in for ${faces.join(' and ')}, which were not available here as font files (TTF or OTF). Set them again in the real faces if the preview matters.`
 			: 'The link preview sets the name and tagline in the brand\'s own faces.'
 	};
 	const entries: Record<string, Uint8Array> = { 'README.md': strToU8(README(input, notes)) };
 	for (const file of VARIANT_FILES) {
-		if (file === 'logos.zip') continue;
+		if (file === 'logos.zip' || out[file].unavailable) continue;
 		const { body } = out[file];
 		entries[file] = typeof body === 'string' ? strToU8(body) : body;
 	}

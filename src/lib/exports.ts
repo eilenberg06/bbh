@@ -31,3 +31,21 @@ export type ExportEntry = {
 	/** A command that installs it, with `{url}` standing for the absolute address. */
 	install?: string;
 };
+
+/**
+ * A reason an option was chosen with, as a public text may carry it. Reasons are written while the
+ * person decides, so some sentences compare with options that are gone ("more self-assured than
+ * option A") or speak to the person ("your customers"); a kit, a guideline or `brand.json` read later
+ * by anyone needs neither. Those sentences are dropped, the rest kept as written. Empty when nothing
+ * is left. For every public text that shows a chosen option's reason (exports and kit pages).
+ */
+export function publicReason(text: string | undefined): string {
+	if (!text) return '';
+	const sentences = text.match(/[^.!?]+(?:[.!?]+["”’)]*|$)\s*/g) ?? [text];
+	const COMPARES = /\b(?:option|options|variant|choice)\s+[A-Z]\b|\b(?:than|over|unlike|like|beside|versus|vs\.?)\s+[A-C]\b|\b[A-C]\s+(?:and|or)\s+[A-C]\b|\b[A-C]'s\b/;
+	const ADDRESSES = /\b(?:you|your|yours|you're|you’re)\b/i;
+	return sentences
+		.filter((sentence) => !COMPARES.test(sentence) && !ADDRESSES.test(sentence))
+		.join('')
+		.trim();
+}

@@ -56,7 +56,7 @@ const item = (name: ItemName): Exporter => ({
 	...TITLES[name],
 	group: 'components',
 	install: INSTALL,
-	build: (context) => jsonFile(registryOf(context).items[name])
+	build: async (context) => jsonFile((await registryOf(context)).items[name])
 });
 
 const index: Exporter = {
@@ -64,7 +64,7 @@ const index: Exporter = {
 	title: 'React registry',
 	what: 'The index of the React components as a shadcn registry: every item with its address and dependencies.',
 	group: 'components',
-	build: (context) => jsonFile(registryIndex(context, registryOf(context)))
+	build: async (context) => jsonFile(registryIndex(context, await registryOf(context)))
 };
 
 /** The README of `react.zip`: what is in it and the three steps to use it. */
@@ -109,8 +109,8 @@ const zip: Exporter = {
 	title: 'React components (zip)',
 	what: 'The same React components as plain files, with the theme as CSS and a README, for projects that do not use the shadcn CLI.',
 	group: 'components',
-	build(context) {
-		const registry = registryOf(context);
+	async build(context) {
+		const registry = await registryOf(context);
 		const { items } = registry;
 		const files: Record<string, Uint8Array> = {};
 		const ui = new Set<string>();
@@ -118,7 +118,7 @@ const zip: Exporter = {
 			for (const file of items[name].files ?? []) files[file.path] = strToU8(file.content);
 			for (const dependency of items[name].registryDependencies) if (!dependency.includes('/')) ui.add(dependency);
 		}
-		files['theme.css'] = strToU8(themeCss(context.draft));
+		files['theme.css'] = strToU8(themeCss(context.draft, context.origin));
 		files['README.md'] = strToU8(readme(context, registry, [...ui].sort()));
 		const folder = `${slug(context.draft.name)}-react`;
 		const named = Object.fromEntries(Object.entries(files).map(([path, bytes]) => [`${folder}/${path}`, bytes]));

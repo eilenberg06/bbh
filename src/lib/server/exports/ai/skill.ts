@@ -17,7 +17,9 @@ export const SKILL_FILES: Record<string, string> = {
 	'tokens.json': 'the tokens in the W3C Design Tokens format (light mode)',
 	'tokens.dark.json': 'the dark mode at the same paths as tokens.json',
 	'logo/logo.svg': 'the logo for light backgrounds',
+	'logo/logo-on-light.svg': 'the logo for light backgrounds',
 	'logo/logo-on-dark.svg': 'the logo for dark backgrounds and dark mode',
+	'logo/logo-on-primary.svg': 'the logo on the brand colour',
 	'logo/logo-mono-black.svg': 'the logo in black only',
 	'logo/logo-mono-white.svg': 'the logo in white only',
 	'logo/favicon.svg': 'the browser tab icon'

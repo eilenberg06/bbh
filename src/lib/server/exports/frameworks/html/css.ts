@@ -72,7 +72,7 @@ const RADII = {
 /** The tokens: colours light and dark, type, shape, depth and motion. */
 function tokens(look: Look): string {
 	return `@layer brand.tokens {
-${rule(':root, .light', { ...colours(look, 'light'), ...shared(look), ...RADII, 'color-scheme': 'light' }, '\t')}
+${rule(':root, .light', { ...colours(look, 'light'), ...shared(look), ...RADII, ...(look.roundness.buttonRadius ? { '--radius-button': look.roundness.buttonRadius } : {}), 'color-scheme': 'light' }, '\t')}
 
 ${rule('.dark', { ...colours(look, 'dark'), 'color-scheme': 'dark' }, '\t')}
 
@@ -120,7 +120,7 @@ const COMPONENTS = `@layer brand.base {
 		height: 2.25rem;
 		padding: 0 1rem;
 		border: var(--border-width) solid transparent;
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-button, var(--radius-md));
 		background-color: var(--primary);
 		color: var(--primary-foreground);
 		box-shadow: var(--shadow-sm);

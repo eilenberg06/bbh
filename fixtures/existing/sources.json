@@ -1,0 +1,226 @@
+[
+  {
+    "id": "website-bd2743c2",
+    "kind": "website",
+    "addedAt": "2026-11-29T01:33:24.305Z",
+    "status": "read",
+    "name": "lumenandrye.example",
+    "url": "https://lumenandrye.example/index.html",
+    "guidelineUrl": "https://lumenandrye.example/brand.html",
+    "captureId": "lumenandrye-example-mx160pnk",
+    "extract": {
+      "summary": "lumenandrye.example and its guidelines: 8 pages read; 6 colours, 2 typefaces (DM Sans, Fraunces), 1 logo, 0 pictures.",
+      "text": "# Lumen & Rye: slow bread, baked before sunrise (/index.html)\nOur breadAboutBrand\nSlow bread, baked before sunrise.\n\nFour loaves, three days each, flour from one mill in Brandenburg. We bake what we would eat ourselves, and when it is gone, it is gone.\n\nSee today's loavesMeet the bakers\nRYE\nDark rye, 72 hours\n\nDense, sour, keeps for a week. Slice it thin.\n\nWHEAT\nCountry loaf\n\nOpen crumb, thick crust. The one that sells out first.\n\nSEEDS\nFive seed\n\nSunflower, flax, pumpkin, sesame, poppy. Toast it.\n\nNo shortcuts, no secrets.\n\nEvery loaf lists its flour, its water and its hours. Read how we bake.\n\nLumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven. @lumenandrye\n\n# Brand guidelines: Lumen & Rye (/brand.html)\nOur breadAboutBrand\nBrand guidelines\n\nHow Lumen & Rye looks and sounds.\n\nColours\nCrust rust\n#B4472BOven ink\n#2B211BFlour cream\n#F6EFE4Field moss\n#5E6B3AHoney\n#C9892B\nTypography\n\nHeadlines are set in Fraunces Semibold. Text and interface are set in DM Sans Regular and Bold.\n\nLogo\n\nNever stretch the logo. Keep clear space of one loaf-mark around it. Minimum width 96 pixels.\n\nVoice\n\nWe write like we talk across the counter: warm, short, a little dry. We never say artisanal.\n\nLumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven. @lumenandrye\n\n# Our bread: Lumen & Rye (/bread.html)\nOur breadAboutBrand\nFour loaves. That is the menu.\n\nWe would rather bake four things well than forty things quickly. Order by six in the evening and your loaf waits for you in the morning.\n\nReserve a loaf\nRYE\nDark rye\n\n100% rye, three days of fermentation, baked in a tin.\n\nWHEAT\nCountry loaf\n\nStone-ground wheat, 78% hydration, baked on the hearth.\n\nSPELT\nSpelt and honey\n\nSoft, a little sweet, for breakfast.\n\nLumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven. @lumenandrye\n\n# About: Lumen & Rye (/about.html)\nOur breadAboutBrand\nTwo bakers, one oven, one mill.\n\nMara and Jonas opened Lumen & Rye in 2021 because the bread they grew up with had disappeared from their street. We believe good bread is patient, honest and local. We buy all our flour from the Kremmen mill, forty kilometres north.\n\nSee the bread\nWhat we care about\n\nPatience: nothing is hurried. Honesty: every ingredient is on the label. Craft: hands, not machines. Neighbourhood: we know our regulars by name.\n\nLumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven. @lumenandrye",
+      "facts": {
+        "name": "Lumen & Rye",
+        "tagline": "Slow bread, baked before sunrise.",
+        "description": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin. Four loaves, three days each, flour from one mill.",
+        "handles": [
+          "instagram.com/lumenandrye"
+        ]
+      },
+      "colors": [
+        {
+          "hex": "#f6efe4",
+          "share": 0.737052375074426,
+          "where": "background, 74% of the screen"
+        },
+        {
+          "hex": "#2b211b",
+          "share": 0.15476276331701244,
+          "where": "surface, 15% of the screen"
+        },
+        {
+          "hex": "#ffffff",
+          "share": 0.09248189642269344,
+          "where": "text, 9.2% of the screen"
+        },
+        {
+          "hex": "#b4472b",
+          "share": 0.007138157126675395,
+          "where": "primary, 0.7% of the screen"
+        },
+        {
+          "hex": "#5e6b3a",
+          "share": 0.00249883263008528,
+          "where": "accent, 0.2% of the screen"
+        },
+        {
+          "hex": "#c9892b",
+          "share": 0.0024036281346366626,
+          "where": "accent, 0.2% of the screen"
+        }
+      ],
+      "fonts": [
+        {
+          "family": "DM Sans",
+          "weights": [
+            400,
+            500,
+            700
+          ],
+          "where": "body & UI, 88% of the text",
+          "role": "body",
+          "file": "fonts/f71cbe2c464a.woff2"
+        },
+        {
+          "family": "Fraunces",
+          "weights": [
+            600
+          ],
+          "where": "headlines, 12% of the text",
+          "role": "heading",
+          "file": "fonts/8e8d2721ca93.woff2"
+        }
+      ],
+      "logos": [
+        {
+          "file": "logos/logo-1.svg",
+          "kind": "wordmark",
+          "format": "svg",
+          "width": 220,
+          "height": 48,
+          "onDark": false
+        },
+        {
+          "file": "logos/favicon.svg",
+          "kind": "favicon",
+          "format": "svg",
+          "width": 220,
+          "height": 48
+        }
+      ],
+      "copy": {
+        "headlines": [
+          "Slow bread, baked before sunrise.",
+          "Brand guidelines",
+          "Four loaves. That is the menu.",
+          "Two bakers, one oven, one mill.",
+          "No shortcuts, no secrets.",
+          "Colours",
+          "Typography",
+          "Logo",
+          "Voice",
+          "What we care about",
+          "Dark rye, 72 hours",
+          "Country loaf",
+          "Five seed",
+          "Dark rye"
+        ],
+        "body": [
+          "Four loaves, three days each, flour from one mill in Brandenburg. We bake what we would eat ourselves, and when it is gone, it is gone.",
+          "Dense, sour, keeps for a week. Slice it thin.",
+          "Open crumb, thick crust. The one that sells out first.",
+          "Sunflower, flax, pumpkin, sesame, poppy. Toast it.",
+          "Every loaf lists its flour, its water and its hours.",
+          "Lumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven.",
+          "Headlines are set in Fraunces Semibold. Text and interface are set in DM Sans Regular and Bold.",
+          "Never stretch the logo. Keep clear space of one loaf-mark around it. Minimum width 96 pixels.",
+          "We write like we talk across the counter: warm, short, a little dry. We never say artisanal.",
+          "We would rather bake four things well than forty things quickly. Order by six in the evening and your loaf waits for you in the morning.",
+          "100% rye, three days of fermentation, baked in a tin.",
+          "Stone-ground wheat, 78% hydration, baked on the hearth."
+        ],
+        "buttons": [
+          "See today's loaves",
+          "Meet the bakers",
+          "Reserve a loaf",
+          "See the bread"
+        ]
+      },
+      "radii": [
+        20,
+        9999,
+        14
+      ],
+      "shadows": [
+        "rgba(43, 33, 27, 0.25) 0px 8px 24px -12px"
+      ],
+      "motion": {
+        "durations": [
+          220
+        ],
+        "easings": [
+          "cubic-bezier(0.2, 0.7, 0.2, 1)"
+        ]
+      },
+      "notes": [
+        "The capture did not describe the voice and imagery: this server has no model key. The words of the pages are kept here, so they can be read when the brand is adopted.",
+        "The guideline pages were read, but no colours, typefaces or rules were found declared there in a form the capture understands. What is here was measured on the site.",
+        "No large pictures were found on the pages read."
+      ]
+    }
+  },
+  {
+    "id": "text-e4554585",
+    "kind": "text",
+    "addedAt": "2026-11-29T01:33:24.337Z",
+    "status": "read",
+    "name": "About us (leaflet)",
+    "text": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin Prenzlauer Berg, opened in 2021 by Mara Lindqvist and Jonas Reuter. We bake four loaves, each fermented for three days, with flour from the Kremmen mill. We sell from seven until the bread is gone. Our regulars are people from the street: families, the cafes on Kastanienallee, and a few restaurants. We are not a chain and do not want to become one. Our rust red is #B4472B. Other bakeries nearby: Zeit fuer Brot (brown and white, cinnamon buns, busy), Sironi (black and white, Italian), Brot ist Gold (gold and black, premium).",
+    "extract": {
+      "summary": "102 words of text, naming 1 colour.",
+      "text": "Lumen & Rye is a neighbourhood sourdough bakery in Berlin Prenzlauer Berg, opened in 2021 by Mara Lindqvist and Jonas Reuter. We bake four loaves, each fermented for three days, with flour from the Kremmen mill. We sell from seven until the bread is gone. Our regulars are people from the street: families, the cafes on Kastanienallee, and a few restaurants. We are not a chain and do not want to become one. Our rust red is #B4472B. Other bakeries nearby: Zeit fuer Brot (brown and white, cinnamon buns, busy), Sironi (black and white, Italian), Brot ist Gold (gold and black, premium).",
+      "colors": [
+        {
+          "hex": "#b4472b",
+          "share": 0,
+          "where": "named in the text"
+        }
+      ],
+      "notes": []
+    }
+  },
+  {
+    "id": "logo-dc8b42b9",
+    "kind": "logo",
+    "addedAt": "2026-11-29T01:33:24.384Z",
+    "status": "read",
+    "name": "lumen-and-rye-logo.svg",
+    "file": {
+      "name": "lumen-and-rye-logo.svg",
+      "type": "image/svg+xml",
+      "size": 451,
+      "path": "lumen-and-rye-logo.svg"
+    },
+    "extract": {
+      "summary": "A vector logo, a mark with the name, 220 × 48, in red #b4472b (57 %), dark brown #2b211b (32 %), cream #f6efe4 (9 %); it sets its text as live text.",
+      "facts": {
+        "name": "Lumen & Rye"
+      },
+      "colors": [
+        {
+          "hex": "#b4472b",
+          "share": 0.575,
+          "where": "logo"
+        },
+        {
+          "hex": "#2b211b",
+          "share": 0.319,
+          "where": "logo"
+        },
+        {
+          "hex": "#f6efe4",
+          "share": 0.088,
+          "where": "logo"
+        }
+      ],
+      "logos": [
+        {
+          "file": "logo.svg",
+          "kind": "lockup",
+          "format": "svg",
+          "width": 220,
+          "height": 48,
+          "onDark": false,
+          "liveText": [
+            "Lumen & Rye"
+          ]
+        }
+      ],
+      "notes": [
+        "The logo sets \"Lumen & Rye\" as live text in Georgia: wherever that font is missing it is drawn in another one. Convert the text to outlines (paths) in the design tool for a logo that looks the same everywhere."
+      ]
+    }
+  }
+]

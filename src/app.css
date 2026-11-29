@@ -1,0 +1,243 @@
+/*
+ * The stylesheet of the brand pages (everything under /brand). It is imported by the layout there
+ * and nowhere else, so the voice page at / stays unstyled.
+ *
+ * Colours, type, shape, depth and motion all come from CSS variables in the shadcn/ui vocabulary.
+ * `themeVars()` in `src/lib/theme.ts` writes them as an inline style on a `.theme` element, so one
+ * page can show several looks side by side. The values on :root are shadcn's neutral theme: the
+ * page chrome uses them and never takes the brand's look.
+ */
+
+/* Class names are looked for in src/ only, not in docs or other folders of the repository. */
+@import 'tailwindcss' source('.');
+/*
+ * By path: the package only offers itself under the `style` condition, which the server half of
+ * the build does not use, so `@import 'tw-animate-css'` works in dev and fails in `npm run build`.
+ */
+@import '../node_modules/tw-animate-css/dist/tw-animate.css';
+
+/*
+ * `dark:` applies inside a dark scope. A light scope nested in a dark one switches it off again
+ * (the colour options show light and dark next to each other, whatever the page is set to).
+ */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
+
+:root {
+	/* A touch darker than paper, so the brand's sheets stand out on it. */
+	--background: oklch(0.97 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: oklch(0.205 0 0);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.5 0 0);
+	--accent: oklch(0.925 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.89 0 0);
+	/* The edge of a field and the focus ring must stand out 3 to 1 from the page and from a card. */
+	--input: oklch(0.6 0 0);
+	--ring: oklch(0.55 0 0);
+	--chart-1: oklch(0.646 0.222 41.116);
+	--chart-2: oklch(0.6 0.118 184.704);
+	--chart-3: oklch(0.398 0.07 227.392);
+	--chart-4: oklch(0.828 0.189 84.429);
+	--chart-5: oklch(0.769 0.188 70.08);
+
+	--radius: 0.5rem;
+	--font-heading: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--border-width: 1px;
+	--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+	--shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+	--shadow-lg: 0 16px 32px -8px rgb(0 0 0 / 0.16), 0 4px 8px -4px rgb(0 0 0 / 0.08);
+	--duration: 150ms;
+	--easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The chrome in dark. The page says which mode it is in on its outermost element. */
+:root:has(.chrome.dark) {
+	color-scheme: dark;
+	--background: oklch(0.12 0 0);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.185 0 0);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.205 0 0);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(0.922 0 0);
+	--primary-foreground: oklch(0.205 0 0);
+	--secondary: oklch(0.269 0 0);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.269 0 0);
+	--muted-foreground: oklch(0.708 0 0);
+	--accent: oklch(0.269 0 0);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.704 0.191 22.216);
+	--border: oklch(0.27 0 0);
+	--input: oklch(0.52 0 0);
+	--ring: oklch(0.66 0 0);
+}
+
+/*
+ * Tailwind's theme points at the variables instead of holding values (`inline`), so a utility such
+ * as `bg-primary`, `rounded-md`, `shadow-sm` or `transition-colors` takes whatever look is in
+ * scope where it is used.
+ */
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+
+	--font-heading: var(--font-heading);
+	--font-sans: var(--font-sans);
+	--font-mono: var(--font-mono);
+
+	/* shadcn components ask for `shadow-xs` on buttons and inputs: the smallest step of the surface. */
+	--shadow-xs: var(--shadow-sm);
+	--shadow-sm: var(--shadow-sm);
+	--shadow-md: var(--shadow-md);
+	--shadow-lg: var(--shadow-lg);
+
+	/* Every `transition-*` utility runs at the brand's speed and curve. */
+	--default-transition-duration: var(--duration);
+	--default-transition-timing-function: var(--easing);
+	--ease-brand: var(--easing);
+}
+
+@layer base {
+	* {
+		border-color: var(--border);
+		/* At full strength: a ring at half strength fell under 3 to 1 in every look that was measured. */
+		outline-color: var(--ring);
+	}
+
+	body {
+		margin: 0;
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	/* A look, scoped to one element: the variables are in its inline style. */
+	.theme {
+		background-color: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+	}
+}
+
+/* Headings: the brand's heading face at the weight that face has. */
+@utility heading {
+	font-family: var(--font-heading);
+	font-weight: var(--heading-weight, 600);
+	/* Not the `text-wrap` shorthand: that would switch wrapping back on where `truncate` turned it off. */
+	text-wrap-style: balance;
+}
+
+/*
+ * Small uppercase label for the page chrome: tile names, column heads, captions. Deliberately not
+ * in the brand's type, so it reads as the page talking and not the brand.
+ */
+@utility eyebrow {
+	font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font-size: 0.6875rem;
+	font-weight: 500;
+	line-height: 1rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/*
+ * The motion specimens loop without JavaScript. An animation flips --at between 0 and 1 on a fixed
+ * beat (a custom property cannot be interpolated, so it jumps); the things inside follow it with
+ * a transition. They therefore move at the brand's duration and easing and rest in between, the
+ * way an interface does, instead of the whole loop speeding up with a shorter duration.
+ */
+@keyframes beat {
+	0%,
+	49.9% {
+		--at: 1;
+	}
+	50%,
+	100% {
+		--at: 0;
+	}
+}
+@utility motion-beat {
+	/* Starts in the "on" state, so a still picture of the page shows everything. */
+	--at: 1;
+	animation: beat 3.2s infinite;
+}
+/* A dot that crosses its track. */
+@utility motion-dot {
+	left: calc(var(--at) * 100%);
+	translate: calc(var(--at) * -100%) 0;
+	transition:
+		left var(--duration) var(--easing),
+		translate var(--duration) var(--easing);
+}
+/* Something that enters: fades in, rises and grows a little. */
+@utility motion-rise {
+	opacity: var(--at);
+	translate: 0 calc((1 - var(--at)) * 0.75rem);
+	scale: calc(0.94 + var(--at) * 0.06);
+	transition:
+		opacity var(--duration) var(--easing),
+		translate var(--duration) var(--easing),
+		scale var(--duration) var(--easing);
+}
+/* A switch: the thumb slides, the track takes the brand colour. */
+@utility motion-thumb {
+	translate: calc(var(--at) * 0.875rem) 0;
+	transition: translate var(--duration) var(--easing);
+}
+@utility motion-track {
+	background-color: color-mix(in oklab, var(--primary) calc(var(--at) * 100%), var(--input));
+	transition: background-color var(--duration) var(--easing);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.motion-beat {
+		animation: none;
+		--at: 1;
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
+}

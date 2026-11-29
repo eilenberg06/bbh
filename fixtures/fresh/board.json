@@ -1,0 +1,38 @@
+{
+  "ideas": [
+    {
+      "subject": "a green cordless drill, side view",
+      "pitch": "The tool everyone knows",
+      "stylised": false
+    },
+    {
+      "subject": "a hexagonal nut, front view",
+      "pitch": "Small part, holds everything",
+      "stylised": true
+    },
+    {
+      "subject": "a grey steel tool case with a handle, front view",
+      "pitch": "The depot in one object",
+      "stylised": false
+    }
+  ],
+  "logos": [
+    {
+      "n": 1,
+      "name": "Halde",
+      "subject": "a green cordless drill, side view",
+      "stylised": false,
+      "drawn": true,
+      "animationIdeas": [],
+      "animations": [],
+      "attempts": [
+        {
+          "subject": "a green cordless drill, side view",
+          "drawn": true,
+          "clean": false,
+          "problems": "not reviewed (Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the \"Authorization\" header to be explicitly omitted)"
+        }
+      ]
+    }
+  ]
+}

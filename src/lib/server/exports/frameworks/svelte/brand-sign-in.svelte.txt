@@ -1,0 +1,95 @@
+<!--
+	A sign-in form on a card, with the logo and a line in the brand's voice. It only collects the
+	email and password and hands them to `onsignin`; where they go is up to the app.
+-->
+<script lang="ts">
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+	import BrandLogo from "$COMPONENTS$/brand/brand-logo.svelte";
+	import { Button } from "$UI$/button/index.js";
+	import * as Card from "$UI$/card/index.js";
+	import { Input } from "$UI$/input/index.js";
+	import { Label } from "$UI$/label/index.js";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	type Props = Omit<HTMLAttributes<HTMLDivElement>, "title" | "children" | "onsubmit"> & {
+		title?: string;
+		description?: string;
+		action?: string;
+		onsignin?: (values: { email: string; password: string }) => void;
+		/** A message under the form, for example why the last attempt failed. Marks the fields as invalid. */
+		error?: string;
+		/** A line under the form, such as a "Forgot your password?" link. */
+		footer?: Snippet;
+		disabled?: boolean;
+	};
+
+	let {
+		title = `Sign in to ${brand.name}`,
+		description = brand.headline,
+		action = "Sign in",
+		onsignin,
+		error,
+		footer,
+		disabled = false,
+		class: className,
+		...rest
+	}: Props = $props();
+
+	const id = $props.id();
+
+	function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		event.preventDefault();
+		const form = new FormData(event.currentTarget);
+		onsignin?.({ email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") });
+	}
+</script>
+
+<Card.Root data-slot="brand-sign-in" class={cn("w-full max-w-sm", className)} {...rest}>
+	<Card.Header class="gap-3">
+		<BrandLogo class="h-9" />
+		<Card.Title class="font-heading text-2xl">{title}</Card.Title>
+		{#if description}
+			<Card.Description>{description}</Card.Description>
+		{/if}
+	</Card.Header>
+	<form onsubmit={submit} class="flex flex-col gap-6">
+		<Card.Content class="flex flex-col gap-4">
+			<div class="grid gap-2">
+				<Label for="{id}-email">Email</Label>
+				<Input
+					id="{id}-email"
+					name="email"
+					type="email"
+					autocomplete="email"
+					required
+					{disabled}
+					aria-invalid={error ? true : undefined}
+				/>
+			</div>
+			<div class="grid gap-2">
+				<Label for="{id}-password">Password</Label>
+				<Input
+					id="{id}-password"
+					name="password"
+					type="password"
+					autocomplete="current-password"
+					required
+					{disabled}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={error ? `${id}-error` : undefined}
+				/>
+			</div>
+			{#if error}
+				<p id="{id}-error" role="alert" class="text-destructive text-sm">{error}</p>
+			{/if}
+		</Card.Content>
+		<Card.Footer class="flex flex-col items-stretch gap-3">
+			<Button type="submit" {disabled}>{action}</Button>
+			{#if footer}
+				<div class="text-muted-foreground text-center text-sm">{@render footer()}</div>
+			{/if}
+		</Card.Footer>
+	</form>
+</Card.Root>

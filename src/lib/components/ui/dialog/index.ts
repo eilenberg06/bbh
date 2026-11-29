@@ -1,0 +1,39 @@
+// The dialog, in the parts and names of shadcn-svelte, on bits-ui.
+import Root from './dialog.svelte';
+import Trigger from './dialog-trigger.svelte';
+import Close from './dialog-close.svelte';
+import Portal from './dialog-portal.svelte';
+import Overlay, { overlayClass } from './dialog-overlay.svelte';
+import Content, { closeClass, dialogPanel, popIn } from './dialog-content.svelte';
+import Header from './dialog-header.svelte';
+import Footer from './dialog-footer.svelte';
+import Title from './dialog-title.svelte';
+import Description from './dialog-description.svelte';
+
+export {
+	Root,
+	Trigger,
+	Close,
+	Portal,
+	Overlay,
+	Content,
+	Header,
+	Footer,
+	Title,
+	Description,
+	closeClass,
+	dialogPanel,
+	overlayClass,
+	popIn,
+	//
+	Root as Dialog,
+	Trigger as DialogTrigger,
+	Close as DialogClose,
+	Portal as DialogPortal,
+	Overlay as DialogOverlay,
+	Content as DialogContent,
+	Header as DialogHeader,
+	Footer as DialogFooter,
+	Title as DialogTitle,
+	Description as DialogDescription
+};

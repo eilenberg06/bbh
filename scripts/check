@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The type check for a checkout that shares node_modules with the main one through a symlink.
+# SvelteKit writes its generated tsconfig into node_modules, with paths that point at whichever
+# checkout ran it last; a shared copy therefore names the wrong folder and every `./$types` import
+# looks missing. This runs the same check with a tsconfig that names this checkout.
+#   scripts/slot scripts/check
+set -e
+root=$(pwd)
+npx svelte-kit sync >/dev/null
+if [ ! -L node_modules ]; then
+	exec npx svelte-check --tsconfig ./tsconfig.json
+fi
+config="$root/.tsconfig.check.json"
+trap 'rm -f "$config"' EXIT
+cat > "$config" <<JSON
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": { "rootDirs": ["$root", "$root/.svelte-kit/types"] },
+	"include": ["src", "vite.config.ts", ".svelte-kit/types/**/*.d.ts"]
+}
+JSON
+npx svelte-check --tsconfig "$config"

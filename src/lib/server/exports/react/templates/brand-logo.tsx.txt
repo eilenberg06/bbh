@@ -1,0 +1,128 @@
+import * as React from "react"
+
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * The logo of the brand, with the drawing inline so it needs no file, in its own colours or in
+ * one colour that follows the text colour around it (`text-primary-foreground` on a primary
+ * background, for example). The drawing was checked when the brand kit exported it: it parses
+ * and holds no scripts, event attributes or outside references.
+ */
+
+type Logo = {
+  /** The logo in its own colours. "__bl__" stands for a prefix that keeps its ids unique on the page. */
+  color: string
+  /** The same drawing with every paint set to currentColor. */
+  mono: string
+  /** Width divided by height. */
+  ratio: number
+  /** A dark logo cannot be read on a dark background, a light one not on a light one. */
+  tone: "dark" | "light" | "mixed"
+  /** The drawing sets the name itself (a wordmark): showName adds nothing beside it. */
+  named: boolean
+}
+
+const LOGO: Logo | null = __LOGO__
+
+export type BrandLogoProps = Omit<React.ComponentProps<"span">, "children"> & {
+  /**
+   * "auto" shows the logo in its colours, and in one colour where those would vanish (a dark logo
+   * in dark mode). "color" always in its colours, "mono" always in the current text colour.
+   */
+  variant?: "auto" | "color" | "mono"
+  /** Sets the brand's name beside the mark. Without a logo the name is always shown. */
+  showName?: boolean
+  /** Classes for the name, for example a size. */
+  nameClassName?: string
+}
+
+/**
+ * The drawing as a picture, never as markup on the page: an <img> of a data: address, so nothing
+ * in the file can reach the page around it. The one-colour version is a mask the current text
+ * colour shows through, so it still follows `text-*` classes.
+ */
+function Drawing({ svg, className }: { svg: string; className?: string }) {
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll("__bl__", "bl-"))}`
+  if (svg === LOGO?.mono) {
+    const mask = `url("${src}") center / contain no-repeat`
+    return (
+      <span
+        aria-hidden="true"
+        className={cn("block h-full shrink-0 bg-current", className)}
+        style={{ aspectRatio: LOGO?.ratio, mask, WebkitMask: mask }}
+      />
+    )
+  }
+  return (
+    <img
+      alt=""
+      aria-hidden="true"
+      src={src}
+      className={cn("block h-full w-auto shrink-0", className)}
+      style={{ aspectRatio: LOGO?.ratio }}
+    />
+  )
+}
+
+export function BrandLogo({
+  variant = "auto",
+  showName = false,
+  className,
+  nameClassName,
+  ...props
+}: BrandLogoProps) {
+  const name = (
+    <span
+      className={cn(
+        "font-heading leading-none font-semibold tracking-tight whitespace-nowrap",
+        nameClassName
+      )}
+    >
+      {brand.name}
+    </span>
+  )
+  if (!LOGO) {
+    return (
+      <span
+        data-slot="brand-logo"
+        className={cn("inline-flex h-8 items-center text-2xl", className)}
+        {...props}
+      >
+        {name}
+      </span>
+    )
+  }
+
+  let mark: React.ReactNode
+  if (variant === "color") mark = <Drawing svg={LOGO.color} />
+  else if (variant === "mono") mark = <Drawing svg={LOGO.mono} />
+  else if (LOGO.tone === "dark")
+    mark = (
+      <>
+        <Drawing svg={LOGO.color} className="dark:hidden" />
+        <Drawing svg={LOGO.mono} className="hidden dark:block" />
+      </>
+    )
+  else if (LOGO.tone === "light")
+    mark = (
+      <>
+        <Drawing svg={LOGO.mono} className="dark:hidden" />
+        <Drawing svg={LOGO.color} className="hidden dark:block" />
+      </>
+    )
+  else mark = <Drawing svg={LOGO.color} />
+
+  return (
+    <span
+      data-slot="brand-logo"
+      role={showName ? undefined : "img"}
+      aria-label={showName ? undefined : brand.name}
+      className={cn("inline-flex h-8 items-center gap-[0.4em] text-2xl", className)}
+      {...props}
+    >
+      {mark}
+      {showName && !LOGO.named ? name : null}
+    </span>
+  )
+}

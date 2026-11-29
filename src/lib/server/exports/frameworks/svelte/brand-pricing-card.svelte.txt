@@ -1,0 +1,97 @@
+<!--
+	One plan or product as a card: its name, what it is, the price, what it includes and the call
+	to action. The brand kit knows no prices, so `price` is only shown when you pass it; the
+	included points default to the brand's values.
+-->
+<script lang="ts">
+	import type { HTMLAttributes } from "svelte/elements";
+	import { Badge } from "$UI$/badge/index.js";
+	import { Button } from "$UI$/button/index.js";
+	import * as Card from "$UI$/card/index.js";
+	import { Separator } from "$UI$/separator/index.js";
+	import { brand } from "$LIB$/brand-content.js";
+	import { cn } from "$UTILS$.js";
+
+	type Props = Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> & {
+		title?: string;
+		description?: string;
+		/** The price as it should read, for example "€49". Left out, no price is shown. */
+		price?: string;
+		/** What the price is per, for example "per month". */
+		period?: string;
+		/** A small label at the top, for example "Most chosen". */
+		badge?: string;
+		features?: readonly string[];
+		action?: string;
+		onaction?: () => void;
+		/** Draws the card in the brand colour's outline, for the plan you recommend. */
+		highlighted?: boolean;
+	};
+
+	let {
+		title = brand.name,
+		description = brand.mission,
+		price,
+		period,
+		badge,
+		features = brand.values.map((v) => `${v.value}: ${v.meaning}`),
+		action = brand.action,
+		onaction,
+		highlighted = false,
+		class: className,
+		...rest
+	}: Props = $props();
+</script>
+
+<Card.Root
+	data-slot="brand-pricing-card"
+	class={cn("w-full max-w-sm", highlighted && "border-primary ring-primary ring-1", className)}
+	{...rest}
+>
+	<Card.Header>
+		{#if badge}
+			<Badge class="mb-1 w-fit">{badge}</Badge>
+		{/if}
+		<Card.Title class="font-heading text-2xl">{title}</Card.Title>
+		{#if description}
+			<Card.Description class="text-pretty">{description}</Card.Description>
+		{/if}
+	</Card.Header>
+	<Card.Content class="flex flex-col gap-6">
+		{#if price}
+			<p class="flex items-baseline gap-1.5">
+				<span class="font-heading text-4xl font-semibold tracking-tight">{price}</span>
+				{#if period}
+					<span class="text-muted-foreground text-sm">{period}</span>
+				{/if}
+			</p>
+		{/if}
+		{#if features.length}
+			{#if price}
+				<Separator />
+			{/if}
+			<ul class="flex flex-col gap-3 text-sm">
+				{#each features as feature (feature)}
+					<li class="flex gap-2.5">
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 16 16"
+							class="text-primary mt-0.5 size-4 shrink-0"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M3 8.5 6.5 12 13 4.5" />
+						</svg>
+						<span class="text-pretty">{feature}</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card.Content>
+	<Card.Footer class="mt-auto">
+		<Button class="w-full" variant={highlighted ? "default" : "outline"} onclick={onaction}>{action}</Button>
+	</Card.Footer>
+</Card.Root>

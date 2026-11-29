@@ -1,0 +1,1692 @@
+{
+  "meta": {
+    "id": "lumenandrye-example-mx160pnk",
+    "name": "Lumen & Rye",
+    "url": "https://lumenandrye.example/index.html",
+    "guidelineUrl": "https://lumenandrye.example/brand.html",
+    "createdAt": "2026-11-29T01:33:29.494Z",
+    "durationMs": 5173,
+    "pages": [
+      {
+        "url": "https://lumenandrye.example/index.html",
+        "title": "Lumen & Rye: slow bread, baked before sunrise",
+        "kind": "site",
+        "screenshot": "shots/site-0-full.jpg",
+        "thumb": "shots/site-0-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/brand.html",
+        "title": "Brand guidelines: Lumen & Rye",
+        "kind": "site",
+        "screenshot": "shots/site-3-full.jpg",
+        "thumb": "shots/site-3-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/bread.html",
+        "title": "Our bread: Lumen & Rye",
+        "kind": "site",
+        "screenshot": "shots/site-2-full.jpg",
+        "thumb": "shots/site-2-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/about.html",
+        "title": "About: Lumen & Rye",
+        "kind": "site",
+        "screenshot": "shots/site-1-full.jpg",
+        "thumb": "shots/site-1-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/brand.html",
+        "title": "Brand guidelines: Lumen & Rye",
+        "kind": "guideline",
+        "screenshot": "shots/guideline-0-full.jpg",
+        "thumb": "shots/guideline-0-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/index.html",
+        "title": "Lumen & Rye: slow bread, baked before sunrise",
+        "kind": "guideline",
+        "screenshot": "shots/guideline-1-full.jpg",
+        "thumb": "shots/guideline-1-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/about.html",
+        "title": "About: Lumen & Rye",
+        "kind": "guideline",
+        "screenshot": "shots/guideline-3-full.jpg",
+        "thumb": "shots/guideline-3-view.jpg"
+      },
+      {
+        "url": "https://lumenandrye.example/bread.html",
+        "title": "Our bread: Lumen & Rye",
+        "kind": "guideline",
+        "screenshot": "shots/guideline-2-full.jpg",
+        "thumb": "shots/guideline-2-view.jpg"
+      }
+    ],
+    "analysis": {
+      "by": "heuristics",
+      "note": "no model key set"
+    }
+  },
+  "logos": [
+    {
+      "id": "logo-z",
+      "value": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 48\" width=\"220\" height=\"48\" role=\"img\" aria-label=\"Lumen &amp; Rye\">\n\t<circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"#B4472B\"/>\n\t<path d=\"M24 10c6 5 6 23 0 28c-6-5-6-23 0-28z\" fill=\"#F6EFE4\"/>\n\t<path d=\"M24 14v22\" stroke=\"#B4472B\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>\n\t<text x=\"52\" y=\"31\" font-family=\"Georgia, 'Times New Roman', serif\" font-size=\"22\" fill=\"#2B211B\">Lumen &amp; Rye</text>\n</svg>",
+        "src": "https://lumenandrye.example/logo.svg",
+        "kind": "wordmark",
+        "onDark": false
+      },
+      "role": "primary logo",
+      "source": "observed",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "header logo (220×48px)"
+        }
+      ]
+    }
+  ],
+  "colors": [
+    {
+      "id": "color-1",
+      "value": {
+        "hex": "#F6EFE4",
+        "share": 0.737052375074426,
+        "family": "white",
+        "usage": {
+          "background": 0.7339256504876569,
+          "text": 0.003126724586769089,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "background",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "span background, page background",
+          "count": 2,
+          "share": 0.9275273204089977
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "page background",
+          "count": 1,
+          "share": 0.7786095039543545
+        },
+        {
+          "page": "https://lumenandrye.example/about.html",
+          "where": "page background, h2 text, p text",
+          "count": 3,
+          "share": 0.702600861969309
+        },
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "page background, h2 text, p text",
+          "count": 3,
+          "share": 0.6382620945197344
+        }
+      ]
+    },
+    {
+      "id": "color-2",
+      "value": {
+        "hex": "#2B211B",
+        "share": 0.15476276331701244,
+        "family": "black",
+        "usage": {
+          "background": 0.13257935912986635,
+          "text": 0.022080860274866422,
+          "border": 0.00010254391227968478,
+          "graphic": 0
+        }
+      },
+      "role": "surface",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/about.html",
+          "where": "interactive a text, section background, h1 text",
+          "count": 6,
+          "share": 0.2868115507288616
+        },
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "interactive a text, p text, a border",
+          "count": 17,
+          "share": 0.2148445297578193
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "p text, h2 text, interactive a text",
+          "count": 14,
+          "share": 0.03172354845818795
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "p text, interactive a text, h3 text",
+          "count": 11,
+          "share": 0.02558965788237408
+        }
+      ]
+    },
+    {
+      "id": "color-3",
+      "value": {
+        "hex": "#FFFFFF",
+        "share": 0.09248189642269344,
+        "family": "white",
+        "usage": {
+          "background": 0.09200295004449446,
+          "text": 0.0004789463781989739,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "text",
+      "source": "observed",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "div background, interactive a text",
+          "count": 4,
+          "share": 0.18544731284264784
+        },
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "div background, interactive a text",
+          "count": 4,
+          "share": 0.13781721066058344
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "span text",
+          "count": 4,
+          "share": 0.000985528506135145
+        },
+        {
+          "page": "https://lumenandrye.example/about.html",
+          "where": "interactive a text",
+          "count": 1,
+          "share": 0.00034221944351733906
+        }
+      ]
+    },
+    {
+      "id": "color-4",
+      "value": {
+        "hex": "#B4472B",
+        "share": 0.007138157126675395,
+        "family": "red",
+        "usage": {
+          "background": 0.007138157126675395,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "primary",
+      "source": "observed",
+      "confidence": 0.7285526285067017,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "span background",
+          "count": 1,
+          "share": 0.012018140673183313
+        },
+        {
+          "page": "https://lumenandrye.example/about.html",
+          "where": "interactive a background",
+          "count": 1,
+          "share": 0.0062556085871266235
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "interactive a background",
+          "count": 1,
+          "share": 0.006192500773779565
+        },
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "interactive a background",
+          "count": 1,
+          "share": 0.005612267799643736
+        }
+      ]
+    },
+    {
+      "id": "color-5",
+      "value": {
+        "hex": "#5E6B3A",
+        "share": 0.00249883263008528,
+        "family": "green",
+        "usage": {
+          "background": 0.0024036281346366626,
+          "text": 0.00009520449544861737,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "accent",
+      "source": "observed",
+      "confidence": 0.6599953305203411,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "span background",
+          "count": 1,
+          "share": 0.012018140673183313
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "small text",
+          "count": 3,
+          "share": 0.00019152112982734207
+        },
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "small text",
+          "count": 3,
+          "share": 0.00014225067370787238
+        }
+      ]
+    },
+    {
+      "id": "color-6",
+      "value": {
+        "hex": "#C9892B",
+        "share": 0.0024036281346366626,
+        "family": "orange",
+        "usage": {
+          "background": 0.0024036281346366626,
+          "text": 0,
+          "border": 0,
+          "graphic": 0
+        }
+      },
+      "role": "accent",
+      "source": "observed",
+      "confidence": 0.5596145125385467,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "span background",
+          "count": 1,
+          "share": 0.012018140673183313
+        }
+      ]
+    }
+  ],
+  "cssVariables": [
+    {
+      "name": "--rust",
+      "value": "#B4472B",
+      "page": "https://lumenandrye.example/index.html"
+    },
+    {
+      "name": "--ink",
+      "value": "#2B211B",
+      "page": "https://lumenandrye.example/index.html"
+    },
+    {
+      "name": "--cream",
+      "value": "#F6EFE4",
+      "page": "https://lumenandrye.example/index.html"
+    },
+    {
+      "name": "--oat",
+      "value": "#E7DAC5",
+      "page": "https://lumenandrye.example/index.html"
+    },
+    {
+      "name": "--moss",
+      "value": "#5E6B3A",
+      "page": "https://lumenandrye.example/index.html"
+    },
+    {
+      "name": "--ease",
+      "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      "page": "https://lumenandrye.example/index.html"
+    }
+  ],
+  "typography": {
+    "families": [
+      {
+        "id": "font-7",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "weights": [
+            400,
+            500,
+            700
+          ],
+          "files": [
+            {
+              "file": "fonts/f71cbe2c464a.woff2",
+              "weight": "400",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/f71cbe2c464a.woff2",
+              "weight": "500",
+              "style": "normal"
+            },
+            {
+              "file": "fonts/f71cbe2c464a.woff2",
+              "weight": "700",
+              "style": "normal"
+            }
+          ],
+          "usage": "body & UI",
+          "share": 0.8844221105527639
+        },
+        "role": "text",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "rendered text",
+            "count": 511
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "rendered text",
+            "count": 504
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "rendered text",
+            "count": 419
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "rendered text",
+            "count": 502
+          }
+        ]
+      },
+      {
+        "id": "font-8",
+        "value": {
+          "family": "Fraunces",
+          "cssFamily": "bo-fraunces",
+          "weights": [
+            600
+          ],
+          "files": [
+            {
+              "file": "fonts/8e8d2721ca93.woff2",
+              "weight": "600",
+              "style": "normal"
+            }
+          ],
+          "usage": "headlines",
+          "share": 0.11557788944723618
+        },
+        "role": "display",
+        "source": "observed",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "rendered text",
+            "count": 97
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "rendered text",
+            "count": 42
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "rendered text",
+            "count": 65
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "rendered text",
+            "count": 49
+          }
+        ]
+      }
+    ],
+    "styles": [
+      {
+        "id": "type-9",
+        "value": {
+          "family": "Fraunces",
+          "cssFamily": "bo-fraunces",
+          "size": 64,
+          "weight": 600,
+          "lineHeight": 70.4,
+          "letterSpacing": -0.01,
+          "transform": "none",
+          "color": "#2B211B",
+          "sample": "Slow bread, baked before sunrise."
+        },
+        "role": "Heading 1",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "h1 elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "h1 elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "h1 elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "h1 elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-a",
+        "value": {
+          "family": "Fraunces",
+          "cssFamily": "bo-fraunces",
+          "size": 40,
+          "weight": 600,
+          "lineHeight": 44,
+          "letterSpacing": -0.01,
+          "transform": "none",
+          "color": "#F6EFE4",
+          "sample": "No shortcuts, no secrets."
+        },
+        "role": "Heading 2",
+        "source": "observed",
+        "confidence": 0.84,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "h2 elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "h2 elements",
+            "count": 4
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "h2 elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-b",
+        "value": {
+          "family": "Fraunces",
+          "cssFamily": "bo-fraunces",
+          "size": 24,
+          "weight": 600,
+          "lineHeight": 26.4,
+          "letterSpacing": -0.01,
+          "transform": "none",
+          "color": "#2B211B",
+          "sample": "Dark rye, 72 hours"
+        },
+        "role": "Heading 3",
+        "source": "observed",
+        "confidence": 0.81,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "h3 elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "h3 elements",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "type-c",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 21,
+          "weight": 400,
+          "lineHeight": 32.6,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#2B211B",
+          "sample": "Four loaves, three days each, flour from one mill in Brandenburg. We bake what we would eat ourselves, and when it is gone, it is gone."
+        },
+        "role": "Heading 4",
+        "source": "observed",
+        "confidence": 0.84,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "body elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "body elements",
+            "count": 1
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "body elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-d",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 17,
+          "weight": 400,
+          "lineHeight": 26.4,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#2B211B",
+          "sample": "Open crumb, thick crust. The one that sells out first."
+        },
+        "role": "Body",
+        "source": "observed",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "body elements",
+            "count": 5
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "body elements",
+            "count": 4
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "body elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "body elements",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "type-e",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 12,
+          "weight": 700,
+          "lineHeight": 18.6,
+          "letterSpacing": 0.08,
+          "transform": "uppercase",
+          "color": "#5E6B3A",
+          "sample": "Rye"
+        },
+        "role": "Eyebrow",
+        "source": "observed",
+        "confidence": 0.76,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "text elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "text elements",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "type-y",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 16,
+          "weight": 700,
+          "lineHeight": null,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#FFFFFF",
+          "sample": "See the bread"
+        },
+        "role": "Button",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "type-f",
+        "value": {
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 17,
+          "weight": 500,
+          "lineHeight": 26.4,
+          "letterSpacing": 0,
+          "transform": "none",
+          "color": "#2B211B",
+          "sample": "Our bread"
+        },
+        "role": "Link",
+        "source": "observed",
+        "confidence": 0.87,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "link elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "link elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "link elements",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "link elements",
+            "count": 3
+          }
+        ]
+      }
+    ],
+    "scale": {
+      "id": "scale-g",
+      "value": {
+        "sizes": [
+          12,
+          13,
+          14,
+          16,
+          17,
+          21,
+          24,
+          40,
+          64
+        ],
+        "base": 17,
+        "ratio": 1.393,
+        "ratioName": "Augmented fourth"
+      },
+      "role": "type scale",
+      "source": "observed",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "font sizes of rendered text",
+          "count": 11
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "font sizes of rendered text",
+          "count": 7
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "font sizes of rendered text",
+          "count": 9
+        },
+        {
+          "page": "https://lumenandrye.example/about.html",
+          "where": "font sizes of rendered text",
+          "count": 8
+        }
+      ]
+    }
+  },
+  "shape": {
+    "radii": [
+      {
+        "id": "radius-h",
+        "value": {
+          "px": 14,
+          "label": "round"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.525,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "span",
+            "count": 5
+          }
+        ]
+      },
+      {
+        "id": "radius-i",
+        "value": {
+          "px": 20,
+          "label": "round"
+        },
+        "role": "corner",
+        "source": "observed",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "div",
+            "count": 6
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "div",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "id": "radius-j",
+        "value": {
+          "px": 9999,
+          "label": "pill"
+        },
+        "role": "pill",
+        "source": "observed",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "a",
+            "count": 4
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "a",
+            "count": 4
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "a",
+            "count": 4
+          }
+        ]
+      }
+    ],
+    "shadows": [
+      {
+        "id": "shadow-k",
+        "value": "rgba(43, 33, 27, 0.25) 0px 8px 24px -12px",
+        "role": "elevation",
+        "source": "observed",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "box-shadow",
+            "count": 6
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "box-shadow",
+            "count": 6
+          }
+        ]
+      }
+    ],
+    "spacing": [
+      {
+        "id": "space-l",
+        "value": {
+          "px": 16
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 16
+          }
+        ]
+      },
+      {
+        "id": "space-m",
+        "value": {
+          "px": 17
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 12
+          }
+        ]
+      },
+      {
+        "id": "space-n",
+        "value": {
+          "px": 20
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 8
+          }
+        ]
+      },
+      {
+        "id": "space-o",
+        "value": {
+          "px": 24
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "id": "space-p",
+        "value": {
+          "px": 28
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 24
+          }
+        ]
+      },
+      {
+        "id": "space-q",
+        "value": {
+          "px": 32
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 8
+          }
+        ]
+      },
+      {
+        "id": "space-r",
+        "value": {
+          "px": 48
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 32
+          }
+        ]
+      },
+      {
+        "id": "space-s",
+        "value": {
+          "px": 96
+        },
+        "role": "spacing",
+        "source": "observed",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "padding, gap and margin values",
+            "count": 8
+          }
+        ]
+      }
+    ],
+    "baseUnit": 4
+  },
+  "motion": {
+    "durations": [
+      {
+        "id": "dur-t",
+        "value": {
+          "value": "220ms",
+          "ms": 220,
+          "name": "background"
+        },
+        "role": "standard",
+        "source": "observed",
+        "confidence": 0.5333333333333333,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "transition / animation on background, transform",
+            "count": 8
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "transition / animation on background, transform",
+            "count": 8
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "transition / animation on background, transform",
+            "count": 8
+          }
+        ]
+      }
+    ],
+    "easings": [
+      {
+        "id": "ease-u",
+        "value": {
+          "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          "name": "custom curve"
+        },
+        "role": "easing",
+        "source": "observed",
+        "confidence": 0.6000000000000001,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "transition-timing-function / animation easing",
+            "count": 8
+          }
+        ]
+      }
+    ]
+  },
+  "components": {
+    "buttons": [
+      {
+        "id": "button-v",
+        "value": {
+          "text": "See the bread",
+          "background": "#B4472B",
+          "color": "#FFFFFF",
+          "borderColor": null,
+          "borderWidth": 0,
+          "radius": 9999,
+          "paddingX": 26,
+          "paddingY": 14,
+          "height": 53,
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 16,
+          "weight": 700,
+          "letterSpacing": 0,
+          "transform": "none",
+          "shadow": null
+        },
+        "role": "primary button",
+        "label": "See the bread · Reserve a loaf · See today's loaves",
+        "source": "observed",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          },
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "button \"See the bread\"",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "id": "button-w",
+        "value": {
+          "text": "Meet the bakers",
+          "background": null,
+          "color": "#2B211B",
+          "borderColor": "#2B211B",
+          "borderWidth": 1,
+          "radius": 9999,
+          "paddingX": 26,
+          "paddingY": 14,
+          "height": 55,
+          "family": "DM Sans",
+          "cssFamily": "bo-dm-sans",
+          "size": 16,
+          "weight": 700,
+          "letterSpacing": 0,
+          "transform": "none",
+          "shadow": null
+        },
+        "role": "secondary button",
+        "label": "Meet the bakers",
+        "source": "observed",
+        "confidence": 0.6000000000000001,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "button \"Meet the bakers\"",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "card": {
+      "id": "card-x",
+      "value": {
+        "background": "#FFFFFF",
+        "borderColor": null,
+        "borderWidth": 0,
+        "radius": 20,
+        "shadow": "rgba(43, 33, 27, 0.25) 0px 8px 24px -12px",
+        "padding": 28,
+        "canvas": "#F6EFE4"
+      },
+      "role": "card",
+      "source": "observed",
+      "confidence": 0.7000000000000001,
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "card-like container (432×195px)",
+          "count": 6
+        },
+        {
+          "page": "https://lumenandrye.example/bread.html",
+          "where": "card-like container (432×195px)",
+          "count": 6
+        }
+      ]
+    }
+  },
+  "assets": {
+    "favicon": "assets/c34490774a21.svg",
+    "images": []
+  },
+  "copy": {
+    "headlines": [
+      {
+        "id": "copy-12",
+        "value": "Slow bread, baked before sunrise.",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "headline at 64px"
+          }
+        ]
+      },
+      {
+        "id": "copy-13",
+        "value": "Brand guidelines",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "headline at 64px"
+          }
+        ]
+      },
+      {
+        "id": "copy-14",
+        "value": "Four loaves. That is the menu.",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "headline at 64px"
+          }
+        ]
+      },
+      {
+        "id": "copy-15",
+        "value": "Two bakers, one oven, one mill.",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "headline at 64px"
+          }
+        ]
+      },
+      {
+        "id": "copy-16",
+        "value": "No shortcuts, no secrets.",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-17",
+        "value": "Colours",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-18",
+        "value": "Typography",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-19",
+        "value": "Logo",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1a",
+        "value": "Voice",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1b",
+        "value": "What we care about",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "headline at 40px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1c",
+        "value": "Dark rye, 72 hours",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "headline at 24px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1d",
+        "value": "Country loaf",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "headline at 24px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1e",
+        "value": "Five seed",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "headline at 24px"
+          }
+        ]
+      },
+      {
+        "id": "copy-1f",
+        "value": "Dark rye",
+        "role": "headline",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "headline at 24px"
+          }
+        ]
+      }
+    ],
+    "buttons": [
+      {
+        "id": "copy-1g",
+        "value": "See today's loaves",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-1h",
+        "value": "Meet the bakers",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-1i",
+        "value": "Reserve a loaf",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "copy-1j",
+        "value": "See the bread",
+        "role": "button label",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/about.html",
+            "where": "button label",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "body": [
+      {
+        "id": "copy-1k",
+        "value": "Four loaves, three days each, flour from one mill in Brandenburg. We bake what we would eat ourselves, and when it is gone, it is gone.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1l",
+        "value": "Dense, sour, keeps for a week. Slice it thin.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1m",
+        "value": "Open crumb, thick crust. The one that sells out first.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1n",
+        "value": "Sunflower, flax, pumpkin, sesame, poppy. Toast it.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1o",
+        "value": "Every loaf lists its flour, its water and its hours.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1p",
+        "value": "Lumen & Rye Bakery, Kastanienallee 12, Berlin. Open Tuesday to Sunday from seven.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/index.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1q",
+        "value": "Headlines are set in Fraunces Semibold. Text and interface are set in DM Sans Regular and Bold.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1r",
+        "value": "Never stretch the logo. Keep clear space of one loaf-mark around it. Minimum width 96 pixels.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1s",
+        "value": "We write like we talk across the counter: warm, short, a little dry. We never say artisanal.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/brand.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1t",
+        "value": "We would rather bake four things well than forty things quickly. Order by six in the evening and your loaf waits for you in the morning.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1u",
+        "value": "100% rye, three days of fermentation, baked in a tin.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "paragraph"
+          }
+        ]
+      },
+      {
+        "id": "copy-1v",
+        "value": "Stone-ground wheat, 78% hydration, baked on the hearth.",
+        "role": "body copy",
+        "source": "observed",
+        "confidence": 1,
+        "evidence": [
+          {
+            "page": "https://lumenandrye.example/bread.html",
+            "where": "paragraph"
+          }
+        ]
+      }
+    ]
+  },
+  "voice": [],
+  "imagery": null,
+  "signatureMoves": [
+    {
+      "id": "move-1w",
+      "value": {
+        "title": "Fraunces over DM Sans",
+        "description": "Headlines are set in Fraunces (64px, weight 600) against DM Sans for running text, a deliberate two-family contrast."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.5,
+      "label": "derived from measurements",
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "measured tokens"
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-1x",
+      "value": {
+        "title": "#F6EFE4 canvas, not white",
+        "description": "Pages sit on #F6EFE4 which covers 74% of the screen, so the whole site reads slightly warm or tinted rather than clinical white."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.5,
+      "label": "derived from measurements",
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "measured tokens"
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-1y",
+      "value": {
+        "title": "Pill-shaped actions",
+        "description": "Buttons are fully rounded and filled #B4472B; the pill shape repeats across tags and controls."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.5,
+      "label": "derived from measurements",
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "measured tokens"
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-1z",
+      "value": {
+        "title": "#B4472B used sparingly",
+        "description": "The one strong colour, #B4472B, covers only <1% of the screen and is saved for actions and emphasis."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.5,
+      "label": "derived from measurements",
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "measured tokens"
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "measured tokens"
+        }
+      ]
+    },
+    {
+      "id": "move-20",
+      "value": {
+        "title": "Oversized hero type",
+        "description": "Hero headlines are 3.8× the body size (64px vs 17px)."
+      },
+      "role": "signature move",
+      "source": "observed",
+      "confidence": 0.5,
+      "label": "derived from measurements",
+      "evidence": [
+        {
+          "page": "https://lumenandrye.example/index.html",
+          "where": "measured tokens"
+        },
+        {
+          "page": "https://lumenandrye.example/brand.html",
+          "where": "measured tokens"
+        }
+      ]
+    }
+  ],
+  "guidelineRules": [],
+  "conflicts": []
+}

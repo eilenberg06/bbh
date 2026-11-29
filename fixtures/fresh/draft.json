@@ -1,0 +1,406 @@
+{
+  "name": "Halde",
+  "idea": "Halde is a subscription for refurbished power tools. Tradespeople and serious hobbyists rent professional tools by the month, swap them when a job changes, and return them to be serviced instead of scrapped. It should exist because good tools spend most of their life unused in a cellar.",
+  "material": "A two-page pitch: 12,000 tools in circulation planned by year two, depots in Berlin, Leipzig and Hamburg, every tool serviced after each rental. Competitors named: Hilti Fleet Management (red), Kurts Toolbox (orange), Bauhaus rental (red and white).",
+  "path": "fresh",
+  "createdAt": "2026-11-28T20:51:35.417Z",
+  "strategy": {
+    "purpose": "Good tools should be worked, not owned: every tool we keep in use is one that does not have to be built.",
+    "mission": "Halde rents serviced professional power tools by the month to tradespeople and serious hobbyists in German cities, with a swap whenever the job changes.",
+    "vision": "A city where nobody buys a tool they will use four times, and a drill lasts thirty years.",
+    "audience": "Small trade businesses of one to ten people and renovators who do serious work themselves; practical, price-aware, short on storage, tired of cheap tools that fail.",
+    "positioning": "For people who need professional tools sometimes, Halde is the tool shed that is always serviced and never full. Unlike a hire counter it is a standing subscription, and unlike fleet programmes it is open to a one-person business.",
+    "competitors": [
+      {
+        "name": "Hilti Fleet Management",
+        "colors": "signal red, white",
+        "note": "Enterprise contracts, premium, out of reach for small firms."
+      },
+      {
+        "name": "Kurts Toolbox",
+        "colors": "orange, dark grey",
+        "note": "Hourly hire from lockers; convenient, consumer tools."
+      },
+      {
+        "name": "Bauhaus rental",
+        "colors": "red, white, black",
+        "note": "Day hire at the counter; cheap, queues, worn tools."
+      }
+    ],
+    "personality": [
+      "down-to-earth",
+      "competent",
+      "dry-humoured",
+      "reliable",
+      "resourceful"
+    ]
+  },
+  "candidates": [],
+  "options": {},
+  "chosen": {
+    "values": [
+      {
+        "value": "Serviced",
+        "meaning": "Every tool leaves the depot checked, sharpened and logged, and the customer can see the record.",
+        "keywords": [
+          "precise",
+          "maintained",
+          "documented",
+          "clean"
+        ]
+      },
+      {
+        "value": "Sturdy",
+        "meaning": "We choose and say things that hold up under real work, and nothing delicate.",
+        "keywords": [
+          "solid",
+          "heavy",
+          "plain",
+          "durable"
+        ]
+      },
+      {
+        "value": "Unfussy",
+        "meaning": "Renting is three steps and a handshake; no small print, no upselling.",
+        "keywords": [
+          "direct",
+          "simple",
+          "clear",
+          "quick"
+        ]
+      },
+      {
+        "value": "Thrifty",
+        "meaning": "We are proud of using a thing fully; waste, of money or metal, annoys us.",
+        "keywords": [
+          "economical",
+          "reused",
+          "modest",
+          "sensible"
+        ]
+      },
+      {
+        "value": "Capable",
+        "meaning": "We talk to customers as people who know their trade.",
+        "keywords": [
+          "competent",
+          "confident",
+          "professional",
+          "level"
+        ]
+      },
+      {
+        "value": "Dry",
+        "meaning": "A little humour, never a show; the joke is in the understatement.",
+        "keywords": [
+          "wry",
+          "understated",
+          "calm",
+          "human"
+        ]
+      }
+    ],
+    "fonts": {
+      "id": "studio",
+      "character": "bold",
+      "heading": {
+        "family": "Bricolage Grotesque",
+        "weights": [
+          400,
+          500,
+          600,
+          700
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif"
+      },
+      "body": {
+        "family": "Figtree",
+        "weights": [
+          400,
+          500,
+          600,
+          700
+        ],
+        "fallback": "ui-sans-serif, system-ui, sans-serif"
+      },
+      "mono": {
+        "family": "Fira Code",
+        "weights": [
+          400,
+          500
+        ],
+        "fallback": "ui-monospace, SFMono-Regular, Menlo, monospace"
+      },
+      "moods": [
+        "creative",
+        "distinctive"
+      ],
+      "note": "Idiosyncratic headings with ink traps."
+    },
+    "colors": {
+      "recipe": {
+        "anchor": "#1F6F54",
+        "harmony": "analogous",
+        "neutral": "warm",
+        "distance": "apart"
+      },
+      "light": {
+        "background": "oklch(0.985 0.004 68)",
+        "foreground": "oklch(0.145 0.011 68)",
+        "card": "oklch(1 0 0)",
+        "card-foreground": "oklch(0.145 0.011 68)",
+        "popover": "oklch(1 0 0)",
+        "popover-foreground": "oklch(0.145 0.011 68)",
+        "primary": "oklch(0.486 0.088 166.23)",
+        "primary-foreground": "oklch(0.985 0.012 166.23)",
+        "secondary": "oklch(0.955 0.01 166.23)",
+        "secondary-foreground": "oklch(0.26 0.053 166.23)",
+        "muted": "oklch(0.965 0.006 68)",
+        "muted-foreground": "oklch(0.5 0.026 68)",
+        "accent": "oklch(0.955 0.018 196.23)",
+        "accent-foreground": "oklch(0.26 0.044 196.23)",
+        "destructive": "oklch(0.577 0.235 27.325)",
+        "border": "oklch(0.92 0.009 68)",
+        "input": "oklch(0.92 0.009 68)",
+        "ring": "oklch(0.65 0.088 166.23)",
+        "chart-1": "oklch(0.5 0.1 166.23)",
+        "chart-2": "oklch(0.72 0.1 196.23)",
+        "chart-3": "oklch(0.5 0.1 136.23)",
+        "chart-4": "oklch(0.8 0.1 226.23)",
+        "chart-5": "oklch(0.42 0.089 106.23)"
+      },
+      "dark": {
+        "background": "oklch(0.145 0.011 68)",
+        "foreground": "oklch(0.985 0.004 68)",
+        "card": "oklch(0.205 0.013 68)",
+        "card-foreground": "oklch(0.985 0.004 68)",
+        "popover": "oklch(0.205 0.013 68)",
+        "popover-foreground": "oklch(0.985 0.004 68)",
+        "primary": "oklch(0.596 0.088 166.23)",
+        "primary-foreground": "oklch(0.16 0.03 166.23)",
+        "secondary": "oklch(0.285 0.01 166.23)",
+        "secondary-foreground": "oklch(0.96 0.02 166.23)",
+        "muted": "oklch(0.269 0.016 68)",
+        "muted-foreground": "oklch(0.708 0.02 68)",
+        "accent": "oklch(0.285 0.018 196.23)",
+        "accent-foreground": "oklch(0.96 0.023 196.23)",
+        "destructive": "oklch(0.704 0.187 22.216)",
+        "border": "oklch(0.3 0.017 68)",
+        "input": "oklch(0.34 0.019 68)",
+        "ring": "oklch(0.6 0.088 166.23)",
+        "chart-1": "oklch(0.646 0.1 166.23)",
+        "chart-2": "oklch(0.77 0.1 196.23)",
+        "chart-3": "oklch(0.55 0.1 136.23)",
+        "chart-4": "oklch(0.85 0.097 226.23)",
+        "chart-5": "oklch(0.47 0.1 106.23)"
+      },
+      "checks": [
+        {
+          "mode": "light",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 19.03,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 19.83,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 19.83,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 5.84,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 13.35,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 5.44,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 5.77,
+          "pass": true
+        },
+        {
+          "mode": "light",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 13.55,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "foreground",
+          "on": "background",
+          "ratio": 19.03,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "card-foreground",
+          "on": "card",
+          "ratio": 17.23,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "popover-foreground",
+          "on": "popover",
+          "ratio": 17.23,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "primary-foreground",
+          "on": "primary",
+          "ratio": 5.04,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "secondary-foreground",
+          "on": "secondary",
+          "ratio": 12.74,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "muted",
+          "ratio": 5.82,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "muted-foreground",
+          "on": "background",
+          "ratio": 7.64,
+          "pass": true
+        },
+        {
+          "mode": "dark",
+          "text": "accent-foreground",
+          "on": "accent",
+          "ratio": 12.78,
+          "pass": true
+        }
+      ],
+      "adjusted": []
+    },
+    "roundness": {
+      "id": "slight",
+      "title": "Slight",
+      "note": "Barely rounded. Precise, serious.",
+      "radius": "0.3rem"
+    },
+    "surface": {
+      "id": "flat",
+      "title": "Flat with lines",
+      "note": "Hairline borders, no shadows. Calm and precise.",
+      "borderWidth": "1px",
+      "shadow": {
+        "sm": "0 0 #0000",
+        "md": "0 0 #0000",
+        "lg": "0 0 #0000"
+      }
+    },
+    "motion": {
+      "id": "brisk",
+      "title": "Brisk",
+      "note": "Short and direct. Efficient, responsive.",
+      "duration": "150ms",
+      "easing": "cubic-bezier(0.2, 0, 0, 1)"
+    },
+    "voice": {
+      "traits": [
+        {
+          "trait": "Wry",
+          "description": "One dry remark per page, never two."
+        },
+        {
+          "trait": "Plain",
+          "description": "The joke never replaces the information."
+        },
+        {
+          "trait": "Unhurried",
+          "description": "No exclamation marks, no urgency."
+        },
+        {
+          "trait": "Honest",
+          "description": "Says what a tool cannot do."
+        }
+      ],
+      "samples": {
+        "headline": "Your cellar is full enough.",
+        "body": "Most drills run for thirteen minutes in their whole life. Ours work for a living. Rent what the job needs, swap when it changes, and send it back to be serviced.",
+        "button": "Borrow properly"
+      }
+    },
+    "imagery": {
+      "summary": "Studio photographs of single used tools on a plain warm-grey ground, lit from one side, with visible wear and a service tag.",
+      "attributes": [
+        "single object",
+        "side light",
+        "patina",
+        "warm grey ground",
+        "service tag"
+      ]
+    },
+    "logo": 1
+  },
+  "reasons": {
+    "fonts": {
+      "title": "Bricolage Grotesque / Figtree",
+      "reason": "A grotesque with character in the headings carries Sturdy and Dry without becoming loud."
+    },
+    "colors": {
+      "title": "Machine green",
+      "reason": "The green of old workshop machines: Long-lived and Thrifty, and nobody in the category owns it."
+    },
+    "roundness": {
+      "title": "Slight",
+      "reason": "A filed edge: precise without being hard, fitting Serviced."
+    },
+    "surface": {
+      "title": "Flat with lines",
+      "reason": "Hairlines and no shadows, like a printed service sheet: Unfussy."
+    },
+    "motion": {
+      "title": "Brisk",
+      "reason": "Quick and without flourish: things simply happen, as Unfussy demands."
+    },
+    "voice": {
+      "title": "Dry wit",
+      "reason": "The understatement of Dry, on top of the facts of Serviced."
+    },
+    "imagery": {
+      "title": "Tools at rest",
+      "reason": "The tool as the hero, shown used and cared for: Serviced and Long-lived."
+    }
+  },
+  "stale": [],
+  "origins": {}
+}

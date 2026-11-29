@@ -1,0 +1,61 @@
+<script setup lang="ts">
+/**
+ * The opening of a landing page in the brand's own words: logo, a line of its values, the
+ * headline, a paragraph and the call to action. Every text can be passed in; left out, it is the
+ * brand's.
+ */
+import type { HTMLAttributes } from "vue"
+import BrandLogo from "@/components/brand/BrandLogo.vue"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+const props = withDefaults(
+  defineProps<{
+    eyebrow?: string
+    headline?: string
+    body?: string
+    action?: string
+    /** A second, quieter action beside the first. Left out unless given. */
+    secondaryAction?: string
+    /** Shows the logo above the text. */
+    showLogo?: boolean
+    class?: HTMLAttributes["class"]
+  }>(),
+  {
+    eyebrow: () => brand.eyebrow,
+    headline: () => brand.headline,
+    body: () => brand.body,
+    action: () => brand.action,
+    showLogo: true,
+  },
+)
+
+const emit = defineEmits<{ action: []; secondaryAction: [] }>()
+</script>
+
+<template>
+  <section data-slot="brand-hero" :class="cn('bg-background text-foreground', props.class)">
+    <div class="mx-auto flex max-w-5xl flex-col items-start gap-6 px-6 py-16 md:py-24">
+      <BrandLogo v-if="props.showLogo" show-name class="h-10" />
+      <Badge v-if="props.eyebrow" variant="secondary">
+        {{ props.eyebrow }}
+      </Badge>
+      <h1 class="font-heading max-w-3xl text-4xl font-semibold tracking-tight text-balance md:text-6xl">
+        {{ props.headline }}
+      </h1>
+      <p v-if="props.body" class="text-muted-foreground max-w-2xl text-lg text-pretty md:text-xl">
+        {{ props.body }}
+      </p>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <Button size="lg" @click="emit('action')">
+          {{ props.action }}
+        </Button>
+        <Button v-if="props.secondaryAction" size="lg" variant="outline" @click="emit('secondaryAction')">
+          {{ props.secondaryAction }}
+        </Button>
+      </div>
+    </div>
+  </section>
+</template>

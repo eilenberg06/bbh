@@ -1,0 +1,106 @@
+import * as React from "react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+/**
+ * One plan or product as a card: its name, what it is, the price, what it includes and the call
+ * to action. The brand kit knows no prices, so `price` is only shown when you pass it; the
+ * included points default to the brand's values.
+ */
+
+export type BrandPricingCardProps = Omit<React.ComponentProps<"div">, "title"> & {
+  title?: string
+  description?: string
+  /** The price as it should read, for example "€49". Left out, no price is shown. */
+  price?: string
+  /** What the price is per, for example "per month". */
+  period?: string
+  /** A small label at the top, for example "Most chosen". */
+  badge?: string
+  features?: readonly string[]
+  action?: string
+  onAction?: () => void
+  /** Draws the card in the brand colour's outline, for the plan you recommend. */
+  highlighted?: boolean
+}
+
+export function BrandPricingCard({
+  title = brand.name,
+  description = brand.mission,
+  price,
+  period,
+  badge,
+  features = brand.values.map((v) => `${v.value}: ${v.meaning}`),
+  action = brand.action,
+  onAction,
+  highlighted = false,
+  className,
+  ...props
+}: BrandPricingCardProps) {
+  return (
+    <Card
+      data-slot="brand-pricing-card"
+      className={cn("w-full max-w-sm", highlighted && "border-primary ring-primary ring-1", className)}
+      {...props}
+    >
+      <CardHeader>
+        {badge ? (
+          <Badge className="mb-1 w-fit">{badge}</Badge>
+        ) : null}
+        <CardTitle className="font-heading text-2xl">{title}</CardTitle>
+        {description ? (
+          <CardDescription className="text-pretty">{description}</CardDescription>
+        ) : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {price ? (
+          <p className="flex items-baseline gap-1.5">
+            <span className="font-heading text-4xl font-semibold tracking-tight">{price}</span>
+            {period ? <span className="text-muted-foreground text-sm">{period}</span> : null}
+          </p>
+        ) : null}
+        {features.length ? (
+          <>
+            {price ? <Separator /> : null}
+            <ul className="flex flex-col gap-3 text-sm">
+              {features.map((feature) => (
+                <li key={feature} className="flex gap-2.5">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="text-primary mt-0.5 size-4 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 8.5 6.5 12 13 4.5" />
+                  </svg>
+                  <span className="text-pretty">{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </CardContent>
+      <CardFooter className="mt-auto">
+        <Button className="w-full" variant={highlighted ? "default" : "outline"} onClick={onAction}>
+          {action}
+        </Button>
+      </CardFooter>
+    </Card>
+  )
+}

@@ -1,0 +1,111 @@
+<script setup lang="ts">
+/**
+ * The logo of the brand, with the drawing inline so it needs no file, in its own colours or in
+ * one colour that follows the text colour around it (`text-primary-foreground` on a primary
+ * background, for example). The drawing was checked when the brand kit exported it: it parses
+ * and holds no scripts, event attributes or outside references.
+ */
+import type { HTMLAttributes } from "vue"
+import { computed } from "vue"
+import { brand } from "@/lib/brand-content"
+import { cn } from "@/lib/utils"
+
+type Logo = {
+  /** The logo in its own colours. "__bl__" stands for a prefix that keeps its ids unique on the page. */
+  color: string
+  /** The same drawing with every paint set to currentColor. */
+  mono: string
+  /** Width divided by height. */
+  ratio: number
+  /** A dark logo cannot be read on a dark background, a light one not on a light one. */
+  tone: "dark" | "light" | "mixed"
+  /** The drawing sets the name itself (a wordmark): showName adds nothing beside it. */
+  named: boolean
+}
+
+const LOGO: Logo | null = __LOGO__
+
+const props = withDefaults(
+  defineProps<{
+    /**
+     * "auto" shows the logo in its colours, and in one colour where those would vanish (a dark
+     * logo in dark mode). "color" always in its colours, "mono" always in the current text colour.
+     */
+    variant?: "auto" | "color" | "mono"
+    /** Sets the brand's name beside the mark. Without a logo the name is always shown. */
+    showName?: boolean
+    class?: HTMLAttributes["class"]
+    /** Classes for the name, for example a size. */
+    nameClass?: HTMLAttributes["class"]
+  }>(),
+  { variant: "auto", showName: false },
+)
+
+// The drawing as a picture (a data: address), never as markup on the page. The one-colour
+// version is a mask the current text colour shows through.
+const picture = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll("__bl__", "bl-"))}`
+const drawing = (svg: string) => {
+  const src = picture(svg)
+  const mono = svg === LOGO?.mono
+  return { src, mono, mask: `url("${src}") center / contain no-repeat` }
+}
+
+// Which drawing shows in light mode and which in dark: a dark logo turns to one colour in dark
+// mode, a light one in light mode.
+const light = computed(() =>
+  props.variant === "auto" ? (LOGO?.tone === "light" ? "mono" : "color") : props.variant,
+)
+const dark = computed(() =>
+  props.variant === "auto" ? (LOGO?.tone === "dark" ? "mono" : "color") : props.variant,
+)
+const marks = computed(() => {
+  if (!LOGO) return []
+  if (light.value === dark.value) return [{ key: "a", ...drawing(LOGO[light.value]), class: "" }]
+  return [
+    { key: "l", ...drawing(LOGO[light.value]), class: "dark:hidden" },
+    { key: "d", ...drawing(LOGO[dark.value]), class: "hidden dark:block" },
+  ]
+})
+</script>
+
+<template>
+  <span
+    v-if="!LOGO"
+    data-slot="brand-logo"
+    :class="cn('inline-flex h-8 items-center text-2xl', props.class)"
+  >
+    <span
+      :class="cn('font-heading leading-none font-semibold tracking-tight whitespace-nowrap', props.nameClass)"
+    >{{ brand.name }}</span>
+  </span>
+  <span
+    v-else
+    data-slot="brand-logo"
+    :role="props.showName ? undefined : 'img'"
+    :aria-label="props.showName ? undefined : brand.name"
+    :class="cn('inline-flex h-8 items-center gap-[0.4em] text-2xl', props.class)"
+  >
+    <!-- An <img> of the checked drawing, or for one colour a mask the text colour shows through:
+         nothing in the file is ever markup on the page. -->
+    <template v-for="mark in marks" :key="mark.key">
+      <span
+        v-if="mark.mono"
+        aria-hidden="true"
+        :class="cn('block h-full shrink-0 bg-current', mark.class)"
+        :style="{ aspectRatio: LOGO.ratio, mask: mark.mask, WebkitMask: mark.mask }"
+      />
+      <img
+        v-else
+        alt=""
+        aria-hidden="true"
+        :src="mark.src"
+        :class="cn('block h-full w-auto shrink-0', mark.class)"
+        :style="{ aspectRatio: LOGO.ratio }"
+      >
+    </template>
+    <span
+      v-if="props.showName && !LOGO.named"
+      :class="cn('font-heading leading-none font-semibold tracking-tight whitespace-nowrap', props.nameClass)"
+    >{{ brand.name }}</span>
+  </span>
+</template>

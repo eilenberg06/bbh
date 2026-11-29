@@ -18,6 +18,8 @@ import { answer, brandFor, exportUrl, fetchExport, statusLine } from './design-s
 /** What a logo file is for and how a page uses it, by file name (the logo pack's names are a contract). */
 const USES: [RegExp, string, (url: string, name: string) => string][] = [
 	[/^logo\.svg$/, 'The logo, for light backgrounds.', (url, name) => `<img src="${url}" alt="${name}">`],
+	[/^logo-on-light\.svg$/, 'The logo checked against the light page: for light backgrounds where logo.svg would lose a part.', (url, name) => `<img src="${url}" alt="${name}" class="dark:hidden">`],
+	[/^logo-on-primary\.svg$/, 'The logo for a ground of the brand colour (bg-primary): a hero band, a button-coloured header.', (url, name) => `<div class="bg-primary"><img src="${url}" alt="${name}"></div>`],
 	[/^logo-on-dark\.svg$/, 'The logo drawn to read on dark backgrounds and in dark mode.', (url, name) => `<img src="${url}" alt="${name}" class="hidden dark:block">`],
 	[/^logo-mono-black\.svg$/, 'The logo in black only: one-colour print, light photos.', (url, name) => `<img src="${url}" alt="${name}">`],
 	[/^logo-mono-white\.svg$/, 'The logo in white only: on dark photos and on the brand colour.', (url, name) => `<img src="${url}" alt="${name}">`],
@@ -71,7 +73,8 @@ export function assetsText(draft: Draft, logos: ExportEntry[], found: SourceAsse
 	const lines = [statusLine(draft), '', '## Logo'];
 	if (ready.length) for (const entry of ready) lines.push(`- ${entry.file}: ${exportUrl(origin, entry.file)} — ${useOf(entry.file)?.[1] ?? entry.what}`);
 	else lines.push(`No logo file yet. Set the name "${draft.name}" as text in font-heading where a logo goes, and tell the person the logo is still to come; never draw one.`);
-	if (missing.length) lines.push(`Not available yet: ${missing.map((entry) => `${entry.file} (${entry.unavailable})`).join('; ')}.`);
+	// Each version that cannot be had says why on its own line, so an agent does not reach for it.
+	if (missing.length) lines.push('Not available yet:', ...missing.map((entry) => `- ${entry.file}: ${entry.unavailable!.replace(/\.$/, '')}.`));
 	if (ready.some((entry) => entry.file === 'logo-on-dark.svg') && ready.some((entry) => entry.file === 'logo.svg'))
 		lines.push('Light and dark: <img src="…/logo.svg" class="dark:hidden"> next to <img src="…/logo-on-dark.svg" class="hidden dark:block">.');
 	lines.push('Save a file into the project with curl -fsSL <address> -o public/<file>, or get_asset for its details and the code that uses it.');
@@ -143,7 +146,7 @@ export const tools: Tool[] = [
 	{
 		name: 'list_assets',
 		description:
-			"List the brand's files to build with: the logo in every version this server makes (for light and dark backgrounds, one colour, favicon, app icons, social picture, link preview), and the pictures, logos and films from the brand's own material, each with its address and what it is for. Call it when a page needs the logo, an icon or a picture. Use these files as they are; never draw or recolour a logo yourself. Next: get_asset for one file's details and the code that uses it.",
+			"List the brand's files to build with: the logo in every version this server makes (for light and dark backgrounds, on the brand colour, one colour, favicon, app icons, social picture, link preview), and the pictures, logos and films from the brand's own material, each with its address and what it is for. Call it when a page needs the logo, an icon or a picture. Use these files as they are; never draw or recolour a logo yourself. Next: get_asset for one file's details and the code that uses it.",
 		input_schema: object({}),
 		run: (_input, { origin }) =>
 			answer(async () => {

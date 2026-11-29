@@ -68,6 +68,12 @@ describe('start_brand with replace over MCP', () => {
 		expect((await loadDraft())?.name).toBe('Second');
 	});
 
+	it('takes the name the brand was made with when none is given', async () => {
+		const done = await start.run!({ idea: 'An idea without a name.', material: '', replace: true }, { origin: '' });
+		expect(done.text).toContain('Started "Test"');
+		expect((await loadDraft())?.name).toBe('Test');
+	});
+
 	it('needs no word in the studio', async () => {
 		const done = await start.run!({ name: 'Third', idea: 'The third idea.', material: '', replace: true }, { origin: '' });
 		expect(done.isError).toBeFalsy();

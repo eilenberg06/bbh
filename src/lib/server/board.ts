@@ -13,7 +13,8 @@ import type { Action, Idea, Option, Screen } from './tools.ts';
  * `board.json` says what exists, and each drawing and animation is an SVG file of its own.
  */
 
-export type Animation = Option & { built: boolean; approved: boolean };
+/** `step` says what a build is doing while it runs ("building"), and is gone once it is built or failed. */
+export type Animation = Option & { built: boolean; approved: boolean; step?: string };
 export type Logo = {
 	n: number;
 	name: string;
@@ -21,6 +22,11 @@ export type Logo = {
 	stylised: boolean;
 	/** False while the drawing is being made, and for good if it failed. */
 	drawn: boolean;
+	/**
+	 * While the drawing is being made: what it is doing, in a few words for the chat and the logo
+	 * panel ("designing a stylised mark", "drawing and reviewing"). Gone once it is drawn.
+	 */
+	step?: string;
 	/**
 	 * Why the drawing failed, on boards from before a failed drawing was taken off the board
 	 * (`lastFailed` holds the failure now). Not set while it is being made.
@@ -242,7 +248,16 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 	// told the same next number, and each must get its own.
 	const n = await update((board) => {
 		const n = nextNumber(board);
-		board.logos.push({ n, name, subject, stylised, drawn: false, animationIdeas: [], animations: [] });
+		board.logos.push({
+			n,
+			name,
+			subject,
+			stylised,
+			drawn: false,
+			step: stylised ? 'designing a stylised mark, then reviewing it' : 'drawing, then reviewing (up to three drawings)',
+			animationIdeas: [],
+			animations: []
+		});
 		return n;
 	});
 	try {
@@ -256,7 +271,10 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 		await write(svgKey(n), svg);
 		await update((board) => {
 			const logo = board.logos.find((l) => l.n === n);
-			if (logo) Object.assign(logo, { drawn: true, attempts, colours });
+			if (logo) {
+				Object.assign(logo, { drawn: true, attempts, colours });
+				delete logo.step;
+			}
 			delete board.lastFailed;
 		});
 		const shown = attempts[index];
@@ -296,10 +314,12 @@ async function build(n: number, options: Option[]): Promise<Done> {
 		return logo?.drawn
 			? options.map(({ label, motion }) => {
 					const animation = logo.animations.find((a) => a.label === label);
-					if (!animation) logo.animations.push({ label, motion, built: false, approved: false });
+					const step = animation?.built ? 'changing the animation' : 'building the animation';
+					if (!animation) logo.animations.push({ label, motion, built: false, approved: false, step });
 					else {
 						animation.motion = animation.built ? `${animation.motion}; then: ${motion}` : motion;
 						animation.approved = false;
+						animation.step = step;
 					}
 					return animation?.built ?? false;
 				})
@@ -313,10 +333,17 @@ async function build(n: number, options: Option[]): Promise<Done> {
 			await write(svgKey(n, label), svg);
 			await update((board) => {
 				const animation = board.logos.find((l) => l.n === n)?.animations.find((a) => a.label === label);
-				if (animation) animation.built = true;
+				if (animation) {
+					animation.built = true;
+					delete animation.step;
+				}
 			});
 			return { label, svg };
 		} catch (e) {
+			await update((board) => {
+				const animation = board.logos.find((l) => l.n === n)?.animations.find((a) => a.label === label);
+				if (animation) delete animation.step;
+			});
 			return { label, error: describeError(e) };
 		}
 	});

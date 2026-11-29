@@ -3,6 +3,7 @@ import { CONFIDENT, STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, ty
 import type { Source } from '#lib/intake.ts';
 import { FONT_SYSTEMS, MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
 import { audit } from '../audit/index.ts';
+import { currentBrand } from '../brands/context.ts';
 import { reset } from '../board.ts';
 import { describeError } from '../claude.ts';
 import { listSources, resetSources } from '../intake/sources.ts';
@@ -177,7 +178,7 @@ export const strategyTools: Tool[] = [
 				name: {
 					type: 'string',
 					description:
-						'The name of the company or product, exactly as it should be written. A working name is fine if the final one is not decided.'
+						'The name of the company or product, exactly as it should be written. A working name is fine if the final one is not decided. Leave it out to keep the name the brand was given when it was made.'
 				},
 				idea: {
 					type: 'string',
@@ -197,11 +198,12 @@ export const strategyTools: Tool[] = [
 				language: LANGUAGE_PROPERTY,
 				confirm: CONFIRM_PROPERTY
 			},
-			['replace', 'language', 'confirm']
+			['name', 'replace', 'language', 'confirm']
 		),
 		async run({ name, idea, material, replace, language, confirm: word }, context) {
 			const tag = languageTag(language);
-			name = trimmed(name);
+			// The name typed when the brand was made is the default; the person may give another.
+			name = trimmed(name) || currentBrand().brand.name?.trim() || '';
 			idea = trimmed(idea);
 			if (!name) throw new Error('The brand needs a name. A working name is fine.');
 			if (!idea) throw new Error('Describe the idea in two to four sentences.');

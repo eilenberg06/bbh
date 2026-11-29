@@ -327,6 +327,7 @@ Voice page and logo pipeline:
 - Whether the animator should run at low effort (2.7 times faster, plainer, one sample) is for the product owner.
 
 Deployment and history:
+- The built server does not exit by itself on a stop signal: it finishes its open requests, and the app's timers and open streams then keep the process alive (seen here: still running five minutes after SIGTERM). A host has to kill it after its grace time; `scripts/with-server.mjs` kills its own after five seconds.
 - Seen on signed-off real brands and left as they are: Klarna's buttons are pink where klarna.com's are black; Duolingo's logo on its green is black (the text colour on that green is dark) and its display face Feather was not adopted; Ritter Sport's tagline is the site's page title; Linear's pictures are background glows; a re-adoption adds the same logo to the board again.
 - F13 answered `502 generation_failed` for most of the day of the hardening, with short spells of answering.
 - Renders on a host fetch built assets from `http://127.0.0.1:$PORT`, tried behind a local proxy and in the image, not on Railway.

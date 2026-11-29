@@ -148,8 +148,25 @@ const stop = () => {
 		process.kill(-server.pid, 'SIGTERM');
 	} catch {}
 };
-process.on('SIGINT', () => (stop(), process.exit(130)));
-process.on('SIGTERM', () => (stop(), process.exit(143)));
+/**
+ * Waits for the server to be gone. The built server answers a stop signal by finishing its open
+ * requests, and its timers and open streams can keep the process alive after that, so one that is
+ * still there after five seconds is killed: no run may leave a server behind.
+ */
+const gone = async () => {
+	const alive = () => server.exitCode === null && server.signalCode === null;
+	for (let i = 0; i < 50 && alive(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+	if (!alive()) return;
+	try {
+		process.kill(-server.pid, 'SIGKILL');
+	} catch {}
+};
+const interrupted = (code) => {
+	stop();
+	void gone().then(() => process.exit(code));
+};
+process.on('SIGINT', () => interrupted(130));
+process.on('SIGTERM', () => interrupted(143));
 
 let up = false;
 for (let i = 0; i < 120 && !up; i++) {
@@ -162,12 +179,14 @@ for (let i = 0; i < 120 && !up; i++) {
 if (!up) {
 	console.error(`The ${built ? 'built' : 'dev'} server did not come up.\n${log}`);
 	stop();
+	await gone();
 	process.exit(1);
 }
 
 const child = spawn(command[0], command.slice(1), { cwd: root, env, stdio: 'inherit' });
 const code = await new Promise((resolve) => child.on('exit', (status) => resolve(status ?? 1)));
 stop();
+await gone();
 if (code !== 0 || process.env.SERVER_LOG) console.error(`--- ${built ? 'built' : 'dev'} server log ---\n${log.slice(-6000)}`);
 if (!given && !keep) await rm(data, { recursive: true, force: true });
 else console.error(`data folder: ${data}`);

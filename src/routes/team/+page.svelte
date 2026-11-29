@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import CopyField from '#lib/components/front/CopyField.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
@@ -53,8 +55,27 @@
 		return async ({ update }: { update: (options?: { reset?: boolean }) => Promise<void> }) => {
 			await update();
 			busy = false;
+			moveFocus();
 		};
 	};
+
+	/**
+	 * Renewing a key in place: the question that appears takes the focus ("Yes, renew it"), and once
+	 * it is answered the focus goes back to that key's Renew button, instead of falling to the page.
+	 */
+	async function moveFocus() {
+		await tick();
+		const target =
+			renewing && 'confirm' in renewing ? `renew-yes-${renewing.confirm}` : renewing && 'renewed' in renewing ? `renew-${renewing.renewed}` : null;
+		if (target) document.getElementById(target)?.focus();
+	}
+
+	async function keep(event: MouseEvent, kind: string) {
+		event.preventDefault();
+		await goto(here, { replace: true, reset: false });
+		await tick();
+		document.getElementById(`renew-${kind}`)?.focus();
+	}
 </script>
 
 <svelte:head>
@@ -229,15 +250,15 @@
 								<form method="POST" action={action('renew')} use:enhance={submit}>
 									<input type="hidden" name="kind" value={kind} />
 									<input type="hidden" name="confirm" value="yes" />
-									<Button type="submit" variant="destructive" size="sm" disabled={busy}>Yes, renew it</Button>
+									<Button id="renew-yes-{kind}" type="submit" variant="destructive" size="sm" disabled={busy}>Yes, renew it</Button>
 								</form>
-								<Button variant="ghost" size="sm" href={here}>Keep the address</Button>
+								<Button variant="ghost" size="sm" href={here} onclick={(event: MouseEvent) => keep(event, kind)}>Keep the address</Button>
 							</div>
 						</div>
 					{:else}
 						<form method="POST" action={action('renew')} use:enhance={submit}>
 							<input type="hidden" name="kind" value={kind} />
-							<Button type="submit" variant="outline" size="sm" disabled={busy}>
+							<Button id="renew-{kind}" type="submit" variant="outline" size="sm" disabled={busy}>
 								Renew<span class="sr-only"> the address: {title}</span>
 							</Button>
 						</form>

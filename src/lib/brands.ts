@@ -32,6 +32,16 @@ export const GLOBAL_ROOTS: Readonly<Record<string, GlobalAccess>> = {
 export type BrandMeta = {
 	id: string;
 	slug: string;
+	/**
+	 * The name typed at `/new`, so the brand has one from the first moment. The draft's own name
+	 * (`start_brand`, `rename_brand`, adoption) wins once there is one; this is what shows before.
+	 */
+	name: string;
+	/**
+	 * Set when the brand's `meta.json` could not be read at start: the name of the copy kept aside
+	 * (`meta.json.damaged-<time>`). Its people and keys were lost with it; /admin says so.
+	 */
+	damaged?: string;
 	/** Slugs it had before: never given to another brand, and they still lead here. */
 	formerSlugs: string[];
 	/** The account that made it, or `"migration"`/`"folder"` for a brand found on disk. */
@@ -109,11 +119,16 @@ export function isPublicRoute(routeId: string, pathname: string): boolean {
 }
 
 /**
- * A slug from a brand's name: `"Lumen & Rye"` is `lumen-rye`, accents dropped, at most 40 long.
+ * A slug from a brand's name: `"Lumen & Rye"` is `lumen-rye`, at most 40 long. German umlauts are
+ * written out as Germans do (`"Hörgang"` is `hoergang`, `ß` is `ss`); other accents are dropped.
  * A name with nothing usable in it gives `brand`. The registry adds `-2`, `-3` on a clash.
  */
 export function slugify(name: string): string {
 	const plain = name
+		.normalize('NFC')
+		.replace(/[äÄ]/g, 'ae')
+		.replace(/[öÖ]/g, 'oe')
+		.replace(/[üÜ]/g, 'ue')
 		.normalize('NFKD')
 		.replace(/[̀-ͯ]/g, '')
 		.replace(/ß/g, 'ss')

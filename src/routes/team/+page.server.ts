@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { looksLikeEmail, normalizeEmail } from '#lib/server/accounts/config.ts';
+import { QUOTA, looksLikeEmail, normalizeEmail } from '#lib/server/accounts/config.ts';
 import { requireUser } from '#lib/server/accounts/guard.ts';
 import { INVITE_DAYS, createInvite, listInvites, revokeInvite, stateOf } from '#lib/server/accounts/invites.ts';
 import { accountById } from '#lib/server/accounts/accounts.ts';
@@ -44,7 +44,7 @@ export const load: PageServerLoad = async (event) => {
 		mode: modeOf(event.url),
 		brand: {
 			slug: brand.slug,
-			name: draft?.name || brand.slug,
+			name: draft?.name || brand.name || brand.slug,
 			address: brandAddress(event.url.origin, brand.slug),
 			formerSlugs: brand.formerSlugs,
 			started: Boolean(draft),
@@ -98,6 +98,15 @@ export const actions: Actions = {
 				action: 'invite' as const,
 				field: 'email' as const,
 				message: 'Enter an email address, or leave it empty for a link anyone can use once.',
+				email
+			});
+		const now = Date.now();
+		const open = (await listInvites()).filter((one) => one.brand === brand.id && stateOf(one, now) === 'open').length;
+		if (!user.admin && open >= QUOTA.openInvitesPerBrand)
+			return fail(429, {
+				action: 'invite' as const,
+				field: 'email' as const,
+				message: `This brand has ${QUOTA.openInvitesPerBrand} open invites, as many as it may. Withdraw some that are not needed before making another.`,
 				email
 			});
 		const { token, invite } = await createInvite({ createdBy: user.id, email: email || undefined, brand: brand.id });

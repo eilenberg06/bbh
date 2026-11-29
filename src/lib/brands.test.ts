@@ -75,7 +75,10 @@ describe('slugify', () => {
 	it('makes a slug from a name', () => {
 		expect(slugify('Halde')).toBe('halde');
 		expect(slugify('Lumen & Rye')).toBe('lumen-rye');
-		expect(slugify('  Café Größe  ')).toBe('cafe-grosse');
+		expect(slugify('  Café Größe  ')).toBe('cafe-groesse');
+		expect(slugify('Hörgang')).toBe('hoergang');
+		expect(slugify('ÜBER Bäckerei')).toBe('ueber-baeckerei');
+		expect(slugify('Hörgang'.normalize('NFD'))).toBe('hoergang');
 		expect(slugify('Hilti Fleet Management GmbH')).toBe('hilti-fleet-management-gmbh');
 	});
 

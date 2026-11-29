@@ -57,8 +57,8 @@ describe('an invite into a brand', () => {
 	});
 
 	it('adds nothing for a brand that does not exist', async () => {
-		expect(await joinInvitedBrand({ brand: 'gone', createdBy: 'owner' }, 'someone')).toBeUndefined();
-		expect(await joinInvitedBrand({ createdBy: 'owner' }, 'someone')).toBeUndefined();
+		expect(await joinInvitedBrand({ id: 'none', brand: 'gone', createdBy: 'owner' }, 'someone')).toBeUndefined();
+		expect(await joinInvitedBrand({ id: 'none', createdBy: 'owner' }, 'someone')).toBeUndefined();
 	});
 
 	it('catches up an invite that was used but did not make its account a member', async () => {
@@ -70,5 +70,28 @@ describe('an invite into a brand', () => {
 		expect(await registry.isMemberOf(brand.id, 'acct-halfway')).toBe(true);
 		// Once a member, there is nothing more to catch up.
 		expect(await catchUpInvites('acct-halfway')).toEqual([]);
+	});
+
+	it('never brings back someone who was removed, or who left, after joining by invite', async () => {
+		const brand = await registry.createBrand({ name: 'Nordlicht', createdBy: 'owner' });
+		const { token } = await invites.createInvite({ createdBy: 'owner', brand: brand.id });
+		await flow.signUp('removed@example.com', PASSWORD, '/', who(), token);
+		const account = (await findAccount('removed@example.com'))!;
+		expect(await registry.isMemberOf(brand.id, account.id)).toBe(true);
+		await registry.removeMember(brand.id, account.id);
+		expect(await catchUpInvites(account.id)).toEqual([]);
+		expect(await registry.isMemberOf(brand.id, account.id)).toBe(false);
+	});
+
+	it('does not catch up an invite used long ago, from before joining was noted on the invite', async () => {
+		const brand = await registry.createBrand({ name: 'Altbau', createdBy: 'owner' });
+		const { token } = await invites.createInvite({ createdBy: 'owner', brand: brand.id });
+		expect((await invites.useInvite(token, 'acct-old')).ok).toBe(true);
+		await invites.invitesFile.update((all) => {
+			const used = all.invites.find((invite) => invite.usedBy === 'acct-old')!;
+			used.usedAt = Date.now() - 2 * 24 * 60 * 60 * 1000;
+		});
+		expect(await catchUpInvites('acct-old')).toEqual([]);
+		expect(await registry.isMemberOf(brand.id, 'acct-old')).toBe(false);
 	});
 });

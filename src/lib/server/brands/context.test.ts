@@ -22,7 +22,7 @@ const { announceChange, onAnyChange, onDraftChange } = await import('../draft.ts
 
 afterAll(() => rmSync(data.dir, { recursive: true, force: true }));
 
-const meta = (id: string): BrandMeta => ({ id, slug: `${id}-slug`, formerSlugs: [], createdBy: 'x', createdAt: '2026-01-01' });
+const meta = (id: string): BrandMeta => ({ id, slug: `${id}-slug`, name: id, formerSlugs: [], createdBy: 'x', createdAt: '2026-01-01' });
 const brandA = () => testContext(path.join(data.dir, 'brands', 'a'), { brand: meta('a') });
 const brandB = () => testContext(path.join(data.dir, 'brands', 'b'), { brand: meta('b'), access: 'member' });
 

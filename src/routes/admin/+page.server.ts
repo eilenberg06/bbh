@@ -45,7 +45,8 @@ export const load: PageServerLoad = async (event) => {
 			state: brand.signedOff ? ('signed off' as const) : brand.started ? ('draft' as const) : ('not started' as const),
 			progress: brand.started ? `${brand.passed} of ${brand.total} steps` : '',
 			changed: ago(brand.changedAt, now),
-			members: (await memberEmails(brand.id)).map((member) => member.email)
+			members: (await memberEmails(brand.id)).map((member) => member.email),
+			damaged: brands.find((meta) => meta.id === brand.id)?.damaged ?? null
 		}))
 	);
 	const slugOf = new Map(brands.map((brand) => [brand.id, brand.slug]));

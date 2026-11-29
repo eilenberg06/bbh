@@ -9,7 +9,8 @@ import { COOKIE, sessionFromToken, setSessionCookie, type Session } from './sess
  * guards a route by itself: each page or endpoint that needs it asks.
  */
 
-export type User = { id: string; email: string; admin: boolean };
+/** `bypass` marks the dev server's sign-in bypass (`dev-bypass.ts`), never a real session. */
+export type User = { id: string; email: string; admin: boolean; bypass?: true };
 
 /** What the hook puts into `event.locals`. */
 export async function readSession(cookies: Cookies, url: URL): Promise<{ user: User | null; session: Session | null }> {

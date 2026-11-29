@@ -81,15 +81,40 @@ export class Studio {
 		})());
 	}
 
-	/** Starts listening for changes made elsewhere. Call once from the page; returns the function that stops it. */
+	/**
+	 * Starts listening for changes made elsewhere. Call once from the page; returns the function that
+	 * stops it. While the page is hidden (a tab in the background) the stream is closed: a browser
+	 * gives a site six connections over plain HTTP/1.1, every open studio tab held one for good, and
+	 * with enough tabs a click's request waited in the browser and never reached the server. When the
+	 * page shows again the stream opens again and the state is fetched once, for what changed meanwhile.
+	 */
 	listen(): () => void {
-		this.#events = new EventSource(at('/studio/api/events'));
-		this.#events.addEventListener('change', () => {
-			// The change this page just made came back with its own answer; fetching it again would repeat it.
-			if (Date.now() - this.#fresh < FRESH_MS) return;
+		const page = globalThis.document as Document | undefined;
+		const open = () => {
+			if (this.#events) return;
+			this.#events = new EventSource(at('/studio/api/events'));
+			this.#events.addEventListener('change', () => {
+				// The change this page just made came back with its own answer; fetching it again would repeat it.
+				if (Date.now() - this.#fresh < FRESH_MS) return;
+				void this.refresh();
+			});
+		};
+		const close = () => {
+			this.#events?.close();
+			this.#events = undefined;
+		};
+		const seen = () => {
+			if (page?.visibilityState === 'hidden') return close();
+			if (this.#events) return;
+			open();
 			void this.refresh();
-		});
-		return () => this.#events?.close();
+		};
+		if (page?.visibilityState !== 'hidden') open();
+		page?.addEventListener('visibilitychange', seen);
+		return () => {
+			page?.removeEventListener('visibilitychange', seen);
+			close();
+		};
 	}
 
 	go(view: View): void {
@@ -104,13 +129,18 @@ export class Studio {
 	 */
 	async act(tool: string, input: Record<string, unknown> = {}, options: { notice?: string } = {}): Promise<ActResult | undefined> {
 		return this.#during(tool, async () => {
-			const response = await fetch(at('/studio/api/act'), {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ tool, input })
+			// Given up on after the limit, so a request the browser never sent does not spin for ever.
+			const { response, body } = await within(async (signal) => {
+				const response = await fetch(at('/studio/api/act'), {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ tool, input }),
+					signal
+				});
+				return { response, body: await response.text() };
 			});
-			if (!response.ok) throw new Error(await response.text());
-			const result = (await response.json()) as ActResult;
+			if (!response.ok) throw new Error(body);
+			const result = JSON.parse(body) as ActResult;
 			this.state = result.state;
 			this.#fresh = Date.now();
 			if (result.isError) throw new Error(personError(result.text));
@@ -214,11 +244,15 @@ export class Studio {
 		this.messages.push({ role: 'assistant', text: '', tools: [], at: new Date().toISOString() });
 		const reply = this.messages[this.messages.length - 1];
 		await this.#during('chat', async () => {
-			const response = await fetch(at('/studio/api/chat'), {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(body)
-			});
+			// The limit is on the answer starting; a reply that streams may take longer (a logo is drawn).
+			const response = await within((signal) =>
+				fetch(at('/studio/api/chat'), {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify(body),
+					signal
+				})
+			);
 			if (!response.ok || !response.body) throw new Error((await response.text()) || 'The agent did not answer.');
 			const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 			let pending = '';
@@ -356,4 +390,34 @@ export function firstSentence(text: string, max = 220): string {
 	const end = flat.search(/[.!?](\s|$)/);
 	const first = end === -1 ? flat : flat.slice(0, end + 1);
 	return first.length <= max ? first : `${first.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+}
+
+/** How long a call may go without an answer before the page gives up on it. */
+export const NO_ANSWER_MS = 6 * 60_000;
+
+/** What the person reads when a call got no answer in that time. */
+export const NO_ANSWER =
+	'There was no answer. Several open tabs of this site can hold each other up: close the others or reload this page. Whatever was running goes on on the server.';
+
+/**
+ * Runs a request with a time limit: past it the request is aborted (which frees the browser's
+ * connection) and the call fails with `NO_ANSWER`, so no spinner goes on without an end.
+ */
+export async function within<T>(work: (signal: AbortSignal) => Promise<T>, ms = NO_ANSWER_MS): Promise<T> {
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const limit = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => {
+			controller.abort();
+			reject(new Error(NO_ANSWER));
+		}, ms);
+	});
+	const doing = work(controller.signal);
+	// Its own failure after the limit (the abort) is no one's concern any more.
+	doing.catch(() => {});
+	try {
+		return await Promise.race([doing, limit]);
+	} finally {
+		clearTimeout(timer);
+	}
 }

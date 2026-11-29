@@ -48,7 +48,7 @@
 {:else}
 	<div class="grid gap-6 p-5">
 		<div class="flex items-start gap-3">
-			<BrandMark logo={studio.state.logo ? at(studio.state.logo) : undefined} name={draft.name} class="size-12 text-lg" />
+			<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} name={draft.name} class="size-12 text-lg" />
 			<div class="grid min-w-0 gap-1">
 				<p class="heading truncate text-xl" lang={draft.language}>{draft.name}</p>
 				<p class="text-xs text-muted-foreground">

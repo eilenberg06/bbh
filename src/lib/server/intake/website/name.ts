@@ -2,17 +2,20 @@
  * What a website calls its brand. A page title often carries a tagline next to the name ("Lumen &
  * Rye: slow bread, baked before sunrise"), and taking the wrong half names the brand after its
  * tagline. The name is taken from what a site states most plainly: its `og:site_name`, then the
- * label of its logo, then the part of the page titles that recurs on every page, and only then
- * from guesses. Pure functions, shared by the capture (`capture/run.ts`) and the website reader.
+ * part of the page titles that recurs across its pages (in their casing: a logo often sets the
+ * name in capitals, "MAISON AURÈLE"), then the logo's alt text or label, and only then from
+ * guesses, the logo's live letters among the last (a monogram's lone "K" is never part of a name). Pure functions, shared by the capture (`capture/run.ts`) and the website reader.
  */
 
-export type NameFrom = 'site name' | 'logo' | 'page titles' | 'Claude' | 'title' | 'address';
+export type NameFrom = 'site name' | 'logo' | 'page titles' | 'Claude' | 'title' | 'address' | 'logo text';
 
 export type NameClues = {
 	/** The homepage's `og:site_name`. */
 	siteName?: string | null;
-	/** Labels of the logo: an SVG's `aria-label` or `<title>`, an image's alt text. */
+	/** Labels of the logo: an image's alt text, an SVG's `aria-label` or `<title>`. */
 	logoLabels?: string[];
+	/** The live letters an SVG logo sets (`logoText`), used only when nothing else names the brand. */
+	logoTexts?: string[];
 	/** The titles of the pages read, homepage first. Repeats are fine. */
 	titles: string[];
 	/** The host name of the site, to recognise the part of a single title that names it. */
@@ -65,13 +68,22 @@ export function cleanLabel(given: string | null | undefined): string | undefined
 	return text;
 }
 
-/** The label an SVG logo carries for screen readers or as its title, or its live text. */
+/** The label an SVG logo carries for screen readers or as its title. Its live letters are `logoText`. */
 export function logoLabel(svg: string): string | undefined {
 	const root = svg.match(/<svg\b[^>]*>/i)?.[0] ?? '';
 	const aria = root.match(/\saria-label\s*=\s*("([^"]*)"|'([^']*)')/i);
 	const title = svg.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
-	const text = [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/gi)].map((match) => match[1].replace(/<[^>]+>/g, '')).join(' ');
-	return cleanLabel(aria?.[2] ?? aria?.[3]) ?? cleanLabel(title) ?? cleanLabel(text);
+	return cleanLabel(aria?.[2] ?? aria?.[3]) ?? cleanLabel(title);
+}
+
+/**
+ * The words an SVG logo sets as live text, without the lone letters of a monogram beside them
+ * ("K" in a box, then "KRANZ Haustechnik", gives "KRANZ Haustechnik").
+ */
+export function logoText(svg: string): string | undefined {
+	const parts = [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/gi)].map((match) => tidy(match[1].replace(/<[^>]+>/g, ' '))).filter(Boolean);
+	const words = parts.filter((part) => part.replace(/[^\p{L}\p{N}]/gu, '').length > 2);
+	return cleanLabel((words.length ? words : parts).join(' '));
 }
 
 /** The parts of a title, cleaned: "About: Lumen &amp; Rye" gives "About" and "Lumen & Rye". */
@@ -81,24 +93,43 @@ export const titleParts = (title: string) =>
 		.map((part) => part.trim())
 		.filter(Boolean);
 
-/** The part that recurs across the titles of different pages, if one does. */
+/**
+ * The run of words that recurs across the titles of different pages, if one does: "About Maison
+ * Aurèle" and "Maison Aurèle: fine jewellery" share "Maison Aurèle", even where a title has no
+ * separator. The run in the most titles wins, then one that is a whole part of a title, then the
+ * shortest ("Acme" before a slogan every title carries too).
+ */
 function recurringPart(titles: string[]): string | undefined {
 	const distinct = [...new Set(titles.map(tidy).filter(Boolean))];
 	if (distinct.length < 2) return undefined;
-	const counts = new Map<string, { text: string; count: number }>();
-	for (const title of distinct)
-		for (const part of new Set(titleParts(title))) {
-			const key = compact(part);
-			if (!key) continue;
-			const entry = counts.get(key) ?? { text: part, count: 0 };
-			entry.count++;
-			counts.set(key, entry);
+	const counts = new Map<string, { text: string; titles: number; whole: boolean }>();
+	for (const title of distinct) {
+		const seen = new Set<string>();
+		for (const part of titleParts(title)) {
+			const words = part.split(/\s+/);
+			for (let start = 0; start < words.length; start++)
+				for (let end = start + 1; end <= Math.min(words.length, start + 6); end++) {
+					const text = words.slice(start, end).join(' ');
+					const key = compact(text);
+					if (key.length < 2) continue;
+					const entry = counts.get(key) ?? { text, titles: 0, whole: false };
+					// A run that is a whole part of some title ("Maison Aurèle" before "Maison").
+					if (start === 0 && end === words.length) entry.whole = true;
+					counts.set(key, entry);
+					if (seen.has(key)) continue;
+					seen.add(key);
+					entry.titles++;
+				}
 		}
+	}
 	const best = [...counts.values()]
-		.filter((entry) => entry.count >= 2 && cleanLabel(entry.text))
-		.sort((a, b) => b.count - a.count || a.text.length - b.text.length)[0];
+		.filter((entry) => entry.titles >= 2 && cleanLabel(entry.text) && !PAGE_WORDS.test(entry.text))
+		.sort((a, b) => b.titles - a.titles || Number(b.whole) - Number(a.whole) || a.text.length - b.text.length)[0];
 	return best && cleanLabel(best.text);
 }
+
+/** Words that name a page of a site, not the brand, and recur in titles too ("About", "Brand guidelines"). */
+const PAGE_WORDS = /^(about( us)?|über uns|contact|kontakt|docs|blog|shop|news|pricing|preise|jobs|careers|faq|help|brand( guidelines)?|guidelines|impressum|privacy|datenschutz|team|our|the|and|und|for|für|of)$/i;
 
 const isAddress = (host: string) => /^(localhost|\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\])$/i.test(host);
 
@@ -128,18 +159,35 @@ function fromTitle(title: string, host?: string): string | undefined {
 	return names.length ? names.at(-1) : undefined;
 }
 
+/** A name as the titles write it, where they write the same letters ("LICHTWERK" is "Lichtwerk" there). */
+function inTitleCasing(name: string, titles: string[]): string {
+	const key = compact(name);
+	for (const title of titles)
+		for (const part of titleParts(title)) {
+			const words = part.split(/\s+/);
+			for (let start = 0; start < words.length; start++)
+				for (let end = start + 1; end <= words.length; end++) {
+					const text = words.slice(start, end).join(' ');
+					if (compact(text) === key) return text;
+				}
+		}
+	return name;
+}
+
 /** The brand's name, and what it was taken from. */
 export function brandName(clues: NameClues): { name: string; from: NameFrom } {
 	const site = cleanLabel(clues.siteName);
 	if (site) return { name: site, from: 'site name' };
-	const logo = (clues.logoLabels ?? []).map(cleanLabel).find(Boolean);
-	if (logo) return { name: logo, from: 'logo' };
 	const recurring = recurringPart(clues.titles);
 	if (recurring) return { name: recurring, from: 'page titles' };
+	const logo = (clues.logoLabels ?? []).map(cleanLabel).find(Boolean);
+	if (logo) return { name: inTitleCasing(logo, clues.titles), from: 'logo' };
 	const claude = cleanLabel(clues.claude);
 	if (claude) return { name: claude, from: 'Claude' };
 	const home = clues.titles.map((title) => fromTitle(title, clues.host)).find(Boolean);
 	if (home) return { name: home, from: 'title' };
+	const text = (clues.logoTexts ?? []).map(cleanLabel).find(Boolean);
+	if (text) return { name: inTitleCasing(text, clues.titles), from: 'logo text' };
 	const label = hostLabel(clues.host);
 	if (label) return { name: label.charAt(0).toUpperCase() + label.slice(1), from: 'address' };
 	const first = clues.titles.map(tidy).find(Boolean);

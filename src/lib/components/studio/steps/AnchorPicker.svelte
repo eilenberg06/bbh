@@ -47,7 +47,7 @@
 					<button
 						type="button"
 						class={[
-							'flex items-center gap-2 rounded-lg border-(length:--border-width) py-1.5 ps-1.5 pe-3 text-start text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+							'flex items-center gap-2 rounded-lg border-(length:--border-width) py-1.5 ps-1.5 pe-3 text-start text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
 							value === hint.hex ? 'border-foreground bg-accent text-accent-foreground' : 'border-border hover:bg-accent'
 						]}
 						aria-pressed={value === hint.hex}

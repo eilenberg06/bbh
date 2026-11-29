@@ -35,7 +35,7 @@
 			<li class="min-w-0">
 				<button
 					type="button"
-					class="grid h-full w-full min-w-0 content-start gap-2 rounded-xl border-(length:--border-width) border-border p-1.5 text-start transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2"
+					class="grid h-full w-full min-w-0 content-start gap-2 rounded-xl border-(length:--border-width) border-border p-1.5 text-start transition-colors outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring sm:p-2"
 					onclick={() => show(option.label)}
 					aria-label="Option {option.label}: {option.title}. Show the whole option."
 				>

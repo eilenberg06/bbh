@@ -1,6 +1,6 @@
 import { SEVERITY_RANK, type Area, type Finding, type FindingKind, type Severity } from '#lib/audit.ts';
 import { STEPS } from '#lib/brand.ts';
-import type { Gate, GateState } from '#lib/gates.ts';
+import { STATUS_WORDS, missingLine, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEW_NAMES, type View } from '#lib/studio.ts';
 
 /**
@@ -75,7 +75,8 @@ export type GateGroup = {
 	waitingOn: number;
 };
 
-const lineOf = (finding: Finding) => `${finding.area}: ${finding.title}`;
+/** How a finding appears among a gate's missing lines: the audit's own `missingLine`, never rebuilt here. */
+const lineOf = (finding: Finding) => missingLine(finding);
 
 /** The findings sorted into the gates, in the gates' order. A gate is there even when it has none. */
 export function groupByGate(gates: GateState[], findings: Finding[], filter: Filter): GateGroup[] {
@@ -117,16 +118,20 @@ export type GateStatus = 'passed' | 'current' | 'reached' | 'waiting' | 'later';
  */
 export function statusOf(state: GateState, gates: GateState[]): GateStatus {
 	if (state.passed) return 'passed';
+	// The audit's own word where it gives one: `ready` is done ahead of its turn.
+	if (state.status === 'ready') return 'waiting';
+	if (state.status === 'later') return 'later';
 	if (!state.reached) return state.missing.length ? 'later' : 'waiting';
 	return gates.find((other) => !other.passed) === state ? 'current' : 'reached';
 }
 
+/** The words beside a gate are the audit's (`STATUS_WORDS`), the same on every page. */
 export const STATUS_NAMES: Record<GateStatus, string> = {
-	passed: 'Passed',
-	current: 'Being worked on',
-	reached: 'Open',
-	waiting: 'Done, waits for the gates before it',
-	later: 'Not reached yet'
+	passed: STATUS_WORDS.passed,
+	current: STATUS_WORDS.current,
+	reached: STATUS_WORDS.current,
+	waiting: STATUS_WORDS.ready,
+	later: STATUS_WORDS.later
 };
 
 /** The gate in one line for the person: what holds it, or that it is passed. */

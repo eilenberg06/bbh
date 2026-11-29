@@ -1,6 +1,6 @@
 import { STEPS, missingStrategy, nextStep, type Draft, type Option, type OptionStep, type Step } from '#lib/brand.ts';
 import { open, type Finding } from '#lib/audit.ts';
-import { GATES, SIGN_OFF_MISSING, isComplete, readyToSignOff, type Gate, type GateState } from '#lib/gates.ts';
+import { GATES, SIGN_OFF_MISSING, STATUS_WORDS, isComplete, readyToSignOff, type Gate, type GateState } from '#lib/gates.ts';
 import { VIEWS, VIEW_NAMES, type StudioState, type View } from '#lib/studio.ts';
 import { themeVars, type Look } from '#lib/theme.ts';
 import { converter } from 'culori';
@@ -42,7 +42,7 @@ export type GateEntry = GateState & { index: number; views: View[]; current: boo
 export function gateEntries(state: StudioState): GateEntry[] {
 	const states: GateState[] = state.gates.length
 		? state.gates
-		: GATES.map((gate, index) => ({ gate, reached: index === 0, passed: false, missing: [] }));
+		: GATES.map((gate, index) => ({ gate, reached: index === 0, passed: false, missing: [], status: index === 0 ? 'current' : 'later' }));
 	const current = states.findIndex((entry) => !entry.passed);
 	return states.map((entry, index) => ({
 		...entry,
@@ -59,14 +59,15 @@ export function gateEntries(state: StudioState): GateEntry[] {
 export function gateSummary(entry: GateEntry, entries: GateEntry[], started: boolean, draft: Draft | null = null): string {
 	if (!started) return entry.index === 0 ? 'Start here' : '';
 	const waiting = waitingOptions(draft).some(({ step }) => entry.views.includes(step));
-	if (entry.passed) return waiting ? 'New options' : 'Passed';
+	// The audit's words where they say the same thing; "New options" and "Second look" are the frame's.
+	if (entry.passed) return waiting ? 'New options' : STATUS_WORDS.passed;
 	const left = entry.missing.filter((line) => line !== SIGN_OFF_MISSING);
 	// Decided, and marked because an earlier step was decided again: that, wherever the gate is.
 	// "Later" is only for what was never decided.
 	if (left.length && left.every(isStaleLine))
 		// For a brand that exists the order is not enforced: the decision stands, it only wants a nod.
 		return quietStale(draft) ? 'Decided, keep?' : 'Second look';
-	if (!entry.reached) return entry.missing.length ? 'Later' : doneWaiting(entry) ? 'Done, waits' : 'Later';
+	if (!entry.reached) return doneWaiting(entry) ? STATUS_WORDS.ready : STATUS_WORDS.later;
 	if (!left.length) return 'Ready to sign off';
 	if (left.some((line) => /^(not decided|no final logo|strategy sections missing|no source)/.test(line))) return 'To do';
 	if (left.some((line) => line.startsWith('still reading'))) return 'Reading';
@@ -76,15 +77,17 @@ export function gateSummary(entry: GateEntry, entries: GateEntry[], started: boo
 
 /** A missing line that only says a decision was made before an earlier step changed. */
 export const isStaleLine = (line: string) =>
-	line.startsWith('worth a second look') || / was decided before an earlier step changed$/.test(line);
+	line.startsWith('worth a second look') || / (was|were) decided before an earlier step changed$/.test(line);
 
 /**
- * A gate not reached yet whose own work is done: it only waits for the gates before it. Only a
- * gate that asks for something of its own (a decision, the strategy, the logo, the material) can
- * be done; one that only asks the audit (the assets) has nothing to be done before it is reached.
+ * A gate not reached yet whose own work is done: it only waits for the gates before it. The
+ * audit's `status` says so (`ready`); a state without it is judged the same way: only a gate that
+ * asks for something of its own can be done ahead of its turn.
  */
 export const doneWaiting = (entry: GateEntry) =>
-	!entry.passed && !entry.reached && entry.missing.length === 0 && entry.gate.needs.some((need) => need.kind !== 'audit');
+	entry.status
+		? entry.status === 'ready'
+		: !entry.passed && !entry.reached && entry.missing.length === 0 && entry.gate.needs.some((need) => need.kind !== 'audit' && need.kind !== 'signoff');
 
 /** A gate whose own decision is made but marked for a second look (reached or not). */
 export const decidedButStale = (entry: GateEntry) =>
@@ -96,25 +99,11 @@ export const decidedButStale = (entry: GateEntry) =>
  * while the brand is far from ready; it lists them as a count that leads to the review instead,
  * and keeps its own lines (the sign-off itself).
  */
-export function stillNeeded(entry: GateEntry, findings: Finding[] = []): { lines: string[]; elsewhere: number } {
+export function stillNeeded(entry: GateEntry): { lines: string[]; elsewhere: number } {
 	const wide = entry.gate.needs.some((need) => need.kind === 'audit' && !need.areas);
-	if (!wide) return { lines: withoutEchoes(entry.missing, findings), elsewhere: 0 };
+	if (!wide) return { lines: entry.missing, elsewhere: 0 };
 	const own = entry.missing.filter((line) => line === SIGN_OFF_MISSING);
 	return { lines: own, elsewhere: entry.missing.length - own.length };
-}
-
-/**
- * A gate's missing lines without the audit's echo of them. A gate lists both what it needs ("not
- * decided: voice") and the open findings in its area, and the audit finds that same gap as a
- * finding of the kind `missing` ("voice: voice is not decided"), so the list said everything
- * twice. Such a finding is left out while the gate says it in its own words; a finding that says
- * something else (unclear, wrong) stays.
- */
-export function withoutEchoes(lines: string[], findings: Finding[]): string[] {
-	const byLine = new Map(findings.filter((finding) => !finding.accepted).map((finding) => [`${finding.area}: ${finding.title}`, finding]));
-	const own = lines.filter((line) => !byLine.has(line) && line !== SIGN_OFF_MISSING);
-	if (!own.length) return lines;
-	return lines.filter((line) => byLine.get(line)?.kind !== 'missing');
 }
 
 /** Views that no gate holds; the frame still offers them, beside the stepper. */

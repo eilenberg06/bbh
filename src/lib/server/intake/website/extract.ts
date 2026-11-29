@@ -4,6 +4,9 @@ import { NOTE_NO_KEY, OLD_NOTE_NO_KEY, readByModel, type Brand, type Entry, type
 import type { Extract, SeenColor, SeenFont, SeenImage, SeenLogo } from '#lib/intake.ts';
 import { brandName, logoLabel, looksLikeTagline, taglineOf } from './name.ts';
 import { readSiteFacts } from './site.ts';
+import { checkedSvg } from '../../logo.ts';
+import { sniff } from '../pixels/decode.ts';
+import { cleanSvg } from '../pixels/svg.ts';
 
 /**
  * Turns a finished capture (its `brand.json`, and `site.json` where the capture wrote one) into the
@@ -83,26 +86,75 @@ export function svgSize(svg: string): { width: number; height: number } | undefi
 const standalone = (svg: string) =>
 	/<svg\b[^>]*\sxmlns\s*=/i.test(svg) ? svg : svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
 
+/** What a copied file must be. */
+type Expected = 'picture' | 'font';
+
+/** An SVG that passes the rules every logo here keeps to, cleaned; `undefined` if it cannot. */
+function cleanedSvg(svg: string): string | undefined {
+	try {
+		const { svg: clean } = cleanSvg(svg);
+		checkedSvg(clean, 'logo');
+		return clean;
+	} catch {
+		return undefined;
+	}
+}
+
+const FONT_MAGIC = ['wOFF', 'wOF2', 'OTTO', 'true', 'ttcf'];
+
+/**
+ * The bytes to store for a file of the capture, if they are what `what` says and agree with the
+ * name's extension about being an SVG; `undefined` if not.
+ */
+export function checkedFile(bytes: Buffer, what: Expected, name: string): Buffer | undefined {
+	const svgName = /\.svg$/i.test(name);
+	if (what === 'font') {
+		const head = bytes.toString('latin1', 0, 4);
+		return FONT_MAGIC.includes(head) || (bytes.length > 4 && bytes.readUInt32BE(0) === 0x00010000) ? bytes : undefined;
+	}
+	if (bytes.length > 6 && bytes.readUInt32BE(0) === 0x00000100) return svgName ? undefined : bytes;
+	const kind = sniff(bytes);
+	if ('problem' in kind) return undefined;
+	if (kind.format === 'svg') {
+		if (!svgName) return undefined;
+		const clean = cleanedSvg(bytes.toString('utf8'));
+		return clean ? Buffer.from(clean) : undefined;
+	}
+	return svgName ? undefined : bytes;
+}
+
 export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	const site = readSiteFacts(files.captureDir);
 	for (const folder of OWN_FOLDERS) fs.rmSync(path.join(files.sourceDir, folder), { recursive: true, force: true });
 	const notes: string[] = [];
 	const missing: string[] = [];
 
-	/** Copies a file of the capture into the source's folder, under the same relative path. */
-	const copy = (relative: string | null | undefined, to = relative): string | undefined => {
+	const refused: string[] = [];
+
+	/**
+	 * Copies a file of the capture into the source's folder, under the same relative path, if its
+	 * bytes are what it is said to be: a picture (PNG, JPEG, WebP, GIF, AVIF, ICO, or an SVG that
+	 * passes the logo check, stored cleaned) or a font file. A capture can be led to save anything
+	 * under such a name, and logos and pictures are public on a signed-off brand.
+	 */
+	const copy = (relative: string | null | undefined, to = relative, what: Expected = 'picture'): string | undefined => {
 		if (!relative || !to) return undefined;
 		const from = relative.split('/');
 		const into = to.split('/');
 		if (![...from, ...into].every((segment) => SAFE.test(segment) && !segment.includes('..'))) return undefined;
 		const source = path.join(files.captureDir, ...from);
-		if (!fs.existsSync(source)) {
+		if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
 			missing.push(relative);
+			return undefined;
+		}
+		const checked = checkedFile(fs.readFileSync(source), what, into[into.length - 1]);
+		if (!checked) {
+			refused.push(relative);
 			return undefined;
 		}
 		const target = path.join(files.sourceDir, ...into);
 		fs.mkdirSync(path.dirname(target), { recursive: true });
-		fs.copyFileSync(source, target);
+		fs.writeFileSync(target, checked);
 		return into.join('/');
 	};
 
@@ -144,7 +196,7 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	// ---- typefaces, with their files
 	const fonts: SeenFont[] = brand.typography.families.map((entry) => {
 		const value = entry.value;
-		const copied = dedupe(value.files.map((face) => face.file)).map((file) => ({ file, copy: copy(file) }));
+		const copied = dedupe(value.files.map((face) => face.file)).map((file) => ({ file, copy: copy(file, file, 'font') }));
 		const regular = value.files.find((face) => face.weight === '400' && face.style === 'normal') ?? value.files[0];
 		const file = copied.find((item) => item.file === regular?.file)?.copy ?? copied.find((item) => item.copy)?.copy;
 		const mono = /mono|code|courier/i.test(value.family) || /code|mono/i.test(value.usage);
@@ -162,7 +214,11 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 		const value = entry.value;
 		const kind: SeenLogo['kind'] = value.kind ?? 'unknown';
 		if (value.svg) {
-			const svg = standalone(value.svg);
+			const svg = cleanedSvg(standalone(value.svg));
+			if (!svg) {
+				refused.push(`logo ${i + 1}`);
+				return;
+			}
 			const file = `logos/logo-${i + 1}.svg`;
 			fs.mkdirSync(path.join(files.sourceDir, 'logos'), { recursive: true });
 			fs.writeFileSync(path.join(files.sourceDir, file), svg);
@@ -241,6 +297,8 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	if (brand.conflicts.length)
 		notes.push(`${plural(brand.conflicts.length, 'question')} where the site disagrees with itself or with its guidelines, listed on the capture board: ${brand.conflicts.map((conflict) => conflict.question).slice(0, 3).join(' ')}`);
 	for (const line of site?.skipped ?? []) notes.push(`Not read: ${line}.`);
+	if (refused.length)
+		notes.push(`${plural(refused.length, 'file')} of the capture left out, because ${refused.length === 1 ? 'it is' : 'they are'} not the picture or font file ${refused.length === 1 ? 'it claims' : 'they claim'} to be: ${refused.slice(0, 4).join(', ')}.`);
 	if (missing.length) notes.push(`${plural(missing.length, 'file')} of the capture could not be found any more: ${missing.slice(0, 4).join(', ')}.`);
 
 	const families = fonts.map((font) => font.family);

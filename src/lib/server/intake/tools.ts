@@ -1,11 +1,10 @@
-import { rm } from 'node:fs/promises';
 import { AREAS, type DecisionArea, type Draft } from '#lib/brand.ts';
 import { SOURCE_KINDS, SOURCE_NAMES, sourceFileUrl, type Extract, type Source, type SourceKind } from '#lib/intake.ts';
 import { loadDraft } from '../draft.ts';
 import { brandUrl } from '../links.ts';
 import { object, type Tool } from '../tool.ts';
 import { isReading, readSource, waitForRead } from './extract.ts';
-import { addSource, listSources, removeSource, requireSource, sourceBytes, sourcePath, type NewSource } from './sources.ts';
+import { addSource, listSources, removeSource, requireSource, sourceBytes, type NewSource } from './sources.ts';
 import { FILE_KINDS, fileSource, isFileKind, newUploadLink, typeOfName } from './upload-links.ts';
 
 /**
@@ -47,7 +46,7 @@ const usedIn = (draft: Draft | undefined, id: string): DecisionArea[] =>
 
 /** A source in a few lines: what it is, how far reading is, what came of it. */
 function describeSource(source: Source, origin: string, draft: Draft | undefined): string {
-	const head = `- ${source.id} (${SOURCE_NAMES[source.kind]}, "${source.name}"): ${isReading(source.id) ? 'reading' : source.status}`;
+	const head = `- ${source.id} (${SOURCE_NAMES[source.kind]}, "${source.name}"): ${isReading(source.id) && source.status !== 'queued' ? 'reading' : source.status === 'queued' ? 'queued (waiting for other readings to finish)' : source.status}`;
 	const lines = [head];
 	if (source.status === 'read' && source.extract) lines.push(`  ${source.extract.summary}`);
 	if (source.status === 'failed') lines.push(`  Failed: ${source.error ?? 'no reason was given.'}`);
@@ -279,10 +278,8 @@ export const intakeTools: Tool[] = [
 		standalone: true,
 		async run({ id }) {
 			const wanted = String(id ?? '').trim();
-			const reading = isReading(wanted);
+			// A reading still going on clears what it writes after this itself (`readSource`).
 			const source = await removeSource(wanted);
-			// A reading still going on may write into the folder after it is gone; clear it again when it ends.
-			if (reading) void readSource(wanted).then(() => rm(sourcePath(wanted), { recursive: true, force: true }));
 			const [sources, draft] = await Promise.all([listSources(), loadDraft()]);
 			const used = usedIn(draft, source.id);
 			return {

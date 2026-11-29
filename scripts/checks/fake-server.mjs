@@ -112,8 +112,11 @@ export async function fakeServer(mode) {
 			if (bad) await writeFile(path.join(dataDir, 'brands', slug === 'demo' ? 'other' : 'demo', 'seen.json'), JSON.stringify({ name: SITE_NAME }));
 			const run = { brand: slug, done: false, waiting: [] };
 			captures.set(id, run);
-			// The run asks the website for its home page, and ends when it answers.
-			fetch(url)
+			// The run asks the website for its home page, and ends when it answers. Only the local
+			// fixture site is ever asked: this stand-in must not fetch an address a caller chose.
+			const target = new URL(String(url));
+			const local = target.protocol === 'http:' && (target.hostname === '127.0.0.1' || target.hostname === 'localhost');
+			(local ? fetch(`http://127.0.0.1:${target.port}${target.pathname}${target.search}`) : Promise.reject(new Error('not local')))
 				.then((r) => r.text())
 				.catch(() => {})
 				.then(() => {

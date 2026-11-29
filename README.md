@@ -105,7 +105,7 @@ ORIGIN=http://localhost:3000 BODY_SIZE_LIMIT=200M node --env-file=.env build
 The `Dockerfile` builds the whole app into one container in two stages, on Playwright's image so the browser matches `playwright@1.65.1`, with ffmpeg added (Playwright's Chromium cannot decode H.264, so without it most MP4 uploads get no poster frame). `railway.json` uses it, checks `/health` and runs one instance.
 
 1. **New Project, Deploy from GitHub repo**, with this repository.
-2. **Add a volume** mounted at `/data`. Accounts, brands, sources and captures all live there; without it they are gone after every deployment. The image sets `DATA_DIR=/data` and runs as root, because Railway's volumes are owned by root.
+2. **Add a volume** mounted at `/data`. Accounts, brands, sources and captures all live there; without it they are gone after every deployment. The image sets `DATA_DIR=/data` and runs as the ordinary user `pwuser`. Railway's volumes are owned by root, so on Railway also set the variable `RAILWAY_RUN_UID=0`, or nothing can be saved.
 3. **Variables:** `ORIGIN=https://<your domain>`, `ADMIN_EMAILS`, `VONAGE_API_KEY`, `VONAGE_API_SECRET`, `MCP_KEY` (a long random secret, for example from `openssl rand -hex 24`), `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`), and `ESPRESSO_API_KEY` and `GRADIUM_API_KEY` if logos and speech are used. Railway sets `PORT`.
 4. **Settings, Networking, Generate Domain** (or your own domain), and put that address in `ORIGIN`.
 5. Give the service at least 1 GB of memory: reading a website or rendering a PDF runs a full Chromium (in a trial the image peaked at about 360 MB while reading a website, a 40-page PDF and a film; the build itself needs about 1.1 GB, which Railway's builders have).

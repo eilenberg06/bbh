@@ -58,9 +58,13 @@ ENV NODE_ENV=production \
 	# Uploads: one request carries every file the person dropped (40 MB each at most).
 	BODY_SIZE_LIMIT=200M
 # Never set here: TEST_SESSION, ALLOW_TEST_SESSION, CAPTURE_ALLOW_LOCAL (tests only).
-RUN mkdir -p /data
+# The data folder belongs to the image's ordinary user (pwuser, which Playwright's image brings).
+RUN mkdir -p /data && chown -R pwuser:pwuser /data
 
 EXPOSE 3000
-# Runs as root: Railway mounts volumes owned by root, and a non-root user could not write /data.
-# Playwright starts Chromium without its sandbox, which needs no extra rights.
+# Not root. Railway mounts volumes owned by root, which this user could not write: on Railway set
+# the service variable RAILWAY_RUN_UID=0 (Railway's own advice for images with a non-root user),
+# or the server cannot save anything. Playwright starts Chromium without its sandbox, which
+# needs no extra rights.
+USER pwuser
 CMD ["node", "build"]

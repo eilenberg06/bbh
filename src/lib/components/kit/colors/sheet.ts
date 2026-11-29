@@ -322,18 +322,20 @@ export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet |
 	// The swatch carries its own name and value: in its ink where that reads, else in black or white.
 	const ink = (mode: Mode, token: Token, role: Token | 'white') => legibleOn(palette[mode][token], at(mode, role));
 
+	const own: Mode = palette.ownMode ?? 'light';
 	const seen = new Set<string>();
 	const brand: BrandColour[] = [];
 	for (const entry of BRAND) {
-		const key = hex(palette.light[entry.token]);
+		// Named and grouped in the brand's own mode: a dark-first brand's background is black, not white.
+		const key = hex(palette[own][entry.token]);
 		if (seen.has(key)) continue;
 		seen.add(key);
 		brand.push({
 			token: entry.token,
 			name: entry.name,
-			family: familyOf(palette.light[entry.token]),
+			family: familyOf(palette[own][entry.token]),
 			role: entry.role,
-			alsoAs: TOKENS.filter((token) => token !== entry.token && hex(palette.light[token]) === key),
+			alsoAs: TOKENS.filter((token) => token !== entry.token && hex(palette[own][token]) === key),
 			light: formatsOf(palette.light[entry.token]),
 			dark: formatsOf(palette.dark[entry.token]),
 			ink: { light: ink('light', entry.token, entry.ink), dark: ink('dark', entry.token, entry.ink) }

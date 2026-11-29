@@ -9,6 +9,7 @@
 	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import Values from '#lib/components/kit/words/Values.svelte';
 	import { STRATEGY_NAMES, answered, fileSlug, storyText, valuesText, whereFrom } from '#lib/components/kit/words/words.ts';
+	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -17,14 +18,18 @@
 	 * the brand's own faces. What is not written yet says so, and where to write it.
 	 */
 	let { data }: PageProps = $props();
+	// The comparison with competitors and how sure a reading was are the team's working material,
+	// not something a brand publishes about itself.
+	const team = useTeam();
 
 	const draft = $derived(data.draft);
 	const s = $derived(draft?.strategy ?? {});
 	const open = $derived(STRATEGY_FIELDS.filter((field) => !answered(s).includes(field)));
-	const strategyFrom = $derived(whereFrom(draft?.origins?.strategy, data.sources));
-	const valuesFrom = $derived(whereFrom(draft?.origins?.values, data.sources));
+	const strategyFrom = $derived(whereFrom(draft?.origins?.strategy, data.sources, team()));
+	const valuesFrom = $derived(whereFrom(draft?.origins?.values, data.sources, team()));
 	const values = $derived(draft?.chosen.values ?? []);
 	const slug = $derived(fileSlug(draft?.name ?? ''));
+	const story = $derived(draft ? storyText(draft, !team()) : '');
 	const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 </script>
 
@@ -46,8 +51,8 @@
 		<PageHeader eyebrow="Story" title="Why {draft.name} exists" lead="The thinking behind {draft.name}: what it is for, whom it serves, who stands next to it, and the values everything else follows from.">
 			{#snippet actions()}
 				{#if answered(s).length || values.length}
-					<CopyButton text={storyText(draft)} label="Copy the story" />
-					<Download text={storyText(draft)} name="{slug}-story.md" label="Download as Markdown" />
+					<CopyButton text={story} label="Copy the story" />
+					<Download text={story} name="{slug}-story.md" label="Download as Markdown" />
 				{/if}
 			{/snippet}
 		</PageHeader>
@@ -98,17 +103,19 @@
 				</div>
 			</Section>
 
-			<Section id="positioning" title="Positioning" note="Where {draft.name} stands, and next to whom.">
+			<Section id="positioning" title="Positioning" note={team() ? `Where ${draft.name} stands, and next to whom.` : `Where ${draft.name} stands.`}>
 				{#if s.positioning}
 					<p class="max-w-[60ch] text-xl/8 text-pretty">{s.positioning}</p>
 				{:else}
 					{@render notYet('positioning')}
 				{/if}
-				<h3 class="eyebrow mt-10 mb-3 text-muted-foreground">Next to whom</h3>
-				{#if s.competitors?.length}
-					<Competitors name={draft.name} competitors={s.competitors} anchor={draft.chosen.colors?.recipe.anchor} />
-				{:else}
-					{@render notYet('competitors')}
+				{#if team()}
+					<h3 class="eyebrow mt-10 mb-3 text-muted-foreground">Next to whom</h3>
+					{#if s.competitors?.length}
+						<Competitors name={draft.name} competitors={s.competitors} anchor={draft.chosen.colors?.recipe.anchor} />
+					{:else}
+						{@render notYet('competitors')}
+					{/if}
 				{/if}
 			</Section>
 

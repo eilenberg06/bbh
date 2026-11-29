@@ -52,7 +52,7 @@
 			{#if smallest.kind === 'compact'}
 				A compact mark holds up small. Below this, use the favicon, which is made for tiny sizes.
 			{:else}
-				A wide logo needs room for its detail. Where there is less, use the mark on its own or the app icon.
+				A {smallest.side === 'height' ? 'tall' : 'wide'} logo needs room for its detail. Where there is less, use the mark on its own or the app icon.
 			{/if}
 		</p>
 	</div>

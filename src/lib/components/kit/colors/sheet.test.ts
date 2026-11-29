@@ -176,3 +176,12 @@ describe('cssOf with a hostile name', () => {
 		expect(css.match(/\*\//g)).toHaveLength(1);
 	});
 });
+
+describe('a dark-first brand', () => {
+	it('names its colours as they are in dark', () => {
+		const palette = { ...fresh.chosen.colors!, ownMode: 'dark' as const };
+		const sheet = colourSheet({ ...fresh, chosen: { ...fresh.chosen, colors: palette } })!;
+		expect(sheet.brand.find((colour) => colour.token === 'background')!.family).toBe('black');
+		expect(colourSheet(fresh)!.brand.find((colour) => colour.token === 'background')!.family).not.toBe('black');
+	});
+});

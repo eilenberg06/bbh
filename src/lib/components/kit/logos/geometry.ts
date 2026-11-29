@@ -18,14 +18,14 @@ export type Measure = {
 	height: number;
 	/** The part of the canvas that is drawn on, so empty margins in the file do not count. */
 	box: Box;
-	/** For each ground: the share (0 to 1) of the drawing's outline that stands out against it. */
+	/** For each ground: the share (0 to 1) of the drawing's outline that stands out against it (3 to 1). */
 	reads: Record<Ground, number>;
+	/** The same at 4.5 to 1: the outline reads as comfortably as text does. */
+	strong?: Record<Ground, number>;
 };
 
-/** Below this share of visible outline, the page says parts of the logo get lost on a ground. */
+/** Below this share of its outline standing out at 3 to 1, a logo does not read on a ground. */
 export const READS_WELL = 0.85;
-/** Below this, most of it does. */
-export const MOSTLY_LOST = 0.6;
 
 const percent = (value: number) => `${Math.round(value * 10000) / 100}%`;
 

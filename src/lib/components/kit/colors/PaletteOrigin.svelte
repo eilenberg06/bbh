@@ -1,13 +1,14 @@
 <script lang="ts">
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import type { ColourSheet } from './sheet.ts';
+	import { kitReason } from '#lib/components/kit/words/words.ts';
 
 	/**
 	 * Where the palette came from: read from the brand's own material (with the colours each
 	 * source showed), set by the person, or computed from a short recipe around the brand colour.
 	 * Then what the server changed to keep text readable.
 	 */
-	let { sheet }: { sheet: ColourSheet } = $props();
+	let { sheet, showReason = true }: { sheet: ColourSheet; /** The reason it was picked; for the team only, as it often compares with competitors. */ showReason?: boolean } = $props();
 
 	const HOW = {
 		close: 'close to what is usual in the category',
@@ -20,6 +21,8 @@
 		generated: 'Worked out from a recipe'
 	};
 	const recipe = $derived(sheet.recipe);
+	// Written beside two other options that are gone: what compares with them is dropped.
+	const reasonShown = $derived(kitReason(sheet.reason, { strategy: {} }, true));
 	const article = $derived(/^[aeiou]/.test(recipe.harmony) ? 'an' : 'a');
 	const percent = (n: number) => `${Math.round(n * 100)}%`;
 </script>
@@ -36,10 +39,10 @@
 			the brand colour <span class="inline-flex items-baseline gap-1 font-mono text-sm text-foreground"><span class="inline-block size-3 self-center rounded-full border border-border" style:background-color={sheet.anchor?.given ?? sheet.brand[0]?.light.hex}></span>{(sheet.anchor?.given ?? recipe.anchor).toUpperCase()}</span>,
 			{article} {recipe.harmony} harmony, {recipe.neutral} greys, {HOW[recipe.distance]}.
 		</p>
-		{#if sheet.reason}
+		{#if sheet.reason && showReason}
 			<blockquote class="border-s-2 border-primary ps-3">
 				{#if sheet.title}<p class="font-medium">{sheet.title}</p>{/if}
-				<p class="text-muted-foreground">{sheet.reason}</p>
+				<p class="text-muted-foreground">{reasonShown}</p>
 			</blockquote>
 		{/if}
 		{#if sheet.anchor}

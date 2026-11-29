@@ -88,9 +88,61 @@ export function headTags(exports: ExportEntry[], absolute: (href: string) => str
 }
 
 /**
- * Which version to put on each ground: the one made for it if the pack has it, else the logo
- * itself. A logo that gets lost on the light ground (a pale or nearly white one) is shown there in
- * black, as a designer would set it, rather than as an empty tile.
+ * The versions that may go on a ground, in the order a designer would try them: the logo itself
+ * first where it is made for that ground, then the version made for it, then one colour. On the
+ * brand colour the one-colour version that matches the text there comes first.
+ */
+export function candidatesFor(ground: Ground, brandTextIsLight: boolean): string[] {
+	if (ground === 'light') return ['logo.svg', 'logo-mono-black.svg'];
+	if (ground === 'dark') return ['logo-on-dark.svg', 'logo.svg', 'logo-mono-white.svg'];
+	return brandTextIsLight ? ['logo.svg', 'logo-mono-white.svg', 'logo-mono-black.svg'] : ['logo.svg', 'logo-mono-black.svg', 'logo-mono-white.svg'];
+}
+
+/** Where a logo is placed on one ground of the Logos page: which file, and the ground it is shown on. */
+export type Placement = {
+	/** The ground the page is about. */
+	ground: Ground;
+	/** The file shown: `logo.svg` (the logo itself) or a version of the pack. */
+	file: string;
+	/** The share of the shown file's outline that reads on the ground it is shown on. */
+	reads: number;
+	/** The ground it is shown on: the same, unless nothing reads there. */
+	on: Ground;
+	/** True when no version reads on `ground`. */
+	lost: boolean;
+};
+
+/**
+ * The version to show on a ground: the first candidate that reads there comfortably (`enough` of
+ * its outline at 4.5 to 1, in `strong`), else the first that reads at all (3 to 1, in `reads`): a
+ * lifted dark version that only just passes gives way to the white one (Klarna's violet-grey). When
+ * none reads, the logo itself, moved to the ground where it reads best, so the page never shows a
+ * tile with nothing to see. A file without a measurement is not available.
+ */
+export function place(
+	ground: Ground,
+	candidates: string[],
+	reads: Record<string, Record<Ground, number> | undefined>,
+	enough: number,
+	strong: Record<string, Record<Ground, number> | undefined> = {}
+): Placement {
+	for (const file of candidates) {
+		const share = strong[file]?.[ground];
+		if (share !== undefined && share >= enough) return { ground, file, reads: reads[file]?.[ground] ?? share, on: ground, lost: false };
+	}
+	for (const file of candidates) {
+		const share = reads[file]?.[ground];
+		if (share !== undefined && share >= enough) return { ground, file, reads: share, on: ground, lost: false };
+	}
+	const own = reads['logo.svg'];
+	const best = own ? (Object.entries(own) as [Ground, number][]).sort((a, b) => b[1] - a[1])[0] : undefined;
+	return { ground, file: 'logo.svg', reads: best?.[1] ?? 1, on: best?.[0] ?? ground, lost: true };
+}
+
+/**
+ * The choice without measuring the pack's versions, kept for the printed kit (`/kit/print`), which
+ * has only the logo's own measurement: the version made for a ground if the pack has it, else the
+ * logo. A logo that gets lost on light is set in black there.
  */
 export function forGround(exports: ExportEntry[], ground: Ground, brandTextIsLight: boolean, logoReads: boolean): ExportEntry | undefined {
 	if (ground === 'dark') return availableFile(exports, 'logo-on-dark.svg') ?? (logoReads ? undefined : availableFile(exports, 'logo-mono-white.svg'));

@@ -24,7 +24,18 @@
 	 * words, the alphabet, numerals and signs, where it loads from with what to copy to load it,
 	 * and whether it actually loaded here (otherwise the reader is looking at the fallback).
 	 */
-	let { entry, sample, origin }: { entry: Face; sample: string; origin: string } = $props();
+	let {
+		entry,
+		sample,
+		origin,
+		warnings = []
+	}: {
+		entry: Face;
+		sample: string;
+		origin: string;
+		/** What is wrong with the face's files (a bold cut registered as regular), from the server. */
+		warnings?: string[];
+	} = $props();
 
 	const face = $derived(entry.face);
 	const source = $derived(sourceOf(face));
@@ -78,12 +89,23 @@
 		<div class="min-w-0">
 			<div class="flex flex-wrap items-center gap-1.5">
 				{#each entry.roles as role (role)}<Badge variant="secondary">{ROLE_NAMES[role]}</Badge>{/each}
-				<Badge variant={status === 'fallback' ? 'destructive' : 'outline'}>{STATUS[status]}</Badge>
+				<Badge variant={status === 'fallback' || (warnings.length && status === 'loaded') ? 'destructive' : 'outline'}
+					>{warnings.length && status === 'loaded' ? 'Loaded, but not the cut it claims' : STATUS[status]}</Badge
+				>
 			</div>
 			<h3 class="mt-2 text-3xl/tight break-words" style={family}>{face.family}</h3>
 			<p class="mt-1 text-sm text-muted-foreground">{loadsFrom(face)}</p>
 		</div>
 	</header>
+	{#if warnings.length}
+		<!-- The specimen below shows what readers get, which is not the face as meant: say why first. -->
+		<div class="border-b border-border bg-destructive/10 px-5 py-4 text-sm sm:px-6" role="note">
+			<p class="font-medium">The specimen below is not how {face.family} should look.</p>
+			<ul class="mt-1 grid gap-1 text-muted-foreground">
+				{#each warnings as warning, i (i)}<li>{warning}</li>{/each}
+			</ul>
+		</div>
+	{/if}
 
 	<div class="grid grid-cols-1 gap-6 p-5 sm:p-6">
 		<div>

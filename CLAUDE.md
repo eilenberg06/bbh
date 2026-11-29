@@ -268,7 +268,7 @@ The product was built by about sixty agents in one cloud session, then hardened 
 | Studio | Dev, browser at 1280, 1512 and 390 px, light and dark: the bakery with Gemini, Halde, an empty brand by clicking alone, copies of real brands; about 25 assistant turns with Gemini (the planted instruction changed nothing); three founders from an idea to sign-off with Gemini before the fixes (15 to 20 turns each, 9 pictures). The last round of chat and state changes by unit tests only |
 | Kit | Dev, browser: both fixtures, an empty brand, hostile names and texts, real and founders' brands, member and anonymous, about 230 copy buttons, every link and image fetched. The accessibility round by unit tests only |
 | Exports | Dev: five brands with odd names, logos and fonts, every listed export (86 to 88) as member and anonymous, 20 renders at once, the React registry installed with the shadcn CLI (again on the final logo components: built, and seen in a browser with the network blocked) and built with the server blocked, the logo pack for seven real brands. **Svelte and Vue not installed again; not compiled: Swift, Kotlin, SCSS; Tailwind 3 only through Tailwind 4's compatibility mode; Tokens Studio not loaded in Figma; Cursor rules and the skill zip not loaded in their tools** |
-| The round after the fixes | Build: the first security review's findings attacked again by a second tester with three kinds of customer (file read, private network over IPv4, the upload page, cross-site requests, former slugs, the test session and the dev bypass: closed; it found a script path through the logo check, font decompression bombs, a tall-logo render and quota races, which were then fixed and are covered by unit tests only). Dev with Gemini: six real brands captured or re-adopted (telli, Linear, Duolingo fresh; Klarna, Prufrock, Ritter Sport from saved captures), telli into its kit as a draft. Build with Gemini: one brand from an idea to sign-off and through its kit. The brands proof on dev after the closing fixes: all 689 rows pass (door, crawl of 161 pages, click-through, texts, two brands at once, the access table). **Not tried after the closing fixes: the attacks, a German brand from an idea, five of the six real brands to sign-off** |
+| The rounds after the fixes | Build: the first security review's findings attacked again by a second tester (closed), and that tester's four new findings attacked again by a third after they were fixed: the script path through the logo check by four ways in and in Chromium, font bombs at upload and capture, tall logos, the quotas by parallel requests, a marker hunt over 106 public answers, cache headers, the confirmation cards, the change stream after removal, a prompt injection in the studio with Gemini: all closed; it found the kit's Typography page unpacking fonts without a limit, since bounded and unit-tested, **not attacked again**. Dev with Gemini: six real brands captured or re-adopted; five of them (Klarna, Linear, Duolingo, Prufrock, Ritter Sport) taken to sign-off and their kits opened signed out at 1280 px. Build with Gemini: an English and a German brand from an idea to sign-off and through their kits. The React registry installed with the CLI and built on the final logo components. The brands proof: all 689 rows on dev and on the build. **Not tried: the MCP gates after the sign-off moved to the studio (unit tests only), the fixes made after the last real-brand walk (logo versions, a dark-first brand's own colours) on a server** |
 | Pictures | The real image model: 9 for the founders' brands, 3 in the studio on Halde |
 | Claude Design export | Signed links and files against a server. **A real publish to Claude Design was not possible** |
 | Method and skills | The MCP harness above. **No model has followed the skills in a real host**; the studio's agent follows them with Gemini |
@@ -278,6 +278,7 @@ The product was built by about sixty agents in one cloud session, then hardened 
 Checked against the code at the time of writing.
 
 Access and accounts:
+- Font files a brand's faces use are public once the brand is signed off, with CORS (`/brand/export/fonts/`, and inside the zips): for a captured brand these are its licensed faces (Klarna Title, Proxima Nova, FuturaRS20, Duolingo Sans). Only some get a licence remark in the review. Whether files of unknown licence may be public is for the product owner.
 - Over MCP, taking a sign-off back, accepting a finding and removing a source still rest on `confirmed: true`, which the client itself passes: a host model that follows an instruction planted in material can do those three (each can be undone or is small). The sign-off and discarding a brand cannot be done over MCP at all.
 - The Origin check looks at the `bbh_session` cookie only, so a change sent with the test cookie passes without an Origin (test runs only).
 - Install commands (`npx shadcn add <url>`) work only for a signed-off brand, because a CLI sends no cookie. This is decided, not open: a draft's files are downloaded and installed from disk (the Downloads page says so) or read through `get_component` on the build MCP. A key in the address would end up in shell histories and lockfiles; if it is wanted later, the shape is an install-only key sent as a header.
@@ -285,6 +286,7 @@ Access and accounts:
 - The shadows in `src/app.css` (the product's own chrome) are black in dark mode.
 
 Collecting and capture:
+- A font the capture's reader could not read is still kept as a file and can become a face at adoption.
 - Through an upstream proxy (`HTTPS_PROXY`) the guard proxy sends the host's name, so the upstream resolves it again: pinning to the checked address holds only on direct connections.
 - spiegel.de answered 403 on a second visit; role guesses from guideline prose are rough without a model.
 - A website source removed while its capture runs: the capture cannot be stopped and runs to its end; its result is dropped (by code, not seen live).
@@ -293,6 +295,8 @@ Collecting and capture:
 - Shift-JIS and other East Asian legacy encodings come out garbled.
 
 Adopting and review:
+- The audit's check of a font's cut goes by file name and skips italics, while the kit's Typography page reads the file's own weight: a wrong cut is shown to the team on the page but is no finding before sign-off.
+- "Links in the brand colour" has advice only; "competitors without colours" is raised although the person wrote "unknown"; `captured-unsure:strategy` is not cleared when the person fills the sections.
 - With `node build` reached directly over plain HTTP/1.1 a browser gives the site six connections in all, and every open studio or start page holds one for its change stream: a tester with six pages open saw "Adopt the brand" wait for over six minutes without the request ever reaching the server. The pages let go of their stream while hidden, a call with no answer in six minutes tells the person to close other tabs or reload, and each adopter gives up after five minutes. HTTP/2 in front (Railway's proxy, any TLS proxy) lifts the limit.
 - Light mode of a dark-first brand keeps a neon primary on a light page.
 - A family a stylesheet wrote in lower case is shown in title case, not in the casing of the font file's name table.
@@ -305,6 +309,10 @@ Adopting and review:
 - Live text in a logo renders in a stand-in face in the PNG exports.
 
 Studio and kit:
+- For a brand that is not English: the kitchen sink's sample copy is English beside the brand's own button text, and `kit/blocks/EmptyState.svelte` lower-cases the brand's words into an English sentence ("Once you termin klarmachen, …"); the Finish summary shows a preset's English title (`chosen.<step>.title`) instead of the decision's own (`reasons.<step>.title`); logo idea subjects are English (the drawing service needs English) and show on the public Logos page; quotation marks are English ones; the "Ask the agent for three" request is an English sentence under "You".
+- A brand's name is turned into ASCII three ways: the slug writes umlauts out (`speichengruen`), the MCP server name drops the accent (`speichengrun`: `kit/build/connect.ts`, `studio/shell/frame.ts`), the kitchen sink's example addresses drop the letter (`speichengrn`).
+- The studio's "On dark" logo tile shows the logo as it is, where the kit and the pack use the version made for dark (`studio/state.ts` computes only `onPrimary`).
+- At 1280 px the conversation drawer covers the panel, so working by chat and panel takes many clicks to open and close it.
 - A generated picture that comes out as a collage despite the prompt is not detected, and the applications would use it as a hero picture.
 - `logoHref()` in `export.ts` is called by nothing; the kit, the studio state and the front door each build the same address themselves.
 - The board records a running job's `step`, but the Logo panel and the chat do not show it; "reviewing drawing 2" needs a progress callback in `drawReviewed`.
@@ -318,7 +326,7 @@ Voice page and logo pipeline:
 - Whether the animator should run at low effort (2.7 times faster, plainer, one sample) is for the product owner.
 
 Deployment and history:
-- Not walked again after the closing fixes: the security re-test (the fixes rest on the owners' unit tests), a German brand from an idea, and five of the six real brands to sign-off and into their kits.
+- Seen on signed-off real brands and left as they are: Klarna's buttons are pink where klarna.com's are black; Duolingo's logo on its green is black (the text colour on that green is dark) and its display face Feather was not adopted; Ritter Sport's tagline is the site's page title; Linear's pictures are background glows; a re-adoption adds the same logo to the board again.
 - F13 answered `502 generation_failed` for most of the day of the hardening, with short spells of answering.
 - Renders on a host fetch built assets from `http://127.0.0.1:$PORT`, tried behind a local proxy and in the image, not on Railway.
 - In dev, the first load of a page can answer 504 "Outdated Optimize Dep"; a final walk-through should use the production build.

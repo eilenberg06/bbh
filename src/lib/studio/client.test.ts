@@ -5,7 +5,7 @@ import type { StudioState } from '../studio.ts';
 
 vi.mock('$app/state', () => ({ page: { url: new URL('http://brand.test/b/lumen/studio') } }));
 
-const { Studio, batches, firstSentence } = await import('./client.svelte.ts');
+const { Studio, batches, firstSentence, NO_ANSWER, NO_ANSWER_MS } = await import('./client.svelte.ts');
 
 const state = (n: number) => ({ draft: null, n }) as unknown as StudioState;
 
@@ -95,5 +95,113 @@ describe('what the person reads of a reply', () => {
 	it('is its first sentence, never a raw error body', () => {
 		expect(firstSentence('Colours come after fonts. Next: propose_fonts with three systems.')).toBe('Colours come after fonts.');
 		expect(firstSentence('{"status":413,"message":"Payload Too Large"}')).toBe('Something went wrong on the server. Try again.');
+	});
+});
+
+describe('the change stream and many tabs', () => {
+	/** A page whose visibility the test sets, and a fake EventSource that counts what is open. */
+	function fakePage() {
+		const listeners: (() => void)[] = [];
+		const page = {
+			visibilityState: 'visible' as 'visible' | 'hidden',
+			addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+			removeEventListener: (_: string, listener: () => void) => listeners.splice(listeners.indexOf(listener), 1),
+			show(state: 'visible' | 'hidden') {
+				page.visibilityState = state;
+				for (const listener of [...listeners]) listener();
+			}
+		};
+		const sources: { url: string; closed: boolean }[] = [];
+		class FakeEventSource {
+			entry = { url: '', closed: false };
+			constructor(url: string) {
+				this.entry.url = url;
+				sources.push(this.entry);
+			}
+			addEventListener() {}
+			close() {
+				this.entry.closed = true;
+			}
+		}
+		vi.stubGlobal('document', page);
+		vi.stubGlobal('EventSource', FakeEventSource);
+		const open = () => sources.filter((source) => !source.closed).length;
+		return { page, sources, open };
+	}
+
+	it('closes the stream while the page is hidden, and reopens it and refreshes once when it shows', async () => {
+		const { page, sources, open } = fakePage();
+		const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(state(1))));
+		vi.stubGlobal('fetch', fetch);
+		const studio = new Studio(state(0));
+		const stop = studio.listen();
+		expect(open()).toBe(1);
+		expect(sources[0].url).toBe('/b/lumen/studio/api/events');
+
+		page.show('hidden');
+		expect(open()).toBe(0);
+		expect(fetch).not.toHaveBeenCalled();
+
+		page.show('visible');
+		page.show('visible');
+		expect(open()).toBe(1);
+		await tick();
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(fetch.mock.calls[0][0]).toBe('/b/lumen/studio/api/state');
+
+		stop();
+		expect(open()).toBe(0);
+		page.show('visible');
+		expect(open()).toBe(0);
+	});
+
+	it('does not open a stream for a page that starts in the background', () => {
+		const { page, open } = fakePage();
+		page.visibilityState = 'hidden';
+		new Studio(state(0)).listen();
+		expect(open()).toBe(0);
+		page.show('visible');
+		expect(open()).toBe(1);
+	});
+});
+
+describe('a call that gets no answer', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('is given up on after the limit, with a sentence that says what to do', async () => {
+		vi.useFakeTimers();
+		let aborted = false;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				(_: string, init?: RequestInit) =>
+					new Promise<Response>((_resolve, reject) => {
+						init?.signal?.addEventListener('abort', () => {
+							aborted = true;
+							reject(new DOMException('aborted', 'AbortError'));
+						});
+					})
+			)
+		);
+		const studio = new Studio(state(0));
+		const call = studio.act('adopt_brand');
+		await vi.advanceTimersByTimeAsync(NO_ANSWER_MS - 1000);
+		expect(studio.isBusy('adopt_brand')).toBe(true);
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(await call).toBeUndefined();
+		expect(aborted).toBe(true);
+		expect(studio.isBusy()).toBe(false);
+		expect(studio.error).toBe(NO_ANSWER);
+	});
+
+	it('gives up on a chat reply that never starts, the same way', async () => {
+		vi.useFakeTimers();
+		vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+		const studio = new Studio(state(0));
+		const sent = studio.send('Take it all in.');
+		await vi.advanceTimersByTimeAsync(NO_ANSWER_MS + 1000);
+		await sent;
+		expect(studio.isBusy('chat')).toBe(false);
+		expect(studio.error).toBe(NO_ANSWER);
 	});
 });

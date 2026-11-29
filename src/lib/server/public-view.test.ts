@@ -69,6 +69,14 @@ describe('the public draft', () => {
 		expect(shown.idea).toBe('Tools by the month.');
 		expect(shown.published).toEqual({ at: '2026-11-01T00:00:00.000Z' });
 	});
+
+	it('never names the member who signed off or accepted a finding', () => {
+		const signed = { by: 'person' as const, account: 'mara@halde.example', how: 'in the studio by mara@halde.example', at: '2026-11-01T00:00:00.000Z' };
+		const shown = publicDraft({ ...draft(), published: { at: '2026-11-01T00:00:00.000Z', signed }, accepted: ['x'], acceptedBy: { x: signed } });
+		expect(JSON.stringify(shown)).not.toContain('mara@halde.example');
+		expect(shown.published).toEqual({ at: '2026-11-01T00:00:00.000Z' });
+		expect(shown.acceptedBy).toBeUndefined();
+	});
 });
 
 describe('the public sources', () => {

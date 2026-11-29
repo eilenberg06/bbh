@@ -71,8 +71,16 @@ export function quotedOnly(text: string | undefined): string {
 
 /** The draft as the public kit shows it (see above). */
 export function publicDraft(draft: Draft): Draft {
-	const { accepted: _accepted, ...rest } = draft;
-	return { ...rest, material: quotedOnly(draft.material), candidates: [], options: {}, stale: [] };
+	// Who accepted a finding and who signed off name a member's account: never for the public.
+	const { accepted: _accepted, acceptedBy: _acceptedBy, published, ...rest } = draft;
+	return {
+		...rest,
+		...(published ? { published: { at: published.at } } : {}),
+		material: quotedOnly(draft.material),
+		candidates: [],
+		options: {},
+		stale: []
+	};
 }
 
 function publicExtract(extract: Extract, document: boolean): Extract {

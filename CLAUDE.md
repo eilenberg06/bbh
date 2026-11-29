@@ -277,10 +277,8 @@ The product was built by about sixty agents in one cloud session, then hardened 
 Checked against the code at the time of writing.
 
 Access and accounts:
-- `publicDraft` in `public-view.ts` keeps `published.signed` and `Draft.acceptedBy`, whose `account` and `how` hold the email of whoever signed off or accepted, so a signed-off brand's public kit data carries it.
 - Install commands (`npx shadcn add <url>`) work only for a signed-off brand: the CLI sends no cookie. Needs a decision (a signed link or the build key).
 - `vite.config.ts` sets `inlineStyleThreshold: Infinity` (for `/brand/standalone`), so every page carries about 150 KB of CSS inline (compressed in transit).
-- `.env.example` says `CAPTURE_ALLOW_LOCAL=1` opens loopback and private addresses for captures and profiles; it opens only a capture's own loopback ports, and the profile reader ignores it.
 - The shadows in `src/app.css` (the product's own chrome) are black in dark mode.
 
 Collecting and capture:

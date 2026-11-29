@@ -55,6 +55,8 @@ function site(colors: Entry<ColorValue>[], button?: { background: string; color:
 	brand.cssVariables = [];
 	brand.conflicts = [];
 	brand.components.card = null;
+	// The fixture's logo would add its colours; these cases are about the site's colours alone.
+	brand.logos = [];
 	brand.components.buttons = button
 		? [{ ...fixtureBrand().components.buttons[0], value: { ...fixtureBrand().components.buttons[0].value, ...button } }]
 		: [];
@@ -102,7 +104,8 @@ describe('reading the fixture bakery', () => {
 		expect(reading.origin.from).toBe('captured');
 		expect(reading.origin.confidence).toBeGreaterThanOrEqual(0.7);
 		expect(reading.origin.sources).toEqual(expect.arrayContaining([WEBSITE_ID, TEXT_ID]));
-		expect(reading.title).toBe('As on lumenandrye.example');
+		// The title names the decision; where it came from is the origin's.
+		expect(reading.title).toBe('Terracotta on off-white');
 	});
 });
 
@@ -114,10 +117,12 @@ describe('collecting colours', () => {
 		expect(rust.declared).toBe(true);
 		expect(rust.buttons).toBeGreaterThan(0);
 		expect(rust.buttonText).toBe('#FFFFFF');
-		expect(rust.names).toContain('rust');
+		// Named in the stylesheet (--rust), but a property's name is code and never shown.
+		expect(rust.named).toBe(true);
+		expect(rust.names).toEqual([]);
 		// The uploaded logo is drawn in it too.
 		expect(rust.sources.sort()).toEqual([LOGO_ID, TEXT_ID, WEBSITE_ID].sort());
-		expect(seen.find((entry) => entry.hex === '#E7DAC5')?.names).toEqual(['oat']);
+		expect(seen.find((entry) => entry.hex === '#E7DAC5')?.named).toBe(true);
 	});
 
 	it('takes the declared value over a rendering a hair apart', () => {
@@ -142,7 +147,7 @@ describe('when the material disagrees', () => {
 		);
 		const reading = readColors(evidenceOf([website], brand))!;
 		expect(reading.value.recipe.anchor).toBe('#1F4FA8');
-		expect(reading.title).toBe('As the brand names it');
+		expect(reading.title).toBe('Harbour blue on white');
 		expect(reading.origin.confidence).toBeLessThan(0.7);
 		expect(reading.alternatives?.map((option) => option.title)).toEqual(['As on the site', 'Computed from Harbour blue']);
 		expect(reading.alternatives?.[0].value.recipe.anchor).toBe('#E4572E');
@@ -200,6 +205,7 @@ describe('when the brand fails contrast', () => {
 
 	it('offers a repaired palette that passes and the computed one', () => {
 		expect(reading.alternatives?.map((option) => option.title)).toEqual(['Repaired for contrast', 'Computed from #F2B705']);
+		expect(reading.reason).toContain('The brand sets #FFFFFF text on #F2B705');
 		for (const option of reading.alternatives!) expect(passes(option.value)).toBe(true);
 		expect(reading.alternatives![0].value.adjusted.length).toBeGreaterThan(0);
 	});
@@ -234,7 +240,7 @@ describe('other kinds of material', () => {
 		expect(reading.value.recipe.anchor).toBe('#2F6F5E');
 		expect(reading.origin.confidence).toBeLessThan(0.7);
 		expect(reading.alternatives?.length).toBe(2);
-		expect(reading.title).toBe('As in the material');
+		expect(reading.title).toBe('Green');
 	});
 
 	it('reads a PDF guideline that names its primary', () => {
@@ -302,5 +308,84 @@ describe('the recipe words', () => {
 
 	it('maps nothing when nothing was seen', () => {
 		expect(mapColors([])).toBeUndefined();
+	});
+});
+
+describe('what the bench of eight made-up brands showed', () => {
+	it('does not take a link blue for the brand colour of a black-and-white site', () => {
+		const brand = site(
+			[
+				color('#FFFFFF', 0.98, { background: 0.98 }, 'background'),
+				color('#111111', 0.012, { text: 0.0098, background: 0.002 }, 'text'),
+				color('#1A73E8', 0.0011, { text: 0.0011 }, 'primary'),
+				color('#555555', 0.006, { text: 0.006 }, 'muted text')
+			],
+			{ background: '#111111', color: '#FFFFFF' }
+		);
+		const reading = readColors(evidenceOf([website], brand))!;
+		expect(reading.value.recipe.anchor).toBe('#111111');
+		expect(reading.origin.confidence).toBeLessThan(0.7);
+		expect(reading.alternatives?.[0].title).toBe('With #1A73E8');
+	});
+
+	it('takes the strongest text colour, not the grey of the large lead paragraphs, and keeps that grey as muted text', () => {
+		const brand = site(
+			[
+				color('#FAF7F0', 0.82, { background: 0.82 }, 'background'),
+				color('#0A0A0A', 0.16, { background: 0.15, text: 0.0103 }, 'surface'),
+				color('#6E6A63', 0.0066, { text: 0.0066 }, 'text'),
+				color('#B8964E', 0.009, { background: 0.005 }, 'primary')
+			],
+			{ background: '#B8964E', color: '#0A0A0A' }
+		);
+		const palette = readColors(evidenceOf([website], brand))!.value;
+		expect(shows(palette.light.foreground, '#0A0A0A')).toBe(true);
+		expect(shows(palette.light['muted-foreground'], '#6E6A63')).toBe(true);
+		expect(shows(palette.light['primary-foreground'], '#0A0A0A')).toBe(true);
+	});
+
+	it("takes the capture's doubt between two colours to the table", () => {
+		const brand = site(
+			[
+				color('#FFFFFF', 0.55, { background: 0.55 }, 'background'),
+				color('#1F2A30', 0.016, { text: 0.012 }, 'text'),
+				color('#0F6E5A', 0.1, { background: 0.1 }, 'primary'),
+				color('#E4572E', 0.0026, { background: 0.0026 }, 'accent')
+			],
+			{ background: '#E4572E', color: '#FFFFFF' }
+		);
+		const question = 'Main buttons are filled #E4572E, while the most-used brand colour is #0F6E5A. Which one signals “act here”?';
+		brand.conflicts = [{ id: 'q', topic: 'colour', question, observed: '#E4572E #0F6E5A', related: [], evidence: [] }];
+		const reading = readColors(evidenceOf([website], brand))!;
+		expect(reading.value.recipe.anchor).toBe('#E4572E');
+		expect(reading.origin.confidence).toBeLessThan(0.7);
+		expect(reading.reason).toContain(question);
+		expect(reading.alternatives?.[0].value.recipe.anchor).toBe('#0F6E5A');
+	});
+
+	it("puts a brand's own button label that does not read on the table instead of deciding a new one", () => {
+		const brand = site(
+			[color('#FFFFFF', 0.8, { background: 0.8 }, 'background'), color('#1A1A1A', 0.02, { text: 0.02 }, 'text'), color('#FF5A5F', 0.1, { background: 0.1 }, 'primary')],
+			{ background: '#FF5A5F', color: '#FFFFFF' }
+		);
+		const reading = readColors(evidenceOf([website], brand))!;
+		expect(shown(reading.value.light['primary-foreground'])).not.toBe('#FFFFFF');
+		expect(reading.alternatives?.[0].title).toBe('With its own white text');
+		expect(shown(reading.alternatives![0].value.light['primary-foreground'])).toBe('#FFFFFF');
+	});
+
+	it('never shows a custom property name as a colour name', () => {
+		const brand = site([color('#0B0F14', 0.9, { background: 0.9 }, 'background'), color('#39FF88', 0.005, { background: 0.005 }, 'primary')], {
+			background: '#39FF88',
+			color: '#0B0F14'
+		});
+		brand.cssVariables = [
+			{ name: '--bg', value: '#0B0F14' },
+			{ name: '--volt', value: '#39FF88' }
+		] as Brand['cssVariables'];
+		const { seen } = collect(evidenceOf([website], brand));
+		expect(seen.find((entry) => entry.hex === '#0B0F14')?.names).toEqual([]);
+		expect(seen.find((entry) => entry.hex === '#39FF88')?.names).toEqual([]);
+		expect(seen.find((entry) => entry.hex === '#39FF88')?.named).toBe(true);
 	});
 });

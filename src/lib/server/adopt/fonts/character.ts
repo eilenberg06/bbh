@@ -151,3 +151,61 @@ export function describe(traits: Traits): string {
 	const words = [traits.condensed && traits.kind !== 'mono' ? 'narrow' : '', build ?? '', KIND_NAMES[traits.kind]].filter(Boolean).join(' ');
 	return /^[aeiou]/.test(words) ? `an ${words}` : `a ${words}`;
 }
+
+/**
+ * Faces on Google Fonts that stand in closely for common licensed ones: drawn on the same model
+ * (Fira Sans was drawn from FF Meta's ideas, Tinos is metric-compatible with Times New Roman) or
+ * with the same build, proportions and feel. A brand whose own face cannot load is offered these
+ * before any preset, because they change the least.
+ */
+const STAND_INS: [string, string[]][] = [
+	['Inter', ['Helvetica', 'Helvetica Neue', 'Neue Haas Grotesk', 'Neue Haas Unica', 'Arial', 'Akzidenz-Grotesk', 'Univers', 'Aktiv Grotesk', 'Suisse Intl', 'Söhne', 'Graphik', 'Neue Montreal', 'SF Pro', 'SF Pro Text', 'SF Pro Display', 'San Francisco', 'Untitled Sans', 'GT America', 'Haas Grotesk']],
+	['Jost', ['Futura', 'Futura PT', 'Futura Std']],
+	['Montserrat', ['Gotham', 'Proxima Nova', 'Gotham Rounded']],
+	['Nunito Sans', ['Avenir', 'Avenir Next', 'Avenir LT Std']],
+	['DM Sans', ['Circular', 'Circular Std', 'Gilroy', 'Euclid Circular A', 'Euclid Circular B', 'Cera Pro', 'Brown', 'TT Norms', 'TT Norms Pro', 'GT Walsheim', 'Product Sans', 'Google Sans', 'Apercu']],
+	['Fira Sans', ['FF Meta', 'Meta', 'Meta Pro', 'FF Meta Pro']],
+	['Source Sans 3', ['Frutiger', 'Myriad', 'Myriad Pro', 'Whitney', 'Freight Sans']],
+	['Lato', ['Gill Sans', 'Gill Sans MT']],
+	['Open Sans', ['Segoe UI', 'Calibri', 'Verdana', 'Tahoma']],
+	['Barlow', ['DIN', 'DIN Next', 'DIN Pro', 'DIN 2014', 'FF DIN']],
+	['Anton', ['Knockout', 'Tungsten', 'Druk', 'Alternate Gothic', 'Impact']],
+	['EB Garamond', ['Garamond', 'Adobe Garamond Pro', 'Sabon', 'Bembo']],
+	['Crimson Pro', ['Minion Pro', 'Minion']],
+	['Libre Caslon Text', ['Caslon', 'Adobe Caslon Pro', 'Big Caslon']],
+	['Tinos', ['Times', 'Times New Roman']],
+	['Gelasio', ['Georgia']],
+	['Libre Baskerville', ['Baskerville']],
+	['Bodoni Moda', ['Didot', 'Bodoni', 'Bodoni 72']],
+	['Playfair Display', ['Canela', 'GT Super', 'Ogg', 'Saol']],
+	['Newsreader', ['Tiempos', 'Tiempos Text', 'Tiempos Headline', 'Lyon', 'Lyon Text', 'Publico', 'Freight Text', 'Freight Display']],
+	['Source Serif 4', ['Mercury', 'Charter']],
+	['Fraunces', ['Recoleta', 'Cooper', 'Cooper Black']],
+	['Roboto Slab', ['Rockwell', 'Clarendon', 'Archer', 'Sentinel', 'Museo Slab']],
+	['Nunito', ['VAG Rounded', 'Arial Rounded MT', 'Arial Rounded MT Bold']],
+	['JetBrains Mono', ['Menlo', 'Monaco', 'Consolas', 'SF Mono', 'Berkeley Mono', 'Operator Mono']],
+	['Courier Prime', ['Courier', 'Courier New']]
+];
+const STAND_IN = new Map(STAND_INS.flatMap(([google, faces]) => faces.map((face) => [familyKey(face), google] as const)));
+
+/** The Google face for a build, when the name is not in the table. */
+function byTraits(traits: Traits): string {
+	if (traits.kind === 'mono') return 'JetBrains Mono';
+	if (traits.kind === 'script') return 'Caveat';
+	if (traits.kind === 'slab') return 'Roboto Slab';
+	if (traits.kind === 'serif')
+		return traits.build === 'didone' ? 'Bodoni Moda' : traits.build === 'oldstyle' ? 'EB Garamond' : 'Source Serif 4';
+	if (traits.display && traits.condensed) return 'Anton';
+	if (traits.condensed) return 'Barlow Condensed';
+	const builds: Record<string, string> = { geometric: 'DM Sans', humanist: 'Source Sans 3', rounded: 'Nunito' };
+	return builds[traits.build ?? ''] ?? 'Inter';
+}
+
+/**
+ * The Google Fonts face closest to one that cannot load, and whether it is a known stand-in for
+ * that very face (`known`) or only one of the same build.
+ */
+export function standInFor(face: Pick<FontFace, 'family'> & { fallback?: string }): { family: string; known: boolean } {
+	const known = STAND_IN.get(familyKey(face.family));
+	return known ? { family: known, known: true } : { family: byTraits(traitsOf(face)), known: false };
+}

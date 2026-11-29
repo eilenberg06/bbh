@@ -1,14 +1,24 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { converter, formatHex, parse } from 'culori';
 import type { SeenLogo, Source } from '#lib/intake.ts';
+import { launchBrowser } from '../../capture/crawl/crawl.ts';
 import { listSources, sourcePath } from '../../intake/sources.ts';
 import { checkedSvg } from '../../logo.ts';
 import type { Adopter, Evidence, LogoReading } from '../index.ts';
 
 /**
  * The brand's own logo, as checked SVG: an uploaded logo first, then one found on the brand's site
- * or in its documents, then the site's favicon if it is a vector. A raster logo is never adopted
- * (the audit asks for a vector), so a brand with only a PNG gets nothing here.
+ * or in its documents. Where the brand has no vector, a raster logo of a usable size (an upload
+ * first, then the site's) is adopted wrapped in an SVG that holds it as a PNG `data:` image, so
+ * everything that expects the chosen logo as SVG still works; its note says it is a picture, and
+ * the audit asks for a vector original. A vector favicon comes last.
+ *
+ * Two things a page needs to show a logo readably are settled here. A logo drawn in `currentColor`
+ * (it takes the colour of the text around it) gets the colour the site shows it in: stored as it
+ * is, it comes out black or white by chance. And the ground the logo is made for is written on its
+ * root as `data-ground="light"` or `"dark"` (light artwork is made for a dark ground) and in the
+ * note, so a page or an export can put it on a plate it shows on.
  *
  * An uploaded logo is read from what its reader stored (`extract.logos`, a cleaned `logo.svg` in
  * the source's folder) and, where there is no such reading, from the uploaded file itself: the
@@ -147,19 +157,176 @@ function describeSvg(svg: string): string {
 		.join(', ');
 }
 
+// ------------------------------------------------------------------ colour and ground
+
+const toOklch = converter('oklch');
+
+/** The colours an SVG paints with, as hex, each as often as it is used. */
+function paints(svg: string): string[] {
+	const found: string[] = [];
+	for (const match of svg.matchAll(/(?:fill|stroke|stop-color)\s*(?:=\s*["']|:\s*)([^"';)]+)/gi)) {
+		const value = match[1].trim();
+		if (/^(none|transparent|currentcolor|inherit)$/i.test(value) || value.startsWith('url(')) continue;
+		const color = parse(value);
+		if (color) found.push(formatHex(color));
+	}
+	return found;
+}
+
+/**
+ * The ground a logo is made for: `dark` when most of what it paints is light (it would vanish on a
+ * light page), `light` otherwise. Shapes without a fill of their own are painted black by SVG.
+ */
+export function groundOf(svg: string): 'light' | 'dark' {
+	const colors = paints(svg);
+	const unpainted = /<(path|rect|circle|ellipse|polygon)\b(?![^>]*\bfill\s*=)/i.test(svg) && !/<(svg|g)\b[^>]*\bfill\s*=/i.test(svg);
+	if (unpainted) colors.push('#000000');
+	if (!colors.length) return 'light';
+	const light = colors.filter((color) => (toOklch(color)?.l ?? 0) >= 0.8).length;
+	return light > colors.length / 2 ? 'dark' : 'light';
+}
+
+/** Writes the ground on the root element, replacing one that is there. */
+export const markGround = (svg: string, ground: 'light' | 'dark') =>
+	svg
+		.replace(/(<svg\b[^>]*?)\s+data-ground\s*=\s*["'][^"']*["']/i, '$1')
+		.replace(/<svg\b/i, `<svg data-ground="${ground}"`);
+
+/** The site's most used text colour on light grounds and on dark ones, from its capture. */
+function siteInks(evidence: Evidence): { onLight?: string; onDark?: string } {
+	const texts = (evidence.captured?.brand.colors ?? []).filter((entry) => entry.value.usage.text > 0 && parse(entry.value.hex));
+	const most = (light: boolean) =>
+		texts
+			.filter((entry) => (toOklch(entry.value.hex)?.l ?? 0) >= 0.7 === light)
+			.sort((a, b) => b.value.usage.text - a.value.usage.text)[0]?.value.hex;
+	return { onLight: most(false), onDark: most(true) };
+}
+
+/**
+ * Gives a `currentColor` logo the colour the site shows it in: its light text if the logo sits on a
+ * dark ground there, else its dark text. Unchanged if the SVG does not use `currentColor`.
+ */
+export function resolveCurrentColor(svg: string, onDark: boolean, inks: { onLight?: string; onDark?: string }): { svg: string; color?: string } {
+	if (!/currentcolor/i.test(svg)) return { svg };
+	const given = parse((onDark ? inks.onDark : inks.onLight) ?? (onDark ? '#FFFFFF' : '#000000'));
+	const color = formatHex(given ?? parse('#000000')!).toUpperCase();
+	return { svg: svg.replace(/currentcolor/gi, color), color };
+}
+
+// ------------------------------------------------------------------ raster logos
+
+/** A raster logo smaller than this on its longer side is a thumbnail, not a logo to use. */
+const MIN_RASTER = 200;
+const RASTER = /\.(png|jpe?g|webp|gif|avif)$/i;
+
+type Raster = { png: string; width: number; height: number; ground: 'light' | 'dark' };
+
+/**
+ * A raster file as a PNG (resvg, which draws the PNG exports, reads PNG and JPEG but not WebP), with
+ * its real size and the ground it is made for. Decoded by Chromium, which reads every format the
+ * web uses; nothing in a picture runs.
+ */
+async function rasterToPng(bytes: Buffer): Promise<Raster> {
+	const type = bytes.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp' : bytes[0] === 0xff ? 'jpeg' : bytes.subarray(0, 3).toString('latin1') === 'GIF' ? 'gif' : 'png';
+	const browser = await launchBrowser();
+	try {
+		const page = await browser.newPage();
+		const seen = await page.evaluate(async (src: string) => {
+			const image = new Image();
+			image.src = src;
+			await image.decode();
+			const canvas = document.createElement('canvas');
+			canvas.width = image.naturalWidth;
+			canvas.height = image.naturalHeight;
+			const context = canvas.getContext('2d')!;
+			context.drawImage(image, 0, 0);
+			const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+			let light = 0;
+			let opaque = 0;
+			let all = 0;
+			for (let i = 0; i < data.length; i += 16) {
+				all++;
+				if (data[i + 3] < 128) continue;
+				opaque++;
+				if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] >= 200) light++;
+			}
+			return { png: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height, light, opaque, all };
+		}, `data:image/${type};base64,${bytes.toString('base64')}`);
+		// Light artwork with transparency around it, with next to nothing that shows on white (outlines,
+		// shading), is made for a dark ground.
+		const ground = seen.opaque < seen.all * 0.9 && seen.light > seen.opaque * 0.9 ? 'dark' : 'light';
+		return { png: seen.png, width: seen.width, height: seen.height, ground };
+	} finally {
+		await browser.close();
+	}
+}
+
+/** The SVG that carries a raster logo: one image at the picture's own size, nothing else. */
+const wrapRaster = (raster: Raster) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${raster.width} ${raster.height}" width="${raster.width}" height="${raster.height}" data-ground="${raster.ground}" data-raster="true"><image width="${raster.width}" height="${raster.height}" href="${raster.png}"/></svg>`;
+
+type RasterCandidate = { source: Source; file: string; what: string; confidence: number };
+
+/** Raster logos: uploaded ones first, then the site's; never favicons. */
+async function rasterCandidates(evidence: Evidence): Promise<RasterCandidate[]> {
+	const found: RasterCandidate[] = [];
+	const sources = await listSources().catch(() => evidence.sources);
+	for (const source of sources.filter((entry) => entry.kind === 'logo')) {
+		const rasters = (source.extract?.logos ?? []).filter((logo) => logo.format === 'raster' && logo.kind !== 'favicon');
+		for (const logo of rasters)
+			found.push({ source, file: sourcePath(source.id, ...logo.file.split('/')), what: `the uploaded logo ${source.name}`, confidence: 0.8 });
+		if (!source.extract?.logos?.length && source.file && RASTER.test(source.file.name))
+			found.push({ source, file: sourcePath(source.id, ...source.file.path.split('/')), what: `the uploaded logo ${source.file.name}`, confidence: 0.8 });
+	}
+	const captured = evidence.captured;
+	if (captured)
+		for (const entry of captured.brand.logos) {
+			const { file, kind } = entry.value;
+			if (!file || kind === 'favicon' || !RASTER.test(file)) continue;
+			try {
+				found.push({ source: captured.source, file: within(captured.dir, file), what: `the logo of ${captured.source.name}`, confidence: 0.6 });
+			} catch {
+				// A file outside the capture's folder is never read.
+			}
+		}
+	return found;
+}
+
+async function readRaster(candidate: RasterCandidate): Promise<{ svg: string; raster: Raster }> {
+	const { size } = await stat(candidate.file);
+	if (size > MAX_BYTES) throw new Error(`it is ${(size / 1e6).toFixed(1)} MB, too large for a logo`);
+	const raster = await rasterToPng(await readFile(candidate.file));
+	if (Math.max(raster.width, raster.height) < MIN_RASTER)
+		throw new Error(`it is ${raster.width} by ${raster.height} pixels, too small to use as the logo`);
+	// The one kind of SVG allowed to carry a `data:` picture: checked like every other logo.
+	let svg: string;
+	try {
+		svg = checkedSvg(wrapRaster(raster), 'logo', { rasters: true });
+	} catch {
+		throw new Error('it could not be turned into a picture the app can show');
+	}
+	return { svg, raster };
+}
+
 export const adopter: Adopter = {
 	area: 'logo',
 	async read(evidence): Promise<LogoReading | undefined> {
 		const list = await candidates(evidence);
 		const rejected: string[] = [];
-		for (const candidate of list) {
+		const inks = siteInks(evidence);
+		const capitalised = (what: string) => `${what[0].toUpperCase()}${what.slice(1)}`;
+
+		const vector = async (candidate: Candidate): Promise<LogoReading | undefined> => {
 			let svg: string;
 			try {
 				svg = checked(await candidate.read());
 			} catch (e) {
 				rejected.push(`${candidate.what}: ${e instanceof Error ? e.message : String(e)}`);
-				continue;
+				return undefined;
 			}
+			const resolved = resolveCurrentColor(svg, candidate.onDark, inks);
+			const ground = groundOf(resolved.svg);
+			svg = markGround(resolved.svg, ground);
 			const others = list.length - 1 - rejected.length;
 			return {
 				area: 'logo',
@@ -170,13 +337,44 @@ export const adopter: Adopter = {
 					sources: [candidate.source.id],
 					confidence: candidate.confidence,
 					note:
-						`${candidate.what[0].toUpperCase()}${candidate.what.slice(1)}: ${describeSvg(svg)}.` +
+						`${capitalised(candidate.what)}: ${describeSvg(svg)}; made for a ${ground} ground.` +
+						(resolved.color ? ` It is drawn in the colour of the text around it (currentColor), set here to ${resolved.color} as the site shows it.` : '') +
 						(others > 0 ? ` ${others} other logo file${others === 1 ? '' : 's'} found.` : '') +
 						(rejected.length ? ` Not used: ${rejected.join('; ')}.` : '')
 				}
 			};
+		};
+
+		// Vectors first; a vector favicon is a poorer logo than a raster logo the brand uploaded or shows.
+		for (const candidate of list.filter((entry) => entry.rank < 2)) {
+			const found = await vector(candidate);
+			if (found) return found;
 		}
-		// Logo files that all failed the checks are worth saying; no vector logo at all is not an error.
+		for (const candidate of await rasterCandidates(evidence)) {
+			try {
+				const { svg, raster } = await readRaster(candidate);
+				return {
+					area: 'logo',
+					svg,
+					description: candidate.what,
+					origin: {
+						from: 'captured',
+						sources: [candidate.source.id],
+						confidence: candidate.confidence,
+						note:
+							`${capitalised(candidate.what)}: a picture (raster), ${raster.width} by ${raster.height} pixels, kept as it is inside an SVG; made for a ${raster.ground} ground. A vector original is still wanted for print and large sizes.` +
+							(rejected.length ? ` Not used: ${rejected.join('; ')}.` : '')
+					}
+				};
+			} catch (e) {
+				rejected.push(`${candidate.what}: ${e instanceof Error ? e.message : String(e)}`);
+			}
+		}
+		for (const candidate of list.filter((entry) => entry.rank >= 2)) {
+			const found = await vector(candidate);
+			if (found) return found;
+		}
+		// Logo files that all failed the checks are worth saying; no logo at all is not an error.
 		if (rejected.length) throw new Error(`no logo file could be used (${rejected.join('; ')})`);
 		return undefined;
 	}

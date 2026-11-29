@@ -10,7 +10,7 @@
 	import ExportMenu from './ExportMenu.svelte';
 	import FontsSpecimen from './FontsSpecimen.svelte';
 	import ImagerySpecimen from './ImagerySpecimen.svelte';
-	import { STEP_NAMES, copyOf, decided, stateOf, type Mode } from './kit.ts';
+	import { STEP_NAMES, copyOf, decided, logoPlate, stateOf, type Mode } from './kit.ts';
 	import MotionSpecimen from './MotionSpecimen.svelte';
 	import Pending from './Pending.svelte';
 	import RoundnessSpecimen from './RoundnessSpecimen.svelte';
@@ -56,6 +56,9 @@
 	);
 	const query = $derived(mode === 'dark' ? '?mode=dark' : '');
 	// The logo as a background, printed too (browsers leave backgrounds out of a printout by default).
+	// The logo's plate: the light page, or the dark one for a logo drawn for a dark ground.
+	const plate = $derived(logoPlate(logo, look.colors.light.background, look.colors.dark.background));
+	const plateText = $derived(plate === look.colors.light.background ? look.colors.light.foreground : look.colors.dark.foreground);
 	const MARK = 'bg-(image:--logo) bg-contain bg-center bg-no-repeat [print-color-adjust:exact]';
 </script>
 
@@ -114,12 +117,12 @@
 					<p class="eyebrow text-muted-foreground">Brand<span class="ms-3 tracking-normal normal-case">Started {started}</span></p>
 					<div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-16">
 						{#if logo}
-							<!-- The drawing is someone else's SVG: an image never runs what is inside it. Light plate, so it reads in dark too. -->
+							<!-- The drawing is someone else's SVG: an image never runs what is inside it. On its own plate, so it reads in both modes. -->
 							<img
 								src={logo}
 								alt="{draft.name} logo"
 								class="size-20 shrink-0 rounded-lg object-contain p-1.5 sm:size-28"
-								style:background-color={look.colors.light.background}
+								style:background-color={plate}
 							/>
 						{/if}
 						<h1 class="heading min-w-0 text-6xl/[0.95] break-words @2xl:text-8xl/[0.92] @5xl:text-9xl/[0.9]">{draft.name}</h1>
@@ -231,8 +234,8 @@
 					<div class="grid gap-8 @3xl:grid-cols-[3fr_2fr] @3xl:items-center" style:--logo={`url("${logo}")`}>
 						<div
 							class="flex flex-wrap items-center gap-5 rounded-lg p-6 sm:p-10"
-							style:background-color={look.colors.light.background}
-							style:color={look.colors.light.foreground}
+							style:background-color={plate}
+							style:color={plateText}
 						>
 							<span class={[MARK, 'size-24 shrink-0 sm:size-32']} role="img" aria-label="{draft.name} logo"></span>
 							<span class="heading min-w-0 text-5xl/none break-words sm:text-7xl/none">{draft.name}</span>
@@ -246,7 +249,7 @@
 											class={[MARK, 'block rounded-sm']}
 											style:width="{size}px"
 											style:height="{size}px"
-											style:background-color={look.colors.light.background}
+											style:background-color={plate}
 											aria-hidden="true"
 										></span>
 										<span class="mt-1.5 block font-mono text-[10px] text-muted-foreground">{size}</span>

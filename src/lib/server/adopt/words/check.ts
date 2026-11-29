@@ -284,6 +284,8 @@ export function capturedImageryReading(corpus: Corpus, name: string, why: string
 		value: { summary: imagery.summary, attributes: imagery.attributes.slice(0, 6) },
 		title: `${name}'s pictures`,
 		reason: `${why} This is the reading made from the website's screenshots when it was captured.`,
-		origin: origin(corpus, [], IMPLIED, `${why} Read from the website's screenshots when it was captured.`)
+		origin: origin(corpus, [], IMPLIED, `${why} Read from the website's screenshots when it was captured.`),
+		// Decided at its low confidence, so the brand's own pictures show; the audit asks to confirm it.
+		settle: true
 	};
 }

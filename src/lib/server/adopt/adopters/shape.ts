@@ -52,6 +52,13 @@ function originOf(sources: Source[], confidence: number, note: string): Origin {
 
 // ------------------------------------------------------------------ roundness
 
+/** A radius in words, for a title: "Small corners, 6 px". */
+function cornersTitle(px: number, pills: boolean): string {
+	const size = Math.round(px);
+	const words = size <= 0 ? 'Square corners' : size <= 4 ? `Small corners, ${size} px` : size <= 10 ? `Medium corners, ${size} px` : `Round corners, ${size} px`;
+	return `${words}${pills ? ', pill buttons' : ''}`;
+}
+
 /** The steps of the radius scale, as in `src/app.css` and the theme exports. */
 export const RADIUS_STEPS = [
 	{ step: 'sm', factor: 0.6 },
@@ -78,7 +85,7 @@ export function cornersOf(evidence: Evidence): { corners: Corner[]; pills: Pill[
 	const brand = evidence.captured?.brand;
 	if (brand) {
 		const seen = new Set<number>();
-		const card = brand.components.card;
+		const card = isCard(brand) ? brand.components.card : null;
 		if (card && Number.isFinite(card.value.radius)) {
 			seen.add(card.value.radius);
 			if (isPill(card.value.radius)) pills.push({ what: 'cards', weight: SITE_WEIGHT.card, confidence: card.confidence });
@@ -134,7 +141,30 @@ export function cornersOf(evidence: Evidence): { corners: Corner[]; pills: Pill[
 	return { corners, pills, sources };
 }
 
-type Placed = { corner: Corner; step: RadiusStep; off: number };
+/**
+ * Whether the capture's "card" is one. A square block with no line and no shadow is a section of
+ * the page (a white panel on a cream page), not a card: taking its 0 px for the cards' corners made
+ * telli square although its cards are rounded.
+ */
+function isCard(brand: Brand): boolean {
+	const card = brand.components.card?.value;
+	if (!card) return false;
+	const lined = card.borderWidth > 0 && Boolean(card.borderColor);
+	const shadow = (parseShadow(card.shadow) ?? []).some((layer) => !isEmpty(layer));
+	return card.radius > 1 || lined || shadow;
+}
+
+/** Pill buttons, kept as their own radius: shadcn's scale cannot make a pill and a 12 px card at once. */
+const PILL = '9999px';
+
+type Placed = { corner: Corner; step: RadiusStep; off: number; px: number };
+
+/**
+ * Whether a corner sits where the scale puts it. Within 2 px it does, however small the corner:
+ * a site with 8 px cards and 6 px buttons is consistent, and its buttons drawn at 4.6 px on a
+ * scale whose cards are 8 px would look the same; the scale's fixed steps cannot do better.
+ */
+const onScale = (placed: Placed) => placed.off <= AGREE || placed.px <= 2;
 
 /** The step a corner sits on for a radius, and how far off it is. */
 function place(corner: Corner, radius: number): Placed {
@@ -142,7 +172,7 @@ function place(corner: Corner, radius: number): Placed {
 	let best: Placed | undefined;
 	for (const step of steps) {
 		const off = apart(corner.px, radius * factorOf(step));
-		if (!best || off < best.off) best = { corner, step, off };
+		if (!best || off < best.off) best = { corner, step, off, px: Math.abs(corner.px - radius * factorOf(step)) };
 	}
 	return best!;
 }
@@ -195,12 +225,18 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 		// Only pills: no corner says how round the rest is. The roundest preset is the nearest the
 		// scale gets, and the person decides.
 		const preset = ROUNDNESS[ROUNDNESS.length - 1];
-		const value: Roundness = { id: 'captured', title: `As on ${site}`, note: `Measured: ${pills.map((pill) => pill.what).join(', ')} pill-shaped, no other corners.`, radius: preset.radius };
+		const value: Roundness = {
+			id: 'captured',
+			title: buttonPills.length ? 'Pill buttons, round corners' : 'Pill shapes, round corners',
+			note: `Measured: ${pills.map((pill) => pill.what).join(', ')} pill-shaped, no other corners.`,
+			radius: preset.radius,
+			...(buttonPills.length ? { buttonRadius: PILL } : {})
+		};
 		return {
 			area: 'roundness',
 			value,
 			title: value.title,
-			reason: `On ${site} the ${pills.map((pill) => pill.what).join(' and ')} are pill-shaped and nothing else is rounded, so the material does not say how round cards and fields should be. This takes the roundest step of the scale (${preset.radius}); a pill itself cannot be the radius of a whole interface, so to keep pill buttons give them rounded-full.`,
+			reason: `On ${site} the ${pills.map((pill) => pill.what).join(' and ')} are pill-shaped and nothing else is rounded, so the material does not say how round cards and fields should be. This takes the roundest step of the scale (${preset.radius}); a pill itself cannot be the radius of a whole interface, so ${buttonPills.length ? 'buttons keep their pill shape as a radius of their own' : 'to keep pill buttons give them rounded-full'}.`,
 			origin: originOf(sources, 0.5, `${pills.map((pill) => pill.what).join(', ')} pill-shaped on ${site}`),
 			alternatives: nearestRoundness(remToPx(preset.radius), remToPx(preset.radius))
 				.slice(0, 2)
@@ -214,8 +250,8 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 	const placed = corners.map((corner) => place(corner, px));
 	const total = corners.reduce((sum, corner) => sum + corner.weight, 0);
 	const anchor = [...placed].sort((a, b) => b.corner.weight - a.corner.weight)[0];
-	const agree = placed.filter((entry) => entry !== anchor && entry.off <= AGREE);
-	const disagree = placed.filter((entry) => entry.off > AGREE && entry.corner.weight / total >= 0.15);
+	const agree = placed.filter((entry) => entry !== anchor && onScale(entry));
+	const disagree = placed.filter((entry) => !onScale(entry) && entry.corner.weight / total >= 0.15);
 	const consistent = disagree.length === 0;
 
 	let confidence = anchor.corner.confidence + Math.min(0.15, 0.05 * agree.length) + (anchor.corner.pages > 1 ? 0.05 : 0);
@@ -224,7 +260,7 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 
 	const steps = (['sm', 'md', 'lg', 'xl'] as const).map((step) => `${step} ${round(px * factorOf(step), 1)} px`).join(', ');
 	const fits = placed
-		.filter((entry) => entry.off <= AGREE)
+		.filter(onScale)
 		.map((entry) => `${describeCorner(entry)} as ${entry.step}`)
 		.join(', ');
 	const sentences = [
@@ -237,14 +273,15 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 			? `It does not fit ${disagree.map((entry) => `${describeCorner(entry)} (nearest step ${entry.step}, ${Math.round(px * factorOf(entry.step))} px)`).join(', ')}: the site is not consistent here.`
 			: '',
 		buttonPills.length
-			? `Lost: the ${pillNames} there are pills, and one radius cannot make pills and ${Math.round(anchor.corner.px)} px ${anchor.corner.what} at once, so buttons here get ${round(px * 0.8, 1)} px corners (md). To keep the pill, give buttons rounded-full.`
+			? `The ${pillNames} there are pills, and one radius cannot make pills and ${Math.round(anchor.corner.px)} px ${anchor.corner.what} at once, so buttons keep the pill as a radius of their own (--radius-button); everything else follows the scale.`
 			: ''
 	];
 	const value: Roundness = {
 		id: 'captured',
-		title: `As on ${site}`,
-		note: `Measured: ${[...corners.map((corner) => `${corner.what} ${Math.round(corner.px)} px`), ...pills.map((pill) => `${pill.what} pill-shaped`)].slice(0, 4).join(', ')}.`,
-		radius
+		title: cornersTitle(px, buttonPills.length > 0),
+		note: `Measured: ${[...corners.map((corner) => `${corner.what} ${Math.round(corner.px)} px`), ...pills.map((pill) => `${pill.what} pill-shaped`)].slice(0, 4).join(', ')}.${buttonPills.length ? ' Pill buttons.' : ''}`,
+		radius,
+		...(buttonPills.length ? { buttonRadius: PILL } : {})
 	};
 
 	const alternatives: NonNullable<Reading<'roundness'>['alternatives']> = [];
@@ -261,7 +298,11 @@ export function readRoundness(evidence: Evidence): Reading<'roundness'> | undefi
 		}
 		for (const preset of nearestRoundness(px, px)) {
 			if (alternatives.length >= 2) break;
-			alternatives.push({ title: preset.title, reason: `The nearest preset, "${preset.title}" (${preset.radius}). ${preset.note}`, value: preset });
+			alternatives.push({
+				title: preset.title,
+				reason: `The nearest preset, "${preset.title}" (${preset.radius}).${buttonPills.length ? ' Buttons stay pills.' : ''} ${preset.note}`,
+				value: buttonPills.length ? { ...preset, buttonRadius: PILL } : preset
+			});
 		}
 	}
 
@@ -354,28 +395,36 @@ export function shadowKind(layers: ShadowLayer[]): ShadowKind {
 
 const pxText = (n: number) => (n === 0 ? '0' : `${round(n, 1)}px`);
 
+/** The most a captured soft shadow may weigh: the soft preset's deepest layer (17%, 32 px blur). */
+const MAX_ALPHA = 0.17;
+const MAX_BLUR = 32;
+
 /**
- * A layer's colour for the theme. A dark shadow is drawn in the text colour at its measured
- * strength, so it is the site's own shadow in light mode and still shows in dark mode, where the
- * text colour is light and a black shadow on a near-black page would vanish (the gap the soft
- * preset had). Light or coloured shadows (glows) stay as they were measured.
+ * A layer's colour for the theme. A soft shadow keeps its own colour at its measured strength (up
+ * to the soft preset's): drawn in the text colour it became a light halo around every card in dark
+ * mode (Linear's cards). A black shadow on a dark page sinks out of sight, which is how a lifted
+ * layer looks in the dark. A hard offset shadow (a graphic edge, not depth) is drawn in the text
+ * colour like the bold preset, so it stays the brand's outline in both modes. Light or coloured
+ * shadows stay as they were measured.
  */
-function themeColor(layer: ShadowLayer): string {
-	if (layer.lightness >= 0.45) {
-		const parsed = parse(layer.color);
-		return parsed ? formatRgb({ ...parsed, alpha: round(layer.alpha, 3) }) : 'transparent';
+function themeColor(layer: ShadowLayer, hard: boolean): string {
+	const parsed = parse(layer.color);
+	if (layer.lightness >= 0.45) return parsed ? formatRgb({ ...parsed, alpha: round(layer.alpha, 3) }) : 'transparent';
+	if (hard) {
+		const share = Math.round(clamp(layer.alpha, 0, 1) * 100);
+		return share >= 100 ? 'var(--foreground)' : `color-mix(in oklab, var(--foreground) ${share}%, transparent)`;
 	}
-	const share = Math.round(clamp(layer.alpha, 0, 1) * 100);
-	return share >= 100 ? 'var(--foreground)' : `color-mix(in oklab, var(--foreground) ${share}%, transparent)`;
+	return parsed ? formatRgb({ ...parsed, alpha: round(Math.min(layer.alpha, MAX_ALPHA), 3) }) : 'transparent';
 }
 
 /** The layers written out again, scaled by `k` (offsets, blur and spread), with theme colours. */
 export function writeShadow(layers: ShadowLayer[], k = 1): string {
 	const drawn = layers.filter((layer) => !isEmpty(layer));
 	if (!drawn.length) return '0 0 #0000';
+	const hard = shadowKind(layers) === 'hard';
 	return drawn
 		.map((layer) =>
-			[layer.inset ? 'inset' : '', pxText(layer.x * k), pxText(layer.y * k), pxText(layer.blur * k), pxText(layer.spread * k), themeColor(layer)]
+			[layer.inset ? 'inset' : '', pxText(layer.x * k), pxText(layer.y * k), pxText(Math.min(layer.blur * k, hard ? Infinity : MAX_BLUR)), pxText(layer.spread * k), themeColor(layer, hard)]
 				.filter(Boolean)
 				.join(' ')
 		)
@@ -409,7 +458,7 @@ function shadowsOf(evidence: Evidence): { seen: SeenShadow[]; sources: Source[] 
 	};
 	const brand = evidence.captured?.brand;
 	if (brand) {
-		const card = brand.components.card;
+		const card = isCard(brand) ? brand.components.card : null;
 		const known = new Set<string>();
 		if (card) {
 			add(card.value.shadow, { weight: SITE_WEIGHT.card, confidence: card.confidence, what: 'cards', pages: pagesOf(card) });
@@ -453,7 +502,7 @@ const KIND_PRESETS: Record<ShadowKind, string[]> = { none: ['flat', 'soft'], sof
 
 export function readSurface(evidence: Evidence): Reading<'surface'> | undefined {
 	const { seen, sources } = shadowsOf(evidence);
-	const card = evidence.captured?.brand.components.card ?? null;
+	const card = evidence.captured && isCard(evidence.captured.brand) ? evidence.captured.brand.components.card : null;
 	if (!seen.length && !card) return undefined;
 	const site = siteName(evidence);
 
@@ -492,13 +541,13 @@ export function readSurface(evidence: Evidence): Reading<'surface'> | undefined 
 		`${cardSays}${seen.length > 1 ? `; ${plural(seen.length, 'shadow style')} in all` : ''}.`,
 		kind === 'none'
 			? `So the surface is flat: depth comes from fills and ${borderWidth} px lines.`
-			: `That shadow is the sm step here (shadcn draws cards with shadow-sm); md and lg are the same shadow larger.${main!.layers.some((layer) => !isEmpty(layer) && layer.lightness < 0.45) ? ' Its colour follows the text colour, so it is the same in light mode and still shows in dark mode.' : ''}`,
+			: `That shadow is the sm step here (shadcn draws cards with shadow-sm); md and lg are the same shadow larger.${kind === 'hard' ? ' Its colour follows the text colour, so the hard edge shows in dark mode too.' : ' It keeps its own colour, at most as deep as the soft preset, so it lifts cards in light mode and sinks out of sight on a dark page instead of glowing.'}`,
 		consistent ? '' : `The site mixes ${[...new Set(seen.map((entry) => entry.kind))].join(' and ')} surfaces, so the nearest presets are offered too.`,
 		lost.length ? `Lost: ${lost.join('; ')}.` : ''
 	];
 	const value: Surface = {
 		id: 'captured',
-		title: `As on ${site}`,
+		title: kind === 'none' ? `Flat, ${borderWidth} px lines` : kind === 'soft' ? 'Soft shadows' : outline ? 'Hard shadows, strong outlines' : 'Hard shadows',
 		note:
 			kind === 'none'
 				? `Measured: no shadows, ${borderWidth} px lines.`
@@ -582,6 +631,17 @@ const motionDistance = (a: { ms: number; curve: number[] }, b: Motion) => {
 	return Math.abs(Math.log(a.ms / parseFloat(b.duration))) + curve.reduce((sum, n, i) => sum + Math.abs(n - a.curve[i]), 0) / 2;
 };
 
+/**
+ * How much a duration says about the brand's motion. Transitions of colour, background, border,
+ * opacity and transform answer a person's hover and click: that is the interface's motion. An
+ * entrance animation plays once as a section scrolls in; it is far slower and counts a fifth.
+ */
+function interaction(entry: Entry<unknown>): number {
+	const where = entry.evidence.map((seen) => seen.where ?? '').join(' ');
+	if (!/entrance/i.test(where)) return 1;
+	return /colou?r|background|border|opacity|shadow/i.test(where) ? 0.6 : 0.2;
+}
+
 export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 	const durations: Seen<number>[] = [];
 	const easings: Seen<[number, number, number, number]>[] = [];
@@ -593,7 +653,14 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 			const ms = entry.value.ms ?? parseFloat(entry.value.value) * (/\bs$/.test(entry.value.value.trim()) && !/ms$/.test(entry.value.value.trim()) ? 1000 : 1);
 			// An instant change is no motion; past two seconds it is an ambient animation, not a transition.
 			if (!Number.isFinite(ms) || ms <= 0 || ms > 2000) continue;
-			durations.push({ value: ms, weight: countOf(entry) * (isDeclared(entry) ? 2 : 1), confidence: entry.confidence, pages: pagesOf(entry), where: entry.evidence[0]?.where, declared: isDeclared(entry) || variables.includes(`${ms}ms`) });
+			durations.push({
+				value: ms,
+				weight: countOf(entry) * (isDeclared(entry) ? 2 : 1) * interaction(entry),
+				confidence: entry.confidence,
+				pages: pagesOf(entry),
+				where: entry.evidence[0]?.where,
+				declared: isDeclared(entry) || variables.includes(`${ms}ms`)
+			});
 		}
 		for (const entry of brand.motion.easings) {
 			const curve = curveOf(entry.value.value);
@@ -647,7 +714,7 @@ export function readMotion(evidence: Evidence): Reading<'motion'> | undefined {
 	];
 	const value: Motion = {
 		id: 'captured',
-		title: `As on ${site}`,
+		title: `${ms} ms, ${words}`,
 		note: `Measured: ${ms} ms, ${words}.`,
 		duration: `${ms}ms`,
 		easing: writeCurve(curve)

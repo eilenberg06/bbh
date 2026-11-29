@@ -41,8 +41,12 @@ export type Corpus = {
 };
 
 /** About 20,000 tokens: enough for a site, a guideline and a few documents, small enough to stay focused. */
-export const MAX_DOCUMENT = 80_000;
-const MAX_PER_TEXT = 20_000;
+// The model's cost grows with every source (7,500 input tokens for 3 sources, 20,600 for 30 before
+// these caps), while a brand's voice and strategy are clear long before that: each source gives at
+// most a few pages' worth, and the whole material at most about ten thousand tokens.
+export const MAX_DOCUMENT = 40_000;
+const MAX_PER_TEXT = 8_000;
+const MAX_PER_SOURCE = 8_000;
 
 /**
  * Lower case, straight quotes, plain dashes, single spaces, no HTML entities for `&`: the form in
@@ -179,6 +183,18 @@ export function buildCorpus(evidence: Pick<Evidence, 'extracts' | 'captured' | '
 		}
 
 		if (!body.length) return;
+		// Line by line up to the source's share; the first lines (facts, headlines) say the most.
+		let room = MAX_PER_SOURCE;
+		const kept: string[] = [];
+		for (const line of body) {
+			if (line.length > room) {
+				kept.push(`[${source.kind === 'website' ? 'The rest of this site' : 'The rest of this source'} was left out to keep the material short.]`);
+				break;
+			}
+			kept.push(line);
+			room -= line.length + 1;
+		}
+		body.splice(0, body.length, ...kept);
 		contributing.push(source.id);
 		const head = `<source id="${label}" kind="${source.kind}" name="${fenced(clean(source.name)).replace(/"/g, "'")}"${source.url ? ` address="${fenced(source.url)}"` : ''}>`;
 		blocks.push([head, ...body.map(fenced), '</source>'].join('\n'));

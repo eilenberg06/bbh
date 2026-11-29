@@ -17,12 +17,15 @@ import {
 	type Value
 } from '#lib/brand.ts';
 import type { Extract, Source } from '#lib/intake.ts';
-import { importLogo } from '../board.ts';
+import { file, importLogo } from '../board.ts';
 import { runDir } from '../capture/runs.ts';
 import { describeError } from '../claude.ts';
 import { loadDraft, newDraft, saveDraft, updateDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
+import { maybeBrand } from '../brands/context.ts';
 import { Skipped } from './skipped.ts';
+import { buildCorpus } from './words/corpus.ts';
+import { languageOf } from './words/language.ts';
 
 export { Skipped };
 
@@ -67,6 +70,12 @@ export type Reading<S extends OptionStep = OptionStep> = {
 	 * option keeps, so picking it records `from: 'captured'`; without one it is our proposal.
 	 */
 	alternatives?: { title: string; reason: string; value: StepValue[S]; origin?: Origin }[];
+	/**
+	 * Decided although the confidence is low, because leaving it open hides something the brand
+	 * has: its own pictures, measured without a model, show only once imagery is decided. The audit
+	 * still asks the person to confirm it (its confidence says so).
+	 */
+	settle?: boolean;
 };
 
 export type StrategyReading = { area: 'strategy'; strategy: Partial<Strategy>; origin: Origin };
@@ -156,14 +165,16 @@ async function apply(draft: Draft, reading: AnyReading): Promise<AdoptLine> {
 			return { area: 'values', outcome: 'candidates', text: `candidates read from the material, for the person to approve: ${names}` };
 		}
 		case 'logo': {
-			const n = await importLogo(reading.svg, draft.name, reading.description);
+			// Read again (redo, or a second adopt): the same drawing stays the logo it already is, not one more on the board.
+			const same = draft.chosen.logo !== undefined && (await file(`logo-${draft.chosen.logo}.svg`)) === reading.svg;
+			const n = same ? draft.chosen.logo! : await importLogo(reading.svg, draft.name, reading.description);
 			draft.chosen.logo = n;
 			origins.logo = reading.origin;
 			return { area: 'logo', outcome: 'adopted', text: `the brand's own logo is logo ${n}: ${reading.description}` };
 		}
 		default: {
 			const step = reading.area;
-			const sure = reading.origin.confidence >= CONFIDENT && !reading.alternatives?.length;
+			const sure = (reading.origin.confidence >= CONFIDENT || reading.settle) && !reading.alternatives?.length;
 			if (sure) {
 				(draft.chosen as Record<string, unknown>)[step] = reading.value;
 				draft.reasons = { ...draft.reasons, [step]: { title: reading.title, reason: reading.reason } };
@@ -190,12 +201,17 @@ async function apply(draft: Draft, reading: AnyReading): Promise<AdoptLine> {
  * Decisions that exist are never overwritten unless their area is named in `redo`. Without a brand
  * one is started from what the sources say about the name (`name` wins if given).
  */
-export async function adoptBrand(options: { name?: string; redo?: DecisionArea[] } = {}): Promise<{ draft: Draft; lines: AdoptLine[] }> {
+export async function adoptBrand(
+	options: { name?: string; redo?: DecisionArea[] } = {}
+): Promise<{ draft: Draft; lines: AdoptLine[]; pending: string[] }> {
 	let draft = await loadDraft();
 	if (!draft) {
 		const sources = await listSources();
 		const facts = sources.map((source) => source.extract?.facts).filter(Boolean);
-		const name = options.name?.trim() || facts.find((fact) => fact?.name)?.name || sources[0]?.name;
+		// The name the person typed at /new is their own; a folder adopted without one carries only its slug.
+		const brand = maybeBrand()?.brand;
+		const typed = brand?.name?.trim() && brand.name.trim() !== brand.slug ? brand.name.trim() : undefined;
+		const name = options.name?.trim() || typed || facts.find((fact) => fact?.name)?.name || sources[0]?.name;
 		if (!name) throw new Error('There is nothing to adopt yet: add a source first (add_source), or start from an idea with start_brand.');
 		const idea = facts.find((fact) => fact?.description)?.description ?? facts.find((fact) => fact?.tagline)?.tagline ?? '';
 		draft = newDraft(name, idea, `Adopted from: ${sources.map((source) => source.name).join(', ')}.`, 'existing');
@@ -204,14 +220,18 @@ export async function adoptBrand(options: { name?: string; redo?: DecisionArea[]
 	const evidence = await gather(draft);
 	if (!evidence.sources.length)
 		throw new Error('No source has been read yet. Add one with add_source, or wait until the ones that are being read are done (list_sources).');
+	// Sources still being read are not in the evidence: say so, so nobody takes this for the whole reading.
+	const pending = (await listSources()).filter((source) => source.status === 'queued' || source.status === 'reading').map((source) => source.name);
 
 	// The slow part, outside the lock: every adopter reads on its own.
+	// Named areas only, when some are named: reading roundness again must not also send the words
+	// of the material to the model for strategy and voice. Otherwise every area not decided yet.
 	const redo = new Set(options.redo ?? []);
-	const due = AREAS.filter((area) => redo.has(area) || !isDecided(draft!, area));
+	const due = redo.size ? AREAS.filter((area) => redo.has(area)) : AREAS.filter((area) => !isDecided(draft!, area));
 	const lines: AdoptLine[] = AREAS.filter((area) => !due.includes(area)).map((area) => ({
 		area,
 		outcome: 'kept' as const,
-		text: 'already decided, left as it is'
+		text: isDecided(draft!, area) ? 'already decided, left as it is' : 'not read this time (only the areas named in redo were)'
 	}));
 	const readings = await Promise.all(
 		due.map(async (area) => {
@@ -226,8 +246,11 @@ export async function adoptBrand(options: { name?: string; redo?: DecisionArea[]
 		})
 	);
 
+	// The language of the brand's own words, which pages declare and the words adoption writes in.
+	const language = languageOf(buildCorpus(evidence).verifiable);
 	const result = await updateDraft(async (current) => {
 		current.path ??= 'existing';
+		current.language ??= language;
 		for (const { area, reading, error, skipped } of readings) {
 			if (skipped) lines.push({ area, outcome: 'skipped', text: `not read: ${skipped}` });
 			else if (error) lines.push({ area, outcome: 'failed', text: `could not be read: ${error}` });
@@ -240,7 +263,7 @@ export async function adoptBrand(options: { name?: string; redo?: DecisionArea[]
 		return current;
 	});
 	const order = (line: AdoptLine) => AREAS.indexOf(line.area);
-	return { draft: result, lines: lines.sort((a, b) => order(a) - order(b)) };
+	return { draft: result, lines: lines.sort((a, b) => order(a) - order(b)), pending };
 }
 
 export const OPTION_STEPS = STEPS.filter((step): step is OptionStep => step !== 'values');

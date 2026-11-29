@@ -24,9 +24,14 @@ export const adoptTools: Tool[] = [
 			['name', 'redo']
 		),
 		async run({ name, redo }: { name?: string; redo?: DecisionArea[] }) {
-			const { draft, lines } = await adoptBrand({ name, redo });
+			const { draft, lines, pending } = await adoptBrand({ name, redo });
+			const waiting = pending.length
+				? [
+						`Not in this reading: ${pending.join(', ')} ${pending.length === 1 ? 'is' : 'are'} still being read. Once list_sources shows ${pending.length === 1 ? 'it' : 'them'} as read, call adopt_brand again with redo naming the areas ${pending.length === 1 ? 'it' : 'they'} may change.`
+					]
+				: [];
 			return {
-				text: [`${draft.name}, adopted from its material:`, ...lines.map((line) => `- ${line.area}: ${line.text}`)].join('\n')
+				text: [`${draft.name}, adopted from its material:`, ...lines.map((line) => `- ${line.area}: ${line.text}`), ...waiting].join('\n')
 			};
 		}
 	}

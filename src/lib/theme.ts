@@ -113,6 +113,9 @@ export function themeVars(look: Look, mode: 'light' | 'dark' = 'light'): Record<
 export function sharedVars(look: Look): Record<string, string> {
 	return {
 		'--radius': look.roundness.radius,
+		// Buttons rounder than everything else (pills) keep a radius of their own; without one the
+		// variable is left out and buttons fall back to the scale (`var(--radius-button, ...)`).
+		...(look.roundness.buttonRadius ? { '--radius-button': look.roundness.buttonRadius } : {}),
 		'--font-heading': stack(look.fonts.heading),
 		'--heading-weight': String(headingWeight(look.fonts.heading)),
 		'--font-sans': stack(look.fonts.body),

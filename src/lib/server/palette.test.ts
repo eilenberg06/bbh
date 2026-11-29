@@ -7,7 +7,7 @@
  * a brand already uses.
  */
 import { createHash } from 'node:crypto';
-import { clampChroma, formatHex, parse } from 'culori';
+import { clampChroma, formatHex, parse, wcagContrast } from 'culori';
 import { describe, expect, it } from 'vitest';
 import type { ColorRecipe } from '#lib/brand.ts';
 import { derivePalette, seenPalette, type SeenColors } from './palette.ts';
@@ -37,10 +37,29 @@ function digest(): { count: number; hash: string } {
 }
 
 describe('derivePalette', () => {
-	it('gives exactly what it gave before the captured palettes were added', () => {
+	it('gives exactly what it gave since focus rings, field edges and the error red were made usable', () => {
 		const { count, hash } = digest();
 		expect(count).toBe(3960);
-		expect(hash).toBe('4cd7c542774d48ba506d83ccdafde2d2a75eae01c01ee4487b6a5494bd65b489');
+		expect(hash).toBe('70a45962af52d51915815ba153f861a755afb4e940cd3753aea67e345fbad929');
+	}, 120_000);
+
+	it('makes focus rings and field edges visible and the error red usable, for every recipe', () => {
+		const failures: string[] = [];
+		const ratio = (a: string, b: string) => wcagContrast(formatHex(parse(a))!, formatHex(parse(b))!);
+		for (const anchor of anchors())
+			for (const harmony of HARMONIES)
+				for (const neutral of NEUTRALS) {
+					const palette = derivePalette({ anchor, harmony, neutral, distance: 'between' });
+					for (const mode of ['light', 'dark'] as const) {
+						const t = palette[mode];
+						for (const on of [t.background, t.card, t.muted]) if (ratio(t.ring, on) < 3) failures.push(`${anchor} ${mode} ring ${ratio(t.ring, on)}`);
+						for (const on of [t.background, t.card]) if (ratio(t.input, on) < 3) failures.push(`${anchor} ${mode} input ${ratio(t.input, on)}`);
+						const onRed = mode === 'light' ? '#FFFFFF' : t.background;
+						if (ratio(onRed, t.destructive) < 4.5) failures.push(`${anchor} ${mode} text on red ${ratio(onRed, t.destructive)}`);
+					}
+					if (!palette.checks.every((check) => check.pass)) failures.push(`${anchor} ${harmony} ${neutral}: ${palette.checks.filter((c) => !c.pass).map((c) => `${c.mode} ${c.text}/${c.on}`).join(', ')}`);
+				}
+		expect(failures.slice(0, 5)).toEqual([]);
 	}, 120_000);
 
 	it('keeps a sample palette as it was', () => {

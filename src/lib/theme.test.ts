@@ -91,3 +91,12 @@ describe('fontFaceCss', () => {
 		expect(sharedVars(look(captured(evil, evil)))['--font-heading']).toBe('"Evil bodycolorred x", sans-serif');
 	});
 });
+
+describe('the button radius', () => {
+	it('is a variable of its own only when the brand has pill buttons', () => {
+		expect(sharedVars(DEFAULT_LOOK)['--radius-button']).toBeUndefined();
+		const pills: Look = { ...DEFAULT_LOOK, roundness: { ...DEFAULT_LOOK.roundness, buttonRadius: '9999px' } };
+		expect(sharedVars(pills)['--radius-button']).toBe('9999px');
+		expect(sharedVars(pills)['--radius']).toBe(DEFAULT_LOOK.roundness.radius);
+	});
+});

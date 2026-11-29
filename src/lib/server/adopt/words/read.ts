@@ -1,6 +1,7 @@
 import { askJson, describeError, llmAvailable, vendorName } from '../../llm/index.ts';
 import type { Evidence } from '../index.ts';
 import { buildCorpus, type Corpus } from './corpus.ts';
+import { languageName, languageOf } from './language.ts';
 import { SCHEMA, SYSTEM, instructions, type ModelReading } from './prompt.ts';
 
 /**
@@ -37,17 +38,18 @@ async function read(evidence: Evidence): Promise<WordsRead> {
 		return { corpus, why: 'The material has no words to read.' };
 	if (!llmAvailable()) return { corpus, why: NO_KEY };
 	try {
-		return { corpus, model: await ask(evidence.draft.name, corpus) };
+		const language = languageName(evidence.draft.language ?? languageOf(corpus.verifiable));
+		return { corpus, model: await ask(evidence.draft.name, corpus, language) };
 	} catch (e) {
 		return { corpus, why: `${vendorName()} could not read the material (${describeError(e)}).` };
 	}
 }
 
-function ask(name: string, corpus: Corpus): Promise<ModelReading> {
+function ask(name: string, corpus: Corpus, language: string): Promise<ModelReading> {
 	return askJson<ModelReading>({
 		label: 'adopt words',
 		system: SYSTEM,
-		content: instructions(name, corpus.document, corpus.truncated),
+		content: instructions(name, corpus.document, corpus.truncated, language),
 		schema: SCHEMA,
 		name: 'reading',
 		// Medium: the answer is checked line by line afterwards, but it has to read carefully first.

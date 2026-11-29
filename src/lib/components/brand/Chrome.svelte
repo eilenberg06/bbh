@@ -45,6 +45,14 @@
 </svelte:head>
 
 <div class={['chrome min-h-screen bg-background text-foreground', mode]}>
+	{#if !standalone}
+		<!-- The first Tab stop: past the header's links straight into the page, as the studio and the kit do. -->
+		<a
+			href="#content"
+			class="no-print sr-only z-50 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+			>Skip to the content</a
+		>
+	{/if}
 	<header class="no-print sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
 		<div class="mx-auto flex h-12 max-w-[84rem] items-center gap-3 px-4 sm:px-6">
 			<p class="flex min-w-0 items-center gap-2 text-[13px]">{@render crumbs()}</p>
@@ -57,7 +65,7 @@
 		</div>
 	</header>
 
-	<main class="mx-auto max-w-[84rem] px-3 pt-3 pb-20 sm:px-6 sm:pt-6">
+	<main id="content" tabindex="-1" class="mx-auto max-w-[84rem] px-3 pt-3 pb-20 outline-none sm:px-6 sm:pt-6">
 		{@render children()}
 	</main>
 </div>

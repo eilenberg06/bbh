@@ -1,3 +1,4 @@
+import { Resvg } from '@resvg/resvg-js';
 import { converter, differenceEuclidean, formatHex, parse } from 'culori';
 import type { Brand } from '#lib/brand-json.ts';
 import type { SeenColor, SourceKind } from '#lib/intake.ts';
@@ -33,6 +34,12 @@ export type Seen = {
 	roles: string[];
 	/** Names the brand gives it, the guideline's first: "Crust rust", then "rust" from `--rust`. */
 	names: string[];
+	/** Named by the site's authors in a custom property (`--volt`); its name is code and never shown. */
+	named?: boolean;
+	/** The share of the brand's logo it covers, 0 to 1. */
+	logo?: number;
+	/** For a logo colour: the share of the site its hue family covers (set while reading). */
+	family?: number;
 	/** Ids of the sources it was seen in. */
 	sources: string[];
 	/** Where it was seen, in short lines for the person: "the buttons of lumenandrye.example". */
@@ -57,8 +64,18 @@ export function hexOf(value: string | null | undefined): string | undefined {
 
 const MAIN = /\b(primary|brand|main|key|hero|signature)\b/i;
 
+/** A custom property that names the brand colour itself: `--brand`, `--primary`, `--color-brand-bg`. */
+const BRAND_VARIABLE = /\b(brand|primary)\b/i;
+/** ...but not a link's, a text's, a state's or a tint of it: "color link primary", "brand hover". */
+const NOT_BRAND = /\b(link|text|fg|foreground|border|hover|active|focus|pressed|disabled|muted|subtle|dim|faint|selection|shadow|overlay|toast|on|secondary|tertiary|light|lighter|dark|darker|\d{2,3})\b/i;
+
 class Collection {
 	list: Seen[] = [];
+
+	/** Like `add`, but only for a colour that is already there: it never adds one. */
+	touch(hex: string, from: string, change: (entry: Seen) => void): void {
+		if (this.list.some((seen) => colorDistance(seen.hex, hex) < SAME)) this.add(hex, from, change);
+	}
 
 	add(hex: string, from: string, change: (entry: Seen) => void): void {
 		let entry = this.list.find((seen) => colorDistance(seen.hex, hex) < SAME);
@@ -136,17 +153,69 @@ function fromCapture(into: Collection, brand: Brand, sourceId: string, site: str
 		if (surface) into.add(surface, sourceId, (seen) => push(seen.roles, 'card'));
 		if (canvas) into.add(canvas, sourceId, (seen) => push(seen.roles, 'page'));
 	}
-	// Custom properties carry the names a site's own authors use ("--rust").
+	// Custom properties say a site's authors gave a colour a name of its own. Their names are code
+	// ("colors bg inverse", "color link primary"), never shown to a person.
 	for (const variable of brand.cssVariables ?? []) {
 		const hex = hexOf(variable.value);
 		if (!hex) continue;
 		const name = variable.name.replace(/^--/, '').replace(/[-_]+/g, ' ').trim();
-		into.add(hex, sourceId, (seen) => {
-			push(seen.names, name);
+		// A quiet grey a property names is often a line colour the capture's colour list misses (the
+		// bakery's oat borders); a strong colour no element shows is a toast's, a menu's or a test's.
+		const quiet = (toOklch(hex)?.c ?? 0) < CHROMATIC;
+		// The brand colour a property names (Linear's --color-brand-bg) counts even where no element showed it.
+		const brandColour = BRAND_VARIABLE.test(name) && !NOT_BRAND.test(name);
+		(quiet || brandColour ? into.add : into.touch).call(into, hex, sourceId, (seen) => {
+			seen.named = true;
 			push(seen.roles, 'variable');
-			if (MAIN.test(name)) seen.primary = true;
+			if (brandColour) {
+				seen.primary = true;
+				push(seen.where, "named the brand colour in the site's stylesheet");
+			}
 		});
 	}
+	// The logo's colours, by how much of it each covers: what the logo is drawn in is the brand's
+	// colour more surely than a button is (Ritter Sport's blue, not one button's).
+	const logo = brand.logos.find((entry) => entry.value.kind !== 'favicon' && entry.value.svg);
+	for (const [hex, share] of logo?.value.svg ? logoShares(logo.value.svg) : [])
+		into.add(hex, sourceId, (seen) => {
+			seen.logo = Math.max(seen.logo ?? 0, share);
+			push(seen.where, `the logo of ${site}`);
+		});
+}
+
+/**
+ * The colours an SVG logo paints with and the share of its drawn area each covers, from a small
+ * render (a class in a `<style>` block paints as surely as a `fill` attribute). Empty if it does
+ * not render or names no colour.
+ */
+export function logoShares(svg: string): Map<string, number> {
+	const named = [...new Set([...svg.matchAll(/(?:fill|stroke|stop-color)\s*(?:=\s*["']|:\s*)(#[0-9a-f]{3,8})\b/gi)].flatMap((match) => hexOf(match[1]) ?? []))];
+	const shares = new Map<string, number>();
+	if (!named.length) return shares;
+	let pixels: Uint8Array;
+	try {
+		pixels = new Resvg(svg, { fitTo: { mode: 'width', value: 96 }, font: { loadSystemFonts: false } }).render().pixels;
+	} catch {
+		return shares;
+	}
+	const rgb = named.map((hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]);
+	const counts = named.map(() => 0);
+	let drawn = 0;
+	for (let i = 0; i < pixels.length; i += 4) {
+		if (pixels[i + 3] < 200) continue;
+		drawn++;
+		let best = -1;
+		let least = 60 * 60;
+		rgb.forEach(([r, g, b], k) => {
+			const d = (pixels[i] - r) ** 2 + (pixels[i + 1] - g) ** 2 + (pixels[i + 2] - b) ** 2;
+			if (d < least) [best, least] = [k, d];
+		});
+		if (best >= 0) counts[best]++;
+	}
+	named.forEach((hex, k) => {
+		if (counts[k]) shares.set(hex, counts[k] / Math.max(drawn, 1));
+	});
+	return shares;
 }
 
 const WHERE: Partial<Record<SourceKind, string>> = { pdf: 'PDF', image: 'picture', video: 'video', social: 'profile', logo: 'logo' };
@@ -179,8 +248,11 @@ function fromExtract(into: Collection, colors: SeenColor[], kind: SourceKind, so
 
 export type Disagreement = { declared: string; observed: string; question: string };
 
+/** The capture asked which of several colours is the brand's, with nothing the brand states to settle it. */
+export type Doubt = { colors: string[]; question: string };
+
 /** All colours of the material, and where the guideline and the site disagree about them. */
-export function collect(evidence: Evidence): { seen: Seen[]; disagreements: Disagreement[]; site?: string } {
+export function collect(evidence: Evidence): { seen: Seen[]; disagreements: Disagreement[]; doubts: Doubt[]; site?: string } {
 	const into = new Collection();
 	const captured = evidence.captured;
 	const site = captured ? captured.source.name : evidence.sources.find((source) => source.kind === 'website')?.name;
@@ -191,11 +263,14 @@ export function collect(evidence: Evidence): { seen: Seen[]; disagreements: Disa
 		if (extract.colors?.length) fromExtract(into, extract.colors, source.kind, source.id, source.name);
 	}
 	const disagreements: Disagreement[] = [];
+	const doubts: Doubt[] = [];
 	for (const conflict of captured?.brand.conflicts ?? []) {
 		if (conflict.topic !== 'colour') continue;
 		const declared = hexOf(conflict.declared?.split(/\s+/)[0]);
-		const observed = hexOf(conflict.observed);
-		if (declared && observed) disagreements.push({ declared, observed, question: conflict.question });
+		const observed = (conflict.observed ?? '').split(/\s+/).map(hexOf).filter((hex): hex is string => hex !== undefined);
+		if (declared && observed.length) disagreements.push({ declared, observed: observed[0], question: conflict.question });
+		// "Main buttons are filled X, while the most-used brand colour is Y": two observed, none declared.
+		else if (!declared && observed.length >= 2) doubts.push({ colors: observed, question: conflict.question });
 	}
-	return { seen: into.list, disagreements, site };
+	return { seen: into.list, disagreements, doubts, site };
 }

@@ -286,6 +286,43 @@ const PLAIN: Partial<Record<Token, string>> = {
 	'accent-foreground': 'the text on the accent'
 };
 
+/** WCAG's minimum for what a person must see to use a control: a focus ring, a field's edge. */
+const CONTROL = 3;
+
+/**
+ * Makes the parts that are not text but must be seen strong enough, and the error red usable as a
+ * fill with text on it. Runs last, on computed and captured palettes alike:
+ *
+ * - `ring` reaches 3 to 1 against the page, cards and muted surfaces (rings are drawn at full
+ *   strength): darker in light mode, lighter in dark.
+ * - `input`, the edge of fields, checkboxes and switches, reaches 3 to 1 against the page and cards.
+ *   `border` stays quiet: it is decoration.
+ * - `destructive` carries white text in light mode and text in the page's colour in dark mode (the
+ *   rule the components follow), at 4.5 to 1, and still reads as text on the page.
+ */
+function usable(sheet: Sheet, mode: Mode, notes: string[]): void {
+	const light = mode === 'light';
+	const away: 1 | -1 = light ? -1 : 1;
+	const grounds = [sheet.background, sheet.card, sheet.muted];
+	const sees = (color: Lch, on: Lch[], ratio: number) => on.every((ground) => contrast(color, ground) >= ratio);
+	const strengthen = (token: Token, on: Lch[], ratio: number, line: string) => {
+		if (sees(sheet[token], on, ratio)) return;
+		sheet[token] = slide(sheet[token], away, (color) => sees(color, on, ratio)) ?? fit({ l: light ? 0.3 : 0.85, c: 0, h: 0 });
+		notes.push(line);
+	};
+	strengthen('ring', grounds, CONTROL, `${light ? 'Darkened' : 'Lightened'} the focus ring in ${mode} mode so it stands out (3 to 1) from the page and cards.`);
+	strengthen('input', [sheet.background, sheet.card], CONTROL, `${light ? 'Darkened' : 'Lightened'} the edges of fields in ${mode} mode so they can be seen (3 to 1).`);
+	const onRed = destructiveText(sheet, mode);
+	const red = (color: Lch) => contrast(onRed, color) >= AA && contrast(color, sheet.background) >= AA;
+	if (!red(sheet.destructive)) {
+		sheet.destructive = slide(sheet.destructive, away, red) ?? sheet.destructive;
+		notes.push(`${light ? 'Darkened' : 'Lightened'} the error red in ${mode} mode so text on it and the red as text both read.`);
+	}
+}
+
+/** The text set on the error red: white in light mode, the page's colour in dark mode. */
+const destructiveText = (sheet: Sheet, mode: Mode): Lch => (mode === 'light' ? { l: 1, c: 0, h: 0 } : sheet.background);
+
 /** The text and background pairs that must be readable. The muted text is used on both surfaces. */
 const PAIRS: [Token, Token][] = [
 	['foreground', 'background'],
@@ -365,6 +402,7 @@ function sheetFor(mode: Mode, recipe: ColorRecipe, anchor: Anchor, notes: string
 		'chart-5': charts[4]
 	};
 	for (const [text, on] of PAIRS) if (text !== 'primary-foreground') readable(sheet, mode, text, on, notes);
+	usable(sheet, mode, notes);
 	return sheet;
 }
 
@@ -372,9 +410,17 @@ function sheetFor(mode: Mode, recipe: ColorRecipe, anchor: Anchor, notes: string
 function readRecipe(recipe: ColorRecipe): Anchor {
 	const anchor = readAnchor(recipe.anchor);
 	if (!Object.keys(CHARTS).includes(recipe.harmony))
-		throw new Error(`Unknown harmony "${recipe.harmony}". Use monochrome, analogous, complementary or triadic.`);
+		throw new Error(
+			recipe.harmony === undefined
+				? 'The recipe has no harmony. Give one of monochrome, analogous, complementary or triadic.'
+				: `Unknown harmony "${recipe.harmony}". Use monochrome, analogous, complementary or triadic.`
+		);
 	if (!['warm', 'neutral', 'cool'].includes(recipe.neutral))
-		throw new Error(`Unknown neutral "${recipe.neutral}". Use warm, neutral or cool.`);
+		throw new Error(
+			recipe.neutral === undefined
+				? 'The recipe has no neutral (the grey temperature). Give one of warm, neutral or cool.'
+				: `Unknown neutral "${recipe.neutral}". Use warm, neutral or cool.`
+		);
 	return anchor;
 }
 
@@ -383,11 +429,21 @@ function write(sheet: Sheet): Tokens {
 }
 
 function measure(mode: Mode, sheet: Sheet): ContrastCheck[] {
-	return PAIRS.map(([text, on]) => {
-		// Rounded down, so a pair shown as 4.5 really reaches it.
-		const ratio = Math.floor(contrast(sheet[text], sheet[on]) * 100) / 100;
+	// Rounded down, so a pair shown as 4.5 really reaches it.
+	const floor = (n: number) => Math.floor(n * 100) / 100;
+	const pairs = PAIRS.map(([text, on]) => {
+		const ratio = floor(contrast(sheet[text], sheet[on]));
 		return { mode, text, on, ratio, pass: ratio >= AA };
 	});
+	// The error red, as a fill with text on it (white in light mode, listed as the page's colour,
+	// which is the lighter of the two that matters least) and as text on the page.
+	const onRed = floor(Math.min(contrast(destructiveText(sheet, mode), sheet.destructive), contrast(sheet.background, sheet.destructive)));
+	const asText = floor(contrast(sheet.destructive, sheet.background));
+	return [
+		...pairs,
+		{ mode, text: 'background' as Token, on: 'destructive' as Token, ratio: onRed, pass: onRed >= AA },
+		{ mode, text: 'destructive' as Token, on: 'background' as Token, ratio: asText, pass: asText >= AA }
+	];
 }
 
 /**
@@ -427,9 +483,13 @@ export type SeenColors = {
 	card?: string;
 	/** A quiet light colour beside the page, for lines and soft fills. */
 	soft?: string;
+	/** The brand's quieter text (captions, lead paragraphs), lighter than its text. */
+	muted?: string;
 	/** The brand's own dark surface and the text on it (a dark band, a dark site), for dark mode. */
 	darkBackground?: string;
 	darkForeground?: string;
+	/** The quieter text on that dark surface. */
+	darkMuted?: string;
 	/** Further brand colours, the most important first. */
 	accents?: string[];
 };
@@ -499,11 +559,11 @@ const ratio = (a: Lch, b: Lch) => Math.floor(contrast(a, b) * 100) / 100;
  * one the brand uses when that reads, otherwise white or near-black, whichever reads. Only `repair`
  * may move the colour, the way `derivePalette` moves an anchor.
  */
-function seenLightPrimary(anchor: Anchor, background: Lch, onPrimary: Lch | undefined, repair: boolean, notes: string[]): [Lch, Lch] {
+function seenLightPrimary(anchor: Anchor, background: Lch, onPrimary: Lch | undefined, repair: boolean, keepText: boolean, notes: string[]): [Lch, Lch] {
 	const given = readSeen(anchor.hex, 'brand')!;
 	const white = fit({ l: 0.985, c: Math.min(anchor.c, 0.012), h: anchor.h });
 	const black = fit({ l: 0.16, c: Math.min(anchor.c, 0.03), h: anchor.h });
-	if (onPrimary && contrast(onPrimary, given) >= AA) return [given, onPrimary];
+	if (onPrimary && (keepText || contrast(onPrimary, given) >= AA)) return [given, onPrimary];
 	const reads = [white, black].find((text) => contrast(text, given) >= AA);
 	if (reads) {
 		if (onPrimary)
@@ -531,7 +591,9 @@ function seenDarkPrimary(anchor: Anchor, background: Lch, notes: string[]): [Lch
 	return [primary, contrast(ink, primary) >= AA ? ink : fit({ l: 0.16, c: 0, h: 0 })];
 }
 
-function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenColors, repair: boolean, notes: string[]): Sheet {
+type SeenOptions = { repair: boolean; keepButtonText: boolean };
+
+function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenColors, { repair, keepButtonText }: SeenOptions, notes: string[]): Sheet {
 	const light = mode === 'light';
 	// The recipe's own palette fills every part the brand does not show.
 	const base = sheetFor(mode, recipe, anchor, []);
@@ -549,7 +611,7 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
 	const ownPage = kept.has('background');
 
 	const [primary, primaryText] = light
-		? seenLightPrimary(anchor, background, readSeen(seen.onPrimary, 'button text'), repair, notes)
+		? seenLightPrimary(anchor, background, readSeen(seen.onPrimary, 'button text'), repair, keepButtonText, notes)
 		: ownPage
 			? seenDarkPrimary(anchor, background, notes)
 			: [base.primary, base['primary-foreground']];
@@ -561,7 +623,9 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
 	const soft = light ? take('secondary', seen.soft, 'soft') : undefined;
 	const border = soft ?? (ownPage ? at(light ? 0.075 : 0.13) : base.border);
 	const input = soft ?? (ownPage ? at(light ? 0.075 : 0.16) : base.input);
-	const quiet = toneOf(foreground, base['muted-foreground'], light ? 0.5 : 0.72);
+	// The brand's own quieter text where it was seen with its page; otherwise a step of its text colour.
+	const ownQuiet = kept.has('background') ? readSeen(light ? seen.muted : seen.darkMuted, 'muted text') : undefined;
+	const quiet = ownQuiet ?? toneOf(foreground, base['muted-foreground'], light ? 0.5 : 0.72);
 
 	// The accent: a quiet tint of the brand's next colour, with that colour itself as its text.
 	let accent = base.accent;
@@ -621,6 +685,8 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
 		if (!repair && kept.has(text) && kept.has(on)) continue;
 		readable(sheet, mode, text, on, notes);
 	}
+	// Focus, field edges and the error red are the system's, never the brand's own colours: always usable.
+	usable(sheet, mode, notes);
 	return sheet;
 }
 
@@ -631,13 +697,16 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
  * the brand has a dark surface, the error red, focus, the rest of the charts) is completed from the
  * recipe. Text the brand did not set is made readable and listed in `adjusted`; a pair the brand
  * shows itself is measured and left alone, so `checks` says where its own colours fall short. With
- * `repair` those pairs are moved too, and the brand colour as `derivePalette` would move it.
+ * `repair` those pairs are moved too, and the brand colour as `derivePalette` would move it. The
+ * label colour the brand sets on its buttons is the one exception: where it does not read, white
+ * or near-black takes its place even without `repair`, unless `keepButtonText` keeps it as shown.
  */
-export function seenPalette(recipe: ColorRecipe, seen: SeenColors, options: { repair?: boolean } = {}): Palette {
+export function seenPalette(recipe: ColorRecipe, seen: SeenColors, options: { repair?: boolean; keepButtonText?: boolean } = {}): Palette {
 	const anchor = readRecipe(recipe);
 	const adjusted: string[] = [];
-	const light = seenSheet('light', recipe, anchor, seen, options.repair ?? false, adjusted);
-	const dark = seenSheet('dark', recipe, anchor, seen, options.repair ?? false, adjusted);
+	const settings: SeenOptions = { repair: options.repair ?? false, keepButtonText: !options.repair && (options.keepButtonText ?? false) };
+	const light = seenSheet('light', recipe, anchor, seen, settings, adjusted);
+	const dark = seenSheet('dark', recipe, anchor, seen, settings, adjusted);
 	return {
 		recipe,
 		light: write(light),

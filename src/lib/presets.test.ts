@@ -38,15 +38,15 @@ const pdf = (extract: Partial<Evidence['extracts'][number]['extract']>) => {
 };
 
 describe('roundness', () => {
-	it('reads 20 px cards as the xl step and reports the pill buttons as lost', () => {
+	it('reads 20 px cards as the xl step and keeps the pill buttons as a radius of their own', () => {
 		const reading = readRoundness(evidence(fixture()))!;
 		expect(reading.value.id).toBe('captured');
 		expect(reading.value.radius).toBe('0.9rem');
 		// xl is 1.4 times the radius: the cards come out at the 20 px they have on the site.
 		expect(Math.abs(0.9 * 16 * 1.4 - 20)).toBeLessThan(0.5);
 		expect(reading.reason).toMatch(/cards 20 px/);
-		expect(reading.reason).toMatch(/Lost: the buttons there are pills,/);
-		expect(reading.reason).toMatch(/rounded-full/);
+		expect(reading.reason).toMatch(/buttons keep the pill as a radius of their own/);
+		expect(reading.value.buttonRadius).toBe('9999px');
 		expect(reading.value.note).toMatch(/buttons pill-shaped/);
 		expect(reading.origin.from).toBe('captured');
 		expect(reading.origin.sources).toEqual(['website-fixture1']);
@@ -89,7 +89,7 @@ describe('roundness', () => {
 	it('a button is a pill when its radius is half its height', () => {
 		const brand = fixture();
 		brand.components.buttons[0].value.radius = 27; // height 53
-		expect(readRoundness(evidence(brand))!.reason).toMatch(/Lost: the buttons/);
+		expect(readRoundness(evidence(brand))!.value.buttonRadius).toBe('9999px');
 	});
 
 	it('reads radii from a file without a capture, and says nothing without any', () => {
@@ -109,14 +109,16 @@ describe('roundness', () => {
 });
 
 describe('surface', () => {
-	it("reads the cards' soft shadow and draws it in the text colour", () => {
+	it("reads the cards' soft shadow in its own colour, no deeper than the soft preset", () => {
 		const reading = readSurface(evidence(fixture()))!;
 		expect(reading.value.id).toBe('captured');
 		expect(reading.value.borderWidth).toBe('1px');
 		expect(reading.value.outline).toBeUndefined();
-		expect(reading.value.shadow.sm).toBe('0 8px 24px -12px color-mix(in oklab, var(--foreground) 25%, transparent)');
-		expect(reading.value.shadow.md).toBe('0 12px 36px -18px color-mix(in oklab, var(--foreground) 25%, transparent)');
-		expect(reading.value.shadow.lg).toBe('0 20px 60px -30px color-mix(in oklab, var(--foreground) 25%, transparent)');
+		expect(reading.value.shadow.sm).toBe('0 8px 24px -12px rgba(43, 33, 27, 0.17)');
+		expect(reading.value.shadow.md).toBe('0 12px 32px -18px rgba(43, 33, 27, 0.17)');
+		expect(reading.value.shadow.lg).toBe('0 20px 32px -30px rgba(43, 33, 27, 0.17)');
+		// Never in the text colour, which made a light halo in dark mode.
+		expect(Object.values(reading.value.shadow).join(' ')).not.toMatch(/foreground/);
 		expect(reading.reason).toMatch(/no border/);
 		expect(reading.reason).toMatch(/Lost: cards there have no border/);
 		expect(reading.origin.confidence).toBeGreaterThanOrEqual(CONFIDENT);

@@ -1,4 +1,4 @@
-import type { Adopter } from '../index.ts';
+import type { Adopter, Evidence, Reading } from '../index.ts';
 import { Skipped } from '../skipped.ts';
 import {
 	capturedImageryReading,
@@ -23,6 +23,45 @@ const instead = (why: string | undefined, tools: string) =>
 
 /** Without a model the area is skipped, not failed; a model that was there and did not answer is a failure. */
 const cannot = (why: string | undefined, message: string) => (why === NO_KEY ? new Skipped(message) : new Error(message));
+
+/** Below this on its longer side a picture is an icon or a thumbnail, not the brand's photography. */
+const PICTURE = 300;
+
+/**
+ * The imagery an existing brand has, from what can be measured without a model: how many pictures
+ * its material holds, their shapes and what their alt texts say. Decided at low confidence, so the
+ * brand's own pictures show on its pages at once; the person confirms or rewrites it.
+ */
+export function measuredImagery(evidence: Evidence, name: string, why: string): Reading<'imagery'> | undefined {
+	const pictures = evidence.extracts.flatMap(({ source, extract }) =>
+		source.kind === 'logo' || source.kind === 'font' ? [] : (extract.images ?? []).filter((image) => Math.max(image.width, image.height) >= PICTURE).map((image) => ({ image, source }))
+	);
+	if (!pictures.length) return undefined;
+	const wide = pictures.filter(({ image }) => image.width > image.height * 1.15).length;
+	const tall = pictures.filter(({ image }) => image.height > image.width * 1.15).length;
+	const shape =
+		wide >= pictures.length * 0.6 ? 'mostly wide (landscape) pictures' : tall >= pictures.length * 0.6 ? 'mostly upright (portrait) pictures' : 'pictures of mixed shapes';
+	const alts = [...new Set(pictures.flatMap(({ image }) => (image.alt?.trim() ? [image.alt.trim()] : [])))];
+	const where = [...new Set(pictures.map(({ source }) => source.name))];
+	const count = `${pictures.length} picture${pictures.length === 1 ? '' : 's'}`;
+	const attributes = [
+		`The brand's own photography`,
+		shape.charAt(0).toUpperCase() + shape.slice(1),
+		`${count} in ${where.slice(0, 2).join(' and ')}`,
+		...(alts.length ? [`Shows: ${alts.slice(0, 3).join('; ')}`] : [])
+	];
+	return {
+		area: 'imagery',
+		value: {
+			summary: `${name}'s own pictures, as its material shows them: ${count}, ${shape}${alts.length ? `, among them ${alts.slice(0, 2).join(' and ').toLowerCase()}` : ''}. Measured without reading them, so the style is not described yet.`,
+			attributes
+		},
+		title: `${name}'s own photography`,
+		reason: `${why} Measured instead: ${count} of a usable size in ${where.join(', ')}, ${shape}. This keeps the brand's own pictures in use; confirm it or describe the style in words.`,
+		origin: { from: 'captured', sources: [...new Set(pictures.map(({ source }) => source.id))], confidence: 0.4, note: `${count}, ${shape}, measured without a model` },
+		settle: true
+	};
+}
 
 export const adopters: Adopter[] = [
 	{
@@ -76,6 +115,8 @@ export const adopters: Adopter[] = [
 			if (model) return imageryReading(model.imagery, corpus, name);
 			const captured = capturedImageryReading(corpus, name, why ?? '');
 			if (captured) return captured;
+			const measured = measuredImagery(evidence, name, why ?? '');
+			if (measured) return measured;
 			if (corpus.pictures.described.length) throw cannot(why, instead(why, 'propose_imagery'));
 			return undefined;
 		}

@@ -7,7 +7,7 @@ import type { Extract, Source } from '#lib/intake.ts';
 import { FONT_SYSTEMS } from '#lib/presets.ts';
 import { rules } from '../../audit/rules/type.ts';
 import type { Evidence } from '../index.ts';
-import { closestPresets, traitsOf } from './character.ts';
+import { closestPresets, standInFor, traitsOf } from './character.ts';
 import { googleFamily, nearestWeight } from './google.ts';
 import { cleanFamily, readFonts, type FontFiles } from './read.ts';
 import { WEBSITE_ID } from '#lib/existing-fixture.ts';
@@ -85,7 +85,7 @@ describe('the bakery as captured', () => {
 		expect(reading.alternatives).toBeUndefined();
 		expect(reading.reason).toMatch(/Fraunces sets the headings and DM Sans the running text/);
 		expect(reading.reason).toMatch(/on Google Fonts/);
-		expect(reading.title).toBe('As on lumenandrye.example');
+		expect(reading.title).toBe('Fraunces and DM Sans');
 	});
 
 	it('raises no blocker in the audit', async () => {
@@ -146,13 +146,39 @@ describe('faces that are not on Google Fonts', () => {
 		expect(findings.filter((finding) => finding.rule === 'type-weights')).toEqual([]);
 	});
 
-	it('without files are left to the system and come with the two closest presets', () => {
+	it('without files are left to the system and come with Google stand-ins and the closest preset', () => {
 		const reading = readFonts(evidence(renamed('Lumen Display', 'Lumen Text', false)), memoryDisk())!;
 		expect(reading.value.heading.source).toBe('system');
 		expect(reading.value.body.source).toBe('system');
 		expect(reading.alternatives).toHaveLength(2);
-		for (const alternative of reading.alternatives!) expect(FONT_SYSTEMS).toContainEqual(alternative.value);
+		const [standIns, preset] = reading.alternatives!;
+		expect(standIns.title).toMatch(/^Closest on Google Fonts/);
+		for (const face of [standIns.value.heading, standIns.value.body, standIns.value.mono]) expect(face.source ?? 'google').toBe('google');
+		expect(FONT_SYSTEMS).toContainEqual(preset.value);
 		expect(reading.reason).toMatch(/not on Google Fonts and no font file was found/);
+	});
+
+	it('offers the known free stand-in for a licensed face, and keeps the face that loads', () => {
+		const reading = readFonts(evidence(renamed('Neue Haas Unica', 'FF Meta', false)), memoryDisk())!;
+		const standIns = reading.alternatives![0];
+		expect(standIns.title).toBe('Closest on Google Fonts: Inter and Fira Sans');
+		expect(standIns.reason).toContain('Fira Sans for FF Meta (a close free stand-in for it)');
+		const half = readFonts(evidence(renamed('Fraunces', 'FF Meta', false)), memoryDisk())!;
+		expect(half.alternatives![0].value.heading.family).toBe('Fraunces');
+		expect(half.alternatives![0].value.body.family).toBe('Fira Sans');
+	});
+
+	it('takes a monospace that sets the headings as the heading face', () => {
+		const copy = renamed('JetBrains Mono', 'DM Sans');
+		const reading = readFonts(evidence(copy), memoryDisk())!;
+		expect(reading.value.heading.family).toBe('JetBrains Mono');
+		expect(reading.value.body.family).toBe('DM Sans');
+		expect(reading.value.mono.family).toBe('JetBrains Mono');
+	});
+
+	it('names only stand-ins Google Fonts serves', () => {
+		for (const family of ['Helvetica', 'Futura', 'Gotham', 'Avenir', 'Circular', 'FF Meta', 'Frutiger', 'Gill Sans', 'Segoe UI', 'DIN', 'Knockout', 'Garamond', 'Minion Pro', 'Caslon', 'Times', 'Georgia', 'Baskerville', 'Didot', 'Canela', 'Tiempos', 'Charter', 'Recoleta', 'Rockwell', 'VAG Rounded', 'Menlo', 'Courier', 'Brand Serif', 'Brand Grotesk', 'Brand Script', 'Brand Slab', 'Brand Mono', 'Brand Round'])
+			expect(googleFamily(standInFor({ family }).family), family).toBeDefined();
 	});
 
 	it('a made-up family named in a PDF yields options, nearest in character first', () => {
@@ -174,7 +200,7 @@ describe('faces that are not on Google Fonts', () => {
 		const reading = readFonts(evidence(null, [{ source: pdf, extract: pdf.extract! }]), memoryDisk())!;
 		expect(reading.value.heading).toMatchObject({ family: 'Brandface Serif', source: 'system', weights: [700] });
 		expect(reading.value.body).toMatchObject({ family: 'Brandface Sans', source: 'system' });
-		expect(reading.title).toBe('From guidelines.pdf');
+		expect(reading.title).toBe('Brandface Serif and Brandface Sans');
 		expect(reading.origin.confidence).toBeLessThan(0.7);
 		expect(reading.alternatives).toHaveLength(2);
 		// A serif heading over a sans: the presets with a serif heading come first.

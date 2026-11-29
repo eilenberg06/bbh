@@ -1,3 +1,4 @@
+import { wcagContrast } from 'culori';
 import { STEPS, nextStep, type Draft, type FontFace, type Motion, type OptionStep, type Step } from '#lib/brand.ts';
 
 /** Small helpers the brand pages share: names, sample copy, and how to say a decision in a line. */
@@ -49,7 +50,8 @@ export function copyOf(draft: Draft): Copy {
 	return {
 		headline: voice?.headline ?? clip(purpose || draft.idea || draft.name, 72),
 		body: voice?.body ?? clip(mission || positioning || draft.idea, 220),
-		button: voice?.button ?? 'Get started'
+		// Without the brand's own button label: a mark every language reads, unless the brand writes English.
+		button: voice?.button ?? (draft.language && !/^en\b/i.test(draft.language) ? '→' : 'Get started')
 	};
 }
 
@@ -87,3 +89,28 @@ export function bezier(motion: Motion): [number, number, number, number] {
 
 export const isOptionStep = (step: Step): step is OptionStep => step !== 'values';
 
+
+/** The colours an SVG logo is drawn in, as written in it (hex values only), from its `data:` address. */
+function logoColors(logo: string): string[] {
+	const match = logo.match(/^data:image\/svg\+xml(;base64)?,(.*)$/s);
+	if (!match) return [];
+	let text = '';
+	try {
+		text = match[1] ? atob(match[2]) : decodeURIComponent(match[2]);
+	} catch {
+		return [];
+	}
+	return [...text.matchAll(/(?:fill|stroke|stop-color|color)\s*[=:]\s*["']?\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map((m) => m[1]);
+}
+
+/**
+ * The plate a logo is shown on: the brand's light page, unless the logo is drawn for a dark ground
+ * (light lettering, as a dark brand's logo often is), which would vanish on it. Then the dark page.
+ * Counts the logo's colours that stand out (3 to 1) from each plate; light wins a tie.
+ */
+export function logoPlate(logo: string | null, light: string, dark: string): string {
+	const colors = logo ? logoColors(logo) : [];
+	if (!colors.length) return light;
+	const seen = (plate: string) => colors.filter((color) => (wcagContrast(color, plate) ?? 0) >= 3).length;
+	return seen(dark) > seen(light) ? dark : light;
+}

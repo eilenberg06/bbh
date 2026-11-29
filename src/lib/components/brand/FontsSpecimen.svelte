@@ -28,7 +28,7 @@
 	<p class="max-w-[62ch] text-base/7 text-pretty @xl:text-lg/8">{copy.body}</p>
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 		<Button>{copy.button}</Button>
-		<Button variant="outline">Learn more</Button>
+		<Button variant="outline" size="icon" aria-label={copy.button}>→</Button>
 		<span class="text-sm text-muted-foreground">Small text, 14 px</span>
 	</div>
 	<p class="font-mono text-sm break-words text-muted-foreground">0123456789 &#123; a =&gt; b &#125; != &lt;= 1Il|O0</p>

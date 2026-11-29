@@ -1,7 +1,7 @@
 import { CONFIDENT, type FontFace, type FontFile, type FontSystem, type Origin } from '#lib/brand.ts';
 import { sourceFileUrl, type Source } from '#lib/intake.ts';
 import type { Evidence, Reading } from '../index.ts';
-import { characterOf, closestPresets, fallbackOf, traitsOf, type Closest } from './character.ts';
+import { characterOf, closestPresets, describe, fallbackOf, standInFor, traitsOf, type Closest } from './character.ts';
 import { familyKey, googleFamily, nearestWeight } from './google.ts';
 
 /**
@@ -170,25 +170,46 @@ function gatherCandidates(evidence: Evidence): Candidate[] {
 			const declared = entry.source === 'declared' || entry.source === 'both';
 			candidate.declared ||= declared;
 			const headings = entry.role === 'display' || /head|display|title/i.test(value.usage);
+			// "Headings, interface and running text": the face for everything, which a face named for
+			// the headlines alone (telli's Tiempos beside its Diatype) outranks for the headings.
+			const everything = headings && entry.role !== 'display' && /body|running|text|interface|\bui\b/i.test(value.usage);
 			const mono = /mono|code/i.test(value.usage) || traitsOf({ family: candidate.family }).kind === 'mono';
-			// Guideline values win: a face the guideline names for a role takes it.
+			// Guideline values win: a face the guideline names for a role takes it. A monospace that
+			// sets the headings (a developer brand's look) is its heading face, not only its code face.
 			if (mono) candidate.mono = true;
-			else if (headings) candidate.heading += declared ? 1000 : 5;
-			else candidate.body += (declared ? 1000 : 0) + value.share * 100;
+			if (headings) candidate.heading += everything ? (declared ? 500 : 2) : declared ? 2000 : 5;
+			if ((!headings || everything) && !mono) candidate.body += (declared ? 1000 : 0) + value.share * 100;
 			for (const weight of value.weights) if (weight > 0) candidate.weights.add(weight);
-			for (const file of value.files) candidate.files.push({ sourceId: source.id, file: file.file, weight: file.weight, style: file.style, captureDir: dir });
+			// A family a site names after one of its weights ("FuturaRS20_EL_Bold") says that weight for
+			// its files; a capture that lists the bold file at 400 would set all running text bold.
+			const suffix = value.family.trim().match(/[-_ ]([A-Za-z]+)$/)?.[1];
+			const named = suffix && STYLE_PART.test(suffix) ? weightInName(suffix) : undefined;
+			const italic = suffix ? /italic|oblique/i.test(suffix) : false;
+			for (const file of value.files) {
+				const range = weightRange(file.weight || '400');
+				const weight = named && range && range[0] === range[1] && range[0] !== named ? String(named) : file.weight;
+				const style = italic ? 'italic' : file.style;
+				candidate.files.push({ sourceId: source.id, file: file.file, weight, style, captureDir: dir });
+			}
+			if (named) candidate.weights.add(named);
 		}
 		// Which faces really set the headings and the running text, from the measured text styles.
 		for (const entry of brand.typography.styles) {
 			const candidate = byKey.get(familyKey(googleFamily(cleanFamily(entry.value.family))?.family ?? cleanFamily(entry.value.family)));
-			if (!candidate || candidate.mono) continue;
+			if (!candidate) continue;
 			const count = entry.evidence.reduce((sum, seen) => sum + (seen.count ?? 1), 0) || 1;
 			if (HEADING_STYLE.test(entry.role)) {
 				candidate.heading += count;
 				if (entry.value.weight > 0) candidate.headingWeights.add(entry.value.weight);
-			} else if (BODY_STYLE.test(entry.role)) candidate.body += count;
+			} else if (BODY_STYLE.test(entry.role) && !candidate.mono) candidate.body += count;
 			if (entry.value.weight > 0) candidate.weights.add(entry.value.weight);
 		}
+		// The face of the largest headline, the site's or the guideline's, is the heading face's strongest claim.
+		const largest = brand.typography.styles
+			.filter((entry) => HEADING_STYLE.test(entry.role) && entry.value.size > 0)
+			.sort((a, b) => b.value.size - a.value.size)[0];
+		const top = largest && byKey.get(familyKey(googleFamily(cleanFamily(largest.value.family))?.family ?? cleanFamily(largest.value.family)));
+		if (top) top.heading += 100;
 	}
 
 	for (const { source, extract } of evidence.extracts) {
@@ -202,10 +223,10 @@ function gatherCandidates(evidence: Evidence): Candidate[] {
 			for (const weight of weights) if (weight > 0) candidate.weights.add(weight);
 			candidate.confidence = Math.max(candidate.confidence, source.kind === 'font' ? 0.75 : 0.6);
 			if (font.role === 'mono' || traitsOf({ family: candidate.family }).kind === 'mono') candidate.mono = true;
-			else if (font.role === 'heading') {
+			if (font.role === 'heading') {
 				candidate.heading += 3;
 				for (const weight of weights) candidate.headingWeights.add(weight);
-			} else candidate.body += font.role === 'body' ? 3 : 1;
+			} else if (!candidate.mono) candidate.body += font.role === 'body' ? 3 : 1;
 			if (font.file) {
 				const italic = /italic|oblique/i.test(`${font.family} ${font.file}`);
 				const weight = weights.length > 1 ? `${Math.min(...weights)} ${Math.max(...weights)}` : String(weights[0] ?? 400);
@@ -216,13 +237,18 @@ function gatherCandidates(evidence: Evidence): Candidate[] {
 	return [...byKey.values()];
 }
 
-/** Picks the face for each role: the strongest claim wins, one family may set both. */
+/**
+ * Picks the face for each role: the strongest claim wins, one family may set both. The running
+ * text is never set in a monospace unless the brand shows nothing else; the headings may be.
+ */
 function pick(candidates: Candidate[]): { heading: Candidate; body: Candidate; mono?: Candidate } | undefined {
 	const texts = candidates.filter((candidate) => !candidate.mono);
-	if (!texts.length) return undefined;
-	const by = (score: (candidate: Candidate) => number) => [...texts].sort((a, b) => score(b) - score(a) || (b.share ?? 0) - (a.share ?? 0))[0];
-	const body = by((candidate) => candidate.body);
-	const strongestHeading = by((candidate) => candidate.heading);
+	const pool = texts.length ? texts : candidates;
+	if (!pool.length) return undefined;
+	const by = (from: Candidate[], score: (candidate: Candidate) => number) =>
+		[...from].sort((a, b) => score(b) - score(a) || (b.share ?? 0) - (a.share ?? 0))[0];
+	const body = by(pool, (candidate) => candidate.body);
+	const strongestHeading = by(candidates, (candidate) => candidate.heading);
 	const heading = strongestHeading.heading > 0 ? strongestHeading : body;
 	const mono = candidates.filter((candidate) => candidate.mono).sort((a, b) => (b.share ?? 0) - (a.share ?? 0) || b.files.length - a.files.length)[0];
 	return { heading, body, mono };
@@ -263,6 +289,8 @@ function buildFace(candidate: Candidate, role: Role, alsoBody: boolean, disk: Fo
 		if (!range) continue;
 		const style = /italic|oblique/i.test(file.style) ? 'italic' : 'normal';
 		const url = sourceFileUrl(file.sourceId, file.file);
+		// Two files for the same weight and style: the first is kept, so one face never has two rules that fight.
+		if ([...served.values()].some((entry) => entry.url !== url && entry.style === style && entry.weights.some(([low, high]) => low === range[0] && high === range[1]))) continue;
 		const id = `${url} ${style}`;
 		const entry = served.get(id) ?? { url, weights: [], style, format: formatOf(file.file) };
 		entry.weights.push(range);
@@ -304,6 +332,47 @@ function presetAlternatives(closest: Closest[]): NonNullable<Reading<'fonts'>['a
 		reason: `The preset "${preset.id}": ${reason} All its faces are on Google Fonts, so they load wherever the brand is shown.`,
 		value: preset
 	}));
+}
+
+/** A Google face in place of one that cannot load, in the weights of the original that Google has. */
+function replaced(face: FontFace, role: Role): { face: FontFace; line: string } {
+	const { family, known } = standInFor(face);
+	const google = googleFamily(family)!;
+	const weights = new Set(face.weights.map((weight) => nearestWeight(weight, google.weights)));
+	if (role === 'body') for (const weight of [400, 500, 600, 700]) if (google.weights.includes(weight)) weights.add(weight);
+	return {
+		face: { family: google.family, weights: [...weights].sort((a, b) => a - b), fallback: face.fallback, source: 'google' },
+		line: `${google.family} for ${face.family} (${known ? 'a close free stand-in for it' : `${describe(traitsOf(face))} like it`})`
+	};
+}
+
+/**
+ * The brand's own system with every face that cannot load replaced by its closest Google Fonts
+ * face; the faces that do load stay. It changes the least of everything that loads everywhere.
+ */
+function standIns(system: FontSystem, heading: Built, body?: Built): NonNullable<Reading<'fonts'>['alternatives']>[number] {
+	const lines: string[] = [];
+	const swap = (built: Built, role: Role) => {
+		if (built.how !== 'system') return built.face;
+		const { face, line } = replaced(built.face, role);
+		lines.push(line);
+		return face;
+	};
+	const newHeading = swap(heading, body ? 'heading' : 'body');
+	const newBody = body ? swap(body, 'body') : newHeading;
+	const mono = system.mono.source === 'system' ? replaced(system.mono, 'mono').face : system.mono;
+	const title = newHeading.family === newBody.family ? newHeading.family : `${newHeading.family} and ${newBody.family}`;
+	return {
+		title: `Closest on Google Fonts: ${title}`,
+		reason: `The brand's own faces where they load, and in place of the ones that cannot: ${list(lines)}. Free to use everywhere, in the weights the brand uses.`,
+		value: {
+			...system,
+			heading: newHeading,
+			body: newBody,
+			mono,
+			note: `Stand-ins: ${list(lines)}.`
+		}
+	};
 }
 
 /** Reads the fonts area; `undefined` if the material shows no typeface. */
@@ -396,7 +465,8 @@ export function readFonts(evidence: Evidence, disk: FontFiles): Reading<'fonts'>
 		.join(' ');
 
 	const unloadable = built.some((entry) => entry.how === 'system');
-	const alternatives = unloadable || confidence < CONFIDENT ? presetAlternatives(closest) : [];
+	const presets = unloadable || confidence < CONFIDENT ? presetAlternatives(closest) : [];
+	const alternatives = unloadable ? [standIns(value, builtHeading, same ? undefined : builtBody), ...presets].slice(0, 2) : presets;
 	const sources = [...new Map([...heading.sources, ...body.sources, ...(picked.mono?.sources ?? [])].map((source) => [source.id, source])).values()];
 	const origin: Origin = {
 		from: 'captured',
@@ -407,7 +477,7 @@ export function readFonts(evidence: Evidence, disk: FontFiles): Reading<'fonts'>
 	return {
 		area: 'fonts',
 		value,
-		title: site ? `As on ${site}` : `From ${list(sources.map((source) => source.name).slice(0, 2))}`,
+		title: same ? heading.family : `${heading.family} and ${body.family}`,
 		reason,
 		origin,
 		...(alternatives.length ? { alternatives } : {})

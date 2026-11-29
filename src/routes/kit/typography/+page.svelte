@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { at } from '#lib/at.ts';
 	import { pageHref } from '#lib/components/kit/shell/nav.ts';
-	import { CONFIDENT } from '#lib/brand.ts';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
@@ -14,7 +13,7 @@
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { facesOf } from '#lib/components/kit/typography/faces.ts';
 	import { typeRules } from '#lib/components/kit/typography/rules.ts';
-	import { kitReason } from '#lib/components/kit/words/words.ts';
+	import { capturedLine, kitReason, personLine } from '#lib/components/kit/words/words.ts';
 	import { scaleCss, scaleTailwind, typeScale } from '#lib/components/kit/typography/scale.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -54,10 +53,10 @@
 		if (!draft || !decided) return '';
 		const origin = draft.origins?.fonts;
 		if (origin?.from === 'captured') {
-			const sure = origin.confidence >= CONFIDENT ? '' : ' Not certain yet: the brand team should confirm it.';
-			return `Read from the brand's own material${origin.note ? `: ${origin.note}` : ''}.${sure}`;
+			const names = origin.sources.map((id) => data.sources.find((source) => source.id === id)?.name).filter((name): name is string => Boolean(name));
+			return capturedLine(names, origin, { team: team(), published: Boolean(data.published) });
 		}
-		if (origin?.from === 'person') return `Given by the brand team${origin.note ? `: ${origin.note}` : ''}.`;
+		if (origin?.from === 'person') return personLine(origin.note, team());
 		const reason = draft.reasons.fonts;
 		if (!reason) return '';
 		const why = kitReason(reason.reason, draft, team());

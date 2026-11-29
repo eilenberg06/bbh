@@ -1,5 +1,5 @@
 import { formatHex, parse } from 'culori';
-import { STRATEGY_FIELDS, type Draft, type Origin, type Strategy, type Value } from '#lib/brand.ts';
+import { CONFIDENT, STRATEGY_FIELDS, type Draft, type Origin, type Strategy, type Value } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 
 /**
@@ -13,8 +13,17 @@ import type { Source } from '#lib/intake.ts';
 // ---------------------------------------------------------------------------------------------
 // Do and don't
 
-/** A clause that starts with one of these tells the writer what not to do. */
-const NEGATIVE = /^(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none|stop|skip)\b/i;
+/**
+ * The words that open a clause telling the writer what not to do, in English and German. "Without"
+ * is not among them: "Warm without fuss" says what to do. German "ohne" counts only as "ohne … zu"
+ * ("Ohne zu übertreiben"); a clause that cannot be told stays a do.
+ */
+const NEGATION = String.raw`(?:no|never|not|nor|don['’]t|do not|avoid|nothing|none|stop|skip|nie|niemals|nicht|kein(?:e|en|er|em|es)?|vermeide[tn]?|verzichte[tn]? auf|ohne(?=[^.,;!?]*\bzu\b))`;
+const NEGATIVE = new RegExp(String.raw`^${NEGATION}(?![\p{L}])`, 'iu');
+/** "and", "but" in the languages above, for a negation joined on without a comma ("und nie …"). */
+const JOIN = String.raw`(?:and|but|und|aber|sondern)`;
+/** After "and" only a plain ban cuts: "… and nothing more" closes a clause, it is no rule of its own. */
+const JOINED = String.raw`(?:never|no|not|nor|don['’]t|do not|avoid|nie|niemals|nicht|kein(?:e|en|er|em|es)?|vermeide[tn]?|verzichte[tn]? auf)`;
 
 const sentence = (text: string) => {
 	const trimmed = text.trim().replace(/^[,;:\s]+|[,;:\s]+$/g, '');
@@ -37,13 +46,13 @@ export function ruleParts(rule: string): { dos: string[]; donts: string[] } {
 		// "... plainly and never uses the word 'artisanal'": a negation joined on by "and" or "but"
 		// is a don't of its own too, without a comma before it.
 		const pieces = part.split(
-			/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)|\s+(?=(?:and|but)\s+(?:never|no|not|nor|don['’]t|do not|avoid)\b)/i
+			new RegExp(String.raw`\s*(?:[,;]|\s[—–-])\s*(?=(?:${JOIN}\s+)?${NEGATION}(?![\p{L}]))|\s+(?=${JOIN}\s+${JOINED}(?![\p{L}]))`, 'iu')
 		);
 		for (const piece of pieces) {
-			const text = piece.replace(/^(?:and|but)\s+/i, '');
+			const text = piece.replace(new RegExp(String.raw`^${JOIN}\s+`, 'i'), '');
 			// "No exclamation marks, no urgency": a list of things not to do is one don't each.
 			if (NEGATIVE.test(text)) {
-				for (const item of text.split(/\s*,\s*(?=(?:no|never|nor)\b)/i)) {
+				for (const item of text.split(/\s*,\s*(?=(?:no|never|nor|nie|niemals|kein(?:e|en|er|em|es)?)(?![\p{L}]))/iu)) {
 					const said = sentence(item);
 					if (said) donts.push(said);
 				}
@@ -202,6 +211,23 @@ export function whereFrom(origin: Origin | undefined, sources: Source[], team = 
 	const where = names.length ? `Read from ${names.join(', ')}` : 'Read from the brand’s material';
 	return `${where} (${sure}).${origin.note ? ` ${sentence(origin.note)}` : ''}`;
 }
+
+/**
+ * A decision read from the brand's material, in one line for a kit page. The public reads only
+ * where it came from: the reading's note talks about the model and the material, and once the
+ * brand is signed off the person has confirmed it. The team gets the note, and while the brand is
+ * a draft a reading below `CONFIDENT` is marked for a look.
+ */
+export function capturedLine(names: string[], origin: Pick<Origin, 'note' | 'confidence'>, viewer: { team: boolean; published: boolean }): string {
+	const where = `Read from ${names.length ? names.join(', ') : 'the brand’s own material'}`;
+	if (!viewer.team) return `${where}.`;
+	const note = origin.note ? `: ${origin.note.trim().replace(/[.\s]+$/, '')}.` : '.';
+	const unsure = !viewer.published && origin.confidence < CONFIDENT ? ' Not certain yet; worth a look in the studio.' : '';
+	return `${where}${note}${unsure}`;
+}
+
+/** A decision the team stated, in one line: the public does not read the team's note. */
+export const personLine = (note: string | undefined, team: boolean) => (note && team ? `Set by the brand team: ${note.trim()}` : 'Set by the brand team.');
 
 // ---------------------------------------------------------------------------------------------
 // Texts to take away

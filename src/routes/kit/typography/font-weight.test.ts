@@ -4,7 +4,7 @@ import { brotliCompressSync, deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { FontFace } from '#lib/brand.ts';
 import { EXISTING, WEBSITE_ID } from '#lib/existing-fixture.ts';
-import { capturedName, declaredWeight, faceWarnings, weightFromName } from './font-weight.ts';
+import { capturedName, declaredWeight, faceWarnings, showsFontWarnings, weightFromName } from './font-weight.ts';
 
 /** A minimal sfnt with only an OS/2 table carrying `weight`. */
 function sfnt(weight: number): Buffer {
@@ -116,5 +116,13 @@ describe('capturedName', () => {
 		const sources = [{ id: 'website-1', extract: { summary: '', notes: [], fonts: [{ family: 'X_Bold', weights: [400], where: '', file: 'fonts/b.woff' }] } }];
 		expect(capturedName('/sources/website-1/fonts/b.woff', sources)).toBe('X_Bold');
 		expect(capturedName('https://elsewhere.test/b.woff', sources)).toBeUndefined();
+	});
+});
+
+describe('showsFontWarnings', () => {
+	it('shows the warning to the team, not to the public of a signed-off kit', () => {
+		expect(showsFontWarnings('member')).toBe(true);
+		expect(showsFontWarnings('admin')).toBe(true);
+		expect(showsFontWarnings('public')).toBe(false);
 	});
 });

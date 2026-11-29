@@ -100,7 +100,7 @@
 					<div class="grid gap-1.5 border-t border-border pt-5">
 						<p class="font-medium">{motion.title}</p>
 						<p class="text-muted-foreground">{motion.note}</p>
-						{#if decided}<Origin {draft} area="motion" sources={data.sources} />{/if}
+						{#if decided}<Origin {draft} area="motion" sources={data.sources} published={Boolean(data.published)} />{/if}
 					</div>
 					<ul class="grid gap-2 text-sm/6 text-muted-foreground">
 						<li>Use the one duration for everything small: a colour, a button, a switch, a menu.</li>

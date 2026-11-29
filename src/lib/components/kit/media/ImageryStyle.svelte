@@ -6,7 +6,7 @@
 	import Origin from './Origin.svelte';
 
 	/** The imagery style in words: the sentence large, its attributes as a numbered list, the colours pictures sit in. */
-	let { draft, sources }: { draft: Draft; sources: Source[] } = $props();
+	let { draft, sources, published = false }: { draft: Draft; sources: Source[]; published?: boolean } = $props();
 
 	const imagery = $derived(draft.chosen.imagery!);
 	const colors = $derived(pictureColors(draft));
@@ -25,7 +25,7 @@
 <div class="grid gap-8 lg:grid-cols-[3fr_2fr] lg:gap-12">
 	<div class="grid content-start gap-5">
 		<p lang={draft.language} class="heading text-2xl/[1.25] sm:text-3xl/[1.2]">{imagery.summary}</p>
-		<Origin {draft} area="imagery" {sources} />
+		<Origin {draft} area="imagery" {sources} {published} />
 	</div>
 	<div class="grid content-start gap-6">
 		{#if imagery.attributes.length}

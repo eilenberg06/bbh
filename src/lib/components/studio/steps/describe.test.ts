@@ -1,8 +1,9 @@
 /** Unit tests for the step panel's words: what blocks a step, where an option came from, the line above the options. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Draft, Option } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
-import { askFor, blockedBy, modeOf, provenance, tableLine, typedHex } from './describe.ts';
+import { askFor, blockedBy, modeOf, provenance, tableLine, tooLight, typedHex, badgeShown, specimenDraft, lostColours } from './describe.ts';
 
 const draft = (over: Partial<Draft> = {}): Draft => ({
 	name: 'Lumen & Rye',
@@ -95,5 +96,46 @@ describe('small helpers', () => {
 	it('asks the agent for the step by its tool', () => {
 		expect(askFor('voice', draft())).toContain('propose_voice');
 		expect(askFor('imagery', draft({ chosen: { imagery: { summary: '', attributes: [] } } }))).toContain('stays until');
+	});
+});
+
+describe('tooLight', () => {
+	it('flags a bright yellow or a pastel, not a rust or a deep green', () => {
+		expect(tooLight('#FFE600')).toBe(true);
+		expect(tooLight('#D5E4FF')).toBe(true);
+		expect(tooLight('#B4472B')).toBe(false);
+		expect(tooLight('#2F6B4F')).toBe(false);
+		expect(tooLight('nonsense')).toBe(false);
+	});
+});
+
+const halde = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
+
+describe('badges, sample lines and lost colours', () => {
+	const ours = provenance(undefined, []);
+	const own = provenance({ from: 'person', sources: [], confidence: 1 }, []);
+	it('shows a badge only where it tells something', () => {
+		expect(badgeShown(ours, [ours, ours, ours])).toBe(false);
+		expect(badgeShown(ours, [ours, own])).toBe(true);
+		expect(badgeShown(own, [own, own])).toBe(true);
+		expect(badgeShown(ours, [], true)).toBe(true);
+	});
+	it('draws specimens in the brand’s words, never an English stock button', () => {
+		const draft = halde();
+		expect(specimenDraft(draft)).toBe(draft);
+		delete draft.chosen.voice;
+		const shown = specimenDraft(draft);
+		expect(shown.chosen.voice?.samples.button).toBe('→');
+		expect(shown.chosen.voice?.samples.headline.length).toBeGreaterThan(0);
+		expect(draft.chosen.voice).toBeUndefined();
+	});
+	it('finds a colour a kept decision names that the palette no longer has', () => {
+		const draft = halde();
+		const anchor = draft.chosen.colors!.recipe.anchor;
+		draft.chosen.imagery = { summary: `Linocuts printed in bracken #8C4A27 and ${anchor}.`, attributes: ['linocut', 'bracken', 'paper'] };
+		expect(lostColours(draft, 'imagery')).toEqual(['#8C4A27']);
+		expect(lostColours(draft, 'colors')).toEqual([]);
+		draft.chosen.imagery.summary = 'Linocuts on paper.';
+		expect(lostColours(draft, 'imagery')).toEqual([]);
 	});
 });

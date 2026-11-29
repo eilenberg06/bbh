@@ -34,6 +34,8 @@ export type AskRequest = {
 	/** Called once, when the first part of the answer arrives (the moment Claude's cache is readable). */
 	onStart?: () => void;
 	signal?: AbortSignal;
+	/** Milliseconds before the call gives up with an `LlmError` `timeout` (default `DEFAULT_TIMEOUT`). */
+	timeout?: number;
 };
 
 /** The same with a JSON Schema the answer must follow. */
@@ -82,6 +84,8 @@ export type ConverseRequest = {
 	effort?: Effort;
 	maxTokens?: number;
 	signal?: AbortSignal;
+	/** Milliseconds before the turn gives up with an `LlmError` `timeout` (default `DEFAULT_TIMEOUT`). */
+	timeout?: number;
 };
 
 /**

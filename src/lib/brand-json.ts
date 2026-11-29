@@ -201,6 +201,8 @@ export interface Brand {
 		pages: PageRecord[];
 		/** Who read voice and imagery: a model ('claude' in captures made before Gemini came in), or measurements only. */
 		analysis: { by: 'model' | 'claude' | 'heuristics'; model?: string; note?: string };
+		/** The mode the brand itself appears in, when it is dark first (its site is dark throughout). Left out: light. */
+		ownMode?: 'dark';
 	};
 	strategy?: StrategyBlock;
 	logos: Entry<LogoValue>[];

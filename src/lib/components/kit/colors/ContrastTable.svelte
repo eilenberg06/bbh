@@ -19,7 +19,8 @@
 	const passes = (pair: Pair) => pair.level === 'AA' || pair.level === 'AAA' || (pair.largeOnly && pair.level === 'large');
 	const verdict = (pair: Pair) =>
 		pair.largeOnly ? (pair.level === 'fail' ? 'Too low for a shape' : 'Enough for a shape') : VERDICT[pair.level];
-	const name = (token: string) => (token === 'white' ? 'white' : `--${token}`);
+	// Text on the error colour is white in light and the page colour in dark, as the button sets it.
+	const name = (token: string, mode: Mode) => (token === 'white' ? (mode === 'light' ? 'white' : '--background') : `--${token}`);
 	const words = $derived(sample.length > 28 ? `${sample.slice(0, Math.max(sample.lastIndexOf(' ', 28), 14))}…` : sample);
 </script>
 
@@ -35,7 +36,7 @@
 				{#each pairs[mode] as pair (pair.text + pair.on)}
 					<li class="grid grid-cols-[5.5rem_1fr] items-center gap-3 sm:grid-cols-[9rem_1fr_auto]">
 						<span
-							class="flex h-12 items-center overflow-hidden rounded-md border border-border px-2.5"
+							class="flex h-12 items-center overflow-hidden rounded-md border border-border px-2.5 [print-color-adjust:exact]"
 							style:background-color={pair.onCss}
 							style:color={pair.textCss}
 						>
@@ -47,7 +48,7 @@
 						</span>
 						<span class="min-w-0">
 							<span class="block text-sm">{pair.use}</span>
-							<span class="block truncate font-mono text-[11px] text-muted-foreground">{name(pair.text)} on {name(pair.on)}</span>
+							<span class="block truncate font-mono text-[11px] text-muted-foreground">{name(pair.text, mode)} on {name(pair.on, mode)}</span>
 						</span>
 						<span class="col-start-2 flex items-baseline gap-2 sm:col-start-auto sm:block sm:text-end">
 							<span class="block font-mono text-sm tabular-nums">{pair.ratio.toFixed(2)} : 1</span>

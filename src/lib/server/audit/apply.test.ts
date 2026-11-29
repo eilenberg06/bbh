@@ -115,7 +115,7 @@ describe('reviewText', () => {
 		const colour = text.indexOf('## Colour');
 		expect(colour).toBeGreaterThan(-1);
 		expect(text.indexOf('contrast:primary')).toBeGreaterThan(colour);
-		expect(text).toContain('## Roundness: not reached yet (Colour comes first). Nothing else is missing for it.');
+		expect(text).toContain('## Roundness: not reached yet (Colour comes first). Its own work is done.');
 		expect(text).toContain('apply_fix');
 	});
 
@@ -171,7 +171,7 @@ describe('gatesText', () => {
 	it('names a finding once: under its gate, and only counted by the gate that looks at everything', () => {
 		const states = gateStates(fresh(), [contrast], []);
 		const signoff = states.find((state) => state.gate.id === 'signoff')!;
-		expect(gateNeeds(signoff, [contrast])).toEqual([SIGN_OFF_MISSING, 'resolve or accept the 1 blocking finding of the gates before it']);
+		expect(gateNeeds(signoff, [contrast])).toEqual([SIGN_OFF_MISSING, 'in the gates before it, 1 blocking finding to resolve or accept']);
 	});
 
 	it('keeps what a gate needs besides findings in its own words', () => {
@@ -192,7 +192,7 @@ describe('gatesText', () => {
 
 	it('says a later gate whose own work is done only waits', () => {
 		const draft = { ...fresh(), strategy: {} };
-		expect(gatesText(standingOf(draft, []))).toContain('Typography (fonts): not reached yet, but nothing of its own is missing');
+		expect(gatesText(standingOf(draft, []))).toContain('Typography (fonts): not reached yet, but its own work is done');
 	});
 });
 

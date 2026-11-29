@@ -1,21 +1,23 @@
-// Builds the "existing" fixture the way a person would: on an empty server, the made-up bakery's
-// website (fixtures/site/, served here on a local port) is added with its guideline page through
-// the tool add_source, then its leaflet text and its logo file the same way, and the script waits
-// until every source is read. The result is kept as it stands: read sources, nothing adopted.
+// Builds the "existing" fixture the way a person would: on an empty brand (`demo`), the made-up
+// bakery's website (fixtures/site/, served here on a local port) is added with its guideline page
+// through the tool add_source, then its leaflet text and its logo file the same way, and the
+// script waits until every source is read. The result is kept as it stands: read sources, nothing
+// adopted. The brand's folder is then copied over fixtures/existing/ (without meta.json).
 //
-//   rm -rf fixtures/existing
-//   GEMINI_API_KEY= ANTHROPIC_API_KEY= scripts/slot node scripts/with-server.mjs --data fixtures/existing -- node scripts/make-existing-fixture.mjs
+//   GEMINI_API_KEY= ANTHROPIC_API_KEY= scripts/slot node scripts/with-server.mjs -- node scripts/make-existing-fixture.mjs
 //
-// Without a model key, so the fixture holds only what the readers measure and never depends on a
-// model's answer. The site only exists while this runs, so its local address is written over
-// afterwards with the bakery's made-up one (https://lumenandrye.example), in the stored files and
-// in the name of the capture's folder; everything else is as the readers left it.
+// Add --build (after `npm run build`) to make it with the production server. Without a model key,
+// so the fixture holds only what the readers measure and never depends on a model's answer. The
+// capture opens a local address, which with-server.mjs allows (CAPTURE_ALLOW_LOCAL). The site only
+// exists while this runs, so its local address is written over afterwards with the bakery's
+// made-up one (https://lumenandrye.example), in the stored files and in the name of the capture's
+// folder; everything else is as the readers left it.
 import { createServer } from 'node:http';
-import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { cp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { act, studioState } from './lib/as.mjs';
 
-const base = process.env.BASE_URL;
-const data = process.env.DATA_DIR;
+const data = path.join(process.env.DATA_DIR, 'brands', 'demo');
 const SITE = 'https://lumenandrye.example';
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', svg: 'image/svg+xml' };
 
@@ -33,13 +35,8 @@ const local = `http://127.0.0.1:${site.address().port}`;
 
 /** One tool call, as the studio makes it. */
 async function call(tool, input) {
-	const response = await fetch(`${base}/studio/api/act`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ tool, input })
-	});
-	const result = await response.json();
-	if (!response.ok || result.isError) throw new Error(`${tool}: ${result.text ?? response.status}`);
+	const result = await act(tool, input);
+	if (result.isError) throw new Error(`${tool}: ${result.text}`);
 	console.log(`${tool}: ${result.text.split('\n')[0]}`);
 	return result;
 }
@@ -61,7 +58,7 @@ await call('add_source', {
 // The website takes a minute or two.
 let sources = [];
 for (let i = 0; i < 300; i++) {
-	sources = (await (await fetch(`${base}/studio/api/state`)).json()).sources;
+	sources = (await studioState()).sources;
 	if (sources.every((source) => source.status === 'read' || source.status === 'failed')) break;
 	await new Promise((resolve) => setTimeout(resolve, 1000));
 }
@@ -101,3 +98,8 @@ async function rewrite(dir) {
 }
 await rewrite(data);
 console.log(`Local address ${local} written as ${SITE}; capture folder ${renames.map(([, to]) => to).join(', ')}.`);
+
+const to = path.resolve('fixtures/existing');
+await rm(to, { recursive: true, force: true });
+await cp(data, to, { recursive: true, filter: (file) => path.basename(file) !== 'meta.json' && !file.endsWith('.tmp') });
+console.log(`fixtures/existing: ${(await readdir(to)).join(', ')}`);

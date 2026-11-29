@@ -45,7 +45,7 @@
 		<!-- Ligatures off: a ligature would hide the very pairs this line is there to tell apart. -->
 		<p class="font-mono text-2xl/snug wrap-anywhere" style="font-variant-ligatures:none">{CODE_GLYPHS}</p>
 		<ul class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-sm">
-			{#each fonts.mono.weights as weight (weight)}
+			{#each fonts.mono.weights as weight, i (i)}
 				<li style="font-weight:{weight}">{weight} {weightName(weight)}</li>
 			{/each}
 		</ul>

@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, FontSystem } from '#lib/brand.ts';
-import { GATES, SIGN_OFF_MISSING, type Gate } from '#lib/gates.ts';
+import { GATES, SIGN_OFF_MISSING, STATUS_WORDS, gateStates, type Gate } from '#lib/gates.ts';
 import type { StudioState } from '#lib/studio.ts';
 import { DEFAULT_LOOK, fontFaceCss, fontsHref } from '#lib/theme.ts';
 import {
 	bodyVars,
+	busyLine,
+	darkGround,
+	inkOfPixels,
+	logoFor,
+	needLine,
+	ownMode,
+	staleOf,
+	waitingOptions,
+	elapsedText,
 	entryView,
 	gateEntries,
 	gateOfView,
 	gateSummary,
 	looseViews,
 	monogram,
-	noticeLine,
+	personError,
+	todoOf,
 	serverName,
 	stillNeeded,
 	viewStatus,
 	viewsOf,
 	type GateEntry
 } from './frame.ts';
+import type { Finding } from '#lib/audit.ts';
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({
 	name: 'Lumen & Rye',
@@ -98,8 +109,10 @@ describe('where a view belongs', () => {
 	const entries = gateEntries(state());
 	it('finds the gate of a view', () => {
 		expect(gateOfView(entries, 'colors')?.gate.id).toBe('colors');
-		expect(gateOfView(entries, 'review')?.gate.id).toBe('assets');
 		expect(gateOfView(entries, 'finish')?.gate.id).toBe('signoff');
+		// The assets gate is worked on in the review, but the review is the audit of every gate.
+		expect(entries.find((entry) => entry.gate.id === 'assets')?.views).toEqual(['review']);
+		expect(gateOfView(entries, 'review')).toBeUndefined();
 	});
 	it('lists no loose views for the gates of today', () => {
 		expect(looseViews(entries)).toEqual([]);
@@ -118,9 +131,12 @@ describe('gateSummary', () => {
 		...patch
 	});
 	it('says in a word where a gate stands', () => {
-		expect(gateSummary(entry({ passed: true }), [], true)).toBe('Passed');
-		expect(gateSummary(entry({ reached: false, current: false }), [], true)).toBe('Done, waits');
-		expect(gateSummary(entry({ reached: false, current: false, missing: ['not decided: fonts'] }), [], true)).toBe('Later');
+		expect(gateSummary(entry({ passed: true }), [], true)).toBe(STATUS_WORDS.passed);
+		expect(gateSummary(entry({ reached: false, current: false }), [], true)).toBe(STATUS_WORDS.ready);
+		expect(gateSummary(entry({ reached: false, current: false, status: 'ready' }), [], true)).toBe(STATUS_WORDS.ready);
+		expect(gateSummary(entry({ reached: false, current: false, missing: ['not decided: fonts'] }), [], true)).toBe(STATUS_WORDS.later);
+		// The Assets gate asks the audit only: nothing of its own can be done before it is reached.
+		expect(gateSummary(entry({ gate: GATES[11], reached: false, current: false }), [], true)).toBe(STATUS_WORDS.later);
 		expect(gateSummary(entry({ missing: ['not decided: fonts', 'fonts: fonts is not decided'] }), [], true)).toBe('To do');
 		expect(gateSummary(entry({ missing: ['fonts: a', 'fonts: b'] }), [], true)).toBe('2 to settle');
 		expect(gateSummary(entry({ missing: [SIGN_OFF_MISSING] }), [], true)).toBe('Ready to sign off');
@@ -209,8 +225,26 @@ describe('fonts', () => {
 });
 
 describe('small helpers', () => {
-	it('keeps the first paragraph of a reply without the Next line', () => {
-		expect(noticeLine('Chose B for fonts.\nNext: propose colours.\n\nPreview: x')).toBe('Chose B for fonts.');
+	it('says a refusal in the person’s words: first sentence, no tools, ids or addresses', () => {
+		expect(personError('Option D is not on the table for colors. Open: A, B, C.')).toBe('Option D is not on the table for Colour.');
+		expect(personError('The brand needs a name. A working name is fine.')).toBe('The brand needs a name.');
+		expect(personError('Nothing is proposed yet; propose three options with propose_colors.')).toBe('Nothing is proposed yet; propose three options.');
+		expect(personError('Picture image-91bdb72f is gone (see http://localhost:5173/b/demo/x).')).toBe('Picture it is gone.');
+		expect(personError(`${'a very long refusal '.repeat(30)}end.`).length).toBeLessThanOrEqual(201);
+		// Plain text in, plain text out: markup stays characters (Svelte prints it as text).
+		expect(personError('The name <b>x</b> */ is taken by another brand.')).toBe('The name <b>x</b> */ is taken by another brand.');
+		expect(personError('Call export_brand first')).toBe('That did not work.');
+		expect(personError('')).toBe('That did not work.');
+	});
+	it('takes what to do from the finding, without the instructions for a model', () => {
+		const finding = { fix: 'Fill what the material answers and ask the person for the rest; record it with set_strategy.' } as never;
+		expect(todoOf(finding)).toBe('Fill what the material answers and ask the person for the rest; record it.');
+		expect(todoOf({ fix: 'Ask for a version for dark grounds. Call adopt_brand to take the material into the brand.' } as never)).toBe(
+			'Ask for a version for dark grounds.'
+		);
+		expect(todoOf({ fix: 'Propose three options: propose_imagery.' } as never)).toBe('Propose three options.');
+		expect(todoOf({ fix: 'show_ideas, then draw_logo.' } as never)).toBe('');
+		expect(todoOf({ fix: 'x with a_b.', todo: 'Write the vision.' } as never)).toBe('Write the vision.');
 	});
 	it('makes a mark and a server name from the brand name', () => {
 		expect(monogram('  lumen & Rye')).toBe('L');
@@ -239,5 +273,87 @@ describe('stillNeeded', () => {
 	it('lists a gate of its own area in full', () => {
 		const missing = ['not decided: colors', 'colors: Text fails contrast'];
 		expect(stillNeeded(entry(colour, missing))).toEqual({ lines: missing, elsewhere: 0 });
+	});
+});
+
+describe('the gates from the audit', () => {
+	it('say a step that is not decided once (the audit no longer echoes it as a finding line)', () => {
+		const d = draft({ path: 'fresh' });
+		const states = gateStates(d, [{ id: 'step-open:voice', rule: 'step-open', area: 'voice', kind: 'missing', severity: 'blocker', title: 'The voice is not decided', fix: '' } as Finding], []);
+		const voice = states.find((state) => state.gate.id === 'voice');
+		expect(voice?.missing.filter((line) => /voice/i.test(line))).toEqual(['not decided: voice']);
+	});
+	it('build the states before the start with a status', () => {
+		const entries = gateEntries(state());
+		expect(entries[0].status).toBe('current');
+		expect(entries.slice(1).every((entry) => entry.status === 'later')).toBe(true);
+	});
+});
+
+describe('what the bar says while something runs', () => {
+	it('names the newest work in words, never as a tool name', () => {
+		expect(busyLine([])).toBe('');
+		expect(busyLine(['adopt_brand'])).toBe('Taking what was read into the brand');
+		expect(busyLine(['chat', 'adopt_brand'])).toBe('Taking what was read into the brand, and 1 more');
+		expect(busyLine(['some_new_tool'])).not.toContain('_');
+	});
+	it('counts the time only once it is worth saying', () => {
+		expect(elapsedText(3)).toBe('');
+		expect(elapsedText(12.4)).toBe('12 s');
+		expect(elapsedText(65)).toBe('1 min 5 s');
+	});
+});
+
+describe('darkGround', () => {
+	it('tells a dark ground from a light one, in any CSS colour', () => {
+		expect(darkGround('oklch(0.145 0 0)')).toBe(true);
+		expect(darkGround('#111111')).toBe(true);
+		expect(darkGround('oklch(0.985 0.004 68)')).toBe(false);
+		expect(darkGround('#f6efe4')).toBe(false);
+		expect(darkGround('not a colour')).toBe(false);
+	});
+});
+
+describe('the brand-owner path: options, second looks, step names, the logo on the bar', () => {
+	const option = (label: string) => ({ label, title: `Option ${label}`, reason: 'r', value: {} }) as never;
+	it('finds decided steps with options nobody picked', () => {
+		const d = draft({ chosen: { colors: {} as never }, options: { colors: [option('A'), option('B')], fonts: [option('A')] } });
+		expect(waitingOptions(d).map((entry) => entry.step)).toEqual(['colors']);
+		expect(waitingOptions(null)).toEqual([]);
+		expect(viewStatus(state({ draft: d }), 'review')).toEqual({ tone: 'open', text: 'new options' });
+	});
+	it('says a second look quietly for a brand that exists, and as work for one from an idea', () => {
+		const existing = draft({ path: 'existing', chosen: { motion: {} as never }, stale: ['motion'] });
+		expect(viewStatus(state({ draft: existing }), 'motion')).toEqual({ tone: 'done', text: 'decided, keep?' });
+		expect(viewStatus(state({ draft: { ...existing, path: 'fresh' } }), 'motion')).toEqual({ tone: 'open', text: 'second look' });
+		const [entry] = gateEntries(
+			state({ draft: existing, gates: [{ gate: GATES[7], reached: true, passed: false, missing: ['worth a second look after an earlier change: motion'] }] })
+		);
+		expect(gateSummary(entry, [entry], true, existing)).toBe('Decided, keep?');
+		expect(gateSummary(entry, [entry], true, { ...existing, path: 'fresh' })).toBe('Second look');
+		expect(staleOf(entry, existing)).toEqual(['motion']);
+	});
+	it('names steps in the person’s words, once', () => {
+		expect(needLine('colors: colors: options are on the table, none is picked')).toBe('Colour: options are on the table, none is picked');
+		expect(needLine('voice is not decided')).toBe('Voice is not decided');
+		expect(needLine('not decided: voice, imagery')).toBe('not decided: Voice, Imagery');
+		expect(needLine('values: The brand has 4 values, not five or six')).toBe('Values: The brand has 4 values, not five or six');
+	});
+	it('opens a dark-first brand dark', () => {
+		expect(ownMode(draft({ chosen: { colors: { ownMode: 'dark' } as never } }))).toBe('dark');
+		expect(ownMode(draft())).toBe('light');
+		expect(ownMode(null)).toBe('light');
+	});
+	it('picks the version of the logo that reads on the bar', () => {
+		const versions = { logo: 'logo', onDark: 'dark', onLight: 'black' };
+		expect(logoFor(null, true, versions)).toBe('logo');
+		expect(logoFor(0.02, true, versions)).toBe('dark');
+		expect(logoFor(1, true, versions)).toBe('logo');
+		expect(logoFor(1, false, versions)).toBe('black');
+		expect(logoFor(0.02, false, versions)).toBe('logo');
+		expect(logoFor(1, false, { logo: 'logo' })).toBe('logo');
+		// White pixels and transparent ones: the transparent ones do not count.
+		expect(inkOfPixels([255, 255, 255, 255, 0, 0, 0, 0])).toBeCloseTo(1);
+		expect(inkOfPixels([0, 0, 0, 0])).toBeNull();
 	});
 });

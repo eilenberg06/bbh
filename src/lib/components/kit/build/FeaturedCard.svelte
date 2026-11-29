@@ -32,10 +32,10 @@
 		{:else}
 			{#if command}<CommandBox wrap text={command} label="the command that installs {entry.file}" />{/if}
 			<div class="no-print flex flex-wrap items-center gap-2">
-				<Button href={href} download={savedName(entry.file)} data-sveltekit-reload variant={primary ? 'default' : 'outline'} size="sm" aria-label="Download {entry.file}">
-					<Download aria-hidden="true" />Download
+				<Button href={href} download={savedName(entry.file)} data-sveltekit-reload variant={primary ? 'default' : 'outline'} size="sm">
+					<Download aria-hidden="true" />Download<span class="sr-only"> {entry.file}</span>
 				</Button>
-				<CopyButton text={address} label="Copy link" />
+				<CopyButton text={address} label="Copy link" what="the address of {entry.file}" />
 			</div>
 		{/if}
 	</div>

@@ -4,11 +4,12 @@
 	import Message from './chat/Message.svelte';
 	import NoAgent from './chat/NoAgent.svelte';
 	import { Speech } from './chat/speech.svelte.ts';
-	import { suggestions } from './chat/suggest.ts';
+	import { suggestions, writesEnglish } from './chat/suggest.ts';
 	import { spoken } from './chat/text.ts';
-	import { toolLine } from './chat/tool-lines.ts';
+	import { toolLine, viewOfReply } from './chat/tool-lines.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import type { View } from '#lib/studio.ts';
 
 	/**
 	 * The conversation with the studio's assistant, beside the panels. The reply streams in as it is
@@ -42,6 +43,7 @@
 		await studio.send(text, fromSpeech ? { spoken: true } : {});
 		if (studio.messages.length <= at) return '';
 		const reply = studio.messages[at + 1];
+		if (reply) showResult(viewOfReply(reply.tools));
 		if (studio.error) {
 			failures[at + 1] = studio.error;
 			// The words are not lost: they go back into the box to send again.
@@ -56,11 +58,25 @@
 		return last ? `${toolLine(last, known).text}.` : '';
 	}
 
+	let section = $state<HTMLElement>();
+
+	/**
+	 * After a turn that put something on screen (options, logo ideas, pictures, the review), the
+	 * studio goes there, so the person does not have to find the step. Not while they are typing in
+	 * a field of the panel that is open: that would take their words away from under them.
+	 */
+	function showResult(view: View | undefined) {
+		if (!view || view === studio.view) return;
+		const active = document.activeElement;
+		const typing = active instanceof HTMLElement && active.matches('input, textarea, select, [contenteditable]') && !section?.contains(active);
+		if (!typing) studio.go(view);
+	}
+
 	const speech = new Speech(talk);
 	onDestroy(() => speech.stop());
 	/** One turn at a time: also while a spoken reply is still being said. */
 	const busy = $derived(writing || speech.status === 'thinking' || speech.status === 'speaking');
-	const offered = $derived(agent && !busy ? suggestions(studio.state, studio.view) : []);
+	const offered = $derived(agent && !busy && writesEnglish(messages) ? suggestions(studio.state, studio.view) : []);
 
 	function send(text: string) {
 		if (busy) return;
@@ -90,14 +106,15 @@
 </script>
 
 <section
-	class="flex h-full max-h-[calc(100dvh-2rem)] min-h-96 min-w-0 flex-col rounded-xl border-(length:--border-width) border-border bg-card text-card-foreground"
+	bind:this={section}
+	class="flex h-full max-h-[calc(100dvh-2rem)] min-h-96 min-w-0 flex-col bg-card text-card-foreground"
 	aria-labelledby="chat-heading"
 >
-	<header class="flex items-center gap-2 border-b border-border px-4 py-3">
-		<div class="grid min-w-0 flex-1">
-			<p class="eyebrow text-muted-foreground">Conversation</p>
-			<h2 id="chat-heading" class="heading truncate text-base">The assistant</h2>
-		</div>
+	<!-- The dock of the studio's frame already heads this column "Conversation": no visible title and
+	     no bordered bar of its own here, only the heading for screen readers and "Start over". -->
+	<header class={['flex items-center gap-2 px-4', messages.length && agent ? 'pt-2' : 'sr-only']}>
+		<h2 id="chat-heading" class="sr-only">The assistant</h2>
+		<span class="flex-1"></span>
 		{#if messages.length && agent}
 			{#if confirmForget}
 				<Button variant="ghost" size="sm" onclick={() => (confirmForget = false)}>Keep it</Button>
@@ -124,18 +141,7 @@
 		{#if !agent}
 			<NoAgent />
 		{/if}
-		{#if messages.length}
-			<ol class={['grid gap-4', !agent && 'mt-4']} role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">
-				{#each messages as message, i (i)}
-					<Message
-						{message}
-						{known}
-						writing={writing && i === messages.length - 1 && message.role === 'assistant'}
-						failed={failures[i]}
-					/>
-				{/each}
-			</ol>
-		{:else if agent}
+		{#if !messages.length && agent}
 			<div class="grid gap-2 text-sm">
 				<p class="heading text-lg">{name ? `Working on ${name}` : 'Where shall we start?'}</p>
 				<p class="text-muted-foreground">
@@ -144,17 +150,33 @@
 				</p>
 			</div>
 		{/if}
+		<!-- Always in the page, so the first reply is announced too. New messages are announced, not every
+		     streamed word: the message being written is aria-busy until it is done. -->
+		<ol class={['grid gap-4', !agent && messages.length && 'mt-4']} role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions">
+			{#each messages as message, i (i)}
+				<Message
+					{message}
+					{known}
+					writing={writing && i === messages.length - 1 && message.role === 'assistant'}
+					failed={failures[i] ?? message.failed}
+					locked={busy}
+					pending={(id) => studio.isBusy(`confirm:${id}`)}
+					onanswer={(id, yes) => void studio.answer(id, yes)}
+					onsee={(view) => studio.go(view)}
+				/>
+			{/each}
+		</ol>
 	</div>
 
 	{#if agent}
 		<footer class="grid gap-2 border-t border-border p-3">
 			{#if offered.length}
 				<ul class="flex flex-wrap gap-1.5" aria-label="Suggested replies">
-					{#each offered as suggestion (suggestion)}
+					{#each offered as suggestion, i (i)}
 						<li>
 							<button
 								type="button"
-								class="rounded-full border-(length:--border-width) border-border bg-background px-3 py-1 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+								class="rounded-full border-(length:--border-width) border-border bg-background px-3 py-1 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 								onclick={() => send(suggestion)}>{suggestion}</button
 							>
 						</li>

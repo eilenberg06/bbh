@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { publicReason } from '#lib/exports.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { open as openFindings, type Area, type Finding } from '#lib/audit.ts';
@@ -9,7 +10,7 @@ import { lookOf } from '#lib/theme.ts';
 import { audit, auditContext } from '../audit/index.ts';
 import { isChromatic, parseColor, toOklch } from '../capture/color.ts';
 import { runDir } from '../capture/runs.ts';
-import { brandJson, chosenLogo, faceRules, googleFontsHref } from '../export.ts';
+import { brandJson, chosenLogo, faceRules, googleFontsHref, safeSvg } from '../export.ts';
 import { listSources, sourcePath } from '../intake/sources.ts';
 import { checkedSvg } from '../logo.ts';
 import type { Curation } from './curation.ts';
@@ -171,7 +172,7 @@ export function decisionsOf(draft: Draft, sources: Source[], logoSubject?: strin
 	for (const area of AREAS) {
 		const line = decidedLine(draft, area, logoSubject);
 		if (!line) continue;
-		const why = area !== 'strategy' && area !== 'values' && area !== 'logo' ? draft.reasons[area]?.reason : undefined;
+		const why = area !== 'strategy' && area !== 'values' && area !== 'logo' ? publicReason(draft.reasons[area]?.reason) || undefined : undefined;
 		const id = `decision-${area}`;
 		conflicts.push({
 			id,
@@ -365,7 +366,9 @@ function place(dir: string, rel: string, from: string): string {
 
 const checked = (svg: string, what: string): { svg?: string; error?: string } => {
 	try {
-		return { svg: checkedSvg(svg, what) };
+		const svgChecked = checkedSvg(svg, what, { rasters: true });
+		// The stricter export check too: this SVG leaves the server for another product.
+		return safeSvg(svgChecked) ? { svg: svgChecked } : { error: `The ${what} contained scripts or external references` };
 	} catch (e) {
 		return { error: (e as Error).message };
 	}

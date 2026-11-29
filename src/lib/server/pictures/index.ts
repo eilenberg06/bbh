@@ -90,7 +90,8 @@ export const subjectOf = (prompt: string) => prompt.match(/Subject: (.*?)\. The 
 
 /** A short name for the source: the subject, cut at a word near 60 characters. */
 export function pictureName(subject: string): string {
-	const plain = subject.trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '');
+	// The first default subject leads with how to read it; the name is what it shows.
+	const plain = subject.trim().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').replace(/^What .+? is about, as one clear picture: /, '');
 	const name = plain.length <= 64 ? plain : `${plain.slice(0, 60).replace(/\s+\S*$/, '')}…`;
 	return name ? `${name[0].toUpperCase()}${name.slice(1)}` : 'Generated picture';
 }

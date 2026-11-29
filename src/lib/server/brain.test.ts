@@ -20,7 +20,7 @@ vi.mock('$app/env/private', () => ({
 	MCP_KEY: undefined
 }));
 
-const { chat, historyFrom } = await import('./brain.ts');
+const { chat, historyFrom, ON_IT, SAY_AGAIN } = await import('./brain.ts');
 
 let server: StandIn;
 beforeAll(async () => {
@@ -118,10 +118,49 @@ describe('Gemini', () => {
 				chunk({ tool_calls: [{ id: 'c1', type: 'function', function: { name: 'show_ideas', arguments: '{oops' } }] }, 'stop')
 			]
 		});
+		// The model gets the error and a round to put it right; what it said beside the failed call is not spoken.
+		server.script({ events: [chunk({ content: 'Sorry, one moment.' }, 'stop')] });
 		const turn = await chat('Hi', undefined, screen());
 		expect(turn.actions).toEqual([]);
-		const last = (turn.history?.messages ?? []).at(-1);
-		expect(last).toEqual({ role: 'tool', tool_call_id: 'c1', content: 'Error: The arguments were not a JSON object.' });
+		expect(turn.reply).toBe('Sorry, one moment.');
+		expect(server.seen[1].body.messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c1', content: 'Error: The arguments were not a JSON object.' });
+	});
+
+	it('gives a call that failed beside spoken words a round to put it right', async () => {
+		// animate_logo for a logo that is not on screen is refused by the tool.
+		server.script(
+			{ events: [chunk({ content: 'Building A now.' }), chunk({ tool_calls: [call('c1', 'animate_logo', { logo: 3, options: [{ label: 'A', motion: 'spin' }] })] }, 'stop')] },
+			{ events: [chunk({ content: 'Logo three is not ready yet.' }, 'stop')] }
+		);
+		const turn = await chat('Animate logo three', undefined, screen());
+		expect(turn.actions).toEqual([]);
+		expect(turn.reply).toBe('Logo three is not ready yet.');
+		expect(server.seen).toHaveLength(2);
+	});
+
+	it('never stays silent: an empty or cut-off answer asks again', async () => {
+		server.script({ events: [chunk({ content: '' }, 'stop')] });
+		expect((await chat('Hi', undefined, screen())).reply).toBe(SAY_AGAIN);
+		server.script({ events: [chunk({ content: 'Logo one is a fox wi' }, 'length')] });
+		const cut = await chat('Hi', undefined, screen());
+		expect(cut.reply).toBe(SAY_AGAIN);
+		expect(cut.history?.messages.at(-1)).toEqual({ role: 'user', content: 'Hi' });
+	});
+
+	it('keeps what the tools did when the round after a silent call fails', async () => {
+		server.script(
+			{ events: [chunk({ tool_calls: [call('c1', 'show_ideas', IDEAS)] }, 'stop')] },
+			{ status: 400, json: [{ error: { code: 400, message: 'Bad request.' } }] }
+		);
+		const turn = await chat('A fox', undefined, screen());
+		expect(turn.actions).toEqual([{ type: 'ideas', ideas: IDEAS.ideas }]);
+		expect(turn.reply).toBe(ON_IT);
+		expect(turn.history?.messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c1', content: 'Shown on screen as ideas 1 to 1.' });
+	});
+
+	it('fails a first round that fails, so the page keeps its history', async () => {
+		server.script({ status: 400, json: [{ error: { code: 400, message: 'Bad request.' } }] });
+		await expect(chat('Hi', undefined, screen())).rejects.toThrow('Gemini 400: Bad request');
 	});
 });
 
@@ -174,6 +213,21 @@ describe('Claude, with only an Anthropic key', () => {
 			{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'Shown on screen as ideas 1 to 1.', is_error: false }] },
 			{ role: 'user', content: [{ type: 'text', text: 'The first' }] }
 		]);
+	});
+
+	it('puts a failed call right in a second round, asks again after a cut-off, and says a refusal', async () => {
+		server.script(
+			message([{ type: 'text', text: 'Approved.' }, { type: 'tool_use', id: 't1', name: 'approve_animation', input: { logo: 1, label: 'B' } }], 'tool_use'),
+			message([{ type: 'text', text: 'Logo one is not ready yet.' }], 'end_turn')
+		);
+		const fixed = await chat('B is final', undefined, screen());
+		expect(fixed.reply).toBe('Logo one is not ready yet.');
+		expect(server.seen[1].body.messages.at(-1).content[0]).toEqual({ type: 'tool_result', tool_use_id: 't1', content: 'Logo 1 is not on screen yet.', is_error: true });
+
+		server.script(message([{ type: 'text', text: 'Logo one is a fo' }], 'max_tokens'));
+		expect((await chat('Hi', undefined, screen())).reply).toBe(SAY_AGAIN);
+		server.script(message([], 'refusal'));
+		expect((await chat('Hi', undefined, screen())).reply).toBe('Sorry, I cannot help with that.');
 	});
 
 	it('reads a history the page kept from before the model layer (a list of Claude messages)', async () => {

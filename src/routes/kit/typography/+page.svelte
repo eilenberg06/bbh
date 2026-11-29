@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { at } from '#lib/at.ts';
+	import { pageHref } from '#lib/components/kit/shell/nav.ts';
 	import { CONFIDENT } from '#lib/brand.ts';
 	import { copyOf } from '#lib/components/brand/kit.ts';
 	import CopyButton from '#lib/components/kit/CopyButton.svelte';
@@ -13,6 +14,7 @@
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { facesOf } from '#lib/components/kit/typography/faces.ts';
 	import { typeRules } from '#lib/components/kit/typography/rules.ts';
+	import { kitReason } from '#lib/components/kit/words/words.ts';
 	import { scaleCss, scaleTailwind, typeScale } from '#lib/components/kit/typography/scale.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -33,7 +35,6 @@
 	const faces = $derived(facesOf(fonts));
 	const rules = $derived(typeRules(fonts, scale));
 	const copy = $derived(draft ? copyOf(draft) : { headline: 'Brand kit', body: '', button: 'Get started' });
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
 	const team = useTeam();
 
 	// Words a person types to see in every face; the brand's headline until then.
@@ -58,7 +59,9 @@
 		}
 		if (origin?.from === 'person') return `Given by the brand team${origin.note ? `: ${origin.note}` : ''}.`;
 		const reason = draft.reasons.fonts;
-		return reason ? `Chosen from three proposals: ${reason.title}. ${reason.reason}` : '';
+		if (!reason) return '';
+		const why = kitReason(reason.reason, draft, team());
+		return `Chosen from three proposals: ${reason.title}.${why ? ` ${why}` : ''}`;
 	});
 	const stale = $derived(Boolean(draft?.stale.includes('fonts')));
 	const theme = $derived(data.exports.find((entry) => entry.file === 'theme.css' && !entry.unavailable));
@@ -110,7 +113,7 @@
 	{/snippet}
 	<div class="grid grid-cols-1 gap-6">
 		{#each faces as entry (entry.face.family)}
-			<FaceSpecimen {entry} {sample} origin={data.origin} />
+			<FaceSpecimen {entry} {sample} origin={data.origin} warnings={data.fontWarnings[entry.face.family] ?? []} />
 		{/each}
 	</div>
 </Section>
@@ -132,5 +135,5 @@
 </Section>
 
 <p class="no-print text-sm text-muted-foreground">
-	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href={at(`/kit/downloads${query}`)}>Downloads</a>.
+	The same type is in the theme and the tokens: see <a class="underline underline-offset-4" href={pageHref(at('/kit/downloads'), data.mode, data.home)}>Downloads</a>.
 </p>

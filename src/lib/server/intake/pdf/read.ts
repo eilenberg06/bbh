@@ -295,17 +295,18 @@ export async function readPdf(bytes: Uint8Array, sourceDir: string, { upload, ma
 			const whole = picture.uses.some((use) => use.box.width * use.box.height >= use.pageArea * 0.85);
 			images.push({ file: file(name), width: canvas.width, height: canvas.height, where: `${pagesOf(picture.uses.map((use) => use.page))}${whole ? ', filling the page' : ''}` });
 		}
-		if (useful.length > MAX_PICTURES || dropped.size)
+		if (images.length && (useful.length > MAX_PICTURES || dropped.size))
 			notes.push(`The PDF has more pictures than are kept: only ${Math.min(useful.length, MAX_PICTURES)} of them are listed, though all count towards the colours.`);
 
 		// Words.
 		const lines = pageLines.flat();
 		const letters = lines.reduce((sum, line) => sum + line.text.replace(/\s/g, '').length, 0);
+		const words = lines.reduce((sum, line) => sum + line.text.split(/\s+/).filter((word) => /\w/.test(word)).length, 0);
 		const { text, cut: textCut } = documentText(pageLines, PER_PAGE, maxText);
 		const withoutText = pageLines.flatMap((list, index) => (list.length || failed.includes(index + 1) ? [] : [index + 1]));
 		if (letters < NO_TEXT)
 			notes.push(
-				`This PDF has no text in it: it is probably scanned or exported as pictures, so its words could not be read. Upload the original PDF, or paste its text as a text source.${pictures.size ? ' Its colours were taken from its pictures.' : ''}`
+				`${letters ? `This PDF has almost no text in it (${words} word${words === 1 ? '' : 's'}). If its pages show more words than that, it is probably scanned or exported as pictures, so they could not be read.` : 'This PDF has no text in it: it is probably scanned or exported as pictures, so its words could not be read.'} Upload the original PDF, or paste its text as a text source.${pictures.size ? ' Its colours were taken from its pictures.' : ''}`
 			);
 		else if (withoutText.length) notes.push(`${withoutText.length === 1 ? 'Page' : 'Pages'} ${pagesOf(withoutText).replace(/^pages? /, '')} ${withoutText.length === 1 ? 'has' : 'have'} no text (perhaps a picture of text).`);
 		if (textCut) notes.push(`The text is long: only part of each page, ${maxText} characters at most, is kept.`);
@@ -316,10 +317,9 @@ export async function readPdf(bytes: Uint8Array, sourceDir: string, { upload, ma
 		const colors = colorList(paints, printedColors(lines));
 		const copy = letters >= NO_TEXT ? copyOf(lines) : undefined;
 
-		const words = lines.reduce((sum, line) => sum + line.text.split(/\s+/).filter((word) => /\w/.test(word)).length, 0);
 		const named = colors.filter((color) => color.name).length;
 		const parts = [
-			letters >= NO_TEXT ? `${words.toLocaleString('en')} words` : 'no text (probably scanned)',
+			letters >= NO_TEXT ? `${words.toLocaleString('en')} words` : letters ? `almost no text (${words} word${words === 1 ? '' : 's'}, perhaps scanned)` : 'no text (probably scanned)',
 			colors.length ? `${colors.length} colour${colors.length === 1 ? '' : 's'}${named ? ` (${named} named)` : ''}` : '',
 			fonts.length ? `${fonts.length === 1 ? 'typeface' : `${fonts.length} typefaces`} ${fonts.slice(0, 3).map((font) => font.family).join(', ')}` : '',
 			logos.length ? `${logos.length} likely logo${logos.length === 1 ? '' : 's'}` : '',

@@ -118,6 +118,18 @@ export function cmykOf(r: number, g: number, b: number): string {
 /** Contrast the WCAG 2 way, on the colours as an 8-bit screen shows them, to two decimals. */
 export const contrastOf = (text: string, on: string) => round(wcagContrast(hex(text), hex(on)), 2);
 
+/**
+ * The colour to write on a swatch: the palette's own ink when it reads (4.5 to 1), else whichever
+ * of black and white reads better. A label on a swatch is text, whatever the palette pairs.
+ */
+export function legibleOn(swatch: string, ink: string): string {
+	if (contrastOf(ink, swatch) >= 4.5) return ink;
+	return contrastOf('#000000', swatch) >= contrastOf('#ffffff', swatch) ? '#000000' : '#ffffff';
+}
+
+/** A name inside a CSS comment, so that a brand whose name holds the comment's end cannot end it early. */
+const commentSafe = (text: string) => text.replace(/\*\//g, '* /');
+
 export function levelOf(ratio: number): Level {
 	if (ratio >= 7) return 'AAA';
 	if (ratio >= 4.5) return 'AA';
@@ -166,7 +178,7 @@ export const ROLE_USE: Record<Token, string> = {
 	'muted-foreground': 'Captions, hints and other quiet text.',
 	accent: 'Hover and highlight: a row under the pointer, the chosen menu item.',
 	'accent-foreground': 'Text on the accent fill.',
-	destructive: 'Errors and actions that delete; it carries white text.',
+	destructive: 'Errors and actions that delete; its text is white in light and the page colour in dark.',
 	border: 'Lines between things: card edges, dividers.',
 	input: 'The edges of fields and other controls.',
 	ring: 'The focus ring around whatever the keyboard is on.',
@@ -213,6 +225,22 @@ const PAIRS: { text: Token | 'white'; on: Token; use: string; largeOnly?: boolea
 	{ text: 'white', on: 'destructive', use: 'An error button' },
 	{ text: 'ring', on: 'background', use: 'The focus ring (a shape: 3 to 1 is enough)', largeOnly: true }
 ];
+
+/** What a pair from the palette's checks is for, from its roles: "Text on the error colour". */
+function pairUse(text: Token, on: Token): string {
+	const surface: Partial<Record<Token, string>> = {
+		background: 'the page',
+		card: 'a card',
+		popover: 'a menu',
+		primary: 'the brand colour',
+		secondary: 'a secondary fill',
+		accent: 'the accent fill',
+		muted: 'a quiet fill',
+		destructive: 'the error colour'
+	};
+	const what = text.endsWith('foreground') ? (text === 'muted-foreground' ? 'Quiet text' : 'Text') : `--${text}`;
+	return `${what} on ${surface[on] ?? `--${on}`}`;
+}
 
 /**
  * Roughly how much of a screen each role covers; every role not listed counts 1. The same weights
@@ -265,14 +293,14 @@ const block = (selector: string, palette: Palette, mode: Mode, indent = '\t') =>
 
 /** The colour variables as plain CSS: light on `:root`, dark under `.dark`, the way shadcn/ui reads them. */
 export function cssOf(name: string, palette: Palette): string {
-	return [`/* ${name}: colours. Light on :root, dark under .dark. */`, block(':root', palette, 'light'), block('.dark', palette, 'dark')].join('\n\n');
+	return [`/* ${commentSafe(name)}: colours. Light on :root, dark under .dark. */`, block(':root', palette, 'light'), block('.dark', palette, 'dark')].join('\n\n');
 }
 
 /** The same for Tailwind 4: the variables, the dark variant and `@theme inline`, so `bg-primary` follows the mode. */
 export function tailwindOf(name: string, palette: Palette): string {
 	const theme = `@theme inline {\n${TOKENS.map((token) => `\t--color-${token}: var(--${token});`).join('\n')}\n}`;
 	return [
-		`/* ${name}: colours for Tailwind 4. Paste under @import "tailwindcss"; then use bg-primary, text-muted-foreground and so on. */`,
+		`/* ${commentSafe(name)}: colours for Tailwind 4. Paste under @import "tailwindcss"; then use bg-primary, text-muted-foreground and so on. */`,
 		'@custom-variant dark (&:is(.dark *));',
 		block(':root', palette, 'light'),
 		block('.dark', palette, 'dark'),
@@ -306,31 +334,44 @@ function seenIn(origin: Origin | undefined, sources: Source[]): SeenSource[] {
 export function colourSheet(draft: Draft, sources: Source[] = []): ColourSheet | undefined {
 	const palette = draft.chosen.colors;
 	if (!palette) return undefined;
-	const at = (mode: Mode, token: Token | 'white') => (token === 'white' ? '#ffffff' : palette[mode][token]);
+	// Text on the error colour, as the kit's button sets it: white in light, the page colour in dark
+	// (`text-white dark:text-background`), where the error red is light.
+	const at = (mode: Mode, token: Token | 'white') => (token === 'white' ? (mode === 'light' ? '#ffffff' : palette.dark.background) : palette[mode][token]);
+	// The swatch carries its own name and value: in its ink where that reads, else in black or white.
+	const ink = (mode: Mode, token: Token, role: Token | 'white') => legibleOn(palette[mode][token], at(mode, role));
 
+	const own: Mode = palette.ownMode ?? 'light';
 	const seen = new Set<string>();
 	const brand: BrandColour[] = [];
 	for (const entry of BRAND) {
-		const key = hex(palette.light[entry.token]);
+		// Named and grouped in the brand's own mode: a dark-first brand's background is black, not white.
+		const key = hex(palette[own][entry.token]);
 		if (seen.has(key)) continue;
 		seen.add(key);
 		brand.push({
 			token: entry.token,
 			name: entry.name,
-			family: familyOf(palette.light[entry.token]),
+			family: familyOf(palette[own][entry.token]),
 			role: entry.role,
-			alsoAs: TOKENS.filter((token) => token !== entry.token && hex(palette.light[token]) === key),
+			alsoAs: TOKENS.filter((token) => token !== entry.token && hex(palette[own][token]) === key),
 			light: formatsOf(palette.light[entry.token]),
 			dark: formatsOf(palette.dark[entry.token]),
-			ink: { light: at('light', entry.ink), dark: at('dark', entry.ink) }
+			ink: { light: ink('light', entry.token, entry.ink), dark: ink('dark', entry.token, entry.ink) }
 		});
 	}
 
-	const pairs = (mode: Mode): Pair[] =>
-		PAIRS.map(({ text, on, use, largeOnly = false }) => {
+	// The page's own pairs, then every pair the palette checks that is not among them (the palette's
+	// owner adds pairs, such as text on the error red), so the table never falls behind `checks`.
+	const pairs = (mode: Mode): Pair[] => {
+		const listed = new Set(PAIRS.map(({ text, on }) => `${text} ${on}`));
+		const checked = (palette.checks ?? [])
+			.filter((check) => check.mode === mode && !listed.has(`${check.text} ${check.on}`) && listed.add(`${check.text} ${check.on}`))
+			.map(({ text, on }) => ({ text: text as Token | 'white', on, use: pairUse(text, on), largeOnly: false }));
+		return [...PAIRS, ...checked].map(({ text, on, use, largeOnly = false }) => {
 			const ratio = contrastOf(at(mode, text), at(mode, on));
 			return { text, on, use, textCss: at(mode, text), onCss: at(mode, on), ratio, level: levelOf(ratio), largeOnly };
 		});
+	};
 
 	const given = palette.recipe.anchor.toUpperCase();
 	const used = hex(palette.light.primary).toUpperCase();

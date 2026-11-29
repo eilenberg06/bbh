@@ -1,6 +1,6 @@
 import { EXPORT_GROUPS, EXPORT_GROUP_NAMES, type ExportEntry } from '#lib/exports.ts';
 import { screen } from '../board.ts';
-import { requireDraft, saveDraft } from '../draft.ts';
+import { requireDraft, updateDraft } from '../draft.ts';
 import { chosenLogo, listExports, undecided } from '../export.ts';
 import { brandUrl } from '../links.ts';
 import { object, type Tool } from '../tool.ts';
@@ -15,10 +15,22 @@ const inline = (what: string) =>
 	(/^(The|A|An|Every|Each|Plain|Same|One|All)\b/.test(what) ? `${what[0].toLowerCase()}${what.slice(1)}` : what).replace(/\.$/, '');
 
 /**
+ * An export's description with every address in it made whole. Descriptions name routes as the
+ * app knows them ("Also at /llms.txt"); a client outside has no prefix and no origin, so a bare
+ * path would lead nowhere, or to another brand.
+ */
+export const addressed = (what: string, origin: string) =>
+	what.replace(/(^|[\s(])(\/[a-z0-9][\w.\/-]*[\w\/])/gi, (_match, before: string, path: string) => `${before}${brandUrl(origin, path)}`);
+
+/**
  * Every export as lines of text, by group: what each is, its address, and its install command;
  * then what is not available yet, with the reason. Exports that wait for the same thing share a
- * line, so a long list (forty files, most waiting for the logo) stays short.
+ * line, and so do the files of one folder (a registry's items), so the list of eighty files stays
+ * a reply a model can keep in view: it was 21,000 characters with a line and a curl per file.
  */
+/** From how many files a folder is listed on one line. */
+const FOLD = 4;
+
 export function exportLines(entries: ExportEntry[], origin: string): string[] {
 	const url = (entry: ExportEntry) => brandUrl(origin, entry.href);
 	const ready = entries.filter((entry) => !entry.unavailable);
@@ -30,10 +42,24 @@ export function exportLines(entries: ExportEntry[], origin: string): string[] {
 		const inGroup = ready.filter((entry) => entry.group === group);
 		if (!inGroup.length) continue;
 		lines.push(`${EXPORT_GROUP_NAMES[group]}:`);
+		const folded = new Set<string>();
 		for (const entry of inGroup) {
-			lines.push(`- ${entry.file} (${inline(entry.what)}): ${url(entry)}`);
-			// The theme's command already stands at the top.
-			if (entry.install && entry.file !== 'theme.json') lines.push(`  Install: ${entry.install.replaceAll('{url}', url(entry))}`);
+			if (folded.has(entry.file)) continue;
+			// A folder of many files (a registry's items, the application pictures) is one line: the
+			// files by name and where they are. Its index and its install command keep a line of their own.
+			const folder = /^(.+\/)[^/]+$/.exec(entry.file)?.[1];
+			const family = folder ? inGroup.filter((other) => other.file.startsWith(folder) && !other.install && !other.file.endsWith('/registry.json')) : [];
+			if (folder && family.length >= FOLD && family.includes(entry)) {
+				for (const other of family) folded.add(other.file);
+				const names = family.map((other) => other.file.slice(folder.length)).join(', ');
+				const dark = family.every((other) => /-dark to the name/.test(other.what)) ? '; add -dark to a name for the dark version' : '';
+				lines.push(`- ${folder} (${family.length} files, each at ${brandUrl(origin, `/brand/export/${folder}`)}<name>${dark}): ${names}`);
+				continue;
+			}
+			lines.push(`- ${entry.file} (${addressed(inline(entry.what), origin)}): ${url(entry)}`);
+			// The theme's command already stands at the top; a plain download of the address says nothing new.
+			if (entry.install && entry.file !== 'theme.json' && !/^curl -fsSLO \{url\}$/.test(entry.install.trim()))
+				lines.push(`  Install: ${entry.install.replaceAll('{url}', url(entry))}`);
 		}
 	}
 	if (waiting.size)
@@ -50,7 +76,6 @@ export const exportTools: Tool[] = [
 			logo: { type: 'integer', description: 'Number of the logo, as draw_logo reported it ("Logo 2 is ready").' }
 		}),
 		async run({ logo }) {
-			const draft = await requireDraft();
 			const { ready } = await screen();
 			if (!ready.includes(logo))
 				throw new Error(
@@ -58,8 +83,10 @@ export const exportTools: Tool[] = [
 						? `Logo ${logo} is not drawn. Drawn so far: ${ready.join(', ')}.`
 						: `Logo ${logo} is not drawn. No logo is drawn yet: show ideas with show_ideas and draw one with draw_logo.`
 				);
-			draft.chosen.logo = logo;
-			await saveDraft(draft);
+			const draft = await updateDraft((draft) => {
+				draft.chosen.logo = logo;
+				return draft;
+			});
 			const animation = (await chosenLogo(draft))?.animation;
 			return {
 				text:

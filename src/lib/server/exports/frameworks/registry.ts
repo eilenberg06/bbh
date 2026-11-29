@@ -133,7 +133,7 @@ export const installOf = (framework: Framework, origin: string, name: ItemName) 
  * escape so that nothing in the drawing can end the `<script>` block the value sits in.
  */
 export function logoValue(context: ExportContext): { value: string; inlined: boolean } {
-	const logo = context.logo ? inlineLogo(context.logo.svg) : undefined;
+	const logo = context.logo ? inlineLogo(context.logo.svg, context.draft.name) : undefined;
 	if (!logo) return { value: 'null', inlined: false };
 	return { value: JSON.stringify(logo, null, 2).replace(/</g, '\\u003c'), inlined: true };
 }

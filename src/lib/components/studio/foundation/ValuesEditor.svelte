@@ -107,6 +107,8 @@
 			confirming = false;
 			return;
 		}
+		// The tool's reply lists the values for a model; the panel shows them, so a line in words is enough.
+		studio.notice = `${check.picked.length} values approved.`;
 		delete held[key];
 		confirming = false;
 		tried = false;
@@ -177,7 +179,7 @@
 						<label class="grid gap-1 text-xs text-muted-foreground md:row-span-2">
 							What it means for this brand
 							<textarea
-								class="min-h-16 w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base text-foreground shadow-xs transition-[color,box-shadow] outline-none field-sizing-content focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30"
+								class="min-h-16 w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base text-foreground shadow-xs transition-[color,box-shadow] outline-none field-sizing-content focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring aria-invalid:border-destructive md:text-sm dark:bg-input/30"
 								rows="2"
 								value={row.meaning}
 								aria-invalid={show && !row.meaning.trim()}

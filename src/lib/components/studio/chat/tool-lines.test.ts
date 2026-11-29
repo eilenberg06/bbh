@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '#lib/audit.ts';
 import type { Source } from '#lib/intake.ts';
-import { clip, firstSentence, joined, KNOWN_TOOLS, phraseOf, toolLine } from './tool-lines.ts';
+import { clip, firstSentence, joined, KNOWN_TOOLS, phraseOf, toolLine, viewOfReply, viewOfTool } from './tool-lines.ts';
 
 const source = { id: 's1', kind: 'website', name: 'lumenandrye.com', addedAt: '', status: 'read' } as Source;
 const finding = { id: 'contrast:muted', title: 'Muted text is too faint on the card' } as Finding;
@@ -82,5 +82,26 @@ describe('helpers', () => {
 		expect(clip('one two three four five six', 15)).toBe('one two three…');
 		expect(firstSentence('First one. Second.')).toBe('First one.');
 		expect(firstSentence('No end')).toBe('No end');
+	});
+});
+
+describe('where a result is on screen', () => {
+	const done = (name: string, isError = false) => ({ name, input: {}, text: 'ok', isError });
+
+	it('names the panel of options, logos, pictures and the review, and nothing for the rest', () => {
+		expect(viewOfTool(done('propose_colors'))).toBe('colors');
+		expect(viewOfTool(done('propose_values'))).toBe('values');
+		expect(viewOfTool(done('draw_logo'))).toBe('logo');
+		expect(viewOfTool(done('generate_pictures'))).toBe('imagery');
+		expect(viewOfTool(done('review_brand'))).toBe('review');
+		expect(viewOfTool(done('get_brand'))).toBeUndefined();
+		expect(viewOfTool(done('propose_colors', true))).toBeUndefined();
+		expect(viewOfTool({ name: 'propose_colors', text: undefined })).toBeUndefined();
+	});
+
+	it('follows the last call of a reply that has a place', () => {
+		expect(viewOfReply([done('review_brand'), done('propose_fonts'), done('get_brand')])).toBe('fonts');
+		expect(viewOfReply([done('get_brand')])).toBeUndefined();
+		expect(viewOfReply()).toBeUndefined();
 	});
 });

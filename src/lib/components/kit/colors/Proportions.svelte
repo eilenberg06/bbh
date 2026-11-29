@@ -21,7 +21,7 @@
 			<!-- minmax(0, 1fr): the bar is as wide as there is room, never as wide as its slivers would like. -->
 			<div class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3">
 				<span class="eyebrow text-muted-foreground">{mode}</span>
-				<div class="flex h-14 min-w-0 overflow-hidden rounded-lg border border-border" role="img" aria-label="The colours by share of a screen, {mode}">
+				<div class="flex h-14 min-w-0 overflow-hidden rounded-lg border border-border [print-color-adjust:exact]" role="img" aria-label="The colours by share of a screen, {mode}">
 					{#each shares as share (share.tokens.join())}
 						<span
 							class="h-full min-w-px"
@@ -38,7 +38,7 @@
 	<ul class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
 		{#each listed as share (share.tokens.join())}
 			<li class="flex items-start gap-3">
-				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border" aria-hidden="true">
+				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border [print-color-adjust:exact]" aria-hidden="true">
 					<span class="size-4" style:background-color={share.light}></span>
 					<span class="size-4" style:background-color={share.dark}></span>
 				</span>
@@ -50,7 +50,7 @@
 		{/each}
 		{#if rest.length}
 			<li class="flex items-start gap-3">
-				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border" aria-hidden="true">
+				<span class="mt-0.5 flex shrink-0 overflow-hidden rounded-sm border border-border [print-color-adjust:exact]" aria-hidden="true">
 					{#each rest.slice(0, 4) as share (share.tokens.join())}<span class="h-4 w-2" style:background-color={share.light}></span>{/each}
 				</span>
 				<span class="min-w-0">

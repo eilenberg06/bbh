@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	/** How a section's heading looks; exported for the kit's pictures of its states. */
 	export const accordionTriggerClass =
-		'flex flex-1 items-start justify-between gap-4 rounded-md py-4 text-start text-sm font-medium underline-offset-4 transition-[color,box-shadow] outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg]:rotate-180';
+		'flex flex-1 items-start justify-between gap-4 rounded-md py-4 text-start text-sm font-medium underline-offset-4 transition-[color,box-shadow] outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg]:rotate-180';
 
 	/** Its chevron, which turns at the brand's speed (and not at all without motion). */
 	export const accordionChevronClass =

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import type { StudioState } from '#lib/studio.ts';
-import { suggestions } from './suggest.ts';
+import { suggestions, writesEnglish } from './suggest.ts';
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({
 	name: 'Halde',
@@ -95,5 +95,21 @@ describe('suggestions', () => {
 	it('never gives more than three', () => {
 		for (const view of ['collect', 'review', 'strategy', 'values', 'fonts', 'logo', 'finish'] as const)
 			expect(suggestions(state({ draft: draft(), sources: [read], next: 'strategy' }), view).length).toBeLessThanOrEqual(3);
+	});
+});
+
+describe('the language of the suggestions', () => {
+	const said = (text: string) => [{ role: 'user', text }];
+
+	it('offers English replies only while the person writes English', () => {
+		expect(writesEnglish([])).toBe(true);
+		expect(writesEnglish(said('We have an idea for a cafe with a bike repair shop.'))).toBe(true);
+		expect(writesEnglish(said('Which typefaces did you find, and are they licensed?'))).toBe(true);
+		expect(writesEnglish(said('Ich habe eine Idee für ein Café mit Fahrradwerkstatt in Leipzig.'))).toBe(false);
+		expect(writesEnglish(said('Nous avons une boulangerie à Lyon depuis vingt ans.'))).toBe(false);
+	});
+
+	it('goes by the last message that says something, not a short yes', () => {
+		expect(writesEnglish([...said('Für Pendler und Studenten, die ihr Rad reparieren lassen.'), { role: 'user', text: 'ok' }])).toBe(false);
 	});
 });

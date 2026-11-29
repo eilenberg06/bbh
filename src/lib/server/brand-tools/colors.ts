@@ -1,9 +1,10 @@
 import { converter, formatHex, parse } from 'culori';
 import type { ColorRecipe, Label, Option, Palette } from '#lib/brand.ts';
-import { assertReady, assertThree, propose, requireDraft, saveDraft } from '../draft.ts';
+import { assertReady, assertThree, propose, updateDraft } from '../draft.ts';
 import { brandUrl } from '../links.ts';
 import { derivePalette } from '../palette.ts';
 import { contactSheet } from '../preview/index.ts';
+import { personal } from './steps.ts';
 import { object, type Tool } from '../tool.ts';
 
 /**
@@ -53,6 +54,12 @@ function lines({ label, title, value }: Option<'colors'>): string {
 
 const failed = (palette: Palette) => palette.checks.filter((check) => !check.pass);
 
+/** The two choices with a fixed set of answers, checked by name so a missing one is named. */
+const FIELDS: [keyof Proposal, string[]][] = [
+	['harmony', ['monochrome', 'analogous', 'complementary', 'triadic']],
+	['neutral', ['warm', 'neutral', 'cool']]
+];
+
 export const colorsTools: Tool[] = [
 	{
 		name: 'propose_colors',
@@ -76,7 +83,7 @@ export const colorsTools: Tool[] = [
 					anchor: {
 						type: 'string',
 						description:
-							"The brand colour as a hex value, for example '#2F6FED'. Exactly one colour; everything else is derived from it. It becomes the primary colour (buttons, links, focus) as given, unless text on it would be unreadable; then the server shifts its lightness and says so. A clearly coloured, medium to dark anchor comes through unchanged most often. A very light one (yellow, pastel) gets dark text and makes weak links on white. A grey, black or white has no hue, so the harmony has nothing to work with and the result is a greyscale theme."
+							"The brand colour as a hex value, for example '#2F6FED'. Exactly one colour; everything else is derived from it. It becomes the primary colour (buttons, links, focus) as given, unless text on it would be unreadable; then the server shifts its lightness and says so. A light or vivid anchor (yellow, a pastel, a clear orange) is as valid as a dark one: it gets dark text on buttons, and links use a darker shade. Let the values decide lightness and chroma, not the contrast check. A grey, black or white has no hue, so the harmony has nothing to work with and the result is a greyscale theme."
 					},
 					harmony: {
 						type: 'string',
@@ -99,8 +106,7 @@ export const colorsTools: Tool[] = [
 				})
 			}
 		}),
-		async run({ options }, { origin }) {
-			const draft = await requireDraft();
+		run: ({ options }, { origin }) => updateDraft((draft) => {
 			assertReady(draft, 'colors');
 			if (!Array.isArray(options)) throw new Error('Give exactly three options, labelled A, B and C.');
 			const tidy = (options as Proposal[])
@@ -118,6 +124,12 @@ export const colorsTools: Tool[] = [
 				const title = trimmed(option.title);
 				const reason = trimmed(option.reason);
 				if (!title || !reason) throw new Error(`Option ${option.label} needs a title and a reason.`);
+				// Named here, before the maths: its own message ("Unknown neutral "undefined"") does not say what to send.
+				for (const [field, allowed] of FIELDS)
+					if (!allowed.includes(option[field] as string))
+						throw new Error(
+							`Option ${option.label}: the field ${field} is ${option[field] === undefined ? 'missing' : `"${String(option[field])}", which is not one of them`}: give one of ${allowed.join(', ')}.`
+						);
 				const recipe: ColorRecipe = {
 					anchor: trimmed(option.anchor),
 					harmony: option.harmony,
@@ -137,9 +149,12 @@ export const colorsTools: Tool[] = [
 					(check) => `${option.label}: ${check.text} on ${check.on} in ${check.mode} mode is ${check.ratio} to 1`
 				)
 			);
-			propose(draft, 'colors', proposed);
-			await saveDraft(draft);
+			propose(draft, 'colors', personal(proposed, options));
 			const images = contactSheet(draft, 'colors');
+			// Close and apart are placements against the competitors' colours; without them nobody can check one.
+			const competitors = draft.strategy.competitors ?? [];
+			const unknown = competitors.filter((entry) => !entry.colors || /^unknown$/i.test(entry.colors.trim()));
+			const blind = !competitors.length || unknown.length === competitors.length;
 			return {
 				text: [
 					'Three colour options are on the table:',
@@ -147,10 +162,17 @@ export const colorsTools: Tool[] = [
 					unreadable.length
 						? `Below 4.5 to 1 and worth mentioning: ${unreadable.join('; ')}.`
 						: 'Every text and background pair reaches 4.5 to 1 in light and dark mode.',
+					blind
+						? `The competitors' colours are ${competitors.length ? 'unknown' : 'not recorded'}, so whether an option is close to the category or apart from it cannot be checked. Do not claim a placement: say so to the person, and look the colours up or ask for them, record them with set_strategy, and propose again.`
+						: unknown.length
+							? `The colours of ${unknown.map((entry) => entry.name).join(', ')} are unknown, so the placements are judged against the others only.`
+							: '',
 					`Preview: ${brandUrl(origin, '/brand/options/colors')}`
-				].join('\n'),
+				]
+					.filter(Boolean)
+					.join('\n'),
 				...(images.length ? { images } : {})
 			};
-		}
+		})
 	}
 ];

@@ -14,6 +14,9 @@ vi.mock('$app/env/private', () => ({
 	ESPRESSO_API_KEY: undefined
 }));
 
+const f13 = vi.hoisted(() => vi.fn<(subject: string) => Promise<string>>());
+vi.mock('./providers/f13.ts', () => ({ f13Svg: f13 }));
+
 const { animate, drawReviewed } = await import('./logo.ts');
 
 let server: StandIn;
@@ -30,6 +33,20 @@ beforeEach(() => {
 
 const MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#c2410c"/></svg>';
 const answer = (content: string, finish = 'stop') => ({ events: [{ choices: [{ delta: { role: 'assistant', content }, index: 0, finish_reason: finish }] }] });
+
+describe('F13 drawing', () => {
+	it('is checked like a model\'s SVG: a hostile first drawing fails, a hostile redraw keeps the first', async () => {
+		f13.mockResolvedValueOnce('<svg xmlns="http://www.w3.org/2000/svg"><desc><iframe srcdoc="x"/></desc></svg>');
+		await expect(drawReviewed('a fox', 'Foxly', false)).rejects.toThrow(/F13 drawing contained scripts/);
+
+		f13.mockResolvedValueOnce(MARK).mockResolvedValueOnce('<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:x"/></svg>');
+		server.script(answer(JSON.stringify({ clean: false, problems: 'busy', better_request: 'a red fox, simple' })));
+		const result = await drawReviewed('a fox', 'Foxly', false);
+		expect(result.svg).toBe(MARK);
+		expect(result.attempts[1]).toMatchObject({ subject: 'a red fox, simple', drawn: false });
+		expect(result.attempts[1].problems).toMatch(/could not be drawn \(The F13 drawing contained scripts/);
+	});
+});
 
 describe('stylised mark', () => {
 	it('designs, reviews from two PNG renders, and stops when clean', async () => {

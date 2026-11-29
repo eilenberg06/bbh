@@ -107,7 +107,8 @@
 
     update(force) {
       const drawing = this.drawing;
-      const named = !LOGO || this.hasAttribute("show-name");
+      // A wordmark sets the name itself: show-name adds nothing beside it.
+      const named = !LOGO || (this.hasAttribute("show-name") && !LOGO.named);
       const state = `${drawing}|${named}`;
       if (!force && state === this.#shown) return;
       this.#shown = state;

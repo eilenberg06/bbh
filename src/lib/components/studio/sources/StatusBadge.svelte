@@ -6,7 +6,10 @@
 	import type { SourceStatus } from '#lib/intake.ts';
 	import { STATUS_NAMES } from './describe.ts';
 
-	/** Where a source stands, as a small label that also reads without colour. */
+	/**
+	 * Where a source stands, as a small label that also reads without colour. Plain text: changes are
+	 * announced once, with the source's name, by the list's tally line (`SourceList`), not by every badge.
+	 */
 	let { status }: { status: SourceStatus } = $props();
 </script>
 
@@ -17,7 +20,6 @@
 		status === 'failed' && 'border-destructive/30 bg-destructive/10 text-destructive',
 		(status === 'queued' || status === 'reading') && 'border-border text-muted-foreground'
 	]}
-	role="status"
 >
 	{#if status === 'read'}
 		<Check class="size-3" aria-hidden="true" />

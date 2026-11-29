@@ -1,0 +1,259 @@
+// The audit for a brand that exists is not the audit for an idea: its colour, its voice and its
+// logo are its own, so the rules that would rebuild them stay quiet or become remarks without a way
+// that changes the brand. Also: a person-facing `todo` on every finding, the gate lines said once,
+// and renders that never load a file from the server's disk. In this folder because the audit
+// loads every .ts file in rules/ as a rule.
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
+import { describe, expect, it } from 'vitest';
+import type { Finding } from '#lib/audit.ts';
+import type { Draft } from '#lib/brand.ts';
+import type { Brand } from '#lib/brand-json.ts';
+import type { Source } from '#lib/intake.ts';
+import { STATUS_WORDS, gateStates } from '#lib/gates.ts';
+import { derivePalette } from '../../../palette.ts';
+import type { AuditContext } from '../../index.ts';
+import { RULES } from '../../index.ts';
+import { drawable, inspect, readableShare } from '../logo.ts';
+
+/** The parts of a captured brand.json the rules read, empty. */
+const EMPTY_CAPTURE = { conflicts: [], logos: [], copy: { headlines: [], body: [] }, typography: { families: [] }, assets: { images: [] } };
+
+const fresh = () => JSON.parse(readFileSync('fixtures/fresh/draft.json', 'utf8')) as Draft;
+
+const existing = (anchor: string) => {
+	const draft = fresh();
+	draft.path = 'existing';
+	draft.chosen.colors = derivePalette({ anchor, harmony: 'analogous', neutral: 'neutral', distance: 'between' });
+	draft.origins = { colors: { from: 'captured', sources: ['website-1'], confidence: 0.9 } };
+	return draft;
+};
+
+const context = (draft: Draft, more: Partial<AuditContext> = {}): AuditContext => ({ draft, sources: [], extracts: [], ...more });
+
+const audit = async (given: AuditContext) => (await Promise.all(RULES.map((rule) => rule.check(given)))).flat() as Finding[];
+
+const ids = async (given: AuditContext) => (await audit(given)).map((finding) => finding.id);
+
+const text = (id: string, colors: { hex: string; name?: string; share?: number }[], kind: Source['kind'] = 'text'): AuditContext['extracts'][number] => {
+	const extract = { summary: 'x', notes: [], colors: colors.map((c) => ({ share: 0.02, where: kind === 'text' ? 'named in the text' : 'accent on a page', ...c })) };
+	return { source: { id, kind, name: id, addedAt: '', status: 'read', extract } as Source, extract };
+};
+
+describe('a brand that exists keeps its own colour', () => {
+	it('is not told to move away from a competitor', async () => {
+		const draft = existing('#2563EB');
+		draft.strategy.competitors = [{ name: 'Jira', colors: 'blue #0052CC', note: '' }];
+		expect(await ids(context(draft))).not.toContain('colors-competitor');
+		const idea = { ...existing('#2563EB'), path: 'fresh' as const, origins: {} };
+		idea.strategy.competitors = draft.strategy.competitors;
+		idea.chosen.colors!.recipe.distance = 'apart';
+		expect(await ids(context(idea))).toContain('colors-competitor');
+	});
+
+	it('gets no deeper brand colour for a light pink, only links in the text colour as a remark', async () => {
+		const findings = await audit(context(existing('#FFA8CD')));
+		expect(findings.map((f) => f.id)).not.toContain('colors-brand-light');
+		const links = findings.find((f) => f.id === 'colors-links:light')!;
+		expect(links.severity).toBe('nice');
+		expect(links.alternatives?.every((a) => !a.action)).toBe(true);
+		// The same colour for a brand from an idea still offers a deeper one.
+		const idea = await audit(context({ ...existing('#FFA8CD'), path: 'fresh', origins: {} }));
+		expect(idea.find((f) => f.id === 'colors-links:light')?.alternatives?.[0].action?.tool).toBe('propose_colors');
+	});
+
+	it('is black and white on purpose when its material shows no colour', async () => {
+		expect(await ids(context(existing('#111111')))).not.toContain('colors-brand-grey');
+		expect(await ids(context({ ...existing('#111111'), path: 'fresh', origins: {} }))).toContain('colors-brand-grey');
+	});
+
+	it('answers "which colour leads" without putting new palettes on the table', async () => {
+		const many = ['#004FE1', '#E85A9A', '#2E8B57', '#F28C28', '#7C3AED', '#14827A'].map((hex) => ({ hex, name: `c${hex}` }));
+		const findings = await audit(context(existing('#004FE1'), { extracts: [text('text-1', many)] }));
+		const count = findings.find((f) => f.id === 'colors-count')!;
+		expect(count.severity).toBe('nice');
+		expect(count.alternatives?.[0].title).toMatch(/^#0[01]4FE1 leads, the others are accents$/);
+		expect(count.alternatives?.some((a) => a.action)).toBe(false);
+		const near = (await audit(context(existing('#004FE1'), { extracts: [text('site-1', [{ hex: '#FF5900', share: 0.001 }, { hex: '#FF6801', share: 0.001 }], 'website')] }))).find(
+			(f) => f.rule === 'colors-near'
+		)!;
+		expect(near.severity).toBe('nice');
+		expect(near.alternatives?.some((a) => a.action)).toBe(false);
+	});
+
+	it('says a dark site whose kit opens light, and not a light one', async () => {
+		const site = (hex: string) =>
+			({
+				meta: { url: 'https://linear.app/', pages: [] },
+				colors: [{ id: 'c1', role: 'background', value: { hex, share: 0.77 }, evidence: [], source: 'observed' }],
+				...EMPTY_CAPTURE
+			}) as unknown as Brand;
+		expect(await ids(context(existing('#5E6AD2'), { captured: site('#08090A') }))).toContain('colors-dark-site');
+		expect(await ids(context(existing('#5E6AD2'), { captured: site('#FCFAF5') }))).not.toContain('colors-dark-site');
+	});
+});
+
+describe('a brand that exists keeps its own words and name', () => {
+	it('does not hold its own copy against a trait read from the same copy', async () => {
+		const draft = existing('#2563EB');
+		draft.chosen.voice!.samples.headline = 'Coffee, properly. Since 2011!';
+		expect(await ids(context(draft))).toContain('voice-samples:breaks-exclamation');
+		draft.origins = { ...draft.origins, voice: { from: 'captured', sources: ['website-1'], confidence: 0.9 } };
+		expect(await ids(context(draft))).not.toContain('voice-samples:breaks-exclamation');
+	});
+
+	it('does not take the guideline site’s title for the brand’s name', async () => {
+		const page = (url: string, title: string, kind: string) => ({ url, title, kind });
+		const captured = {
+			meta: {
+				url: 'https://telli.com/',
+				name: 'telli',
+				pages: [page('https://telli.com/', 'Pricing | telli', 'site'), page('https://brand.telli.com/', 'telli Brand Hub', 'guideline'), page('https://brand.telli.com/colors', 'telli Brand Hub', 'guideline'), page('https://brand.telli.com/type', 'telli Brand Hub', 'guideline')]
+			},
+			colors: [],
+			conflicts: [],
+			logos: [],
+			copy: { headlines: [], body: [] },
+			typography: { families: [] },
+			assets: { images: [] }
+		} as unknown as Brand;
+		const draft = existing('#004FE1');
+		draft.name = 'telli';
+		expect((await ids(context(draft, { captured }))).filter((id) => id.startsWith('brand-name'))).toEqual([]);
+	});
+});
+
+describe('a picture logo of a brand that exists', () => {
+	const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+	const wrapped = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image href="data:image/png;base64,${png}" width="100" height="100"/></svg>`;
+
+	it('wants the vector without holding the Logo gate, and offers to keep the picture', async () => {
+		const findings = await audit(context(existing('#2563EB'), { logoSvg: wrapped }));
+		const raster = findings.find((f) => f.id === 'logo-vector:embedded-raster')!;
+		expect(raster.severity).toBe('should');
+		expect(raster.alternatives?.[0].title).toBe('Use the picture as it is');
+		expect((await audit(context(fresh(), { logoSvg: wrapped }))).find((f) => f.id === 'logo-vector:embedded-raster')?.severity).toBe('blocker');
+	});
+});
+
+describe('type that our reading split or misregistered', () => {
+	const ritter = () => {
+		const draft = existing('#164194');
+		const face = {
+			family: 'FuturaRS20 EL',
+			weights: [400],
+			fallback: 'sans-serif',
+			source: 'files' as const,
+			files: [
+				{ url: '/sources/web/fonts/light.woff', weight: '400', style: 'normal' },
+				{ url: '/sources/web/fonts/bold.woff', weight: '400', style: 'normal' }
+			]
+		};
+		draft.chosen.fonts = { ...draft.chosen.fonts!, id: 'captured', heading: face, body: face };
+		const extract = {
+			summary: 'site',
+			notes: [],
+			fonts: [
+				{ family: 'FuturaRS20_EL_Light', weights: [300], where: 'body', file: 'fonts/light.woff' },
+				{ family: 'FuturaRS20_EL_Bold', weights: [700], where: 'headlines', file: 'fonts/bold.woff' }
+			]
+		};
+		const captured = {
+			meta: { url: 'https://ritter-sport.com/', pages: [] },
+			colors: [],
+			conflicts: [
+				{ id: 'q-26', topic: 'type', question: '4 typefaces render on the site (FuturaRS20_EL_Light, FuturaRS20_EL_Bold, FuturaRS20_el_light, FuturaRS20_el_bold). Are all of them part of the brand?', evidence: [], related: [] }
+			],
+			logos: [],
+			copy: { headlines: [], body: [] },
+			typography: { families: [] },
+			assets: { images: [] }
+		} as unknown as Brand;
+		return context(draft, { captured, extracts: [{ source: { id: 'web', kind: 'website', name: 'site', addedAt: '', status: 'read', extract } as Source, extract }] });
+	};
+
+	it('names the bold file registered as the regular one, and does not ask about four typefaces', async () => {
+		const found = await ids(ritter());
+		expect(found).toContain('type-weights:futurars20el-misregistered');
+		expect(found).not.toContain('type-weights:body-bold');
+		expect(found.some((id) => id.startsWith('type-conflicts'))).toBe(false);
+	});
+});
+
+describe('what the person reads', () => {
+	const TOOL = /\b[a-z]+_[a-z_]+\b/;
+
+	it('gives every finding a todo without tool names, and a brand from an idea is never told about its material', async () => {
+		const idea = fresh();
+		idea.chosen.colors = derivePalette({ anchor: '#F2C80F', harmony: 'analogous', neutral: 'neutral', distance: 'between' });
+		idea.strategy.purpose = 'TBD';
+		delete idea.chosen.imagery;
+		idea.stale = ['voice'];
+		const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><text x="0" y="60" fill="#ffffff" font-size="40">Halde</text></svg>';
+		const findings = [
+			...(await audit(context(idea, { logoSvg: logo }))),
+			...(await audit(context(existing('#FFA8CD'), { logoSvg: readFileSync('fixtures/fresh/logo-1.svg', 'utf8') })))
+		];
+		expect(findings.length).toBeGreaterThan(8);
+		for (const finding of findings) {
+			expect(finding.todo, finding.id).toBeTruthy();
+			expect(finding.todo, finding.id).not.toMatch(TOOL);
+		}
+		for (const finding of findings.slice(0, findings.length / 2)) expect(`${finding.todo} ${finding.detail}`, finding.id).not.toMatch(/material/i);
+	});
+
+	it('says an open step once in its gate, and does not call a gate with nothing to look at done', () => {
+		const draft = fresh();
+		delete draft.chosen.fonts;
+		draft.strategy = {};
+		const finding = (id: string, rule: string, area: Finding['area']): Finding => ({ id, rule, area, kind: 'missing', severity: 'blocker', title: 't', detail: '', fix: '' });
+		const states = gateStates(draft, [finding('step-open:fonts', 'step-open', 'fonts'), finding('strategy-missing', 'strategy-missing', 'strategy')], []);
+		const fonts = states.find((state) => state.gate.id === 'fonts')!;
+		expect(fonts.missing).toEqual(['not decided: typography']);
+		expect(states.find((state) => state.gate.id === 'strategy')!.missing).toHaveLength(1);
+		// Assets only looks at findings: before anything exists it is "Later", never "Done".
+		expect(states.find((state) => state.gate.id === 'assets')!.status).toBe('later');
+		expect(states.find((state) => state.gate.id === 'colors')!.status).toBe('ready');
+		expect(STATUS_WORDS.later).toBe('Later');
+	});
+
+	it('marks later steps for a second look for a brand from an idea, not for one that exists', async () => {
+		const idea = fresh();
+		idea.stale = ['voice'];
+		expect(await ids(context(idea))).toContain('step-stale:voice');
+		expect(gateStates(idea, [], []).find((state) => state.gate.id === 'voice')!.passed).toBe(false);
+		const own = { ...existing('#164194'), stale: ['voice' as const] };
+		expect(await ids(context(own))).not.toContain('step-stale:voice');
+		expect(gateStates(own, [], []).find((state) => state.gate.id === 'voice')!.missing).toEqual([]);
+	});
+
+	it('does not count a picture made for the brand as unused material', async () => {
+		const picture: Source = {
+			id: 'image-1',
+			kind: 'image',
+			name: 'generated-1.png',
+			addedAt: '',
+			status: 'read',
+			file: { name: 'generated-1.png', type: 'image/png', size: 1, path: 'generated-1.png' },
+			generated: { prompt: 'x', model: 'm', at: '' }
+		} as Source;
+		expect(await ids(context(fresh(), { sources: [picture] }))).not.toContain('upload-unused:image-1');
+		expect(await ids(context(fresh(), { sources: [{ ...picture, generated: undefined }] }))).toContain('upload-unused:image-1');
+	});
+});
+
+describe('renders', () => {
+	it('never draws a file from the server’s disk', () => {
+		const dir = mkdtempSync(path.join(tmpdir(), 'bbh-logo-disk-'));
+		const file = path.join(dir, 'secret.png');
+		writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100"><image href="${file}" width="100" height="100"/><image xlink:href="file://${file}" width="100" height="100"/></svg>`;
+		// Without the guard resvg draws the file: the test would prove nothing otherwise.
+		const unguarded = new Resvg(svg).render().pixels;
+		expect(unguarded.some((value, i) => i % 4 === 3 && value > 0)).toBe(true);
+		expect(drawable(svg)).not.toContain(file);
+		expect(readableShare(inspect(svg), '#ffffff')).toBeUndefined();
+	});
+});

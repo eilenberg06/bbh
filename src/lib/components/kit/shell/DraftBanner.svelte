@@ -35,12 +35,12 @@
 				{/if}
 			</p>
 			<a
-				class="shrink-0 font-medium underline decoration-current/40 underline-offset-4 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+				class="shrink-0 font-medium underline decoration-current/40 underline-offset-4 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 				href={at('/studio?view=review')}>{open.count ? `Settle ${open.count === 1 ? 'it' : 'them'} in the studio` : 'Open the studio'}</a
 			>
 			{#if named.length}
 				<details class="w-full text-secondary-foreground/80">
-					<summary class="w-fit cursor-pointer rounded-sm select-none hover:text-secondary-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+					<summary class="w-fit cursor-pointer rounded-sm select-none hover:text-secondary-foreground focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none">
 						What is open
 					</summary>
 					<ul class="mt-2 grid list-disc gap-1 ps-5 pb-1">
@@ -63,7 +63,7 @@
 				<span class="font-medium">Draft, ready to sign off:</span> nothing is open. Once a person has looked it over and signed it off, the kit is public and this line goes away.
 			</p>
 			<a
-				class="shrink-0 font-medium underline decoration-current/40 underline-offset-4 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+				class="shrink-0 font-medium underline decoration-current/40 underline-offset-4 transition-colors hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
 				href={at('/studio?view=finish')}>Sign it off in the studio</a
 			>
 		</div>

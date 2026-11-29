@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
 import { wcagContrast } from 'culori';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +10,7 @@ import {
 	VARIANT_FILES,
 	adapt,
 	concreteFonts,
+	drawableOnly,
 	edgeContrast,
 	ico,
 	liveText,
@@ -18,6 +22,7 @@ import {
 	renderPng,
 	serialize,
 	squareMark,
+	variantGaps,
 	wrap
 } from './logo-variants.ts';
 
@@ -220,5 +225,84 @@ describe('logoVariants', () => {
 		const wordmark = svg('<text x="0" y="24" font-size="24">Wordly</text>', 'viewBox="0 0 120 30"');
 		const all = logoVariants({ svg: wordmark, name: 'Wordly', colors, heading: fonts.heading, body: fonts.body });
 		expect(all['favicon.svg'].body).toMatch(/>W<\/text>/);
+	});
+});
+
+describe('versions for the two grounds', () => {
+	// A palette as the real brands have it: an off-white page and a near-black dark mode.
+	const telli = {
+		...colors,
+		light: { ...colors.light, background: '#fcfaf5', foreground: '#252525' },
+		dark: { ...colors.dark, background: '#171717', foreground: '#fafafa' }
+	};
+	const wordmark = svg('<path d="M10 10h80v30H10z" fill="#252525"/><path d="M10 50h30v30H10z" fill="#252525"/>');
+	const ground = (file: 'logo-on-dark.svg' | 'logo-on-light.svg', palette = telli) =>
+		file === 'logo-on-dark.svg' ? (palette.dark.background as string) : (palette.light.background as string);
+
+	it('sets a dark logo in the brand\'s own light colour on the dark ground, and measures it', () => {
+		const all = logoVariants({ svg: wordmark, name: 'telli', colors: telli, heading: fonts.heading, body: fonts.body });
+		const dark = all['logo-on-dark.svg'].body as string;
+		expect(hexes(dark)).toContain('#fcfaf5');
+		expect(hexes(dark)).not.toContain('#252525');
+		expect(edgeContrast(parseArt(dark), ground('logo-on-dark.svg'))).toBeGreaterThanOrEqual(0.85);
+		// On light it reads as it is.
+		expect(hexes(all['logo-on-light.svg'].body as string)).toContain('#252525');
+	});
+
+	it('makes a light logo a version for the light ground (symmetry)', () => {
+		const white = svg('<path d="M10 10h80v80H10z"/>', 'viewBox="0 0 100 100" fill="currentColor" color="#ffffff"');
+		const all = logoVariants({ svg: white, name: 'Linear', colors: telli, heading: fonts.heading, body: fonts.body });
+		const light = all['logo-on-light.svg'].body as string;
+		expect(light).toContain('#252525');
+		expect(edgeContrast(parseArt(light), ground('logo-on-light.svg'))).toBeGreaterThanOrEqual(0.85);
+		expect(edgeContrast(parseArt(all['logo-on-dark.svg'].body as string), ground('logo-on-dark.svg'))).toBeGreaterThanOrEqual(0.85);
+	});
+
+	it('inks only the colours on the edge of a badge, keeping its light panel', () => {
+		const badge = svg(
+			'<style>.a{fill:#B58C35}.b{fill:#FFFFFF}.c{fill:#164194}</style><rect x="0" y="0" class="a" width="85" height="85"/><rect x="3.7" y="3.7" class="b" width="77.7" height="77.7"/><path class="c" d="M20 20h40v40H20z"/>',
+			'viewBox="0 0 85 85"'
+		);
+		const all = logoVariants({ svg: badge, name: 'Ritter', colors: telli, heading: fonts.heading, body: fonts.body });
+		const light = (all['logo-on-light.svg'].body as string).toLowerCase();
+		expect(light).toContain('#ffffff');
+		expect(light).toContain('#164194');
+		expect(light).not.toContain('#b58c35');
+	});
+
+	it('makes what it can from a picture and says why the rest is left out', () => {
+		const pixel = renderPng(svg('<rect width="100" height="100" fill="#7a1f3d"/>'), 64);
+		const picture = svg(`<image href="data:image/png;base64,${Buffer.from(pixel).toString('base64')}" width="100" height="100"/>`);
+		const all = logoVariants({ svg: picture, name: 'Prufrock', colors: telli, heading: fonts.heading, body: fonts.body });
+		expect(all['logo-mono-black.svg'].unavailable).toMatch(/picture/);
+		expect(all['logo-mono-white.svg'].unavailable).toMatch(/picture/);
+		expect(size(all['icon-512.png'].body as Uint8Array)).toEqual([512, 512]);
+		expect(size(all['og-image.png'].body as Uint8Array)).toEqual([1200, 630]);
+		const zip = unzipSync(all['logos.zip'].body as Uint8Array);
+		expect(Object.keys(zip)).not.toContain('logo-mono-black.svg');
+		expect(new TextDecoder().decode(zip['README.md'])).toContain('## Not in this pack');
+		expect(variantGaps(picture, telli)['logo-mono-white.svg']).toMatch(/picture/);
+	});
+});
+
+describe('nothing from the disk', () => {
+	it('draws no file the SVG names by path, and keeps a picture carried in it', () => {
+		const dir = mkdtempSync(path.join(tmpdir(), 'bbh-other-brand-'));
+		const secret = path.join(dir, 'secret.png');
+		writeFileSync(secret, renderPng(svg('<rect width="100" height="100" fill="#ff0000"/>'), 100));
+		const pixelsOf = (png: Uint8Array) => {
+			let opaque = 0;
+			const image = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><image href="data:image/png;base64,${Buffer.from(png).toString('base64')}" width="64" height="64"/></svg>`).render();
+			for (let i = 3; i < image.pixels.length; i += 4) if (image.pixels[i] > 0) opaque++;
+			return opaque;
+		};
+		for (const ref of [secret, `file://${secret}`, path.relative(process.cwd(), secret)]) {
+			const named = svg(`<image href="${ref}" width="100" height="100"/><image xlink:href="${ref}" width="100" height="100"/>`, 'viewBox="0 0 100 100" xmlns:xlink="http://www.w3.org/1999/xlink"');
+			expect(drawableOnly(named)).not.toContain(ref);
+			expect(pixelsOf(renderPng(named, 64)), ref).toBe(0);
+		}
+		const carried = svg(`<image href="data:image/png;base64,${readFileSync(secret).toString('base64')}" width="100" height="100"/>`);
+		expect(pixelsOf(renderPng(carried, 64))).toBeGreaterThan(1000);
+		rmSync(dir, { recursive: true, force: true });
 	});
 });

@@ -58,7 +58,7 @@
 			<div class="grid gap-2">
 				<div class="flex items-baseline justify-between gap-3">
 					<Label for="{uid}-password">Password</Label>
-					<a href={NOWHERE} onclick={nowhere} class="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">Forgot it?</a>
+					<a href={NOWHERE} onclick={nowhere} class="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring">Forgot it?</a>
 				</div>
 				<Input
 					id="{uid}-password"
@@ -81,7 +81,7 @@
 			<Button type="submit" class="w-full">Sign in</Button>
 			<p class="min-h-5 text-center text-sm text-muted-foreground" aria-live="polite">
 				{#if done}Signed in as {email}. Not really: nothing is sent from the kit.{:else}
-					New to {content.name}? <a href={NOWHERE} onclick={nowhere} class="rounded-sm font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">Create an account</a>
+					New to {content.name}? <a href={NOWHERE} onclick={nowhere} class="rounded-sm font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring">Create an account</a>
 				{/if}
 			</p>
 		</Card.Footer>

@@ -35,7 +35,7 @@
 	data-variant={variant}
 	class={cn(
 		'group/toast relative flex w-full items-start gap-3 rounded-lg border-(length:--border-width) bg-popover p-4 pe-10 text-sm text-popover-foreground shadow-lg outline-none',
-		'focus-visible:ring-[3px] focus-visible:ring-ring/50',
+		'focus-visible:ring-[3px] focus-visible:ring-ring',
 		'data-[variant=destructive]:border-destructive/50',
 		className
 	)}
@@ -64,7 +64,7 @@
 	</div>
 	<button
 		type="button"
-		class="absolute end-2 top-2 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4"
+		class="absolute end-2 top-2 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring [&_svg]:size-4"
 		onclick={() => onclose?.()}
 	>
 		<XIcon aria-hidden="true" />

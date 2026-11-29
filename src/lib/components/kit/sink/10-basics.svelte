@@ -28,6 +28,9 @@
 	 * words. Laid out with container queries, so it works as wide as the page and as half of it.
 	 */
 	let { name, copy }: { name: string; copy: Copy } = $props();
+
+	// A button that carries the brand's name wraps when the name is one long word, as German ones can be.
+	const NAMED = 'h-auto min-h-9 shrink py-2 whitespace-normal wrap-anywhere text-start';
 	const uid = $props.id();
 
 	/** A short handle for example addresses: "Lumen & Rye" becomes "lumenrye". */
@@ -56,7 +59,7 @@
 		destructive: 'bg-destructive/90',
 		link: 'underline'
 	};
-	const FOCUS = 'border-ring ring-ring/50 ring-[3px]';
+	const FOCUS = 'border-ring ring-ring ring-[3px]';
 
 	const BADGES: { variant: BadgeVariant; title: string }[] = [
 		{ variant: 'default', title: 'New' },
@@ -112,7 +115,7 @@
 			{@render label('With icons, as a link, as a toggle')}
 			<div class="flex flex-wrap items-center gap-2.5">
 				<Button>{copy.button}<ArrowRight aria-hidden="true" /></Button>
-				<Button variant="outline"><Mail aria-hidden="true" />Write to {name}</Button>
+				<Button variant="outline" class={NAMED}><Mail aria-hidden="true" />Write to {name}</Button>
 				<Button variant="secondary" href="#{uid}-cards">See the cards</Button>
 				<Button variant={liked ? 'default' : 'outline'} aria-pressed={liked} onclick={() => (liked = !liked)}>
 					<Heart aria-hidden="true" class={liked ? 'fill-current' : ''} />{liked ? 'Saved' : 'Save'}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import Lockup from './Lockup.svelte';
-	import { radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
+	import { buttonRadiusAt, radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
 
 	/**
 	 * A square post, 1080 by 1080. With a picture of the brand's own: the picture, and below it the
@@ -45,7 +45,7 @@
 				<span
 					class="mt-14 inline-flex h-[104px] items-center gap-5 bg-background px-12 text-foreground"
 					style="{t('small')};font-weight:500"
-					style:border-radius={radiusAt(u, 0.8)}>{words.button}<Icon name="arrow" size={40} /></span
+					style:border-radius={buttonRadiusAt(u)}>{words.button}<Icon name="arrow" size={40} /></span
 				>
 			</div>
 		</div>

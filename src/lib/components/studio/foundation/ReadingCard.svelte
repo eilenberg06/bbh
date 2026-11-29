@@ -34,7 +34,8 @@
 	const confirming = $derived(studio.isBusy('accept_finding'));
 
 	async function confirm() {
-		await studio.act('accept_finding', { finding: findingId });
+		// The card then says "You confirmed this reading"; the tool's reply is for a model.
+		if (await studio.act('accept_finding', { finding: findingId })) studio.notice = null;
 	}
 	const names = (fields: Field[]) => fields.map((field) => SECTIONS[field].title.toLowerCase()).join(', ');
 </script>

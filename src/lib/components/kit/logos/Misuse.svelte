@@ -2,13 +2,24 @@
 	import type { Look } from '#lib/theme.ts';
 	import Ground from './Ground.svelte';
 	import Mark from './Mark.svelte';
-	import type { Measure } from './geometry.ts';
+	import { tileWidth, type Measure } from './geometry.ts';
 
 	/**
 	 * What not to do with the logo, shown on the real logo rather than described: each tile breaks
 	 * one rule, so a person recognises the mistake when they make it.
 	 */
-	let { measure, look, name, headline }: { measure: Measure | null; look: Look; name: string; headline: string } = $props();
+	let {
+		measure,
+		look,
+		name,
+		headline,
+		ground = 'light'
+	}: { measure: Measure | null; look: Look; name: string; headline: string; ground?: 'light' | 'dark' } = $props();
+
+	// A tall logo is held to the tile's height; a wide one takes half its width.
+	const tall = $derived(tileWidth(measure));
+	const size = $derived(tall ? '' : 'w-1/2 max-w-40');
+	const width = $derived(tall ? `width: ${tall};` : '');
 
 	const DONTS = [
 		{ id: 'stretch', title: 'Do not stretch or squash it', note: 'Scale it only with its proportions locked.' },
@@ -22,20 +33,20 @@
 <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 	{#each DONTS as dont (dont.id)}
 		<li class="flex break-inside-avoid flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
-			<Ground {look} ground="light" class="relative h-40 overflow-hidden border-b border-border p-6 {dont.id === 'fade' ? 'bg-secondary' : ''}">
+			<Ground {look} {ground} class="relative h-40 overflow-hidden border-b border-border p-6 {dont.id === 'fade' ? 'bg-secondary' : ''}">
 				{#if dont.id === 'stretch'}
-					<Mark {measure} class="w-1/2 max-w-40" style="transform: scale(1.5, 0.7)" />
+					<Mark {measure} class={size} style="{width} transform: scale(1.5, 0.7)" />
 				{:else if dont.id === 'recolour'}
-					<Mark {measure} recolour class="w-1/2 max-w-40" />
+					<Mark {measure} recolour class={size} style={width} />
 				{:else if dont.id === 'crowd'}
 					<div class="flex min-w-0 items-center gap-0.5">
-						<Mark {measure} class="w-16 shrink-0" />
+						<Mark {measure} class="shrink-0 {tall ? '' : 'w-16'}" style={tall ? `width: ${tileWidth(measure, '5rem')}` : undefined} />
 						<p class="heading line-clamp-3 min-w-0 text-sm/tight">{headline}</p>
 					</div>
 				{:else if dont.id === 'rotate'}
-					<Mark {measure} class="w-1/2 max-w-40" style="transform: rotate(-14deg)" />
+					<Mark {measure} class={size} style="{width} transform: rotate(-14deg)" />
 				{:else}
-					<Mark {measure} class="w-1/2 max-w-40 opacity-25" />
+					<Mark {measure} class="{size} opacity-25" style={width} />
 				{/if}
 				<span
 					class="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-destructive text-sm font-medium text-white"

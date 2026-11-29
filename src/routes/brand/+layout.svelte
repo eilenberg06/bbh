@@ -6,4 +6,9 @@
 	let { children }: LayoutProps = $props();
 </script>
 
+<svelte:head>
+	<!-- The fonts' files come from here; opening the connection early saves a round trip. -->
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+</svelte:head>
+
 {@render children()}

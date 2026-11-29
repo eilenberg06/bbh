@@ -14,6 +14,8 @@
 		ratio: number;
 		/** A dark logo cannot be read on a dark background, a light one not on a light one. */
 		tone: "dark" | "light" | "mixed";
+		/** The drawing sets the name itself (a wordmark): showName adds nothing beside it. */
+		named: boolean;
 	};
 
 	const LOGO: Logo | null = __LOGO__;
@@ -84,7 +86,7 @@
 			{@render mark(LOGO[light], "l", "dark:hidden")}
 			{@render mark(LOGO[dark], "d", "hidden dark:block")}
 		{/if}
-		{#if showName}
+		{#if showName && !LOGO.named}
 			{@render name()}
 		{/if}
 	</span>

@@ -11,7 +11,7 @@
 		<li class="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-5 text-card-foreground shadow-sm">
 			<p class="heading text-lg/tight">{starter.title}</p>
 			<blockquote class="flex-1 border-s-2 border-primary ps-3 text-sm/relaxed">{starter.text}</blockquote>
-			<div><CopyButton text={starter.text} label="Copy prompt" /></div>
+			<div><CopyButton text={starter.text} label="Copy prompt" what={starter.title.toLowerCase()} /></div>
 		</li>
 	{/each}
 </ul>

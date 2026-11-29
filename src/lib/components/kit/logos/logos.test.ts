@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExportEntry } from '#lib/exports.ts';
 import { clearSpace, crop, minimum } from './geometry.ts';
-import { forGround, headTags, versionsOf } from './versions.ts';
+import { candidatesFor, headTags, place, versionsOf } from './versions.ts';
 
 const entry = (file: string, unavailable?: string, group: ExportEntry['group'] = 'logo'): ExportEntry => ({
 	file,
@@ -76,23 +76,55 @@ describe('versionsOf', () => {
 	});
 });
 
-describe('forGround', () => {
-	const pack = [entry('logo-on-dark.svg'), entry('logo-mono-white.svg'), entry('logo-mono-black.svg')];
+describe('place', () => {
+	const reads = (light: number, dark: number, brand: number) => ({ light, dark, brand });
+	const ENOUGH = 0.85;
 
-	it('uses the version made for the dark ground when there is one', () => {
-		expect(forGround(pack, 'dark', true, true)?.file).toBe('logo-on-dark.svg');
-		expect(forGround([entry('logo-mono-white.svg')], 'dark', true, false)?.file).toBe('logo-mono-white.svg');
+	it('keeps the logo itself where it reads', () => {
+		const all = { 'logo.svg': reads(1, 1, 1), 'logo-on-dark.svg': reads(0, 1, 0) };
+		expect(place('light', candidatesFor('light', true), all, ENOUGH).file).toBe('logo.svg');
+		expect(place('brand', candidatesFor('brand', true), all, ENOUGH).file).toBe('logo.svg');
+		// On dark the version made for it comes first, when it reads comfortably.
+		expect(place('dark', candidatesFor('dark', true), all, ENOUGH, all).file).toBe('logo-on-dark.svg');
 	});
 
-	it('keeps the logo itself where it reads, or where nothing better exists', () => {
-		expect(forGround(pack, 'light', true, false)).toBeUndefined();
-		expect(forGround(pack, 'brand', true, true)).toBeUndefined();
-		expect(forGround([], 'dark', true, false)).toBeUndefined();
+	it('puts a dark logo on the brand colour in the one-colour version that reads there (telli)', () => {
+		const all = { 'logo.svg': reads(1, 0, 0.1), 'logo-mono-white.svg': reads(0, 1, 1), 'logo-mono-black.svg': reads(1, 0, 0.1) };
+		expect(place('brand', candidatesFor('brand', true), all, ENOUGH).file).toBe('logo-mono-white.svg');
 	});
 
-	it('picks the one-colour version that matches the text on the brand colour', () => {
-		expect(forGround(pack, 'brand', true, false)?.file).toBe('logo-mono-white.svg');
-		expect(forGround(pack, 'brand', false, false)?.file).toBe('logo-mono-black.svg');
+	it('passes over a dark version that does not read and takes the white one (Klarna, telli)', () => {
+		const all = { 'logo.svg': reads(1, 0, 1), 'logo-on-dark.svg': reads(0.2, 0.4, 0.3), 'logo-mono-white.svg': reads(0, 1, 1) };
+		expect(place('dark', candidatesFor('dark', true), all, ENOUGH).file).toBe('logo-mono-white.svg');
+	});
+
+	it('sets a white logo on the light ground in black (Linear)', () => {
+		const all = { 'logo.svg': reads(0, 1, 1), 'logo-mono-black.svg': reads(1, 0, 0.5) };
+		expect(place('light', candidatesFor('light', true), all, ENOUGH)).toMatchObject({ file: 'logo-mono-black.svg', on: 'light', lost: false });
+	});
+
+	it('prefers a version that reads comfortably over one that only just passes (Klarna on dark)', () => {
+		const all = { 'logo.svg': reads(1, 0, 1), 'logo-on-dark.svg': reads(0, 0.9, 0), 'logo-mono-white.svg': reads(0, 1, 0.5) };
+		const comfortable = { 'logo.svg': reads(1, 0, 1), 'logo-on-dark.svg': reads(0, 0.1, 0), 'logo-mono-white.svg': reads(0, 1, 0.2) };
+		expect(place('dark', candidatesFor('dark', true), all, ENOUGH, comfortable).file).toBe('logo-mono-white.svg');
+		// Without anything comfortable, the first that reads at all stands.
+		expect(place('dark', candidatesFor('dark', true), all, ENOUGH, {}).file).toBe('logo-on-dark.svg');
+	});
+
+	it('keeps the brand’s own logo where it reads, even if a one-colour version reads more comfortably (Halde on light)', () => {
+		const all = { 'logo.svg': reads(0.93, 0.7, 0.03), 'logo-mono-black.svg': reads(1, 0, 0) };
+		const comfortable = { 'logo.svg': reads(0.6, 0.5, 0), 'logo-mono-black.svg': reads(1, 0, 0) };
+		expect(place('light', candidatesFor('light', true), all, ENOUGH, comfortable).file).toBe('logo.svg');
+	});
+
+	it('says so when nothing reads, and moves the logo to the ground where it does', () => {
+		const all = { 'logo.svg': reads(0, 1, 0.3) };
+		expect(place('light', candidatesFor('light', true), all, ENOUGH)).toEqual({ ground: 'light', file: 'logo.svg', reads: 1, on: 'dark', lost: true });
+	});
+
+	it('never chooses a version that could not be measured (not in the pack)', () => {
+		const all = { 'logo.svg': reads(1, 0, 1), 'logo-on-dark.svg': undefined };
+		expect(place('dark', candidatesFor('dark', false), all, ENOUGH).lost).toBe(true);
 	});
 });
 

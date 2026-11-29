@@ -1,15 +1,10 @@
 import type { NewSourceRequest } from './requests.ts';
-import {
-	viewFor,
-	type ActResult,
-	type ChatEvent,
-	type ChatHistory,
-	type ChatMessage,
-	type StudioState,
-	type View
-} from '../studio.ts';
+import type { ChatEvent, ChatHistory, ConfirmResult, ShownMessage } from './chat.ts';
+import { viewFor, type ActResult, type StudioState, type View } from '../studio.ts';
 import type { Source } from '../intake.ts';
 import { at } from '../at.ts';
+// The one place that turns a tool's reply, written for a model, into a sentence for the person.
+import { personError } from '../components/studio/shell/frame.ts';
 
 /**
  * The studio in the browser: one object that holds the state every panel shows and the few things
@@ -25,17 +20,22 @@ export class Studio {
 	busy = $state<string[]>([]);
 	/** The last thing that went wrong, in words for the person. Cleared by the next thing that works. */
 	error = $state<string | null>(null);
-	/** What the last tool call said. */
+	/**
+	 * A short line for the person about what just happened, or nothing. Only ever words a panel chose
+	 * (`act(tool, input, { notice })`); a tool's own reply is written for a model and is never put here.
+	 */
 	notice = $state<string | null>(null);
 	/** The conversation with the studio's agent. */
-	messages = $state<ChatMessage[]>([]);
+	messages = $state<ShownMessage[]>([]);
 
 	#events: EventSource | undefined;
+	/** When a call of this page last brought the state back with its answer. */
+	#fresh = 0;
 	#refreshing: Promise<void> | undefined;
 	/** A change arrived while a refresh was already on its way, so that answer may be too old. */
 	#again = false;
 
-	constructor(initial: StudioState, view?: View, messages: ChatMessage[] = []) {
+	constructor(initial: StudioState, view?: View, messages: ShownMessage[] = []) {
 		this.state = initial;
 		this.view = view ?? viewFor(initial);
 		this.messages = messages;
@@ -85,7 +85,11 @@ export class Studio {
 	/** Starts listening for changes made elsewhere. Call once from the page; returns the function that stops it. */
 	listen(): () => void {
 		this.#events = new EventSource(at('/studio/api/events'));
-		this.#events.addEventListener('change', () => void this.refresh());
+		this.#events.addEventListener('change', () => {
+			// The change this page just made came back with its own answer; fetching it again would repeat it.
+			if (Date.now() - this.#fresh < FRESH_MS) return;
+			void this.refresh();
+		});
 		return () => this.#events?.close();
 	}
 
@@ -95,10 +99,11 @@ export class Studio {
 
 	/**
 	 * Calls a tool, as a model would: `studio.act('choose', { step: 'fonts', label: 'B' })`. The
-	 * state is up to date when it returns. A tool that refuses sets `error` and returns its result
-	 * with `isError`.
+	 * state is up to date when it returns, and the tool's reply is in the result for the panel that
+	 * asked. `options.notice` is the short line to show the person, if any. A tool that refuses sets
+	 * `error` to the first sentence of its reply and answers `undefined`.
 	 */
-	async act(tool: string, input: Record<string, unknown> = {}): Promise<ActResult | undefined> {
+	async act(tool: string, input: Record<string, unknown> = {}, options: { notice?: string } = {}): Promise<ActResult | undefined> {
 		return this.#during(tool, async () => {
 			const response = await fetch(at('/studio/api/act'), {
 				method: 'POST',
@@ -108,8 +113,9 @@ export class Studio {
 			if (!response.ok) throw new Error(await response.text());
 			const result = (await response.json()) as ActResult;
 			this.state = result.state;
-			if (result.isError) throw new Error(result.text);
-			this.notice = result.text;
+			this.#fresh = Date.now();
+			if (result.isError) throw new Error(personError(result.text));
+			if (options.notice) this.notice = options.notice;
 			return result;
 		});
 	}
@@ -128,22 +134,39 @@ export class Studio {
 		);
 	}
 
-	/** Uploads files; each becomes a source. `kind` forces one kind for all (a PNG as `logo`). */
+	/**
+	 * Uploads files; each becomes a source. `kind` forces one kind for all (a PNG as `logo`). Many
+	 * files go in batches the server takes in one request (`batches`); what one batch could not
+	 * take is said, and the other batches still go.
+	 */
 	async upload(files: File[] | FileList, kind?: string): Promise<Source[]> {
 		return (
 			(await this.#during('sources', async () => {
-				const form = new FormData();
-				for (const file of files) form.append('file', file);
-				if (kind) form.append('kind', kind);
-				return this.#added(await fetch(at('/studio/api/sources'), { method: 'POST', body: form }));
+				const added: Source[] = [];
+				const problems: string[] = [];
+				for (const batch of batches([...files])) {
+					const form = new FormData();
+					for (const file of batch) form.append('file', file);
+					if (kind) form.append('kind', kind);
+					try {
+						added.push(...(await this.#added(await fetch(at('/studio/api/sources'), { method: 'POST', body: form }), false)));
+					} catch (e) {
+						problems.push(e instanceof Error ? e.message : String(e));
+					}
+				}
+				await this.refresh();
+				if (problems.length) throw new Error(problems.join(' '));
+				return added;
 			})) ?? []
 		);
 	}
 
-	async #added(response: Response): Promise<Source[]> {
-		if (!response.ok) throw new Error(await response.text());
+	async #added(response: Response, refresh = true): Promise<Source[]> {
+		if (response.status === 413)
+			throw new Error('These files are more than the server takes in one go. Add them in smaller groups, or the largest on its own.');
+		if (!response.ok) throw new Error(firstSentence(await response.text()) || 'The files could not be added.');
 		const { sources, rejected } = (await response.json()) as { sources: Source[]; rejected: { name: string; reason: string }[] };
-		await this.refresh();
+		if (refresh) await this.refresh();
 		if (rejected.length) throw new Error(rejected.map((entry) => `${entry.name}: ${entry.reason}`).join(' '));
 		return sources;
 	}
@@ -203,7 +226,13 @@ export class Studio {
 						const call = [...(reply.tools ?? [])].reverse().find((entry) => entry.name === event.name && entry.text === undefined);
 						if (call) Object.assign(call, { text: event.text, isError: event.isError });
 						void this.refresh();
-					} else if (event.type === 'error') failed = event.message;
+					} else if (event.type === 'confirm') {
+						// Assigned first and pushed through the state's own array: `(x ??= []).push()` would push into
+						// the plain array that was assigned, past the state, and the card would not appear until a reload.
+						reply.confirm ??= [];
+						reply.confirm.push(event.confirm);
+					}
+					else if (event.type === 'error') failed = event.message;
 				}
 			}
 			await this.refresh();
@@ -211,10 +240,61 @@ export class Studio {
 		});
 	}
 
-	/** Loads the conversation so far (after a reload of the page). */
+	/**
+	 * Loads the conversation so far (after a reload of the page). If a reply is still being written
+	 * (the page was reloaded in the middle of one), it follows that reply until it is done, so the
+	 * person sees it finish and cannot send into a turn that is still running.
+	 */
 	async loadChat(): Promise<void> {
+		const history = await this.#history();
+		if (!history) return;
+		this.messages = history.messages;
+		if (history.answering && !this.isBusy('chat')) void this.#follow();
+	}
+
+	async #history(): Promise<ChatHistory | null> {
 		const response = await fetch(at('/studio/api/chat'));
-		if (response.ok) this.messages = ((await response.json()) as ChatHistory).messages;
+		return response.ok ? ((await response.json()) as ChatHistory) : null;
+	}
+
+	/** How often a reply written elsewhere is looked at again; the server stores it after each step. */
+	static FOLLOW_MS = 2_000;
+
+	async #follow(): Promise<void> {
+		await this.#during('chat', async () => {
+			for (;;) {
+				await new Promise((resolve) => setTimeout(resolve, Studio.FOLLOW_MS));
+				const history = await this.#history();
+				if (!history) continue;
+				this.messages = history.messages;
+				if (!history.answering) break;
+			}
+			await this.refresh();
+		});
+	}
+
+	/**
+	 * Answers a call that waits for the person ("Do it" or "No"). The server runs it as the
+	 * assistant asked for it and tells the assistant at its next turn; the card shows the outcome.
+	 */
+	async answer(id: string, yes: boolean): Promise<ConfirmResult | undefined> {
+		return this.#during(`confirm:${id}`, async () => {
+			const response = await fetch(at('/studio/api/chat/confirm'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ id, yes })
+			});
+			if (!response.ok) throw new Error((await response.text()) || 'The answer did not go through.');
+			const result = (await response.json()) as ConfirmResult;
+			this.state = result.state;
+			this.#fresh = Date.now();
+			for (const message of this.messages) {
+				const card = message.confirm?.find((entry) => entry.id === id);
+				if (card) Object.assign(card, result.confirm);
+			}
+			if (result.isError) throw new Error(personError(result.text));
+			return result;
+		});
 	}
 
 	/** Forgets the conversation. The brand stays as it is. */
@@ -226,4 +306,37 @@ export class Studio {
 			this.messages = [];
 		});
 	}
+}
+
+/** How long after a call answered with the state a change event is taken to be that call's own. */
+const FRESH_MS = 400;
+
+/** What one upload request may carry: the server takes 40 files, and requests up to its body limit (200 MB in the image). */
+const BATCH_FILES = 40;
+const BATCH_BYTES = 150 * 1024 * 1024;
+
+/** Files in groups the server takes in one request each, in the order given. */
+export function batches(files: File[], most = BATCH_FILES, bytes = BATCH_BYTES): File[][] {
+	const groups: File[][] = [];
+	let size = 0;
+	for (const file of files) {
+		const last = groups.at(-1);
+		if (last && last.length < most && size + file.size <= bytes) {
+			last.push(file);
+			size += file.size;
+		} else {
+			groups.push([file]);
+			size = file.size;
+		}
+	}
+	return groups;
+}
+
+/** The first sentence of a reply written for a model or a log, for a line the person reads. */
+export function firstSentence(text: string, max = 220): string {
+	const flat = text.replace(/\s+/g, ' ').trim();
+	if (/^\s*[{[]/.test(flat)) return 'Something went wrong on the server. Try again.';
+	const end = flat.search(/[.!?](\s|$)/);
+	const first = end === -1 ? flat : flat.slice(0, end + 1);
+	return first.length <= max ? first : `${first.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
 }

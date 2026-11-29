@@ -72,7 +72,7 @@
 				{#each charts[mode] as chart (chart.token)}
 					<CopyButton text={chart.formats.hex} class="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-accent hover:text-accent-foreground">
 						{#snippet children(copied)}
-							<span class="size-3.5 shrink-0 rounded-sm" style:background-color={chart.formats.css}></span>
+							<span class="size-3.5 shrink-0 rounded-sm [print-color-adjust:exact]" style:background-color={chart.formats.css}></span>
 							<span class="min-w-0">
 								<span class="block font-mono text-[11px]">{chart.token}</span>
 								<span class="block font-mono text-[11px] text-muted-foreground" aria-live="polite">{copied ? 'Copied' : chart.formats.hex}</span>

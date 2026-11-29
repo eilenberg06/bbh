@@ -1,5 +1,6 @@
 import type { Draft } from '#lib/brand.ts';
-import { wordLists } from '#lib/components/kit/words/words.ts';
+import { kitReason, wordLists } from '#lib/components/kit/words/words.ts';
+import { publicReason } from '#lib/exports.ts';
 import { SOURCE_NAMES, sourceFileUrl, type Extract, type Source } from '#lib/intake.ts';
 import { lookOf } from '#lib/theme.ts';
 import { maybeBrand } from './brands/context.ts';
@@ -41,6 +42,25 @@ export function viewer(): Viewer {
 
 /** Kinds of source that are documents: their words and files stay with the team. */
 const DOCUMENTS = new Set<Source['kind']>(['pdf', 'text']);
+
+/**
+ * The draft as an export may carry it for whoever asks. Every file leaves the server, so a chosen
+ * option's reason never compares with options that are gone nor speaks to the person
+ * (`publicReason`); for the public, the draft is the public kit's (`publicDraft`), without the
+ * competitors, and a reason that names them or speaks as the assistant is left out, as the kit's
+ * pages leave it out (`kitReason`).
+ */
+export function exportDraft(draft: Draft): Draft {
+	const team = viewer() !== 'public';
+	const reasons = Object.fromEntries(
+		Object.entries(draft.reasons ?? {}).map(([step, given]) => {
+			const reason = publicReason(given?.reason);
+			return [step, given && { ...given, reason: team ? reason : kitReason(reason, draft, false) }];
+		})
+	) as Draft['reasons'];
+	if (team) return { ...draft, reasons };
+	return { ...publicDraft(draft), strategy: { ...draft.strategy, competitors: [] }, reasons };
+}
 
 /** The sentences of a text that say which words to use or avoid, as the Voice page quotes them; empty if none. */
 export function quotedOnly(text: string | undefined): string {

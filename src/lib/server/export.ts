@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { converter, differenceCiede2000 } from 'culori';
@@ -19,14 +20,16 @@ import {
 import { TOKENS, type DecisionArea, type Draft, type FontFace, type Origin, type Step, type Token } from '#lib/brand.ts';
 import { SOURCE_NAMES, sourceFileUrl, type SeenColor, type SeenImage, type SeenLogo, type Source } from '#lib/intake.ts';
 import { cssFamily, fontsHref, lookOf, sharedVars, type Look } from '#lib/theme.ts';
-import { SVG_HEADERS, finished } from './board.ts';
+import { SVG_HEADERS, file, finished } from './board.ts';
 import { loadDraft } from './draft.ts';
 import { contextOf, exporterFor, registryEntries } from './exports/index.ts';
-import type { ExportEntry } from '#lib/exports.ts';
+import { slug } from './exports/slug.ts';
+import { publicReason, type ExportEntry } from '#lib/exports.ts';
 import { sourcePath } from './intake/sources.ts';
-import { brandUrl, selfFetch } from './links.ts';
-import { visibleSources } from './public-view.ts';
-import { png } from './logo.ts';
+import { brandPath, brandUrl, selfFetch } from './links.ts';
+import { exportDraft, visibleSources } from './public-view.ts';
+import { checkedSvg, png } from './logo.ts';
+import { drawableOnly, forLightGround } from './logo-variants.ts';
 
 /**
  * Everything a finished brand can be taken away as: `brand.json`, the shadcn/ui theme as a
@@ -69,12 +72,6 @@ type FontRole = (typeof FONTS)[FontFile]['face'];
 /** A face is on Google Fonts unless it says otherwise (every preset is). */
 export const onGoogle = (face: FontFace) => (face.source ?? 'google') === 'google';
 
-/** A file name from a brand name: lower case, dashes. */
-const slug = (name: string) =>
-	name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '') || 'brand';
 
 const VISUAL = ['fonts', 'colors', 'roundness', 'surface', 'motion'] as const satisfies readonly Step[];
 
@@ -114,7 +111,8 @@ function themeVarsOf(look: Look): { light: Vars; dark: Vars; theme: Vars } {
 	// the whole box-shadow, focus ring included, would be dropped. This is its own "no shadow".
 	const shadow = (size: 'sm' | 'md' | 'lg') => shared[`--shadow-${size}`].replace(/^none$/, '0 0 #0000');
 	return {
-		light: { ...colours('light'), radius: shared['--radius'] },
+		// Buttons' own radius only where the brand sets one apart, so nothing changes for the others.
+		light: { ...colours('light'), radius: shared['--radius'], ...(look.roundness.buttonRadius ? { 'radius-button': look.roundness.buttonRadius } : {}) },
 		dark: colours('dark'),
 		// The radius steps are the ones the brand pages use (`app.css`), so a corner is as round in
 		// the project as in the preview.
@@ -355,8 +353,8 @@ function ownFacesNote(look: Look, origin: string, embedded: boolean): string {
 			? !linked
 				? ` ${files.join(' and ')} should load from the brand's own font files, but none is known yet: it shows in the fallback font.`
 				: embedded
-					? ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own font, embedded in this theme's CSS: the project needs nothing more to load it.`
-					: ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own font, loaded from ${brandUrl(origin, '')}. To keep it working without that server, copy the font files (they are listed with the exports) into the project and change the addresses in the @font-face rules.`
+					? ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own ${files.length > 1 ? 'fonts' : 'font'}, embedded in this theme's CSS: the project needs nothing more to load ${files.length > 1 ? 'them' : 'it'}.`
+					: ` ${files.join(' and ')} ${files.length > 1 ? 'are' : 'is'} the brand's own ${files.length > 1 ? 'fonts' : 'font'}, loaded from this server. To keep ${files.length > 1 ? 'them' : 'it'} working without the server, copy the font files (they are listed with the exports at ${brandUrl(origin, '/kit/downloads')}) into the project and change the addresses in the @font-face rules.`
 			: '',
 		system.length
 			? ` ${system.join(' and ')} ${system.length > 1 ? 'are' : 'is'} not loaded: ${system.length > 1 ? 'they are' : 'it is'} used where installed, the fallback font elsewhere.`
@@ -677,7 +675,7 @@ function reasons(draft: Draft) {
 	const facts = descriptions(draft);
 	return Object.fromEntries(
 		Object.entries(facts).map(([step, fact]) => {
-			const given = draft.reasons?.[step as keyof typeof facts]?.reason;
+			const given = publicReason(draft.reasons?.[step as keyof typeof facts]?.reason);
 			return [step, fact && [given, fact].filter(Boolean).join(' ')];
 		})
 	) as typeof facts;
@@ -936,6 +934,7 @@ export function brandJson(draft: Draft, origin: string, logo?: Finished, sources
 			url: website?.url ?? brandUrl(origin, '/brand'),
 			...(website?.guidelineUrl ? { guidelineUrl: website.guidelineUrl } : {}),
 			createdAt: draft.createdAt,
+			...(look.colors.ownMode === 'dark' ? { ownMode: 'dark' as const } : {}),
 			durationMs: 0,
 			pages: [],
 			analysis: {
@@ -1076,7 +1075,7 @@ export function unavailable(draft: Draft, logo: Finished): Partial<Record<Export
 		return { 'logo.svg': reason, 'logo.png': reason, 'logo-animated.svg': reason };
 	}
 	if (!logo) {
-		const reason = `logo ${n} is chosen but no longer drawn: draw a logo and record it with choose_logo`;
+		const reason = `logo ${n} is chosen but cannot be exported (it is no longer drawn, or its SVG does not pass the safety check: no scripts, no outside references): draw a logo and record it with choose_logo`;
 		return { 'logo.svg': reason, 'logo.png': reason, 'logo-animated.svg': reason };
 	}
 	return logo.animation
@@ -1086,9 +1085,67 @@ export function unavailable(draft: Draft, logo: Finished): Partial<Record<Export
 			};
 }
 
-/** The chosen logo with its files, if there is one. */
-export const chosenLogo = async (draft: Draft): Promise<Finished> =>
-	draft.chosen.logo === undefined ? undefined : finished(draft.chosen.logo);
+/**
+ * What an exported logo may not hold even if `checkedSvg` let it through: a script element under a
+ * namespace prefix (`<s:script>`), `<set>` or `<animate>` that rewrites a link, a CSS escape (which
+ * can spell `url(` or `expression`), and the elements that embed other documents. A logo needs none
+ * of these. Kept beside the shared check so an export stays harmless whichever is stricter.
+ */
+const UNSAFE =
+	/<(?:[\w.-]+:)?(?:script|foreignObject|iframe|embed|object|handler)\b|<(?:[\w.-]+:)?(?:set|animate\w*)\b[^>]*attributeName\s*=\s*["']?(?:[\w.-]+:)?href|\\[0-9a-f]{1,6}|\\[^\n0-9a-f]|javascript:/i;
+
+/** An SVG that passes `checkedSvg` now, or `undefined`. */
+export const safeSvg = (svg: string) => {
+	try {
+		// A raster logo is wrapped as an SVG with the picture inside (`data:`), so pictures are allowed.
+		const checked = checkedSvg(svg, 'logo', { rasters: true });
+		return UNSAFE.test(checked) ? undefined : checked;
+	} catch {
+		return undefined;
+	}
+};
+const safe = safeSvg;
+
+/** The version of a logo's SVG: the first ten hex digits of its SHA-1, as `logo.svg?v=` takes it. */
+export const logoVersion = (svg: string) => createHash('sha1').update(svg).digest('hex').slice(0, 10);
+
+/**
+ * The address of the chosen logo for a page to show it by (`<img src>`), unprefixed as stored
+ * addresses are (pages put it through `at()`): `/brand/export/logo.svg?v=<version>`. The version
+ * changes with the drawing, so the file may be kept for a year. `undefined` without a logo that can
+ * be exported. Kit layout, studio state and front door all use this.
+ */
+export async function logoHref(draft: Draft): Promise<string | undefined> {
+	const version = await storedLogoVersion(draft);
+	return (await chosenLogo(draft)) && version ? `/brand/export/logo.svg?v=${version}` : undefined;
+}
+
+/**
+ * The version of the chosen logo as it is stored (`logo-<n>.svg`), which is what pages hash for
+ * the address (`logoAddress` in the kit): the file served is the checked form of the same drawing,
+ * so it changes exactly when this does.
+ */
+export async function storedLogoVersion(draft: Draft): Promise<string | undefined> {
+	if (draft.chosen.logo === undefined) return undefined;
+	const svg = await file(`logo-${draft.chosen.logo}.svg`).catch(() => undefined);
+	return svg ? logoVersion(svg) : undefined;
+}
+
+/**
+ * The chosen logo with its files, if there is one. Every export a logo leaves the server in (the
+ * files, the logo pack, the components that inline it, the Claude Design export, the brand page)
+ * takes it from here, so it is checked again at the moment of export, not only when it was
+ * stored: a logo stored before the check was tightened is held back rather than sent out. A
+ * drawing that fails counts as no logo; an animation that fails counts as none approved.
+ */
+export async function chosenLogo(draft: Draft): Promise<Finished> {
+	if (draft.chosen.logo === undefined) return undefined;
+	const logo = await finished(draft.chosen.logo);
+	const svg = logo && safe(logo.svg);
+	if (!logo || !svg) return undefined;
+	const animated = logo.animation && safe(logo.animation.svg);
+	return { ...logo, svg, animation: logo.animation && animated ? { ...logo.animation, svg: animated } : undefined };
+}
 
 const FIRST: Record<ExportName, Pick<ExportEntry, 'title' | 'what' | 'group' | 'install'>> = {
 	'brand.json': {
@@ -1108,7 +1165,11 @@ const FIRST: Record<ExportName, Pick<ExportEntry, 'title' | 'what' | 'group' | '
 		group: 'theme'
 	},
 	'logo.svg': { title: 'Logo (SVG)', what: 'The final logo as a vector file.', group: 'logo' },
-	'logo.png': { title: 'Logo (PNG)', what: 'The final logo as an image, 1024 pixels wide.', group: 'logo' },
+	'logo.png': {
+		title: 'Logo (PNG)',
+		what: 'The final logo as an image for light backgrounds, 1024 pixels wide, on a transparent ground; a light logo comes in its version for light grounds (logo-on-dark.svg is the one for dark).',
+		group: 'logo'
+	},
 	'logo-animated.svg': { title: 'Animated logo', what: 'The final logo with its approved animation.', group: 'logo' },
 	'brand.html': {
 		title: 'Brand page as one file',
@@ -1168,8 +1229,10 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 	const extra = !isFont && !(EXPORTS as readonly string[]).includes(name) ? exporterFor(name) : undefined;
 	if (!isFont && !extra && !(EXPORTS as readonly string[]).includes(name))
 		throw new NotAvailable(`There is no export called ${name}.`);
-	const draft = await loadDraft();
-	if (!draft) throw new NotAvailable('No brand has been started yet.');
+	const stored = await loadDraft();
+	if (!stored) throw new NotAvailable('No brand has been started yet.');
+	// What the asker may see of it: no competitors or assistant's words for the public (`public-view.ts`).
+	const draft = exportDraft(stored);
 	if (extra) {
 		// A format from the registry (`exports/formats/`).
 		const context = contextOf(draft, origin, await chosenLogo(draft), fetch);
@@ -1206,7 +1269,9 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 		case 'logo-animated.svg':
 			return new Response(logo!.animation!.svg, { headers: SVG_HEADERS });
 		case 'logo.png':
-			return new Response(Buffer.from(png(logo!.svg, 1024), 'base64'), {
+			// Rendered without anything from outside the file (`drawableOnly`), whatever the check let through.
+			// On the light ground it is described for: a light logo is shown in its version for light grounds.
+			return new Response(Buffer.from(png(drawableOnly(forLightGround(logo!.svg, lookOf(draft).colors)), 1024), 'base64'), {
 				headers: { 'content-type': 'image/png', 'cache-control': 'no-store' }
 			});
 		case 'brand.html': {
@@ -1214,7 +1279,7 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 			const page = await selfFetch('/brand/standalone');
 			if (!page.ok)
 				throw new NotAvailable(
-					`The brand page as one file could not be made: /brand/standalone answered ${page.status}.`
+					`The brand page as one file could not be made: ${brandPath('/brand/standalone')} answered ${page.status}.`
 				);
 			return new Response(await page.text(), {
 				headers: {

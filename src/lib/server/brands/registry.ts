@@ -48,6 +48,8 @@ const newKey = () => randomBytes(24).toString('base64url');
 const copy = (stored: Stored): BrandMeta => ({
 	id: stored.id,
 	slug: stored.slug,
+	name: stored.name,
+	...(stored.damaged ? { damaged: stored.damaged } : {}),
 	formerSlugs: [...stored.formerSlugs],
 	createdBy: stored.createdBy,
 	createdAt: stored.createdAt
@@ -84,13 +86,32 @@ function change<T>(id: string, edit: (stored: Stored, index: Index) => T): Promi
 	return run;
 }
 
-async function readStored(id: string): Promise<Partial<Stored> | undefined> {
+/** The name in a brand folder's draft, for a folder that came without one in its meta (a seed, a migration). */
+async function draftName(id: string): Promise<string | undefined> {
 	try {
-		return JSON.parse(await readFile(path.join(brandDir(id), META), 'utf8')) as Partial<Stored>;
-	} catch (e) {
-		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-		console.error(`[brands] ${id}/${META} cannot be read, so it is made again:`, e);
+		const draft = JSON.parse(await readFile(path.join(brandDir(id), 'draft.json'), 'utf8')) as { name?: unknown };
+		return typeof draft.name === 'string' && draft.name.trim() ? draft.name.trim().slice(0, 80) : undefined;
+	} catch {
 		return undefined;
+	}
+}
+
+/**
+ * A brand's `meta.json`. One that cannot be read is not written over where it lies: it is kept
+ * aside as `meta.json.damaged-<time>` (its members and keys may still be read from it by hand),
+ * and the brand is marked `damaged` so our team sees on /admin that its people must be invited
+ * again. Without the mark the brand would quietly belong to nobody, its keys renewed.
+ */
+async function readStored(id: string): Promise<{ stored?: Partial<Stored>; damaged?: string }> {
+	const file = path.join(brandDir(id), META);
+	try {
+		return { stored: JSON.parse(await readFile(file, 'utf8')) as Partial<Stored> };
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {};
+		const aside = `${META}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+		await rename(file, path.join(brandDir(id), aside)).catch(() => undefined);
+		console.error(`[brands] ${id}/${META} cannot be read. It is kept as ${id}/${aside}; the brand has no people and new MCP keys until our team invites them again.`, e);
+		return { damaged: aside };
 	}
 }
 
@@ -108,28 +129,31 @@ async function scan(): Promise<Index> {
 		.filter((entry) => entry.isDirectory() && ID.test(entry.name))
 		.map((entry) => entry.name)
 		.sort();
-	const found: { id: string; stored: Partial<Stored> | undefined }[] = [];
-	for (const id of folders) found.push({ id, stored: await readStored(id) });
+	const found: { id: string; stored?: Partial<Stored>; damaged?: string }[] = [];
+	for (const id of folders) found.push({ id, ...(await readStored(id)) });
 	// The oldest brand keeps a slug two folders claim; folders without a meta come last.
 	found.sort((a, b) => (a.stored?.createdAt ?? '~').localeCompare(b.stored?.createdAt ?? '~') || a.id.localeCompare(b.id));
 
 	const index: Index = { brands: new Map(), slugs: new Map(), keys: new Map() };
-	for (const { id, stored } of found) {
+	for (const { id, stored, damaged } of found) {
 		let dirty = !stored;
 		const now = new Date().toISOString();
 		const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+		const named = typeof stored?.name === 'string' && stored.name.trim() ? stored.name : undefined;
 		const brand: Stored = {
 			id,
 			slug: typeof stored?.slug === 'string' ? stored.slug : id,
+			name: named ?? (await draftName(id)) ?? (typeof stored?.slug === 'string' ? stored.slug : id),
 			formerSlugs: strings(stored?.formerSlugs).filter((slug) => SLUG.test(slug) && !index.slugs.has(slug)),
 			createdBy: typeof stored?.createdBy === 'string' ? stored.createdBy : 'folder',
+			...(damaged ? { damaged } : typeof stored?.damaged === 'string' ? { damaged: stored.damaged } : {}),
 			createdAt: typeof stored?.createdAt === 'string' ? stored.createdAt : now,
 			members: Array.isArray(stored?.members)
 				? stored.members.filter((member): member is Member => typeof member?.accountId === 'string')
 				: [],
 			mcp: { edit: stored?.mcp?.edit ?? '', build: stored?.mcp?.build ?? '' }
 		};
-		if (stored && stored.id !== id) dirty = true;
+		if ((stored && stored.id !== id) || !named) dirty = true;
 		const slug = freeSlug(brand.slug, (candidate) => index.slugs.has(candidate) || brand.formerSlugs.includes(candidate));
 		if (slug !== brand.slug) {
 			console.error(`[brands] the slug "${brand.slug}" of ${id} is taken or not a slug; it is now "${slug}".`);
@@ -181,6 +205,7 @@ export async function migrateRootBrand(): Promise<string | undefined> {
 	const meta: Stored = {
 		id,
 		slug: id,
+		name: name.trim().slice(0, 80) || id,
 		formerSlugs: [],
 		createdBy: 'migration',
 		createdAt: new Date().toISOString(),
@@ -211,6 +236,11 @@ export async function listBrands(): Promise<BrandMeta[]> {
 	return [...(await openRegistry()).brands.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(copy);
 }
 
+/** How many of the brands there are an account started (left ones included), for the limit at `/new`. */
+export async function brandsMadeBy(accountId: string): Promise<number> {
+	return [...(await openRegistry()).brands.values()].filter((stored) => stored.createdBy === accountId).length;
+}
+
 /** The brands an account belongs to, oldest first. */
 export async function brandsOf(accountId: string): Promise<BrandMeta[]> {
 	return [...(await openRegistry()).brands.values()]
@@ -221,17 +251,20 @@ export async function brandsOf(accountId: string): Promise<BrandMeta[]> {
 
 /**
  * Makes a new, empty brand folder for the name typed at creation; its maker is its first member.
- * The slug comes from the name (`-2`, `-3` on a clash) and is also the folder's id, which never
- * changes afterwards. Changing the brand's name later does not touch either.
+ * The slug is the one asked for, else made from the name (`-2`, `-3` on a clash either way), and
+ * is also the folder's id, which never changes afterwards. The name is kept as typed, so the brand
+ * is called by it until its draft has a name of its own. Changing the name later touches neither.
  */
-export function createBrand(input: { name: string; createdBy: string }): Promise<BrandMeta> {
+export function createBrand(input: { name: string; slug?: string; createdBy: string }): Promise<BrandMeta> {
 	const run = state.queue.then(async () => {
 		const index = await openRegistry();
-		const id = freeSlug(slugify(input.name), (slug) => index.slugs.has(slug) || index.brands.has(slug) || existsSync(brandDir(slug)));
+		const wanted = input.slug && SLUG.test(input.slug) ? input.slug : slugify(input.name);
+		const id = freeSlug(wanted, (slug) => index.slugs.has(slug) || index.brands.has(slug) || existsSync(brandDir(slug)));
 		const now = new Date().toISOString();
 		const stored: Stored = {
 			id,
 			slug: id,
+			name: input.name.trim().slice(0, 80) || id,
 			formerSlugs: [],
 			createdBy: input.createdBy,
 			createdAt: now,
@@ -286,6 +319,8 @@ export async function isMemberOf(id: string, accountId: string): Promise<boolean
 export function addMember(id: string, accountId: string, addedBy?: string): Promise<void> {
 	return change(id, (stored) => {
 		if (stored.members.some((member) => member.accountId === accountId)) return;
+		// Its people are coming back: /admin no longer needs to say the meta was lost.
+		delete stored.damaged;
 		stored.members.push({ accountId, addedAt: new Date().toISOString(), ...(addedBy ? { addedBy } : {}) });
 	});
 }

@@ -10,7 +10,8 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import type { Look } from '#lib/theme.ts';
-	import { decisionOrigin, provenance } from './describe.ts';
+	import { badgeShown, decisionOrigin, lostColours, provenance, specimenDraft } from './describe.ts';
+	import { VIEW_NAMES } from '#lib/studio.ts';
 	import Provenance from './Provenance.svelte';
 
 	/**
@@ -47,6 +48,17 @@
 	const stale = $derived(draft.stale.includes(step));
 	const readable = $derived(draft.path === 'existing' && studio.state.sources.some((source) => source.status === 'read'));
 	const busy = $derived(studio.isBusy());
+	// Words of this decision that name a colour the brand no longer has, worth fixing before keeping it.
+	const lost = $derived(stale ? lostColours(draft, step) : []);
+	const name = $derived(VIEW_NAMES[step].toLowerCase());
+
+	// The tools' replies are written for a model; the person gets a line of their own.
+	async function keep() {
+		if (await studio.act('keep', { step })) studio.notice = `Kept the ${name} as it is.`;
+	}
+	async function readAgain() {
+		if (await studio.act('adopt_brand', { redo: [step] })) studio.notice = `Read the ${name} again from your material.`;
+	}
 	const uid = $props.id();
 </script>
 
@@ -57,8 +69,13 @@
 				<span class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
 				<p class="min-w-0 flex-1 text-pretty">
 					Decided before an earlier step changed, so it may no longer fit. Keep it as it is, or change it.
+					{#if lost.length}
+						<span class="mt-1 block font-medium">
+							Its words still name {lost.join(' and ')}, {lost.length === 1 ? 'a colour' : 'colours'} the palette no longer has: change it, or keep it knowing that.
+						</span>
+					{/if}
 				</p>
-				<Button size="sm" onclick={() => studio.act('keep', { step })} disabled={busy}>
+				<Button size="sm" onclick={keep} disabled={busy}>
 					{#if studio.isBusy('keep')}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />{:else}<Check aria-hidden="true" />{/if}Keep
 				</Button>
 			</div>
@@ -67,7 +84,7 @@
 		<header class="grid gap-3 px-5 pt-5 pb-5 sm:px-6">
 			<p class="flex flex-wrap items-center gap-2">
 				<span class="eyebrow text-muted-foreground">{compact ? 'Decided so far' : 'Decided'}</span>
-				<Provenance provenance={from} />
+				{#if badgeShown(from, [], draft.path === 'existing')}<Provenance provenance={from} />{/if}
 			</p>
 			<h3 id="{uid}-title" class="heading text-2xl/[1.15] text-balance">{reason?.title ?? describe(draft, step)}</h3>
 			{#if reason?.reason}<p class="max-w-[68ch] text-[15px]/6 text-pretty text-muted-foreground">{reason.reason}</p>{/if}
@@ -80,7 +97,7 @@
 				{#if readable}
 					<Button
 						variant="ghost"
-						onclick={() => studio.act('adopt_brand', { redo: [step] })}
+						onclick={readAgain}
 						disabled={busy}
 						title="Read this step from the brand's material again. If the reading is clear it replaces the decision; if not, the reading comes back as options."
 					>
@@ -93,7 +110,7 @@
 
 		{#if !compact}
 			<div class="@container border-t border-border px-5 pt-5 pb-6 sm:px-6">
-				<Specimen {draft} {step} {value} {look} detail />
+				<Specimen draft={specimenDraft(draft)} {step} {value} {look} detail />
 			</div>
 		{/if}
 	</Theme>

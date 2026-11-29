@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	/** How a step that leads somewhere looks; exported for a `child` that is not a link. */
 	export const breadcrumbLinkClass =
-		'rounded-sm transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50';
+		'rounded-sm transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring';
 </script>
 
 <script lang="ts">

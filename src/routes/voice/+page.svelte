@@ -37,7 +37,7 @@
 	let ideas = $state<Idea[]>([]);
 	let logos = $state<Logo[]>([]);
 	// Conversation so far, kept here and sent back unchanged each turn (the server keeps no state).
-	let history: unknown[] | undefined;
+	let history: unknown;
 	// App events ("logo 1 is ready") waiting to be told to the agent.
 	let notes: string[] = [];
 	// One turn at a time: two at once would both start from the same history and one would be lost.
@@ -52,13 +52,21 @@
 	const src = (svg: string) => 'data:image/svg+xml,' + encodeURIComponent(svg);
 	const busy = () => inFlight || voice.userSpeaking();
 
-	async function post(url: string, body: unknown) {
+	async function post(url: string, body: unknown, signal?: AbortSignal) {
 		const response = await fetch(url, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(body)
+			body: JSON.stringify(body),
+			signal
 		});
-		const data = await response.json();
+		// An error page in front of the server (a proxy, a body too large) is not JSON.
+		const text = await response.text();
+		let data: any;
+		try {
+			data = JSON.parse(text);
+		} catch {
+			throw new Error(`${url} answered ${response.status} ${response.statusText}`.trim());
+		}
 		if (!response.ok) throw new Error(data.error ?? response.statusText);
 		return data;
 	}
@@ -88,7 +96,8 @@
 				built: logos.flatMap((logo) =>
 					logo.animations.filter((a) => a.svg).map((a) => `${logo.n}${a.label}`)
 				)
-			});
+			// The server gives up on a model round after 40 s; this only guards a connection that hangs.
+			}, AbortSignal.timeout(150_000));
 			history = data.history;
 			delivered = true;
 			for (const action of data.actions as Action[]) act(action);
@@ -133,7 +142,7 @@
 		}
 	}
 
-	/** F13 (or Claude, for a stylised mark) draws, Claude reviews and redraws if needed. */
+	/** F13 (or the model, for a stylised mark) draws, the model reviews and redraws if needed. */
 	async function draw({ logo: n, name, subject, stylised }: Omit<Logo, 'n' | 'animationIdeas' | 'animations'> & { logo: number }) {
 		logos.push({ n, name, subject, stylised, animationIdeas: [], animations: [] });
 		const logo = logos[logos.length - 1];
@@ -286,7 +295,7 @@
 				<p>{logo.error ?? 'drawing and reviewing… (can take a minute or two)'}</p>
 			{/if}
 			<figcaption>
-				Logo {logo.n}, {logo.stylised ? 'stylised mark designed by Claude' : 'drawn by F13'}
+				Logo {logo.n}, {logo.stylised ? 'stylised mark designed by the model' : 'drawn by F13'}
 				{#each logo.attempts ?? [{ subject: logo.subject }] as attempt, i}
 					<br />Drawing {i + 1}, "{attempt.subject}":
 					{'clean' in attempt ? (attempt.clean ? 'passed review' : attempt.problems) : 'in progress'}

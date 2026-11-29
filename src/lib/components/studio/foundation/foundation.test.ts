@@ -16,6 +16,7 @@ import {
 	sameRows,
 	sameText,
 	sectionInput,
+	lengthNote,
 	sectionProblem,
 	splitWords,
 	startRows,
@@ -250,5 +251,21 @@ describe('values', () => {
 		]);
 		expect([...byValue.keys()]).toEqual(['quality']);
 		expect(other.map((entry) => entry.id)).toEqual(['values-count']);
+	});
+});
+
+describe('long sections', () => {
+	const words = (n: number) => Array.from({ length: n }, () => 'bread').join(' ');
+	it('lets a short answer through without a word', () => {
+		expect(lengthNote('We bake rye every morning.')).toBeUndefined();
+		expect(sectionProblem('purpose', 'We bake rye every morning.')).toBeUndefined();
+	});
+	it('says when an answer gets long, but still saves it', () => {
+		expect(lengthNote(words(80))).toMatch(/^80 words, long/);
+		expect(sectionProblem('purpose', words(80))).toBeUndefined();
+	});
+	it('does not save a pasted document', () => {
+		expect(lengthNote(words(1000))).toMatch(/too long to save/);
+		expect(sectionProblem('mission', words(1000))).toMatch(/^That is 1000 words/);
 	});
 });

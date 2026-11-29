@@ -235,9 +235,22 @@ function distinctColours(counts: Map<string, number>): string[] {
 	return clusters.sort((a, b) => b.count - a.count).map((cluster) => cluster.colour);
 }
 
+/**
+ * The SVG with every reference outside itself taken out, before resvg sees it: resvg loads
+ * `<image href="/etc/…">` and relative paths from the server's disk, and an F13 drawing on the board
+ * was never through `checkedSvg`. Only `#fragment` and `data:` addresses stay.
+ */
+export function drawable(svg: string): string {
+	return svg
+		.replace(/\s(?:xlink:)?(?:href|src)\s*=\s*("[^"]*"|'[^']*')/gi, (attribute, value: string) =>
+			/^["']\s*(?:#|data:)/i.test(value) ? attribute : '')
+		.replace(/url\(\s*(?!["']?\s*#)[^)]*\)/gi, 'none')
+		.replace(/@import[^;]*;?/gi, '');
+}
+
 function render(svg: string): { pixels?: SvgReport['pixels']; content?: SvgReport['content']; width: number; height: number } | undefined {
 	try {
-		const image = new Resvg(svg, { fitTo: { mode: 'width', value: 256 } });
+		const image = new Resvg(drawable(svg), { fitTo: { mode: 'width', value: 256 } });
 		const bbox = image.getBBox();
 		const rendered = image.render();
 		return {
@@ -374,6 +387,65 @@ export function readableShare(report: SvgReport, background: string): number | u
 	return all ? standing / all : undefined;
 }
 
+/** The SVG with its k-th `<text>` element taken out. */
+const withoutText = (svg: string, k: number) => {
+	let n = -1;
+	return svg.replace(/<text\b[\s\S]*?<\/text>/gi, (element) => (++n === k ? '' : element));
+};
+
+function renderBare(svg: string): Uint8Array | undefined {
+	try {
+		return new Resvg(drawable(svg), { fitTo: { mode: 'width', value: 256 } }).render().pixels;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Whether the words of the k-th text stand out from what is really behind them, on this page
+ * colour: a white name on a green badge reads on a white page, though white on white would not.
+ * The text's pixels are where the render with it differs from the render without it (both on
+ * nothing, so a text the colour of the page still shows up); what is behind is the render without
+ * it, laid on the page colour. `undefined` when the text draws nothing (its font is missing on this
+ * machine): the caller then compares with the page colour alone.
+ */
+export function wordsStandOut(svg: string, k: number, fill: string, background: string): boolean | undefined {
+	const full = renderBare(svg);
+	const bare = renderBare(withoutText(svg, k));
+	const ink = rgb(hex(fill));
+	const page = rgb(hex(background));
+	if (!full || !bare || full.length !== bare.length || !ink || !page) return undefined;
+	const own = luminance(ink.r * 255, ink.g * 255, ink.b * 255);
+	const under = [page.r * 255, page.g * 255, page.b * 255];
+	let [covered, standing] = [0, 0];
+	for (let i = 0; i < full.length; i += 4) {
+		const changed = [0, 1, 2, 3].reduce((sum, c) => sum + Math.abs(full[i + c] - bare[i + c]), 0);
+		// Only where the text is solid: its edges are half what is behind.
+		if (changed < 60 || full[i + 3] < 250) continue;
+		covered++;
+		const alpha = bare[i + 3] / 255;
+		const [r, g, b] = [0, 1, 2].map((c) => bare[i + c] * alpha + under[c] * (1 - alpha));
+		if (contrast(own, luminance(r, g, b)) >= GRAPHIC_CONTRAST) standing++;
+	}
+	return covered ? standing / covered >= READABLE_SHARE : undefined;
+}
+
+/** 0 to 1: how much of the logo's solid area is (near) this colour. */
+function inBrandColour(report: SvgReport, colour: string): number | undefined {
+	if (!report.pixels) return undefined;
+	const target = hex(colour);
+	const seen = new Map<number, boolean>();
+	let [all, near] = [0, 0];
+	for (const [r, g, b] of solid(report.pixels)) {
+		all++;
+		const key = (r << 16) | (g << 8) | b;
+		let close = seen.get(key);
+		if (close === undefined) seen.set(key, (close = distance(target, `#${key.toString(16).padStart(6, '0')}`) < IN_PALETTE));
+		if (close) near++;
+	}
+	return all ? near / all : undefined;
+}
+
 /** The palette's colours, both modes, without the error red (which is not a brand colour). */
 const paletteColours = (palette: Palette) => [
 	...new Set(
@@ -477,10 +549,17 @@ function monogram(draft: Draft, label: string, why: string): Alternative {
 	};
 }
 
-const sameSubject = (label: string, why: string): Alternative => ({
+/**
+ * The logo's own subject drawn again as a flat mark. Ready to run when the board knows what the
+ * logo shows (`logoSubject`); for an adopted logo it is advice, since only the person can say.
+ */
+const sameSubject = (draft: Draft, subject: string | undefined, label: string, why: string): Alternative => ({
 	label,
 	title: 'A stylised version of the same subject',
-	note: `${why} Call draw_logo with stylised true and the subject of the logo as it is: Claude draws it again from simple shapes.`
+	note: subject
+		? `${why} Draws "${subject}" again from a few flat shapes${draft.chosen.colors ? " in the brand's colours" : ''}; choose_logo makes it the final logo.`
+		: `${why} Call draw_logo with stylised true and a few words for what the logo shows: the model draws it again from simple shapes.`,
+	...(subject ? { action: { tool: 'draw_logo', input: { name: draft.name, subject, stylised: true } } } : {})
 });
 
 const finding = (f: Omit<Finding, 'area'>): Finding => ({ area: 'logo', ...f });
@@ -507,7 +586,8 @@ export const rules: Rule[] = [
 							severity: 'blocker',
 							title: `The chosen logo ${draft.chosen.logo} is not on the board any more`,
 							detail: 'The brand names a final logo, but its drawing cannot be found, so the kit and the exports have no logo to show.',
-							fix: 'Choose one of the logos that are drawn with choose_logo, or draw a new one with draw_logo.'
+							fix: 'Choose one of the logos that are drawn with choose_logo, or draw a new one with draw_logo.',
+							todo: 'Make one of the drawn logos the final one, or have a new one drawn.',
 						})
 					];
 				const report = inspect(logoSvg);
@@ -521,7 +601,32 @@ export const rules: Rule[] = [
 							title: 'The logo file does not open',
 							detail: 'The SVG of the chosen logo cannot be drawn: it is broken or not an SVG.',
 							fix: 'Upload a working SVG of the logo with add_source and call adopt_brand with redo ["logo"], or draw a new one with draw_logo and choose_logo.',
+							todo: draft.path === 'existing' ? 'Upload a working SVG of the logo, or have a new mark drawn.' : 'Have the logo drawn again, or pick another drawn logo as the final one.',
 							alternatives: [monogram(draft, 'A', 'Replaces the broken file with a mark that is sure to open.')]
+						})
+					];
+				if (report.images && !report.shapes.length && !report.texts.length && draft.path === 'existing')
+					// A brand that exists may only have its logo as a picture (a café's rabbit drawn in 2011).
+					// It is the logo all the same: the vector is wanted, but the Logo gate does not wait for it.
+					return [
+						finding({
+							id: 'logo-vector:embedded-raster',
+							rule: 'logo-vector',
+							kind: 'missing',
+							severity: 'should',
+							title: 'A vector original of the logo is wanted',
+							detail: `The logo is a picture (${plural(report.images, 'raster image')} inside the SVG): it serves on screens at the sizes it was made for, but blurs when it is enlarged and no colour of it can be changed, so the one-colour and dark versions of the logo pack are only approximations.`,
+							fix: 'Ask the person whether a vector original exists (the designer or agency usually has it as SVG, PDF or EPS). If so, add it with add_source and call adopt_brand with redo ["logo"]; if not, accept this finding.',
+							todo: 'Upload the vector original if there is one (the designer usually has it as SVG, PDF or EPS); otherwise keep the picture.',
+							alternatives: [
+								{ label: 'A', title: 'Use the picture as it is', note: 'There is no vector original, and the picture is good enough for now: accept this finding.' },
+								{
+									label: 'B',
+									title: 'Upload the vector original',
+									note: 'Gives the person an address to drop the SVG, PDF or EPS; then adopt_brand with redo ["logo"] takes it in.',
+									action: { tool: 'get_upload_link', input: { kind: 'logo' } }
+								}
+							]
 						})
 					];
 				if (report.images && !report.shapes.length && !report.texts.length)
@@ -534,6 +639,7 @@ export const rules: Rule[] = [
 							title: 'The logo is a picture wrapped in an SVG',
 							detail: `The SVG holds ${plural(report.images, 'embedded raster picture')} and no vector shapes, so it blurs when it is scaled and no colour of it can be changed.`,
 							fix: 'Ask the person for the vector original (from whoever designed it), add it with add_source and call adopt_brand with redo ["logo"].',
+							todo: 'Upload the logo as a vector (SVG), or have a new mark drawn.',
 							alternatives: [monogram(draft, 'A', 'Until the original turns up, a vector mark of its own.')]
 						})
 					];
@@ -558,8 +664,37 @@ export const rules: Rule[] = [
 						detail: `${plural(vectors.length, 'vector logo')} found: ${vectors.map((logo) => logo.where).join('; ')}.${liveNote}`,
 						evidence: vectors.map((logo) => logo.where),
 						fix: "Call adopt_brand: it puts the brand's own logo on the board and chooses it. If the person prefers another logo, choose_logo.",
+						todo: 'Make the logo from your files the final logo.',
 						alternatives: [
 							{ label: 'A', title: 'Adopt the logo from the material', note: 'Reads the logo out of the sources and makes it the final one.', action: { tool: 'adopt_brand', input: {} } }
+						]
+					})
+				];
+			if (draft.path === 'existing')
+				return [
+					finding({
+						id: 'logo-vector:raster-only',
+						rule: 'logo-vector',
+						kind: 'missing',
+						severity: 'should',
+						title: 'The logo is only a picture: a vector original is wanted',
+						detail: `Found ${plural(found.length, 'logo')}, all raster: ${found.map((logo) => logo.where).join('; ')}. A picture serves as the logo on screens at the sizes it was made for; a vector original would let it scale and change colour, for icons, print and the dark version.`,
+						evidence: found.map((logo) => logo.where),
+						fix: 'Adopt the picture as the logo for now (adopt_brand with redo ["logo"]), and ask the person whether a vector original exists; if it does, add it with add_source and adopt again.',
+						todo: 'Use the picture as the logo for now, and upload the vector original if there is one.',
+						alternatives: [
+							{
+								label: 'A',
+								title: 'Use the picture as it is',
+								note: "Makes the brand's own picture the logo, as it is; the vector can follow later.",
+								action: { tool: 'adopt_brand', input: { redo: ['logo'] } }
+							},
+							{
+								label: 'B',
+								title: 'Upload the vector original',
+								note: 'Gives the person an address to drop the SVG, PDF or EPS; then adopt_brand with redo ["logo"] takes it in.',
+								action: { tool: 'get_upload_link', input: { kind: 'logo' } }
+							}
 						]
 					})
 				];
@@ -573,6 +708,7 @@ export const rules: Rule[] = [
 					detail: `Found ${plural(found.length, 'logo')}, all raster: ${found.map((logo) => logo.where).join('; ')}. A raster logo blurs when scaled and cannot be recoloured, so the kit, the icons and the exports cannot be made from it.`,
 					evidence: found.map((logo) => logo.where),
 					fix: 'Ask the person for the logo as SVG (or PDF or EPS from whoever designed it), add it with add_source and call adopt_brand. If there is none, draw a new logo with draw_logo and choose_logo.',
+					todo: 'Upload the logo as SVG (or PDF or EPS), or have a new logo drawn.',
 					alternatives: [
 						{ label: 'A', title: 'Get the vector original', note: 'Usually the designer or the agency that made the logo has it as SVG, PDF or EPS; add it with add_source.' },
 						monogram(draft, 'B', 'Draws a new vector mark of its own instead of tracing the picture.')
@@ -605,6 +741,7 @@ export const rules: Rule[] = [
 						'. A logo is shown as a picture (in the kit, in exports, in other apps), and there no web font is loaded: the words appear in whatever font the machine has, so the logo looks different everywhere.' +
 						(own.length ? ` Even ${own.map(first).join(' and ')}, the brand's own face, is not loaded inside a picture.` : ''),
 					fix: 'Ask the person for a version with the text converted to outlines (paths) — any design tool does that in one step — add it with add_source and call adopt_brand with redo ["logo"].',
+					todo: draft.path === 'existing' ? 'Upload a version of the logo with its text turned into outlines (any design tool does it in one step).' : 'Have the logo drawn again with its name as shapes, not as text.',
 					alternatives: [
 						{
 							label: 'A',
@@ -619,7 +756,7 @@ export const rules: Rule[] = [
 	{
 		id: 'logo-detail',
 		area: 'logo',
-		check({ draft, logoSvg }) {
+		check({ draft, logoSvg, logoSubject }) {
 			if (!logoSvg) return [];
 			const report = inspect(logoSvg);
 			if (!report.opens || !report.shapes.length) return [];
@@ -647,8 +784,9 @@ export const rules: Rule[] = [
 					title: `The logo is too detailed to read at ${ICON_PX} px`,
 					detail: `It has ${seen.join(', ')}. As a favicon, an app icon or in a small header the detail turns into a smudge; a mark that works small has a few large shapes (a stylised mark here has at most 10).`,
 					fix: 'Keep the logo for large sizes and draw a simple mark for small ones with draw_logo (stylised true), or replace the logo with it via choose_logo.',
+					todo: 'Keep the logo for large sizes and have a simple mark drawn for small ones, or make that mark the logo.',
 					alternatives: [
-						sameSubject('A', 'Keeps the idea and loses the detail.'),
+						sameSubject(draft, logoSubject, 'A', 'Keeps the idea and loses the detail.'),
 						monogram(draft, 'B', 'A mark built to read at 16 and 32 px.')
 					]
 				})
@@ -658,7 +796,7 @@ export const rules: Rule[] = [
 	{
 		id: 'logo-colors',
 		area: 'logo',
-		check({ draft, logoSvg }) {
+		check({ draft, logoSvg, logoSubject }) {
 			if (!logoSvg) return [];
 			const { colours, gradients, opens } = inspect(logoSvg);
 			if (!opens || colours.length <= 3) return [];
@@ -674,8 +812,9 @@ export const rules: Rule[] = [
 						(gradients ? ` and ${plural(gradients, 'gradient')}` : '') +
 						'. A logo holds up in print, embroidery, one-colour stamps and next to other logos with two or three flat colours.',
 					fix: 'Reduce the logo to two or three flat colours from the palette, or draw a flat mark with draw_logo (stylised true) and choose_logo.',
+					todo: draft.path === 'existing' ? 'Ask for a version of the logo in two or three flat colours, or keep it as it is.' : 'Have the logo drawn again in two or three flat colours from the palette.',
 					alternatives: [
-						sameSubject('A', 'The same subject in at most three flat colours.'),
+						sameSubject(draft, logoSubject, 'A', 'The same subject in at most three flat colours.'),
 						monogram(draft, 'B', 'A mark in the palette only.')
 					]
 				})
@@ -690,47 +829,61 @@ export const rules: Rule[] = [
 			if (!logoSvg) return [];
 			const report = inspect(logoSvg);
 			const found = materialLogos(context);
-			const modes = [
-				{ mode: 'dark' as const, background: draft.chosen.colors?.dark.background ?? DEFAULT_DARK, version: found.find((logo) => logo.onDark) },
-				{ mode: 'light' as const, background: draft.chosen.colors?.light.background ?? DEFAULT_LIGHT, version: found.find((logo) => logo.onDark === false) }
+			const primary = draft.chosen.colors?.light.primary;
+			type Ground = { mode: 'dark' | 'light' | 'brand'; ground: string; background: string; version?: unknown; mono: 'white' | 'black'; severity: 'should' | 'nice' };
+			const modes: Ground[] = [
+				{ mode: 'dark', ground: 'the dark background', background: draft.chosen.colors?.dark.background ?? DEFAULT_DARK, version: found.find((logo) => logo.onDark), mono: 'white', severity: 'should' },
+				{ mode: 'light', ground: 'the light background', background: draft.chosen.colors?.light.background ?? DEFAULT_LIGHT, version: found.find((logo) => logo.onDark === false), mono: 'black', severity: 'should' },
+				// The kit shows the logo on a tile of the brand colour too; a remark, since a one-colour version always reads there.
+				// A mark drawn in the brand colour itself is meant to be knocked out on it, so it is not asked about.
+				...(primary && draft.path === 'existing' && (inBrandColour(report, primary) ?? 1) < 0.3
+					? [{ mode: 'brand' as const, ground: 'the brand colour', background: primary, mono: contrastOf('#ffffff', primary) >= contrastOf('#000000', primary) ? ('white' as const) : ('black' as const), severity: 'nice' as const }]
+					: [])
 			];
-			return modes.flatMap(({ mode, background, version }) => {
+			return modes.flatMap(({ mode, ground, background, version, mono, severity }) => {
 				// A logo drawn for this background exists in the material: the kit can use that one.
 				if (version) return [];
 				const share = readableShare(report, background);
 				// The name is a small part of the area, but losing it loses the logo.
-				const lost = report.texts.filter((text) => text.words && contrastOf(text.fill, background) < GRAPHIC_CONTRAST);
+				const lost = report.texts.filter(
+					(text, k) => text.words && !(wordsStandOut(logoSvg, k, text.fill, background) ?? contrastOf(text.fill, background) >= GRAPHIC_CONTRAST)
+				);
 				if ((share === undefined || share >= READABLE_SHARE) && !lost.length) return [];
-				const mono = mode === 'dark' ? 'white' : 'black';
 				const seen = [
 					share !== undefined && share < READABLE_SHARE
-						? `Only ${Math.round(share * 100)}% of its area stands out from the ${mode} background (${hex(background)}) by ${GRAPHIC_CONTRAST} to 1 or more.`
+						? `Only ${Math.round(share * 100)}% of its area stands out from ${ground} (${hex(background)}) by ${GRAPHIC_CONTRAST} to 1 or more.`
 						: '',
-					...lost.map(
-						(text) => `Its words "${text.words}" (${text.fill}) reach ${contrastOf(text.fill, background).toFixed(1)} to 1 against the ${mode} background (${hex(background)}).`
-					)
+					...lost.map((text) => `Its words "${text.words}" (${text.fill}) reach ${contrastOf(text.fill, background).toFixed(1)} to 1 against ${ground} (${hex(background)}).`)
 				].filter(Boolean);
+				const onBrand = mode === 'brand';
 				return [
 					finding({
 						id: `logo-contrast:${mode}`,
 						rule: 'logo-contrast',
 						kind: 'wrong',
-						severity: 'should',
-						title: lost.length ? `The logo's words cannot be read on the ${mode} background` : `The logo cannot be read on the ${mode} background`,
-						detail: `${seen.join(' ')} The material has no version drawn for ${mode} backgrounds.${mode === 'dark' ? " In the kit's dark mode and on dark photographs that part of the logo disappears." : ''}`,
-						evidence: [`${mode} background ${hex(background)}`],
-						fix: `Ask the person for a version drawn for ${mode} backgrounds and add it with add_source; otherwise the logo pack's one-colour ${mono} version is the one to use on ${mode} ground.`,
+						severity,
+						title: lost.length ? `The logo's words cannot be read on ${ground}` : `The logo cannot be read on ${ground}`,
+						detail: `${seen.join(' ')}${onBrand ? ' The kit sets the logo on a tile of the brand colour, and so do applications such as a social post.' : ` There is no version of it drawn for ${mode} backgrounds${draft.path === 'existing' ? ' in the material' : ''}.`}${mode === 'dark' ? " In the kit's dark mode and on dark photographs that part of the logo disappears." : ''}`,
+						evidence: [`${ground} ${hex(background)}`],
+						fix: onBrand
+							? `On the brand colour use the logo pack's one-colour ${mono} version, or ask the person for a version made for it and add it with add_source.`
+							: `Ask the person for a version drawn for ${mode} backgrounds and add it with add_source; otherwise the logo pack's one-colour ${mono} version is the one to use on ${mode} ground.`,
+						todo: onBrand
+							? `On the brand colour, use the ${mono} version of the logo.`
+							: draft.path === 'existing'
+								? `Upload the brand's version for ${mode} backgrounds, or use the ${mono} version there.`
+								: `Use the ${mono} version on ${mode} backgrounds, or have the logo drawn again so it holds on ${ground}.`,
 						alternatives: [
 							{
 								label: 'A',
 								title: `A one-colour ${mono} version`,
-								note: `Every shape in ${mono}: plain, and always readable on ${mode} ground. The logo pack exports it.`,
-								swatches: [mode === 'dark' ? '#ffffff' : '#000000', hex(background)]
+								note: `Every shape in ${mono}: plain, and always readable on ${ground}. The logo pack exports it.`,
+								swatches: [mono === 'white' ? '#ffffff' : '#000000', hex(background)]
 							},
 							{
 								label: 'B',
-								title: `The brand's own ${mode} version`,
-								note: `If the designer made one, add it with add_source; it is then adopted with the logo.`
+								title: onBrand ? "The brand's own version for its colour" : `The brand's own ${mode} version`,
+								note: 'If the designer made one, add it with add_source; it is then adopted with the logo.'
 							}
 						]
 					})
@@ -741,7 +894,7 @@ export const rules: Rule[] = [
 	{
 		id: 'logo-palette',
 		area: 'logo',
-		check({ draft, logoSvg }) {
+		check({ draft, logoSvg, logoSubject }) {
 			// An existing brand's logo is what it is; the palette was read from it, not the other way round.
 			if (!logoSvg || draft.path === 'existing' || !draft.chosen.colors) return [];
 			const off = offPalette(inspect(logoSvg), draft.chosen.colors);
@@ -755,8 +908,9 @@ export const rules: Rule[] = [
 					title: "The logo is not in the brand's colours",
 					detail: `${Math.round(off.share * 100)}% of the logo's coloured area is in colours the palette does not have (${off.colours.slice(0, 5).join(', ')}). An F13 drawing gets its colours only from the words of its subject, so it often misses the palette; a stylised mark is drawn in it.`,
 					fix: "Draw the mark again in the palette with draw_logo (stylised true) and choose_logo, or keep it and accept this finding if the colours are meant.",
+					todo: 'Have the mark drawn again in the brand\'s colours, or keep these colours if they are meant.',
 					alternatives: [
-						{ ...sameSubject('A', "The same subject in the brand's own colours."), swatches: swatchesOf(draft) },
+						{ ...sameSubject(draft, logoSubject, 'A', "The same subject in the brand's own colours."), swatches: swatchesOf(draft) },
 						monogram(draft, 'B', 'A mark in the palette from the start.')
 					]
 				})
@@ -786,6 +940,7 @@ export const rules: Rule[] = [
 					title: 'There is no square mark for an icon',
 					detail: `The logo is ${fmt(ratio)} times as ${shape === 'wide' ? 'wide as it is tall' : 'tall as it is wide'}. Squeezed into a favicon, an app icon or a profile picture it shrinks to a ${shape === 'wide' ? 'thin strip' : 'thin column'}${report.texts.length ? ' and its words cannot be read' : ''}.`,
 					fix: 'Ask the person whether the brand has a square mark (a symbol, a monogram) and add it with add_source; otherwise draw one with draw_logo (stylised true).',
+					todo: draft.path === 'existing' ? 'Upload the brand\'s square mark (a symbol or monogram), or have one drawn.' : 'Have a square mark drawn for icons.',
 					alternatives: [
 						monogram(draft, 'A', 'A square mark to stand for the logo where there is no room for it.'),
 						{ label: 'B', title: "The logo's symbol on its own", note: 'If the logo has a symbol beside the name, the designer can export the symbol alone; add it with add_source.' }

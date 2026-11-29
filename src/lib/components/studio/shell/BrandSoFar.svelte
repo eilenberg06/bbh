@@ -48,9 +48,9 @@
 {:else}
 	<div class="grid gap-6 p-5">
 		<div class="flex items-start gap-3">
-			<BrandMark logo={studio.state.logo} name={draft.name} class="size-12 text-lg" />
+			<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} name={draft.name} class="size-12 text-lg" />
 			<div class="grid min-w-0 gap-1">
-				<p class="heading truncate text-xl">{draft.name}</p>
+				<p class="heading truncate text-xl" lang={draft.language}>{draft.name}</p>
 				<p class="text-xs text-muted-foreground">
 					{draft.path === 'existing' ? 'Built from its own material' : 'Built from an idea'} · {studio.state.completeness}% complete{draft.published ? ' · signed off' : ''}
 				</p>
@@ -58,7 +58,7 @@
 		</div>
 
 		{#if copy}
-			<div class="grid gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
+			<div class="grid gap-2 rounded-lg border bg-card p-4 text-card-foreground shadow-sm" lang={draft?.language}>
 				<p class="heading text-lg leading-snug">{copy.headline}</p>
 				{#if copy.body}<p class="text-sm text-muted-foreground">{copy.body}</p>{/if}
 				<div><span class="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">{copy.button}</span></div>

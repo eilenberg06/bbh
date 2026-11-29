@@ -71,3 +71,13 @@ describe('toneOf', () => {
 		expect(toneOf('<svg><rect/></svg>')).toBe('dark');
 	});
 });
+
+describe('a logo that sets the name itself', () => {
+	it('is marked named, so the components do not set the name beside it again', () => {
+		const lockup =
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48"><circle cx="24" cy="24" r="18" fill="#B4472B"/><text x="52" y="31" font-size="22">Lumen &amp; Rye</text></svg>';
+		expect(inlineLogo(lockup, 'Lumen & Rye')?.named).toBe(true);
+		const mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#B4472B"/></svg>';
+		expect(inlineLogo(mark, 'Lumen & Rye')?.named).toBe(false);
+	});
+});

@@ -37,14 +37,14 @@
 	<div class="flex flex-wrap gap-1.5" role="group" aria-label="Show one group">
 		<button
 			type="button"
-			class={['rounded-full border border-border px-3 py-1 text-sm transition-colors', !only ? 'bg-primary text-primary-foreground' : 'hover:bg-accent hover:text-accent-foreground']}
+			class={['rounded-[calc(var(--radius)*2)] border-(length:--border-width) border-border px-3 py-1 text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none', !only ? 'bg-primary text-primary-foreground' : 'hover:bg-accent hover:text-accent-foreground']}
 			aria-pressed={!only}
 			onclick={() => (only = undefined)}>All <span class="tabular-nums opacity-70">{exports.length}</span></button
 		>
 		{#each groups as group (group.group)}
 			<button
 				type="button"
-				class={['rounded-full border border-border px-3 py-1 text-sm transition-colors', only === group.group ? 'bg-primary text-primary-foreground' : 'hover:bg-accent hover:text-accent-foreground']}
+				class={['rounded-[calc(var(--radius)*2)] border-(length:--border-width) border-border px-3 py-1 text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none', only === group.group ? 'bg-primary text-primary-foreground' : 'hover:bg-accent hover:text-accent-foreground']}
 				aria-pressed={only === group.group}
 				onclick={() => (only = only === group.group ? undefined : group.group)}
 				>{group.title} <span class="tabular-nums opacity-70">{group.total}</span></button

@@ -22,7 +22,7 @@
 </script>
 
 {#snippet chip(classes: string, title: string)}
-	<span class="size-6 shrink-0 rounded-full border border-border {classes}" {title}></span>
+	<span class="size-6 shrink-0 rounded-full border border-border [print-color-adjust:exact] {classes}" {title}></span>
 {/snippet}
 
 <ol class="grid">
@@ -43,13 +43,13 @@
 		</div>
 		<p class="text-sm/6 text-muted-foreground @3xl:pt-0.5">This brand</p>
 	</li>
-	{#each rows as { name: other, colors, note, swatches } (other)}
+	{#each rows as { name: other, colors, note, swatches }, i (i)}
 		<li class="grid gap-x-8 gap-y-2 border-t border-border py-5 break-inside-avoid @3xl:grid-cols-[minmax(0,13rem)_minmax(0,14rem)_minmax(0,1fr)]">
 			<p class="heading text-xl/7">{other}</p>
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 				{#if swatches.some((swatch) => swatch.hex)}
 					<span class="flex -space-x-1.5" aria-hidden="true">
-						{#each swatches.filter((swatch) => swatch.hex) as swatch (swatch.label)}
+						{#each swatches.filter((swatch) => swatch.hex) as swatch, j (j)}
 							<span class="size-6 shrink-0 rounded-full border border-border [print-color-adjust:exact]" style:background-color={swatch.hex} title={swatch.label}></span>
 						{/each}
 					</span>

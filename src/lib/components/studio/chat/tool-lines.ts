@@ -1,6 +1,6 @@
 import type { Finding } from '#lib/audit.ts';
 import type { Source } from '#lib/intake.ts';
-import type { ChatTool } from '#lib/studio.ts';
+import type { ChatTool, View } from '#lib/studio.ts';
 
 /**
  * What the assistant did, in the person's words: a tool call becomes one quiet line in the
@@ -193,6 +193,12 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 	choose: ({ step, label }) =>
 		say('Picking', 'Picked', 'pick', `${letter(label) ? `option ${letter(label)}` : 'an option'} for ${area(step)}`),
 	keep: ({ step }) => say('Keeping', 'Kept', 'keep', `${area(step)} as it is`),
+	dismiss_options: ({ step }) => say('Setting aside', 'Set aside', 'set aside', `the open options for ${area(step)}`),
+	set_fonts: ({ heading, body }) => {
+		const faces = [str(heading) && `headings in ${str(heading)}`, str(body) && `text in ${str(body)}`].filter(Boolean);
+		return say('Setting', 'Set', 'set', faces.length ? `the typefaces: ${faces.join(', ')}` : 'the typefaces');
+	},
+	set_colors: () => say('Writing down', 'Wrote down', 'write down', 'what the colours are for'),
 	get_preview: ({ page }) => look(str(page) === 'brand' || !str(page) ? 'the preview of the brand' : `the preview of ${area(page)}`),
 	choose_logo: ({ logo }) => say('Making', 'Made', 'make', `${num(logo) ? `logo ${num(logo)}` : 'the logo'} the brand's logo`),
 	export_brand: () => say('Gathering', 'Gathered', 'gather', 'the downloads'),
@@ -286,3 +292,21 @@ export function toolLine(tool: ChatTool, known: Known = {}): ToolLine {
 
 /** The tools that have words in this file, for the test that keeps it in step with the server. */
 export const KNOWN_TOOLS = Object.keys(PHRASES);
+
+/**
+ * Where on screen a call's result is, for the tools that put something there for the person to
+ * look at: options on the table, logo ideas and drawings, generated pictures, the review. The
+ * studio moves to it after the turn, and the line offers "See them". Other tools have no place.
+ */
+export function viewOfTool(tool: Pick<ChatTool, 'name' | 'isError' | 'text'>): View | undefined {
+	if (tool.isError || tool.text === undefined) return undefined;
+	const step = tool.name.match(/^propose_(values|fonts|colors|roundness|surface|motion|voice|imagery)$/)?.[1];
+	if (step) return step as View;
+	if (tool.name === 'show_ideas' || tool.name === 'draw_logo') return 'logo';
+	if (tool.name === 'generate_pictures' || tool.name === 'redo_picture') return 'imagery';
+	if (tool.name === 'review_brand') return 'review';
+	return undefined;
+}
+
+/** The view a whole reply leads to: the last of its calls that has one. */
+export const viewOfReply = (tools: ChatTool[] = []): View | undefined => tools.map(viewOfTool).filter((view) => view !== undefined).at(-1);

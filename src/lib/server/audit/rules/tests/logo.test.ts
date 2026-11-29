@@ -44,7 +44,7 @@ const withLogos = (logos: Extract['logos'], name = 'upload.png') => {
 };
 
 /** The tools an alternative may call, with the inputs they take. */
-const TOOLS: Record<string, string[]> = { draw_logo: ['name', 'subject', 'stylised'], adopt_brand: ['name', 'redo'], choose_logo: ['logo'] };
+const TOOLS: Record<string, string[]> = { draw_logo: ['name', 'subject', 'stylised'], adopt_brand: ['name', 'redo'], choose_logo: ['logo'], get_upload_link: ['kind'] };
 
 function expectCallable(findings: Finding[]) {
 	for (const finding of findings)
@@ -93,7 +93,7 @@ describe('the Halde logo (one F13 drawing, fresh brand)', () => {
 describe('the Lumen & Rye logo (live text, wide wordmark, existing brand)', () => {
 	it('has live text, loses its words on dark, and has no square mark', async () => {
 		const findings = await run({ draft: existing(), logoSvg: bakery });
-		expect(ids(findings)).toEqual(['logo-contrast:dark', 'logo-icon', 'logo-text']);
+		expect(ids(findings)).toEqual(['logo-contrast:brand', 'logo-contrast:dark', 'logo-icon', 'logo-text']);
 		expect(findings.every((finding) => finding.severity !== 'blocker')).toBe(true);
 		expectCallable(findings);
 		const text = findings.find((finding) => finding.id === 'logo-text')!;
@@ -145,12 +145,18 @@ describe('no vector logo', () => {
 		expect(findings.find((finding) => finding.id === 'logo-vector:embedded-raster')!.severity).toBe('blocker');
 	});
 
-	it('blocks when the material has only raster logos and none is chosen', async () => {
+	it('wants a vector when an existing brand has only raster logos, offering to use the picture, and blocks for an idea', async () => {
 		const draft = existing();
 		delete draft.chosen.logo;
-		const findings = await run({ draft, ...withLogos([{ file: 'logo.png', kind: 'wordmark', format: 'raster', width: 400, height: 100 }]) });
-		expect(findings.map((finding) => [finding.id, finding.severity])).toEqual([['logo-vector:raster-only', 'blocker']]);
+		const logos = withLogos([{ file: 'logo.png', kind: 'wordmark', format: 'raster', width: 400, height: 100 }]);
+		const findings = await run({ draft, ...logos });
+		// For a brand that exists the picture is its logo; the open step (step-open:logo) holds the gate until it is adopted.
+		expect(findings.map((finding) => [finding.id, finding.severity])).toEqual([['logo-vector:raster-only', 'should']]);
+		expect(findings[0].alternatives?.[0]).toMatchObject({ title: 'Use the picture as it is', action: { tool: 'adopt_brand', input: { redo: ['logo'] } } });
 		expectCallable(findings);
+		const idea = fresh();
+		delete idea.chosen.logo;
+		expect((await run({ draft: idea, ...logos })).map((finding) => [finding.id, finding.severity])).toEqual([['logo-vector:raster-only', 'blocker']]);
 	});
 
 	it('counts an image file named like a logo as a raster logo', async () => {

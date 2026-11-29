@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 	import Lockup from './Lockup.svelte';
-	import { radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
+	import { buttonRadiusAt, radiusAt, stepFor, typeAt, type Brand } from './applications.ts';
 
 	/**
 	 * The home screen of the brand's app on a phone, 390 by 844 points: the phone's status bar, the
@@ -58,7 +58,7 @@
 			<span
 				class="mt-4 inline-flex h-10 items-center gap-2 bg-background px-4 text-foreground"
 				style="{t('small')};font-weight:500"
-				style:border-radius={radiusAt(1, 0.8)}>{words.button}<Icon name="arrow" size={16} /></span
+				style:border-radius={buttonRadiusAt(1)}>{words.button}<Icon name="arrow" size={16} /></span
 			>
 		</div>
 

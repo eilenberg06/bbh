@@ -46,6 +46,6 @@ describe('a kit page for the public', () => {
 		const look = lookOf(draft);
 		const body = render(Preview, { props: { page, draft, look, logo: null, exports: [], pictures: [] } }).body;
 		expect(body).not.toContain('/mcp');
-		expect(body).toContain('halde-brand');
+		expect(body).toContain('halde · the build address');
 	});
 });

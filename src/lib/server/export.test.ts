@@ -160,7 +160,7 @@ describe('faces that are not on Google', () => {
 
 		fontFile('font-a', 'fraunces.woff2', EMBED_LIMIT + 1);
 		expect((await embeddedFonts(adopted(), ORIGIN)).size).toBe(0);
-		expect(themeItem(adopted(), ORIGIN).docs).toContain('loaded from http://brand.test');
+		expect(themeItem(adopted(), ORIGIN).docs).toContain('listed with the exports at http://brand.test/b/test/kit/downloads');
 	});
 
 	it('writes no Google import when no face is on Google, and names each face as the theme asks for it', () => {
@@ -285,5 +285,59 @@ describe('export_brand lines', () => {
 			'Not available yet:',
 			'- logo.svg, logo.png, favicon.ico: no logo is chosen yet.'
 		]);
+	});
+});
+
+describe('a logo leaves only checked', () => {
+	const clean = readFileSync('fixtures/fresh/logo-1.svg', 'utf8');
+	// The security review's three ways past the stored check, and the plain ones.
+	const HOSTILE = {
+		'prefixed script': '<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/><s:script>alert(1)</s:script></svg>',
+		'escaped url(': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" style="fill: \\75 rl(https://evil.example/t.svg)"/></svg>',
+		'set on href': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><a href="#x"><set attributeName="href" to="javascript:alert(1)"/><rect width="10" height="10"/></a></svg>',
+		'animate on href': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><a href="#x"><animate attributeName="xlink:href" values="#x;#y"/><rect width="10" height="10"/></a></svg>',
+		'plain script': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script><rect width="10" height="10"/></svg>',
+		'event attribute': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)"><rect width="10" height="10"/></svg>'
+	};
+
+	const put = (svg: string, animated?: string) => {
+		writeFileSync(path.join(data.dir, 'logo-1.svg'), svg);
+		if (animated) writeFileSync(path.join(data.dir, 'logo-1-A.svg'), animated);
+		const animations = animated ? [{ label: 'A', motion: 'turns', built: true, approved: true }] : [];
+		writeFileSync(
+			path.join(data.dir, 'board.json'),
+			JSON.stringify({ ideas: [], logos: [{ n: 1, name: 'Halde', subject: 'a drill', stylised: false, drawn: true, animationIdeas: [], animations }] })
+		);
+	};
+	const withLogo = (): Draft => ({ ...fresh(), chosen: { ...fresh().chosen, logo: 1 } });
+
+	it('keeps a clean drawing and its animation', async () => {
+		const { chosenLogo } = await import('./export.ts');
+		put(clean, clean.replace('</svg>', '<style>@keyframes t{to{opacity:.5}}</style></svg>'));
+		const logo = await chosenLogo(withLogo());
+		expect(logo?.svg).toContain('<svg');
+		expect(logo?.animation?.svg).toContain('@keyframes');
+	});
+
+	it('holds back a drawing that fails, in every export that carries it', async () => {
+		const { chosenLogo, safeSvg, unavailable } = await import('./export.ts');
+		const { inlineLogo } = await import('./exports/react/logo.ts');
+		for (const [what, svg] of Object.entries(HOSTILE)) {
+			expect(safeSvg(svg), what).toBeUndefined();
+			expect(inlineLogo(svg), what).toBeUndefined();
+			put(svg);
+			const draft = withLogo();
+			const logo = await chosenLogo(draft);
+			expect(logo, what).toBeUndefined();
+			expect(unavailable(draft, logo)['logo.svg'], what).toMatch(/safety check/);
+		}
+	});
+
+	it('drops an animation that fails and keeps the drawing', async () => {
+		const { chosenLogo } = await import('./export.ts');
+		put(clean, HOSTILE['set on href']);
+		const logo = await chosenLogo(withLogo());
+		expect(logo?.svg).toContain('<svg');
+		expect(logo?.animation).toBeUndefined();
 	});
 });

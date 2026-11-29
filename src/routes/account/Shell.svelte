@@ -35,15 +35,21 @@
 </script>
 
 <div class={['chrome min-h-screen bg-background text-foreground', mode]}>
+	<a
+		href="#content"
+		class="sr-only rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+		>Skip to the content</a
+	>
 	<header class="border-b border-border">
-		<div class={['mx-auto flex h-14 items-center gap-3 px-4 sm:px-6', width === 'wide' ? 'max-w-5xl' : 'max-w-3xl']}>
+		<!-- Wraps below `sm` rather than running off the screen at 320 px. -->
+		<div class={['mx-auto flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6', width === 'wide' ? 'max-w-5xl' : 'max-w-3xl']}>
 			<a href={here('/')} class="flex shrink-0 items-center gap-2 text-sm font-semibold">
 				<span class="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
 					<Shapes class="size-4" aria-hidden="true" />
 				</span>
 				<span class="max-sm:sr-only">Brand studio</span>
 			</a>
-			<div class="ms-auto flex min-w-0 items-center gap-2">
+			<div class="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
 				<nav class="inline-flex shrink-0 rounded-md border border-border p-0.5" aria-label="Colour mode">
 					{#each MODES as { id, name, icon: Icon } (id)}
 						<a
@@ -61,6 +67,15 @@
 						</a>
 					{/each}
 				</nav>
+				{#if page.data.devBypass}
+					<a
+						href="?signedout=1"
+						data-sveltekit-reload
+						class="shrink-0 rounded-md border border-dashed border-foreground px-2 py-1 font-mono text-xs"
+						title="The dev server lets every visitor in as {page.data.devBypass}. Follow this to look at the product signed out (?signedout=0 to come back)."
+						>Dev bypass</a
+					>
+				{/if}
 				{#if user}
 					{#if user.admin}
 						<Button variant="ghost" size="sm" href={here('/admin')}>Team</Button>
@@ -78,7 +93,7 @@
 		</div>
 	</header>
 
-	<main class={['mx-auto grid grid-cols-1 gap-8 px-4 pt-10 pb-24 sm:px-6 sm:pt-16', width === 'wide' ? 'max-w-5xl' : 'max-w-md']}>
+	<main id="content" tabindex="-1" class={['mx-auto outline-none grid grid-cols-1 gap-8 px-4 pt-10 pb-24 sm:px-6 sm:pt-16', width === 'wide' ? 'max-w-5xl' : 'max-w-md']}>
 		{@render children()}
 	</main>
 </div>

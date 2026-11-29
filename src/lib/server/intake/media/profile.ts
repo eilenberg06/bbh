@@ -7,6 +7,8 @@ import { launchBrowser } from '../../capture/crawl/crawl.ts';
 import { palette, type Sample } from './colors.ts';
 import { atHandle, bioFromDescription, cleanPost, fromStructuredData, handleOf, isMissing, nameFromTitle, networkOf, wallOf, wallOfFailure, type Counts, type Network, type Wall } from './networks.ts';
 import { decode, pictureType } from './pixels.ts';
+import { isPublicAddress, privateAddressMessage } from '../address.ts';
+import { startGuard } from '../guard-proxy.ts';
 
 /**
  * Reads a public social profile (Instagram, LinkedIn, X, TikTok, YouTube, Facebook, or any page
@@ -197,7 +199,7 @@ export function choosePictures(pictures: PagePicture[], viewport: number): Wante
 }
 
 /** Opens the profile once and collects it; the pictures it loads are kept as they arrive. */
-async function open(page: Page, url: string): Promise<{ status: number; finalUrl: string; collected: Collected; loaded: Map<string, Buffer> }> {
+async function open(page: Page, url: string): Promise<{ status: number; finalUrl: string; collected: Collected; loaded: Map<string, Buffer>; refused: boolean }> {
 	const loaded = new Map<string, Buffer>();
 	const pending: Promise<unknown>[] = [];
 	page.on('response', (response) => {
@@ -219,7 +221,8 @@ async function open(page: Page, url: string): Promise<{ status: number; finalUrl
 	await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => {});
 	const collected = await page.evaluate(collect, POST_TEXT);
 	await Promise.allSettled(pending);
-	return { status: response?.status() ?? 0, finalUrl: page.url(), collected, loaded };
+	const refused = Boolean(response?.headers()['x-refused-by']);
+	return { status: response?.status() ?? 0, finalUrl: page.url(), collected, loaded, refused };
 }
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -269,19 +272,27 @@ async function clearOwn(dir: string) {
 export async function readProfile(url: string, dir: string, failure: (message: string) => string = (message) => message): Promise<Extract> {
 	const network = networkOf(url);
 	await clearOwn(dir);
+	// Every request of the profile's browser (the page, each hop of a redirect, frames, pictures)
+	// goes through this check, so nothing it names can lead into this machine or its network.
+	const guard = await startGuard();
+	const refusedAddress = () => (guard.blocked.length ? new Error(`The profile could not be opened: ${privateAddressMessage(guard.blocked[0])}`) : undefined);
 	const browser = await launchBrowser();
 	try {
-		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: UA, locale: 'en-US' });
+		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: UA, locale: 'en-US', proxy: guard.proxy });
 		const page = await context.newPage();
 		let opened: Awaited<ReturnType<typeof open>>;
 		try {
 			opened = await open(page, url);
 		} catch (e) {
+			const refused = refusedAddress();
+			if (refused && /ERR_TUNNEL_CONNECTION_FAILED|ERR_PROXY|ERR_BLOCKED/.test(String(e))) throw refused;
 			const message = e instanceof Error ? e.message.split('\n')[0] : String(e);
 			const turnedAway = wallOfFailure(message, network);
 			if (turnedAway) return emptyWithWall(network, turnedAway, handleOf(url), atHandle(handleOf(url)));
 			throw new Error(`The profile could not be opened: ${failure(message)}.`);
 		}
+		// The page, or a hop on the way to it, was a private address: what it shows is not the profile.
+		if (opened.refused) throw refusedAddress() ?? new Error(`The profile could not be opened: ${privateAddressMessage(opened.finalUrl)}`);
 		const { status, finalUrl, collected, loaded } = opened;
 		const meta = collected.meta;
 		const structured = fromStructuredData(collected.structured);
@@ -322,6 +333,7 @@ export async function readProfile(url: string, dir: string, failure: (message: s
 		for (const picture of wanted) {
 			let bytes = loaded.get(picture.src);
 			if (!bytes && fetches >= MOST_FETCHES) skipped++;
+			else if (!bytes && !(await isPublicAddress(picture.src))) skipped++;
 			else if (!bytes) {
 				fetches++;
 				bytes = await context.request
@@ -405,6 +417,7 @@ export async function readProfile(url: string, dir: string, failure: (message: s
 		};
 	} finally {
 		await browser.close().catch(() => {});
+		await guard.close();
 	}
 }
 

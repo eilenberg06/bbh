@@ -64,6 +64,26 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Tests only, never on a host: a request with the cookie bbh_test=<this value> counts as an admin. Set by scripts/with-server.mjs'
 	},
+	DEV_AUTH_BYPASS: {
+		schema: optional,
+		description: 'Local work only: 1 (or an email) makes `npm run dev` treat every visitor as an admin (dev@localhost), with no password or code. Ignored by a build. ?signedout=1 turns it off for one browser'
+	},
+	MAX_BRANDS_PER_ACCOUNT: {
+		schema: optional,
+		description: 'How many brands one customer may start (default 10). Admins are not limited'
+	},
+	ALLOW_TEST_SESSION: {
+		schema: optional,
+		description: 'Tests only, never on a host: 1 lets the production build honour TEST_SESSION (scripts/with-server.mjs --build sets it). Never set in the Dockerfile'
+	},
+	CAPTURE_ALLOW_LOCAL: {
+		schema: optional,
+		description: 'Tests only, never on a server customers use: 1 lets captures and social profiles open loopback and private addresses (the local fixture site). Off: only public addresses'
+	},
+	CHROMIUM_PATH: {
+		schema: optional,
+		description: "Chromium to use when Playwright's own is not installed. Defaults to /opt/pw-browsers/chromium (the cloud sandbox); the Docker image has Playwright's"
+	},
 	VONAGE_BASE_URL: {
 		schema: optional,
 		description: 'Address of the Vonage Verify v2 API. Defaults to https://api.nexmo.com/v2/verify; set only to try a stand-in'

@@ -6,6 +6,7 @@ import { MAX_TEXT } from '../extract.ts';
 import { runDir } from '../../capture/runs.ts';
 import { captureEnded, captureState, startCapture } from '../../capture/tools.ts';
 import { buildExtract } from '../website/extract.ts';
+import { checkOpenable } from '../address.ts';
 
 /**
  * A website source is read by the capture of an existing brand (`capture/run.ts`): Playwright
@@ -46,6 +47,7 @@ export const extractor: Extractor = {
 		let id: string;
 		if (source.captureId && (given?.state === 'running' || given?.state === 'done')) id = source.captureId;
 		else {
+			for (const address of [source.url, source.guidelineUrl]) if (address) await checkOpenable(address);
 			id = startCapture(source.url, source.guidelineUrl);
 			await context.patch({ captureId: id });
 		}

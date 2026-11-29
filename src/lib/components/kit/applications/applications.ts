@@ -275,7 +275,8 @@ export function wordsOf(draft: Draft, sources: Source[]): Words {
 // ---------- the logo on each ground ----------
 
 /** A logo to set on a ground: the picture, and whether it needs a small tile of the light ground behind it to read. */
-export type PlacedLogo = { src: string; tile: boolean };
+/** A logo where it sits: `tile` puts it on a small tile of the light background (`tileOn` dark: of the dark one). */
+export type PlacedLogo = { src: string; tile: boolean; tileOn?: 'light' | 'dark' };
 
 export type Logos = {
 	/** On the page's own background in the open mode. */
@@ -303,7 +304,9 @@ export function isLight(color: string): boolean {
  * them, else the white one-colour logo; on the brand colour the one-colour logo in the colour of
  * the text that sits there. Where no version exists, the logo sits on a small tile of the light
  * background rather than vanishing. `address` turns an export's address into one to load
- * (pages pass `at`).
+ * (pages pass `at`). `readable`, where the kit has measured it (the layout's `frameLogo`), names
+ * the file that really reads on the light and the dark ground and wins: a logo stored white is
+ * invisible on a light page however it is placed.
  */
 export function logosOf(
 	logo: string | null,
@@ -311,7 +314,8 @@ export function logosOf(
 	look: Look,
 	mode: 'light' | 'dark',
 	shape: { ratio: number; text: boolean } | null,
-	address: (path: string) => string
+	address: (path: string) => string,
+	readable?: { light: string | null; dark: string | null }
 ): Logos | null {
 	if (!logo) return null;
 	const file = (name: string) => {
@@ -321,7 +325,14 @@ export function logosOf(
 	const white = file('logo-mono-white.svg');
 	const black = file('logo-mono-black.svg');
 	const onDark = file('logo-on-dark.svg') ?? white;
-	const ground: PlacedLogo = mode === 'dark' ? (onDark ? { src: onDark, tile: false } : { src: logo, tile: true }) : { src: logo, tile: false };
+	const placed: PlacedLogo = mode === 'dark' ? (onDark ? { src: onDark, tile: false } : { src: logo, tile: true }) : { src: logo, tile: false };
+	const measured = readable?.[mode];
+	// Nothing reads on this ground: the logo is drawn for the other one, so it sits on a tile of that.
+	const ground: PlacedLogo = !readable
+		? placed
+		: measured
+			? { src: measured, tile: false }
+			: { src: logo, tile: true, tileOn: mode === 'light' ? 'dark' : 'light' };
 	const lightText = isLight(look.colors[mode]['primary-foreground']);
 	const mono = lightText ? white : black;
 	const brand: PlacedLogo = mono ? { src: mono, tile: false } : { src: logo, tile: true };
@@ -387,6 +398,12 @@ export function stepFor(text: string, steps: string[], limits: number[]): string
 
 /** A radius of the brand, grown with a piece: `rounded-lg` is the brand's radius at 16 px text. */
 export const radiusAt = (factor: number, times = 1) => `calc(var(--radius) * ${times * factor})`;
+
+/**
+ * A button's radius, grown with a piece as `radiusAt` does: the brand's button radius where it
+ * has one (`--radius-button`, a pill stays a pill), else shadcn's `rounded-md`.
+ */
+export const buttonRadiusAt = (factor: number) => `calc(var(--radius-button, calc(var(--radius) * 0.8)) * ${factor})`;
 
 // ---------- the email signature as HTML ----------
 

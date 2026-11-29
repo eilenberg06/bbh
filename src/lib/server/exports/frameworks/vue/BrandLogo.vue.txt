@@ -19,6 +19,8 @@ type Logo = {
   ratio: number
   /** A dark logo cannot be read on a dark background, a light one not on a light one. */
   tone: "dark" | "light" | "mixed"
+  /** The drawing sets the name itself (a wordmark): showName adds nothing beside it. */
+  named: boolean
 }
 
 const LOGO: Logo | null = __LOGO__
@@ -88,7 +90,7 @@ const marks = computed(() => {
       v-html="mark.svg"
     />
     <span
-      v-if="props.showName"
+      v-if="props.showName && !LOGO.named"
       :class="cn('font-heading leading-none font-semibold tracking-tight whitespace-nowrap', props.nameClass)"
     >{{ brand.name }}</span>
   </span>

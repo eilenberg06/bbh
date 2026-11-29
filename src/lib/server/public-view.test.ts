@@ -4,7 +4,7 @@ import type { Draft } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { inBrand } from '#lib/server/brands/test-support.ts';
 import { newDraft } from './draft.ts';
-import { publicDraft, publicFiles, publicSources, quotedOnly, viewer } from './public-view.ts';
+import { exportDraft, publicDraft, publicFiles, publicSources, quotedOnly, viewer } from './public-view.ts';
 
 const SECRET = 'MARKER-7f3a the depot in Leipzig closes in March.';
 const QUOTE = 'Say loaf, not product.';
@@ -121,5 +121,36 @@ describe('the viewer', () => {
 		expect(inBrand('', viewer, { access: 'member' })).toBe('member');
 		expect(inBrand('', viewer, { access: 'mcp-build' })).toBe('member');
 		expect(viewer()).toBe('member');
+	});
+});
+
+describe('the draft an export carries', () => {
+	const COMPETITOR = 'MARKER-c0mp Hilti Fleet';
+	const decided = (): Draft => {
+		const d = draft();
+		d.strategy = { ...d.strategy, competitors: [{ name: COMPETITOR, colors: 'red', note: 'loud' }] };
+		d.reasons = {
+			colors: { title: 'Moss', reason: `Moss carries the wool. It is calmer than option A. Your neighbours know it. Unlike ${COMPETITOR}, it is quiet.` }
+		};
+		return d;
+	};
+
+	it('drops comparisons with options and the second person for everyone', () => {
+		const team = inBrand('', () => exportDraft(decided()), { access: 'member' });
+		expect(team.reasons.colors?.reason).toBe(`Moss carries the wool. Unlike ${COMPETITOR}, it is quiet.`);
+		expect(team.strategy.competitors?.[0].name).toBe(COMPETITOR);
+		expect(team.material).toContain('MARKER-7f3a');
+	});
+
+	it('gives the public no competitors, no assistant talk about them and nothing behind the kit, through brand.json too', async () => {
+		const { brandJson } = await import('./export.ts');
+		const shown = inBrand('', () => exportDraft(decided()), { access: 'public' });
+		const file = JSON.stringify(inBrand('', () => brandJson(shown, 'https://brand.example'), { access: 'public' }));
+		for (const text of [JSON.stringify(shown), file]) {
+			expect(text).not.toContain('MARKER-c0mp');
+			expect(text).not.toContain('MARKER-7f3a');
+			expect(text).not.toContain('option A');
+			expect(text).not.toMatch(/\byour\b/i);
+		}
 	});
 });

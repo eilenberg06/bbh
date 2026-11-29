@@ -2,7 +2,9 @@ import { parse } from 'culori';
 import { TOKENS, type Draft, type FontFace, type OptionStep, type Token, type Tokens } from '#lib/brand.ts';
 import { headingWeight, type Look } from '#lib/theme.ts';
 import { brandUrl } from '#lib/server/links.ts';
+import { publicReason } from '#lib/exports.ts';
 import type { ExportContext } from '../index.ts';
+import { slug } from '../slug.ts';
 import { curveOf, genericOf, msOf, pxOf, rgbaOf, shadowLayers, stackOf, type Curve, type Rgba, type ShadowLayer } from './values.ts';
 
 /**
@@ -90,7 +92,16 @@ export type BrandTokens = {
 	googleFonts?: string;
 	/** `@font-face` rules for the faces the brand serves from files. */
 	fontFaceCss: string;
-	radius: { css: string; px: number; steps: { name: 'sm' | 'md' | 'lg' | 'xl' | '2xl'; factor: number; px: number }[]; description: string };
+	radius: {
+		css: string;
+		px: number;
+		steps: { name: 'sm' | 'md' | 'lg' | 'xl' | '2xl'; factor: number; px: number }[];
+		description: string;
+		/** Buttons' own radius where the brand sets one apart (pill buttons beside small corners). */
+		button?: { css: string; px: number };
+	};
+	/** The mode the brand itself appears in, when its material shows it is dark first. */
+	ownMode?: 'dark';
 	border: { css: string; px: number; outline: boolean; description: string };
 	shadows: Shadow[];
 	/** Shadow CSS that could not be read into layers, with the size it belongs to. Empty normally. */
@@ -103,14 +114,8 @@ export type BrandTokens = {
 
 const VISUAL = ['fonts', 'colors', 'roundness', 'surface', 'motion'] as const;
 
-export const slugOf = (name: string) =>
-	name
-		.toLowerCase()
-		.normalize('NFKD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/&/g, ' and ')
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '') || 'brand';
+/** The brand's name as a file name, as every export spells it. */
+export const slugOf = slug;
 
 /**
  * Text from the brand (its name, reasons, notes) as it may stand in any file's comments: one
@@ -146,7 +151,7 @@ function aboutOf(draft: Draft, look: Look, step: (typeof VISUAL)[number]): strin
 		surface: '',
 		motion: ''
 	}[step];
-	return [shape ? `${shape.title}: ${shape.note}` : what, draft.reasons?.[step]?.reason].filter(Boolean).map((part) => sentence(part!)).join(' ');
+	return [shape ? `${shape.title}: ${shape.note}` : what, publicReason(draft.reasons?.[step]?.reason)].filter(Boolean).map((part) => sentence(part!)).join(' ');
 }
 
 function fontOf(role: FontRole, face: FontFace, origin: string): Font {
@@ -297,8 +302,10 @@ export function brandTokens(context: ExportContext): BrandTokens {
 			css: look.roundness.radius,
 			px: radiusPx,
 			steps,
-			description: `The base corner radius (lg); the other steps are multiples of it. ${about.roundness}`
+			description: `The base corner radius (lg); the other steps are multiples of it. ${about.roundness}`,
+			...(look.roundness.buttonRadius ? { button: { css: look.roundness.buttonRadius, px: pxOf(look.roundness.buttonRadius) ?? 9999 } } : {})
 		},
+		...(look.colors.ownMode === 'dark' ? { ownMode: 'dark' as const } : {}),
 		border: {
 			css: look.surface.borderWidth,
 			px: pxOf(look.surface.borderWidth) ?? 1,

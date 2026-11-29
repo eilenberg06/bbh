@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type ActionResult } from '$app/forms';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import Field from '../account/Field.svelte';
 	import Notice from '../account/Notice.svelte';
 	import Shell from '../account/Shell.svelte';
-	import { actionOf, withParams } from '../account/forms.ts';
+	import { actionOf, loadsAfresh, withParams } from '../account/forms.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -18,7 +18,9 @@
 	let busy = $state(false);
 	const submit = () => {
 		busy = true;
-		return async ({ update }: { update: () => Promise<void> }) => {
+		return async ({ result, update }: { result: ActionResult; update: () => Promise<void> }) => {
+			// The voice page has a look of its own: reached in place, it would keep this page's stylesheet.
+			if (result.type === 'redirect' && loadsAfresh(result.location)) return window.location.assign(result.location);
 			await update();
 			busy = false;
 		};

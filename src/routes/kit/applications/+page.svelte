@@ -35,6 +35,7 @@
 	let { data }: PageProps = $props();
 
 	const only = $derived(page.url.searchParams.get('only'));
+	const real = $derived(new Set(data.pictures.map((src) => at(src))));
 	const draft = $derived(data.draft);
 	const look = $derived(lookOf(draft));
 	const brand = $derived<Brand | null>(
@@ -42,8 +43,9 @@
 			? {
 					name: draft.name,
 					words: wordsOf(draft, data.sources),
-					logos: logosOf(data.logo, data.exports, look, data.mode, data.shape, at),
-					pictures: picturesOf(data.sources, at),
+					logos: logosOf(data.logo, data.exports, look, data.mode, data.shape, at, data.frameLogo),
+					// Only the images that are real pictures (judged on the server); the rest are glows and washes.
+					pictures: picturesOf(data.sources, at).filter((picture) => real.has(picture.src)),
 					scale: typeScale(look.fonts),
 					look,
 					mode: data.mode
@@ -112,7 +114,7 @@
 {#if only}
 	{@const app = applicationOf(only)}
 	{#if app && brand}
-		<div data-application={app.name} class="overflow-hidden" style:width="{app.width}px" style:height="{app.height}px">
+		<div data-application={app.name} lang={draft?.language} class="overflow-hidden" style:width="{app.width}px" style:height="{app.height}px">
 			<Piece name={app.name} {brand} />
 		</div>
 	{:else}
@@ -155,7 +157,8 @@
 								{@const size = pixels(app)}
 								<figure class="grid min-w-0 break-inside-avoid content-start gap-4">
 									<Frame {app} label="{app.title} of {draft.name}">
-										<Piece {name} {brand} />
+										<!-- The piece is the brand's own words, in its language where it is known. -->
+										<div lang={draft.language} class="contents"><Piece {name} {brand} /></div>
 									</Frame>
 									<figcaption class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3" style:max-width="{app.shown}px">
 										<div class="min-w-0">
@@ -165,10 +168,10 @@
 										</div>
 										<div class="no-print flex shrink-0 items-center gap-2">
 											{#if name === 'email-signature' && signature}
-												<CopyButton text={signature} label="Copy HTML" class="h-8 px-3 text-sm" />
+												<CopyButton text={signature} label="Copy HTML" what="the email signature" class="h-8 px-3 text-sm" />
 											{/if}
 											{#if png}
-												<Button href={png.href} download={png.file} variant="outline" size="sm">PNG</Button>
+												<Button href={png.href} download={png.file} variant="outline" size="sm">PNG<span class="sr-only"> of the {app.title.toLowerCase()}</span></Button>
 											{/if}
 										</div>
 									</figcaption>

@@ -12,6 +12,7 @@
 	import {
 		SECTIONS,
 		follow,
+		lengthNote,
 		keepMine,
 		sectionInput,
 		sectionProblem,
@@ -20,7 +21,7 @@
 		type Field,
 		type Held
 	} from './foundation.ts';
-	import { held, keyOf, savedHere } from './held.svelte.ts';
+	import { held, inTurn, keyOf, savedHere } from './held.svelte.ts';
 
 	/**
 	 * One strategy section: what it asks, an example, where its answer came from, the audit's
@@ -71,6 +72,7 @@
 	const dirty = $derived(!same(entry.value, entry.base));
 	const empty = $derived(!sectionInput(field, entry.value)[field]?.length);
 	const savedEmpty = $derived(!sectionInput(field, server)[field]?.length);
+	const long = $derived(typeof entry.value === 'string' ? lengthNote(entry.value) : undefined);
 
 	let saving = $state(false);
 	let problem = $state<string | null>(null);
@@ -93,13 +95,17 @@
 		}
 		saving = true;
 		problem = null;
-		const result = await studio.act('set_strategy', sectionInput(field, value));
+		const result = await inTurn(() => studio.act('set_strategy', sectionInput(field, value)));
 		saving = false;
 		if (!result) {
 			problem = studio.error ?? 'It could not be saved.';
 			return;
 		}
-		held[key] = follow(undefined, server, same);
+		// Typing may have gone on while it saved: that stays, measured against what was saved.
+		const now = held[key] as Held<T>;
+		// The card says "Saved." itself; the tool's reply ("Recorded: mission.") is for a model.
+		studio.notice = null;
+		held[key] = follow({ base: JSON.parse(JSON.stringify(value)) as T, value: now.value }, server, same);
 		savedHere[key] = true;
 		justSaved = true;
 	}
@@ -207,6 +213,10 @@
 			<span><span class="font-medium">{finding.title}.</span> <span class="text-muted-foreground">{finding.detail}</span></span>
 		</p>
 	{/each}
+
+	{#if long && !problem}
+		<p class="text-sm text-muted-foreground" role="status">{long}</p>
+	{/if}
 
 	{#if problem}
 		<p class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{problem}</p>

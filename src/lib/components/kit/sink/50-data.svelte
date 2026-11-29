@@ -497,13 +497,13 @@
 					</div>
 				</div>
 			</div>
-			<div class="grid content-start gap-3">
+			<div class="grid min-w-0 grid-cols-1 content-start gap-3">
 				<div class="flex items-center justify-between gap-3">
 					{@render label('Loaded')}
 					<Button size="sm" variant="ghost" class="-my-1.5" onclick={reload} disabled={reloading}><RotateCcw aria-hidden="true" />Load again</Button>
 				</div>
 				<div
-					class="grid gap-4 rounded-xl border-(length:--border-width) bg-card p-5 text-card-foreground shadow-sm"
+					class="grid grid-cols-1 gap-4 rounded-xl border-(length:--border-width) bg-card p-5 text-card-foreground shadow-sm"
 					aria-busy={reloading}
 					aria-live="polite"
 				>

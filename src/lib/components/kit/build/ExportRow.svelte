@@ -46,10 +46,10 @@
 	</div>
 	{#if !entry.unavailable}
 		<div class="no-print flex flex-wrap items-center gap-2 sm:justify-end {preview ? 'ps-15 sm:ps-0' : ''}">
-			<Button href={href} download={savedName(entry.file)} data-sveltekit-reload variant="outline" size="sm" aria-label="Download {entry.file}">
-				<Download aria-hidden="true" />Download
+			<Button href={href} download={savedName(entry.file)} data-sveltekit-reload variant="outline" size="sm">
+				<Download aria-hidden="true" />Download<span class="sr-only"> {entry.file}</span>
 			</Button>
-			<CopyButton text={address} label="Copy link" />
+			<CopyButton text={address} label="Copy link" what="the address of {entry.file}" />
 		</div>
 	{/if}
 </li>

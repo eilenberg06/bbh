@@ -1,8 +1,9 @@
-import { KIND_NAMES, SEVERITY_RANK, tally, type Alternative, type Area, type Finding, type Severity } from '#lib/audit.ts';
+import { KIND_NAMES, SEVERITY_RANK, restatesRequirement, tally, type Alternative, type Area, type Finding, type Severity } from '#lib/audit.ts';
 import type { Draft } from '#lib/brand.ts';
 import {
 	GATES,
 	SIGN_OFF_MISSING,
+	missingLine,
 	completeness,
 	currentGate,
 	gateStates,
@@ -14,7 +15,75 @@ import type { Source } from '#lib/intake.ts';
 import { loadDraft, requireDraft, updateDraft } from '../draft.ts';
 import { listSources } from '../intake/sources.ts';
 import { brandUrl } from '../links.ts';
+import type { Context } from '../tool.ts';
 import { audit } from './index.ts';
+
+/**
+ * Who is calling a tool that only a person may use (signing off, accepting a finding). The tool
+ * context carries it once the studio and the MCP server say so; until then every field is absent
+ * and the call is recorded as not saying who made it. `person`: a click in the studio, with the
+ * account. `assistant`: the studio's own agent. `mcp`: an MCP client; `confirmed` when the person
+ * supplied the confirmation word for this call.
+ */
+export type Caller = { by?: 'person' | 'assistant' | 'mcp'; account?: string; confirmed?: boolean };
+
+/** Who did it and how, kept on the brand beside a sign-off and an accepted finding. */
+export type Signature = { by: 'person' | 'mcp' | 'unknown'; account?: string; how: string; at: string };
+
+/** The caller as the tool context gives it; fields the context does not carry yet are absent. */
+export const callerOf = (context?: Partial<Context>): Caller => {
+	const given = (context ?? {}) as Caller;
+	return { by: given.by, account: given.account, confirmed: given.confirmed };
+};
+
+/**
+ * Refuses a person's act when no person is behind it: the studio's agent never, an MCP client only
+ * with the person's confirmation word. A caller that does not say who it is is let through and
+ * recorded as such, so nothing breaks before the studio and the MCP server pass `by`.
+ */
+export function personOnly(caller: Caller, act: string): void {
+	if (caller.by === 'assistant')
+		throw new Error(
+			`Only the person can ${act}. Do not do it for them: tell them what it means and ask them to do it themselves in the studio (the button beside it).`
+		);
+	if (caller.by === 'mcp' && !caller.confirmed)
+		throw new Error(`Only the person can ${act}, and they have not confirmed it for this call. Ask them, and pass on the confirmation they give.`);
+}
+
+/** Who did it and how, from the caller. */
+export function signature(caller: Caller): Signature {
+	const at = new Date().toISOString();
+	if (caller.by === 'person')
+		return { by: 'person', ...(caller.account ? { account: caller.account } : {}), how: `in the studio${caller.account ? ` by ${caller.account}` : ''}`, at };
+	if (caller.by === 'mcp') return { by: 'mcp', how: 'over MCP, confirmed by word', at };
+	return { by: 'unknown', how: 'by a tool call that did not say who made it', at };
+}
+
+/** The sign-off with who gave it. `draft.published` is typed `{ at }` in brand.ts; the rest is kept beside it. */
+type Published = { at: string; signed?: Signature };
+const publishedOf = (draft: Draft) => draft.published as Published | undefined;
+
+/** Who accepted which finding, kept beside `draft.accepted` (not typed in brand.ts yet). */
+type WithAcceptedBy = Draft & { acceptedBy?: Record<string, Signature> };
+export const acceptedBy = (draft: Draft, id: string): Signature | undefined => (draft as WithAcceptedBy).acceptedBy?.[id];
+
+/**
+ * Findings that only restate a requirement of a gate: an open step, a step marked for a second
+ * look, empty strategy sections. Accepting one changes nothing (the gate still waits for the
+ * decision), so they cannot be accepted, and the gates name the requirement, not the finding.
+ */
+export const restates = (finding: Pick<Finding, 'id' | 'rule'>) => restatesRequirement(finding);
+
+/** Findings no one can keep as they are: without a logo that opens there is nothing to show. */
+const UNACCEPTABLE = new Set(['logo-vector:gone', 'logo-vector:broken']);
+
+/** Why the person cannot accept a finding, or `undefined` if they can. */
+export function refusesAccept(finding: Finding): string | undefined {
+	if (restates(finding))
+		return `"${finding.id}" is not a judgement to keep as it is but a step still to be done: accepting it would not let its gate through. ${finding.fix}`;
+	if (UNACCEPTABLE.has(finding.id)) return `"${finding.id}" cannot be kept as it is: the kit and the exports would have no logo to show. ${finding.fix}`;
+	return undefined;
+}
 
 /**
  * The work behind the audit tools (`tools.ts`): where the brand stands, the review as text, a
@@ -65,14 +134,16 @@ export function gateOf(area: Area): string {
 /** True when an open finding of this severity keeps its gate (or any) from passing. */
 const blocks = (finding: Finding) =>
 	!finding.accepted &&
-	GATES.some((gate) =>
-		gate.needs.some(
-			(need) =>
-				need.kind === 'audit' &&
-				(!need.areas || need.areas.includes(finding.area)) &&
-				SEVERITY_RANK[finding.severity] <= SEVERITY_RANK[need.atLeast]
-		)
-	);
+	// A step marked for a second look is a `should`, but its gate waits for it all the same.
+	(restates(finding) ||
+		GATES.some((gate) =>
+			gate.needs.some(
+				(need) =>
+					need.kind === 'audit' &&
+					(!need.areas || need.areas.includes(finding.area)) &&
+					SEVERITY_RANK[finding.severity] <= SEVERITY_RANK[need.atLeast]
+			)
+		));
 
 const list = (items: string[]) => items.join(', ');
 
@@ -84,17 +155,24 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  * everything (the last) only counts the findings that belong to the gates before it.
  */
 export function gateNeeds(state: GateState, findings: Finding[], { before = true }: { before?: boolean } = {}): string[] {
-	const line = (finding: Finding) => `${finding.area}: ${finding.title}`;
+	const line = missingLine;
 	const fromFindings = new Set(findings.map(line));
 	const besides = state.missing.filter((missing) => !fromFindings.has(missing));
 	const unmet = new Set(state.missing);
 	const holding = findings.filter((finding) => !finding.accepted && unmet.has(line(finding)));
-	const here = holding.filter((finding) => gateOf(finding.area) === state.gate.id);
-	const elsewhere = holding.length - here.length;
+	// A finding that restates an open step is said by the gate's own line ("not decided: …").
+	const here = holding.filter((finding) => gateOf(finding.area) === state.gate.id && !restates(finding));
+	const elsewhere = holding.filter((finding) => gateOf(finding.area) !== state.gate.id);
+	const judged = elsewhere.filter((finding) => !restates(finding)).length;
+	const steps = elsewhere.length - judged;
+	const earlier = [
+		steps ? `${plural(steps, 'step')} still to decide` : '',
+		judged ? `${plural(judged, 'blocking finding')} to resolve or accept` : ''
+	].filter(Boolean);
 	return [
 		...besides,
 		...(here.length ? [`resolve or accept ${list(here.map((finding) => finding.id))}`] : []),
-		...(elsewhere && before ? [`resolve or accept the ${plural(elsewhere, 'blocking finding')} of the gates before it`] : [])
+		...(earlier.length && before ? [`in the gates before it, ${earlier.join(' and ')}`] : [])
 	];
 }
 
@@ -105,7 +183,7 @@ export function gateLine(state: GateState, states: GateState[], findings: Findin
 	const needs = gateNeeds(state, findings).join('; ');
 	if (!state.reached) {
 		const before = states.slice(0, states.indexOf(state)).find((other) => !other.passed);
-		return `${gate.title}: not reached yet${before ? ` (${before.gate.title} comes first)` : ''}. ${needs ? `Needs: ${needs}.` : 'Nothing else is missing for it.'}`;
+		return `${gate.title}: not reached yet${before ? ` (${before.gate.title} comes first)` : ''}. ${needs ? `Needs: ${needs}.` : state.status === 'ready' ? 'Its own work is done.' : 'Nothing to do here yet.'}`;
 	}
 	return `${gate.title}: being worked on. Still needs: ${needs}.`;
 }
@@ -143,6 +221,12 @@ export function tallyText(findings: Finding[]): string {
 
 const day = (draft: Draft) => draft.published?.at.slice(0, 10) ?? '';
 
+/** " in the studio by mara@…" or " over MCP, confirmed by word"; nothing for a sign-off from before this was kept. */
+const signedText = (draft: Draft) => {
+	const signed = publishedOf(draft)?.signed;
+	return signed ? ` ${signed.how}` : '';
+};
+
 /**
  * Where the sign-off stands, in a sentence, or `undefined` while there is still work before it:
  * signed off, ready to be signed off, or signed off and something has changed or been found since.
@@ -150,8 +234,8 @@ const day = (draft: Draft) => draft.published?.at.slice(0, 10) ?? '';
 export function releaseLine(draft: Draft, states: GateState[]): string | undefined {
 	if (draft.published)
 		return isComplete(states)
-			? `Signed off on ${day(draft)}: the design system is released.`
-			: `Signed off on ${day(draft)}, but since then something was changed or found that holds a gate. Settle what is listed; if the design system should be a draft again, unpublish_brand takes the sign-off back.`;
+			? `Signed off on ${day(draft)}${signedText(draft)}: the design system is released.`
+			: `Signed off on ${day(draft)}${signedText(draft)}, but since then something was changed or found that holds a gate. Settle what is listed; if the design system should be a draft again, unpublish_brand takes the sign-off back.`;
 	if (readyToSignOff(states))
 		return 'Everything is ready: what is left is the sign-off. Once the person has looked at the whole design system and confirms it, publish_brand signs it off.';
 	return undefined;
@@ -219,7 +303,12 @@ export function reviewText({ draft, findings, states, sources }: Standing, filte
 	if (accepted.length && !filter.include_accepted)
 		lines.push(
 			'',
-			`Accepted as they are (${accepted.length}, not listed; reopen_finding looks again): ${list(accepted.map((finding) => finding.id))}.`
+			`Accepted as they are (${accepted.length}, not listed; reopen_finding looks again): ${list(
+				accepted.map((finding) => {
+					const by = acceptedBy(draft, finding.id);
+					return by && by.by !== 'unknown' ? `${finding.id} (${by.how})` : finding.id;
+				})
+			)}.`
 		);
 	if (shown.some((finding) => !finding.accepted && finding.alternatives?.some((alternative) => alternative.action)))
 		lines.push(
@@ -241,9 +330,9 @@ export function gatesText({ draft, findings, states, sources }: Standing): strin
 			? 'passed'
 			: state.reached
 				? 'being worked on'
-				: state.missing.length
-					? 'not reached yet'
-					: 'not reached yet, but nothing of its own is missing';
+				: state.status === 'ready'
+					? 'not reached yet, but its own work is done'
+					: 'not reached yet';
 		lines.push('', `${state.gate.title} (${state.gate.id}): ${where}`);
 		lines.push(`  ${state.gate.note}`);
 		if (!state.passed) for (const line of gateNeeds(state, findings)) lines.push(`  - ${line}`);
@@ -283,7 +372,7 @@ export function findAlternative(finding: Finding, label: string): Alternative {
 }
 
 /** Tools an alternative may not run: they would apply or release the brand behind the person's back. */
-const NOT_AS_A_FIX = new Set(['apply_fix', 'publish_brand', 'unpublish_brand', 'start_brand']);
+const NOT_AS_A_FIX = new Set(['apply_fix', 'publish_brand', 'unpublish_brand', 'start_brand', 'accept_finding', 'reopen_finding']);
 
 /** What changed between two moments of the audit, in lines. */
 export function changes(before: Standing, after: Standing, id: string): string[] {
@@ -321,7 +410,7 @@ export function changes(before: Standing, after: Standing, id: string): string[]
 export type Applied = { text: string; isError: boolean };
 
 /** Runs a finding's alternative as the tool call it carries, and says what the audit says afterwards. */
-export async function applyFix(id: string, label: string, origin: string): Promise<Applied> {
+export async function applyFix(id: string, label: string, origin: string, caller: Caller = {}): Promise<Applied> {
 	const before = await standing();
 	const finding = findFinding(before.findings, id);
 	const alternative = findAlternative(finding, label);
@@ -333,7 +422,7 @@ export async function applyFix(id: string, label: string, origin: string): Promi
 	if (NOT_AS_A_FIX.has(tool)) throw new Error(`Alternative ${alternative.label} of "${finding.id}" would call ${tool}, which a fix may not do.`);
 	// Loaded here, not at the top: `call.ts` imports the tool list, which imports this file.
 	const { callTool } = await import('../call.ts');
-	const result = await callTool(tool, input, origin);
+	const result = await callTool(tool, input, origin, caller);
 	const head = `${finding.id}, alternative ${alternative.label} (${alternative.title}): ${tool}`;
 	if (result.isError)
 		return {
@@ -345,12 +434,18 @@ export async function applyFix(id: string, label: string, origin: string): Promi
 }
 
 /** Marks a finding as looked at and kept as it is. */
-export async function acceptFinding(id: string): Promise<string> {
+export async function acceptFinding(id: string, caller: Caller = {}): Promise<string> {
 	const before = await standing();
 	const finding = findFinding(before.findings, id);
 	if (finding.accepted) return `"${finding.id}" is already accepted. reopen_finding looks at it again.`;
+	const refusal = refusesAccept(finding);
+	if (refusal) throw new Error(refusal);
+	personOnly(caller, `accept "${finding.id}" as it is`);
+	const signed = signature(caller);
 	await updateDraft((draft) => {
 		draft.accepted = [...new Set([...(draft.accepted ?? []), finding.id])];
+		const marks = draft as WithAcceptedBy;
+		marks.acceptedBy = { ...marks.acceptedBy, [finding.id]: signed };
 	});
 	const after = await standing();
 	const moved = after.states.filter((state, index) => state.passed && !before.states[index]?.passed).map((state) => state.gate.title);
@@ -376,6 +471,8 @@ export async function reopenFinding(id: string): Promise<string> {
 	const before = await standing();
 	await updateDraft((current) => {
 		current.accepted = (current.accepted ?? []).filter((other) => other !== wanted);
+		const marks = current as WithAcceptedBy;
+		if (marks.acceptedBy) marks.acceptedBy = Object.fromEntries(Object.entries(marks.acceptedBy).filter(([key]) => key !== wanted));
 	});
 	const after = await standing();
 	const finding = after.findings.find((other) => other.id === wanted);
@@ -413,16 +510,17 @@ function workLeftLines({ states, findings }: Standing): string[] {
  * Signs the design system off: a person has looked at the whole of it and confirms it, and it is
  * released. Only when it is ready, that is when nothing but the sign-off is left.
  */
-export async function publishBrand(origin: string): Promise<Applied> {
+export async function publishBrand(origin: string, caller: Caller = {}): Promise<Applied> {
 	const now = await standing();
 	const answer = signOffAnswer(now, origin);
 	if (answer) return answer;
-	const at = new Date().toISOString();
+	personOnly(caller, 'sign off the design system');
+	const signed = signature(caller);
 	await updateDraft((current) => {
-		current.published = { at };
+		current.published = { at: signed.at, signed } as Published;
 	});
 	return {
-		text: `${now.draft.name} is signed off: the whole design system is confirmed and released. The brand kit is public, and the kit and the build server no longer call it a draft.\n${ways(origin)}`,
+		text: `${now.draft.name} is signed off${signed.by === 'unknown' ? '' : ` ${signed.how}`}: the whole design system is confirmed and released. The brand kit is public, and the kit and the build server no longer call it a draft.\n${ways(origin)}`,
 		isError: false
 	};
 }

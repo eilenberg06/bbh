@@ -186,7 +186,7 @@
 			role="group"
 			aria-labelledby="{idPrefix}-files-label"
 			class={[
-				'grid place-items-center gap-2 rounded-lg border-(length:--border-width) border-dashed px-4 py-6 text-center transition-colors',
+				'grid place-items-center gap-2 rounded-lg border-(length:--border-width) border-dashed px-4 py-6 text-center transition-[color,box-shadow] focus-within:ring-[3px] focus-within:ring-ring',
 				dragging ? 'border-ring bg-accent' : 'border-border bg-background'
 			]}
 			ondragenter={(event) => {
@@ -250,7 +250,8 @@
 		>
 			<Shapes class="size-3.5" aria-hidden="true" />The logo is only a PNG or JPEG? Upload it as the logo
 		</button>
-		{#if busy && !problem}<p class="text-xs text-muted-foreground" role="status">Uploading…</p>{/if}
+		<!-- Always in the page, so a screen reader hears the words when they change. -->
+		<p class="text-xs text-muted-foreground empty:hidden" role="status">{busy && !problem ? 'Uploading…' : ''}</p>
 		{@render trouble('files')}
 	</div>
 
@@ -271,7 +272,7 @@
 					id="{idPrefix}-text"
 					bind:value={text}
 					rows="5"
-					class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+					class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-sm dark:bg-input/30"
 					placeholder="An about page, a leaflet, a pitch, notes on tone or colours. Anything in words."
 				></textarea>
 				<div class="flex flex-wrap gap-2">
@@ -288,7 +289,7 @@
 					bind:value={profiles}
 					rows="3"
 					spellcheck="false"
-					class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+					class="w-full min-w-0 rounded-md border-(length:--border-width) border-input bg-background px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-sm dark:bg-input/30"
 					placeholder="instagram.com/yourcompany&#10;linkedin.com/company/yourcompany"
 				></textarea>
 				<p class="text-xs text-muted-foreground">One per line. Instagram, LinkedIn, X, TikTok, YouTube, Facebook, or any public page.</p>

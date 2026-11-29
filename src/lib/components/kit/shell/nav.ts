@@ -2,6 +2,7 @@ import type { Finding } from '#lib/audit.ts';
 import type { Mode } from '#lib/components/brand/kit.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import type { Look } from '#lib/theme.ts';
+import { missingLine } from '#lib/gates.ts';
 
 /**
  * What the kit's shell works out without drawing anything: the addresses of its links (the mode
@@ -16,19 +17,30 @@ export type FindingLine = Pick<Finding, 'id' | 'rule' | 'area' | 'severity' | 't
 export type Address = { pathname: string; search: string; hash: string; searchParams: { has(name: string): boolean } };
 
 /**
- * The same address in the other mode, with everything else of it kept: other query parameters
- * (`?sides=both`), the hash. Light is the default and is written by leaving `mode` out.
+ * The mode the brand itself appears in (`Palette.ownMode`, set where its material shows a site
+ * that is dark throughout): the kit opens in it when the address names no mode. Light otherwise.
  */
-export function modeHref(url: Address, mode: Mode): string {
+export const ownModeOf = (draft: { chosen: { colors?: { ownMode?: Mode } } } | null | undefined): Mode =>
+	draft?.chosen.colors?.ownMode === 'dark' ? 'dark' : 'light';
+
+/**
+ * The same address in the other mode, with everything else of it kept: other query parameters
+ * (`?sides=both`), the hash. The brand's own mode (`home`, light unless the brand is dark-first)
+ * is the default and is written by leaving `mode` out; the other one is named.
+ */
+export function modeHref(url: Address, mode: Mode, home: Mode = 'light'): string {
 	const params = new URLSearchParams(url.search);
-	if (mode === 'dark') params.set('mode', 'dark');
-	else params.delete('mode');
+	if (mode === home) params.delete('mode');
+	else params.set('mode', mode);
 	const search = params.toString();
 	return `${url.pathname}${search ? `?${search}` : ''}${url.hash}`;
 }
 
-/** A link to another kit page in the mode that is open. Other parameters belong to the page they were set on. */
-export const pageHref = (path: string, mode: Mode) => (mode === 'dark' ? `${path}?mode=dark` : path);
+/**
+ * A link to another kit page in the mode that is open: plain in the brand's own mode (`home`),
+ * with `?mode=` in the other. Other parameters belong to the page they were set on.
+ */
+export const pageHref = (path: string, mode: Mode, home: Mode = 'light') => (mode === home ? path : `${path}?mode=${mode}`);
 
 /**
  * True for the pages other packages render without the site around them: the printed kit
@@ -65,7 +77,7 @@ export function openThings(findings: FindingLine[], gates: GateSummary[]): Open 
 	// The gates name audit findings as "<area>: <title>"; those are already counted above. An
 	// undecided step, an empty strategy section and a missing logo are each a blocking finding of
 	// their own (`audit/rules/decisions.ts`), so the gates' line for them would count them twice.
-	const named = new Set(blocking.map((finding) => `${finding.area}: ${finding.title}`));
+	const named = new Set(blocking.map(missingLine));
 	const decisions = blocking.some((finding) => finding.rule === 'step-open' || finding.rule === 'strategy-missing');
 	const other = [...new Set(gates.filter((gate) => !gate.passed).flatMap((gate) => gate.missing))].filter(
 		(need) => !named.has(need) && !(decisions && /^(not decided: |strategy sections missing: |no final logo)/.test(need))

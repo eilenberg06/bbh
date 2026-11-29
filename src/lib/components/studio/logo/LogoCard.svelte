@@ -5,12 +5,12 @@
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
-	import type { BoardLogo } from '#lib/studio.ts';
+	import type { ShownLogo } from '#lib/studio/logo.ts';
 	import type { Look } from '#lib/theme.ts';
 	import Animations from './Animations.svelte';
 	import Backdrops from './Backdrops.svelte';
 	import Verdicts from './Verdicts.svelte';
-	import { elapsed, imported, logoStatus, reviewLine } from './describe.ts';
+	import { elapsed, imported, logoStatus, reviewLine, serviceDown } from './describe.ts';
 	import { work, type Drawing } from './work.svelte.ts';
 
 	/**
@@ -25,7 +25,7 @@
 		look,
 		chosen,
 		drawing
-	}: { studio: Studio; logo: BoardLogo; look: Look; chosen: boolean; drawing?: Drawing } = $props();
+	}: { studio: Studio; logo: ShownLogo; look: Look; chosen: boolean; drawing?: Drawing } = $props();
 
 	const review = $derived(reviewLine(logo));
 	const fromMaterial = $derived(imported(logo));
@@ -66,7 +66,7 @@
 	</header>
 
 	{#if status.status === 'drawn' && logo.url}
-		<Backdrops src={at(logo.url)} alt="Logo {logo.n}: {logo.subject}" {look} name={fromMaterial ? undefined : logo.name} />
+		<Backdrops src={at(logo.url)} alt="Logo {logo.n}: {logo.subject}" {look} name={fromMaterial ? undefined : logo.name} grounds={logo} />
 
 		<div class="grid gap-2">
 			<p class="text-sm">
@@ -109,18 +109,19 @@
 			</div>
 		</div>
 	{:else if status.status === 'failed'}
+		{@const down = serviceDown(logo.failed ?? work.failedDrawings[logo.n])}
 		<div class="flex flex-wrap items-center gap-3 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
-			<p class="min-w-0 flex-1">
-				It could not be drawn: {status.why}
-			</p>
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={!hasBrand || work.isDrawing(logo.subject)}
-				onclick={() => work.draw(studio, { name: logo.name, subject: logo.subject, stylised: logo.stylised })}
-			>
-				<RefreshCw />Draw again
-			</Button>
+			<p class="min-w-0 flex-1">{status.why}</p>
+			{#if !(down && logo.stylised)}
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={!hasBrand || work.isDrawing(logo.subject)}
+					onclick={() => work.draw(studio, { name: logo.name, subject: logo.subject, stylised: down || logo.stylised })}
+				>
+					<RefreshCw />{down ? 'Draw it as a stylised mark' : 'Draw again'}
+				</Button>
+			{/if}
 		</div>
 	{/if}
 </article>

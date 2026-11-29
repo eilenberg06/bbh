@@ -110,7 +110,7 @@
 				id="logo-subject"
 				bind:value={subject}
 				maxlength={MAX_SUBJECT + 20}
-				placeholder="a red fox, sitting, side view"
+				placeholder={ideas[0] ? `For example: ${ideas[0].subject}` : 'One thing, its colour and the view'}
 				aria-invalid={problem ? 'true' : undefined}
 				aria-describedby="logo-subject-help"
 				oninput={() => (problem = null)}
@@ -132,7 +132,7 @@
 		</label>
 		<div class="flex flex-wrap items-center gap-3">
 			<Button type="submit" class="max-sm:w-full">Draw it</Button>
-			{#if started}<p class="text-xs text-muted-foreground" role="status">{started}</p>{/if}
+			<p class="text-xs text-muted-foreground empty:hidden" role="status">{started}</p>
 			{#if refused}<p class="text-xs text-destructive" role="alert">{refused}</p>{/if}
 		</div>
 	</form>

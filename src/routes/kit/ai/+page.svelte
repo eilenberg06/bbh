@@ -61,7 +61,7 @@
 		lead="Connect Claude to {name} in a few minutes. It then builds with {name}’s own theme, components, logo and voice, instead of guessing."
 	>
 		{#snippet actions()}
-			<Button href={pageHref(at('/kit/downloads'), data.mode)} variant="outline">Just the files</Button>
+			<Button href={pageHref(at('/kit/downloads'), data.mode, data.home)} variant="outline">Just the files</Button>
 		{/snippet}
 	</PageHeader>
 
@@ -130,7 +130,7 @@
 			<div class="max-w-2xl rounded-lg border border-dashed border-border px-5 py-5 text-sm">
 				<p>This server does not make files for agents yet.</p>
 				<p class="mt-1 text-muted-foreground">
-					Connect over MCP above, or take <a class="underline underline-offset-4" href={pageHref(at('/kit/downloads'), data.mode)}>brand.json and the theme</a> from Downloads and give them to the agent.
+					Connect over MCP above, or take <a class="underline underline-offset-4" href={pageHref(at('/kit/downloads'), data.mode, data.home)}>brand.json and the theme</a> from Downloads and give them to the agent.
 				</p>
 			</div>
 		{/if}

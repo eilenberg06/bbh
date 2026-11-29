@@ -12,7 +12,7 @@ import { runInBrand, type BrandContext } from './context.ts';
  * addresses start with `/b/test`.
  */
 
-export const TEST_BRAND: BrandMeta = { id: 'test', slug: 'test', formerSlugs: [], createdBy: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
+export const TEST_BRAND: BrandMeta = { id: 'test', slug: 'test', name: 'Test', formerSlugs: [], createdBy: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
 
 /** A folder for tests that never touch the store and only need the brand's addresses. */
 const UNUSED = path.join(tmpdir(), 'bbh-test-brand-unused');

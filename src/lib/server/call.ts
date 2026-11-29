@@ -1,7 +1,8 @@
 import { perform, screen } from './board.ts';
 import { describeError } from './claude.ts';
 import { brandUrl } from './links.ts';
-import type { Image } from './tool.ts';
+import { personGate, type Image, type Who } from './tool.ts';
+import { inputError, inputProblems } from './input.ts';
 import { tools } from './tools.ts';
 
 /**
@@ -31,21 +32,27 @@ async function nextLine(): Promise<string> {
 	}
 }
 
-/** Throws if a required property is missing; the tools themselves check the rest. */
-function assertInput(schema: { required: string[]; properties: Record<string, unknown> }, input: Record<string, unknown>): void {
-	const missing = schema.required.filter((name) => input[name] === undefined);
-	if (missing.length) throw new Error(`Missing: ${missing.join(', ')}.`);
-	const unknown = Object.keys(input).filter((name) => !(name in schema.properties));
-	if (unknown.length) throw new Error(`Unknown input: ${unknown.join(', ')}.`);
+/** Throws unless the input fits the tool's schema, saying what is wrong; the tools themselves check the rest. */
+function assertInput(schema: object, input: Record<string, unknown>): void {
+	const problems = inputProblems(schema, input);
+	if (problems.length) throw new Error(inputError(problems));
 }
 
-export async function callTool(name: string, input: Record<string, unknown>, origin: string): Promise<CallResult> {
+/**
+ * `who` says who is calling: `{ by: 'person', account }` from a click in the studio, `{ by:
+ * 'assistant' }` from its agent. The acts only a person may do (`PERSON_ONLY` in `tool.ts`) are
+ * refused for the agent.
+ */
+export async function callTool(name: string, input: Record<string, unknown>, origin: string, who: Who = {}): Promise<CallResult> {
 	const tool = tools.find((entry) => entry.name === name);
 	if (!tool) return { text: `There is no tool "${name}".`, isError: true, files: [], next: '' };
 	try {
 		assertInput(tool.input_schema, input ?? {});
+		// A call from inside the server that does not say who made it is not the person's word.
+		const refused = personGate(name, input ?? {}, who.by ? who : { by: 'assistant' });
+		if (refused) return { text: refused, isError: true, files: [], next: '' };
 		if (tool.run) {
-			const reply = await tool.run(input ?? {}, { origin });
+			const reply = await tool.run(input ?? {}, { origin, ...who });
 			return {
 				text: reply.text,
 				isError: Boolean(reply.isError),

@@ -21,7 +21,7 @@
 		'peer aspect-square size-4 shrink-0 rounded-full border-(length:--border-width) border-muted-foreground/60 text-primary shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none dark:bg-input/30',
 		'data-[state=checked]:border-primary',
 		'enabled:hover:bg-accent dark:enabled:hover:bg-input/50 enabled:data-[state=unchecked]:hover:border-muted-foreground',
-		'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+		'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring',
 		'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
 		'disabled:cursor-not-allowed disabled:opacity-50',
 		className

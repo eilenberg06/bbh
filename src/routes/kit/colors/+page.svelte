@@ -14,6 +14,7 @@
 	import type { Mode } from '#lib/components/kit/colors/sheet.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { at } from '#lib/at.ts';
+	import { pageHref } from '#lib/components/kit/shell/nav.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { lookOf } from '#lib/theme.ts';
 	import type { PageProps } from './$types';
@@ -36,7 +37,21 @@
 	const valuesMode = $derived(picked ?? data.mode);
 	const downloads = $derived(data.exports.filter((entry) => entry.group === 'theme' || entry.group === 'tokens'));
 	const waiting = $derived(draft.options.colors?.length ?? 0);
-	const query = $derived(data.mode === 'dark' ? '?mode=dark' : '');
+	// A dark-first brand (Linear) leads with its dark colours.
+	const ownMode = $derived<Mode>(draft?.chosen.colors?.ownMode ?? 'light');
+	// The lead says what the palette is and where it came from, in the brand's own terms. The reason
+	// it was picked is often a comparison with competitors ("apart from Afterpay's mint"): that
+	// stays with the team, in "Where the palette came from".
+	const lead = $derived.by(() => {
+		if (!sheet) return '';
+		const from =
+			sheet.origin.from === 'captured'
+				? `Read from ${draft.name}’s own material`
+				: sheet.origin.from === 'person'
+					? `Set by the ${draft.name} team`
+					: `Worked out from the brand colour ${sheet.recipe.anchor.toUpperCase()}`;
+		return `${sheet.title ? `${sheet.title}. ` : ''}${from}, with every value in light and dark.`;
+	});
 	const failing = $derived(sheet ? MODES.flatMap((mode) => sheet.pairs[mode].filter((pair) => pair.level === 'fail' || (!pair.largeOnly && pair.level === 'large'))) : []);
 </script>
 
@@ -61,18 +76,18 @@
 		</p>
 		<div class="mt-4 flex flex-wrap gap-2">
 			{#if team()}<Button href={at('/studio?view=colors')}>Open the studio</Button>{/if}
-			<Button href={at(`/kit${query}`)} variant="outline">Back to the overview</Button>
+			<Button href={pageHref(at('/kit'), data.mode, data.home)} variant="outline">Back to the overview</Button>
 		</div>
 	</div>
 {:else}
-	<PageHeader eyebrow="Brand" title="Colours" lead={sheet.title ? `${sheet.title}. ${sheet.reason ?? ''}`.trim() : `The colours of ${draft.name}, with every value, in light and dark.`}>
+	<PageHeader eyebrow="Brand" title="Colours" {lead}>
 		{#snippet actions()}
 			<CopyButton text={sheet.css} label="Copy as CSS" />
 			<CopyButton text={sheet.tailwind} label="Copy as Tailwind" />
 		{/snippet}
 	</PageHeader>
 
-	<Section id="brand-colours" title="The brand colours" note="Click a colour or a value to copy it. Each card shows the colour in light above and in dark below.">
+	<Section id="brand-colours" title="The brand colours" note={`Click a colour or a value to copy it. Each card shows the colour in ${ownMode} above, the brand’s own mode, and in ${ownMode === 'dark' ? 'light' : 'dark'} below.`}>
 		{#snippet actions()}
 			<div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="List the values of">
 				{#each MODES as mode (mode)}
@@ -85,7 +100,7 @@
 				{/each}
 			</div>
 		{/snippet}
-		<BrandColours colours={sheet.brand} mode={valuesMode} />
+		<BrandColours colours={sheet.brand} mode={valuesMode} own={ownMode} />
 		<p class="mt-4 max-w-2xl text-sm text-muted-foreground">
 			<span aria-hidden="true">*</span> CMYK is an approximation, worked out from the screen colour without a colour profile. A printer
 			converts with the profile of its paper and press and gets other numbers: give them the HEX value (or a Pantone match they
@@ -105,8 +120,8 @@
 		<ContrastTable pairs={sheet.pairs} {look} sample={copy.headline} />
 		{#if failing.length}
 			<p class="mt-4 max-w-2xl text-sm text-muted-foreground">
-				{failing.length === 1 ? 'One pair is' : `${failing.length} pairs are`} below 4.5 to 1. Use them for large text or shapes only, or change the
-				colours in the studio.
+				{failing.length === 1 ? 'One pair is' : `${failing.length} pairs are`} below 4.5 to 1. Use {failing.length === 1 ? 'it' : 'them'} for large text or shapes only{#if team()}, or change the
+				colours in the studio{/if}.
 			</p>
 		{/if}
 	</Section>
@@ -124,7 +139,7 @@
 	</Section>
 
 	<Section id="origin" title="Where the palette came from">
-		<PaletteOrigin {sheet} />
+		<PaletteOrigin {sheet} showReason={team()} />
 	</Section>
 {/if}
 {/if}

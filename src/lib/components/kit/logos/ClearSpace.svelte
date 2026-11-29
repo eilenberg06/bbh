@@ -8,7 +8,7 @@
 	 * The clear space drawn around the real logo: the drawing itself with a band of x on every side
 	 * that nothing else may enter. Measured from the drawn part, not from the file's canvas.
 	 */
-	let { measure, look, name }: { measure: Measure | null; look: Look; name: string } = $props();
+	let { measure, look, name, ground = 'light' }: { measure: Measure | null; look: Look; name: string; ground?: 'light' | 'dark' } = $props();
 
 	const box = $derived(measure?.box ?? wholeCanvas(1, 1));
 	const space = $derived(clearSpace(box));
@@ -19,7 +19,7 @@
 	const labels = ['top', 'right', 'bottom', 'left'] as const;
 </script>
 
-<Ground {look} ground="light" class="rounded-lg border border-border p-6 sm:p-10">
+<Ground {look} {ground} class="rounded-lg border border-border p-6 sm:p-10">
 	<div class="@container w-full" style:max-width="calc(18rem * {outer})">
 		<div
 			class="relative rounded-sm border border-dashed border-primary bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--primary)_16%,transparent)_0_6px,transparent_6px_12px)] [print-color-adjust:exact]"

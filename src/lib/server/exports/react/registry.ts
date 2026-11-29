@@ -1,4 +1,4 @@
-import { themeItem } from '../../export.ts';
+import { embeddedFonts, themeItem } from '../../export.ts';
 import { brandUrl } from '../../links.ts';
 import { slug, type ExportContext } from '../index.ts';
 import { contentOf, type Content } from './content.ts';
@@ -183,21 +183,25 @@ export const brand: BrandContent = ${JSON.stringify(data, null, 2)}
 
 /** `brand-logo.tsx` with the checked logo filled in, or with none (it then shows the name). */
 export function logoModule(context: ExportContext): { code: string; inlined: boolean } {
-	const logo = context.logo ? inlineLogo(context.logo.svg) : undefined;
+	const logo = context.logo ? inlineLogo(context.logo.svg, context.draft.name) : undefined;
 	const value = logo ? JSON.stringify(logo, null, 2) : 'null';
 	return { code: LOGO.replace('__LOGO__', () => value), inlined: !!logo };
 }
 
 export type Registry = { content: Content; items: Record<ItemName, Item> };
 
-/** Every item of the registry, complete with its files, for one brand. */
-export function registryOf(context: ExportContext): Registry {
+/**
+ * Every item of the registry, complete with its files, for one brand. Async because the theme puts
+ * the brand's own font files in as `data:` addresses when they are small enough, so a project
+ * needs nothing from this server once it is installed (`embeddedFonts`).
+ */
+export async function registryOf(context: ExportContext): Promise<Registry> {
 	const { draft, origin } = context;
 	const content = contentOf(draft, brandUrl(origin, '/kit'));
 	const url = (name: ItemName) => itemUrl(origin, name);
 	const base = { $schema: SCHEMA, categories: ['brand'] };
 
-	const theme = themeItem(draft, origin);
+	const theme = themeItem(draft, origin, await embeddedFonts(draft, origin));
 	const logo = logoModule(context);
 	// The shadcn CLI only changes a project's existing colours, radius and fonts when the theme is
 	// one of the items asked for, not when it comes along as a dependency. So the words item, which
@@ -209,10 +213,10 @@ export function registryOf(context: ExportContext): Registry {
 			...theme,
 			...base,
 			name: 'brand-theme',
-			// The fonts are items of the first exports; addressed through brandUrl, like every address here.
-			registryDependencies: ['font-sans.json', 'font-heading.json', 'font-mono.json'].map((file) =>
-				brandUrl(origin, `/brand/export/${file}`)
-			),
+			// The font items of the first exports, for the faces on Google only: a face from the brand's
+			// own files has no font item (it would answer 404 and stop the install); the theme's own
+			// CSS brings it.
+			registryDependencies: theme.registryDependencies,
 			meta: { ...theme.meta, brand: brandUrl(origin, '/kit') }
 		},
 		'brand-content': {

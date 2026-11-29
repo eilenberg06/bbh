@@ -31,7 +31,7 @@
 						{#each MODES as mode, i (mode)}
 							<Theme {look} {mode} class={['flex min-w-0 flex-col gap-2 border-border px-2 py-2.5 sm:flex-row sm:items-start sm:gap-2.5', i === 0 ? 'md:border-s' : 'border-s']}>
 								<span
-									class="h-6 w-full shrink-0 rounded-md border border-border sm:mt-1 sm:size-9"
+									class="h-6 w-full shrink-0 rounded-md border border-border [print-color-adjust:exact] sm:mt-1 sm:size-9"
 									style:background-color={role[mode].css}
 									title="{role.token} in {mode}"
 								></span>

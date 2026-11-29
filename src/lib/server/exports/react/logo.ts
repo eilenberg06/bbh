@@ -1,5 +1,5 @@
 import { converter } from 'culori';
-import { checkedSvg } from '../../logo.ts';
+import { safeSvg } from '../../export.ts';
 
 /**
  * The brand's logo made ready to sit inline in a React component. The logo came from outside (an
@@ -24,6 +24,8 @@ export type InlineLogo = {
 	ratio: number;
 	/** Which background the coloured logo cannot be read on: a dark logo vanishes on dark, a light one on light. */
 	tone: 'dark' | 'light' | 'mixed';
+	/** The drawing sets the name itself (a wordmark or a lockup): `showName` adds nothing beside it. */
+	named: boolean;
 };
 
 const oklch = converter('oklch');
@@ -147,13 +149,10 @@ function monoOf(svg: string): string {
  * The logo ready for the component, or `undefined` when it fails the check: it is then not
  * inlined at all.
  */
-export function inlineLogo(svg: string): InlineLogo | undefined {
-	let checked: string;
-	try {
-		checked = checkedSvg(svg, 'logo');
-	} catch {
-		return undefined;
-	}
+export function inlineLogo(svg: string, name?: string): InlineLogo | undefined {
+	// The export's own check (`safeSvg`: `checkedSvg` and the stricter rules of an export).
+	const checked = safeSvg(svg);
+	if (!checked) return undefined;
 	const clean = checked
 		.replace(/<\?xml[\s\S]*?\?>/g, '')
 		.replace(/<!DOCTYPE[\s\S]*?>/gi, '')
@@ -162,5 +161,14 @@ export function inlineLogo(svg: string): InlineLogo | undefined {
 		.trim();
 	const { svg: fitted, ratio } = fitRoot(clean);
 	const color = prefixNames(fitted);
-	return { color, mono: monoOf(color), ratio, tone: toneOf(clean) };
+	// Its live text holds the name, or the drawing is as wide as a wordmark is.
+	const words = clean
+		.match(/<text\b[\s\S]*?<\/text>/gi)
+		?.join(' ')
+		.replace(/<[^>]+>/g, '')
+		.replace(/&amp;/g, '&')
+		.replace(/\s+/g, ' ')
+		.toLowerCase();
+	const named = (!!name && !!words?.includes(name.trim().toLowerCase())) || ratio >= 2.2;
+	return { color, mono: monoOf(color), ratio, tone: toneOf(clean), named };
 }

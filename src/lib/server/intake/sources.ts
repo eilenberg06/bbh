@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { SOURCE_KINDS, type Extract, type Source, type SourceFile, type SourceKind } from '#lib/intake.ts';
 import { perBrand } from '../brands/context.ts';
 import { announceChange } from '../draft.ts';
-import { dataDir, dataPath, safeName } from '../files.ts';
-import { readJson, writeJson } from '../store.ts';
+import { dataDir, dataPath, safeName, SAFE_SEGMENT } from '../files.ts';
+import { DamagedFile, readJson, writeJson } from '../store.ts';
+import { typeOfName } from './upload-links.ts';
 
 /**
  * The sources of the brand being worked on (the request's, `brands/context.ts`): the list in
@@ -19,7 +20,96 @@ const KEY = 'sources.json';
 /** The largest upload that is accepted, in bytes (40 MB; a brand film can be heavy). */
 export const MAX_UPLOAD = 40 * 1024 * 1024;
 
-const load = async (): Promise<Source[]> => (await readJson<Source[]>(KEY)) ?? [];
+/** Set by `extract.ts`: whether a reading of the source is going on in this process. */
+let readingNow: (id: string) => boolean = () => true;
+export const setReadingCheck = (check: (id: string) => boolean) => void (readingNow = check);
+
+/** Sources added since this process started; one may wait a moment between being added and being read. */
+const shared = globalThis as { __bbhAddedHere?: () => Set<string> };
+const addedHere = (shared.__bbhAddedHere ??= perBrand(() => new Set<string>()));
+
+/** What a source is when its reading was cut off by a restart: nothing is reading it any more. */
+const INTERRUPTED = 'Reading stopped before it was done, because the server was restarted. Read it again.';
+
+// A reading lives in the process; one that was going on when the server stopped would otherwise
+// show as "being read" for ever.
+const load = async (): Promise<Source[]> =>
+	(await stored()).map((source) =>
+		(source.status === 'queued' || source.status === 'reading') && !readingNow(source.id) && !addedHere().has(source.id)
+			? { ...source, status: 'failed', error: INTERRUPTED }
+			: source
+	);
+
+/** What a source rebuilt from its folder says, after the list was found damaged. */
+const REBUILT = 'The list of sources was damaged, so this one was rebuilt from its file. Read it again to see what it holds.';
+
+/** One repair at a time per brand: every request that meets the damaged file waits for the same one. */
+const repairing = perBrand(() => ({ running: undefined as Promise<Source[]> | undefined }));
+
+/** The stored list; a damaged one is set aside and rebuilt, so the brand keeps answering. */
+async function stored(): Promise<Source[]> {
+	// While the list is being rebuilt, the file is not there for a moment: wait for the repair.
+	const running = repairing().running;
+	if (running) return running;
+	let list: unknown;
+	try {
+		list = await readJson<unknown>(KEY);
+	} catch (e) {
+		if (!(e instanceof DamagedFile)) throw e;
+		list = e;
+	}
+	if (list === undefined) return [];
+	if (Array.isArray(list)) return (list as Source[]).filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string');
+	const state = repairing();
+	state.running ??= repair(list).finally(() => (state.running = undefined));
+	return state.running;
+}
+
+/**
+ * Moves a damaged `sources.json` aside (`sources.json.damaged-<time>`, kept for whoever wants to
+ * look) and rebuilds the list from the source folders: each holds its upload, so a file source
+ * comes back as itself, to be read again. Websites, profiles and texts lived only in the list;
+ * they cannot come back, and the log says how many were lost.
+ */
+async function repair(found: unknown): Promise<Source[]> {
+	const file = dataPath(KEY);
+	const aside = `${file}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+	console.error(`[sources] ${file} is damaged (${found instanceof Error ? found.message : 'not a list'}); moved to ${aside} and rebuilt from the source folders.`);
+	await rename(file, aside).catch(() => {});
+	const sources: Source[] = [];
+	let folders: string[] = [];
+	try {
+		folders = await readdir(dataPath('sources'));
+	} catch {
+		// No folders: nothing to rebuild from.
+	}
+	let lost = 0;
+	for (const id of folders.sort()) {
+		const kind = id.match(/^([a-z]+)-[0-9a-f]{8}$/)?.[1] as SourceKind | undefined;
+		if (!kind || !(SOURCE_KINDS as readonly string[]).includes(kind)) continue;
+		const dir = dataPath('sources', id);
+		const names = await readdir(dir, { withFileTypes: true }).catch(() => []);
+		const upload = names.find((entry) => entry.isFile() && SAFE_SEGMENT.test(entry.name) && !READER_NAMES.test(entry.name));
+		if (!upload || kind === 'website' || kind === 'social' || kind === 'text') {
+			lost++;
+			continue;
+		}
+		const info = await stat(path.join(dir, upload.name));
+		const name = upload.name.replace(/^upload-/, '');
+		sources.push({
+			id,
+			kind,
+			name,
+			addedAt: info.mtime.toISOString(),
+			status: 'failed',
+			error: REBUILT,
+			file: { name, type: typeOfName(name), size: info.size, path: upload.name }
+		});
+	}
+	if (lost) console.error(`[sources] ${lost} source folder${lost === 1 ? '' : 's'} could not be rebuilt (websites, profiles and texts live only in the list).`);
+	await writeJson(KEY, sources);
+	return sources;
+}
 
 /** The end of each brand's queue of changes: brands do not wait for each other. */
 const queue = perBrand(() => ({ last: Promise.resolve() as Promise<unknown> }));
@@ -76,6 +166,20 @@ function httpUrl(given: string): string {
 	return url.href;
 }
 
+/**
+ * Names the readers write into a source's folder (a preview, a poster frame, the cleaned logo,
+ * the pictures of a profile, the folders of a PDF or a website reading). An upload stored under
+ * one of them would be overwritten by its own reading, or deleted by the next.
+ */
+const READER_NAMES = /^(preview\.webp|poster\.jpg|logo\.svg|read|read-pdf|posts|logos|fonts|images|pages|(avatar|banner|share)\.[a-z0-9]+)$/i;
+
+/** The name an upload is stored under: safe, and never one a reader writes. */
+export function storedName(name: string): string {
+	// Two dots in a row ("guide v2..final.pdf") would make `sourcePath` refuse the name, and the file could not be served.
+	const safe = safeName(name).replace(/\.{2,}/g, '.');
+	return READER_NAMES.test(safe) ? `upload-${safe}` : safe;
+}
+
 const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
 
 /**
@@ -103,11 +207,12 @@ export async function addSource(input: NewSource): Promise<Source> {
 		if (!bytes.byteLength) throw new Error(`${name} is empty.`);
 		if (bytes.byteLength > MAX_UPLOAD)
 			throw new Error(`${name} is ${(bytes.byteLength / 1e6).toFixed(0)} MB; the limit is ${MAX_UPLOAD / 1024 / 1024} MB.`);
-		const stored = safeName(name);
+		const stored = storedName(name);
 		await writeFile(path.join(await sourceDir(id), stored), bytes);
 		const file: SourceFile = { name, type, size: bytes.byteLength, path: stored };
 		source = { ...base, name, file };
 	}
+	addedHere().add(id);
 	await update((sources) => void sources.push(source));
 	return source;
 }

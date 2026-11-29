@@ -4,7 +4,7 @@ import type { Draft } from '#lib/brand.ts';
 import type { ExportEntry } from '#lib/exports.ts';
 import { KIT_PAGES } from '#lib/kit.ts';
 import { DEFAULT_LOOK, type Look } from '#lib/theme.ts';
-import { isBare, isCurrent, longDate, modeHref, openThings, pageHref, quickDownloads, signOffReady, things } from './nav.ts';
+import { isBare, isCurrent, longDate, modeHref, openThings, ownModeOf, pageHref, quickDownloads, signOffReady, things } from './nav.ts';
 import { heroWords, pictures, standing } from './previews.ts';
 
 const finding = (over: Partial<Finding>): Finding => ({
@@ -29,12 +29,29 @@ describe('modeHref', () => {
 		expect(modeHref(new URL('http://x/kit?mode=dark'), 'light')).toBe('/kit');
 		expect(modeHref(new URL('http://x/kit'), 'dark')).toBe('/kit?mode=dark');
 	});
+	it('names light, and leaves dark out, for a brand whose own mode is dark', () => {
+		expect(modeHref(new URL('http://x/kit'), 'light', 'dark')).toBe('/kit?mode=light');
+		expect(modeHref(new URL('http://x/kit?mode=light&sides=both'), 'dark', 'dark')).toBe('/kit?sides=both');
+	});
+});
+
+describe('ownModeOf', () => {
+	it('is the palette’s own mode, light when it says none', () => {
+		const draft = (ownMode?: 'light' | 'dark') => ({ chosen: { colors: { ownMode } } });
+		expect(ownModeOf(draft('dark'))).toBe('dark');
+		expect(ownModeOf(draft('light'))).toBe('light');
+		expect(ownModeOf(draft())).toBe('light');
+		expect(ownModeOf({ chosen: {} })).toBe('light');
+		expect(ownModeOf(null)).toBe('light');
+	});
 });
 
 describe('links and bare pages', () => {
 	it('carries only the mode to another page', () => {
 		expect(pageHref('/kit/colors', 'dark')).toBe('/kit/colors?mode=dark');
 		expect(pageHref('/kit/colors', 'light')).toBe('/kit/colors');
+		expect(pageHref('/kit/colors', 'light', 'dark')).toBe('/kit/colors?mode=light');
+		expect(pageHref('/kit/colors', 'dark', 'dark')).toBe('/kit/colors');
 	});
 	it('knows the printed kit and single pieces', () => {
 		expect(isBare(new URL('http://x/kit/print'), '/kit/print')).toBe(true);

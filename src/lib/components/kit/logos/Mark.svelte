@@ -16,6 +16,11 @@
 		style
 	}: { measure: Measure | null; label?: string; recolour?: boolean; class?: string; style?: string } = $props();
 
+	// The wrong colour must look wrong: the brand colour's hue turned round, never a chart colour
+	// that may sit next to the brand's own (Halde's green logo came out green). A browser without
+	// relative colours drops this and keeps the class's chart colour.
+	const WRONG = 'oklch(from var(--primary) clamp(0.45, l, 0.7) max(c, 0.12) calc(h + 150))';
+
 	const fit = $derived(measure ? crop(measure) : { ratio: '1 / 1', size: 'contain', position: 'center' });
 </script>
 
@@ -26,6 +31,7 @@
 	style:background-size={fit.size}
 	style:background-position={fit.position}
 	style:background-repeat="no-repeat"
+	style:background-color={recolour ? WRONG : undefined}
 	style:mask-image={recolour ? 'var(--logo)' : undefined}
 	style:mask-size={recolour ? fit.size : undefined}
 	style:mask-position={recolour ? fit.position : undefined}

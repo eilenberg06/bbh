@@ -4,7 +4,7 @@ import { parse, formatHex } from 'culori';
 /**
  * An uploaded SVG made safe and read as text: what an editor leaves behind and anything that
  * could run is taken out, what remains must pass the same rules as every SVG this server keeps
- * (`checkedSvg` in `logo.ts`: it parses, no scripts, no event attributes, no outside references),
+ * (`checkedSvg` in `logo.ts`, the strict check every kept SVG passes: callers store what it returns),
  * and the colours, the live text and the size it declares are read from it.
  */
 
@@ -15,9 +15,6 @@ export type CleanSvg = { svg: string; removed: string[] };
 
 /** For parsing and measuring only: loading the system's fonts takes longer than the rest. */
 const QUICK = { font: { loadSystemFonts: false } };
-
-/** The rule `checkedSvg` applies, so a cleaned logo passes it for certain. */
-const OUTSIDE = /<script|\son\w+\s*=|(?:href|src)\s*=\s*(?!["']?#)|@import|url\(\s*(?!["']?#)/i;
 
 /**
  * Takes out what an SVG does not need and what must not be in it, and says what went. Throws with
@@ -61,7 +58,6 @@ export function cleanSvg(text: string, name = 'The file'): CleanSvg {
 		throw new Error(
 			`${name} loads something from outside itself (${(outside ?? svg.match(/@import[^;]*|url\([^)]*\)/i)?.[0] ?? '').slice(0, 80)}). A logo must be one self-contained file: export it again with fonts outlined and pictures left out.`
 		);
-	if (OUTSIDE.test(svg)) throw new Error(`${name} still contains a script or an outside reference after cleaning, so it cannot be used.`);
 
 	try {
 		new Resvg(svg, QUICK);
@@ -70,6 +66,23 @@ export function cleanSvg(text: string, name = 'The file'): CleanSvg {
 		throw new Error(`${name} is not a valid SVG and cannot be drawn${reason ? ` (${reason})` : ''}. Export it again from the design tool.`);
 	}
 	return { svg, removed: [...removed] };
+}
+
+/**
+ * An SVG made safe to draw on this server, for one that is kept as it came (a picture uploaded as
+ * SVG) rather than cleaned like a logo. resvg reads any file path an `<image>` names, relative or
+ * absolute, so an uploaded SVG could otherwise draw another brand's files, or any picture on the
+ * disk, into the preview this server makes and serves. Only references inside the file itself
+ * (`#id`) and embedded `data:` pictures are left; entity declarations and scripts go too.
+ */
+export function drawableSvg(text: string): string {
+	return text
+		.replace(/^﻿/, '')
+		.replace(/<!DOCTYPE[^[>]*(\[[\s\S]*?\])?\s*>/gi, '')
+		.replace(/<script[\s\S]*?<\/script\s*>|<script[^>]*\/>/gi, '')
+		.replace(/\s(?:xlink:)?(?:href|src)\s*=\s*("\s*(?!#|data:)[^"]*"|'\s*(?!#|data:)[^']*'|(?!["'#]|data:)[^\s>]+)/gi, '')
+		.replace(/@import[^;]*;?/gi, '')
+		.replace(/url\(\s*(?!["']?\s*#)[^)]*\)/gi, 'none');
 }
 
 /** The size the SVG declares (its width and height, else its viewBox), in its own units. */

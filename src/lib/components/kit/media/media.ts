@@ -169,8 +169,16 @@ const sentence = (text: string) => {
 	return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 };
 
+/** Each word once (a model may list a trait twice), in the order given. */
+const once = (words: string[]) => {
+	const seen = new Set<string>();
+	return words
+		.map((word) => word.trim())
+		.filter((word) => word && !seen.has(word.toLowerCase()) && seen.add(word.toLowerCase()));
+};
+
 const listOf = (words: string[]) => {
-	const clean = words.map((word) => word.trim()).filter(Boolean);
+	const clean = once(words);
 	if (clean.length <= 1) return clean.join('');
 	return `${clean.slice(0, -1).join(', ')} and ${clean.at(-1)}`;
 };
@@ -180,7 +188,7 @@ const listOf = (words: string[]) => {
  * black"). Then the style's own ground stands, and the interface's background colour is not given
  * to the image model as a second, competing one.
  */
-const ownGround = (imagery: { summary: string; attributes: string[] }) =>
+export const ownGround = (imagery: { summary: string; attributes: string[] }) =>
 	/\b(ground|backdrop|background|against|hintergrund|untergrund)\b/i.test(`${imagery.summary} ${imagery.attributes.join(' ')}`);
 
 export const ASPECTS = ['1:1', '4:5', '3:2', '16:9', '9:16'] as const;
@@ -226,13 +234,14 @@ export function photoBrief(draft: Draft): BriefPart[] | undefined {
 	if (draft.strategy.audience?.trim()) about.push(sentence(`Who the pictures are for: ${draft.strategy.audience.trim()}`));
 	if (about.length) parts.push({ title: `About ${draft.name}`, lines: about });
 	parts.push({ title: 'The style', lines: [sentence(imagery.summary)] });
-	if (imagery.attributes.length) parts.push({ title: 'Every picture has', lines: imagery.attributes.map((a) => a.trim()).filter(Boolean), list: true });
+	if (imagery.attributes.length) parts.push({ title: 'Every picture has', lines: once(imagery.attributes), list: true });
 	const colors = pictureColors(draft);
 	if (colors)
 		parts.push({
 			title: 'Colour',
 			lines: [
-				`Grounds and surfaces near ${colors.ground}, darks near ${colors.ink}. ${colors.accent} is the brand colour: let it appear once at most, in the subject or a prop, never as a coloured light or filter.`
+				// A style that names its own ground ("on a warm-grey ground") keeps it; the interface's page colour is not a second one.
+				`${ownGround(imagery) ? `Darks near ${colors.ink}.` : `Grounds and surfaces near ${colors.ground}, darks near ${colors.ink}.`} ${colors.accent} is the brand colour: let it appear once at most, in the subject or a prop, never as a coloured light or filter.`
 			]
 		});
 	const mood = draft.strategy.personality?.filter((word) => word.trim()) ?? [];

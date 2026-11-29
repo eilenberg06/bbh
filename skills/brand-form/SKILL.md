@@ -45,7 +45,7 @@ Three presets, and all three are the options, with the one you lean to as A.
 
 ## The reasons
 
-Because surface and motion always offer the same three presets, the work is in the reason: what each would do to this brand, in terms of its values. Be honest about fit. If a preset works against a value, say that ("Bold would be noticed, but it argues with 'Understated'") instead of inventing a case for it. The person may still choose it; then the values and the form disagree on purpose, and that is theirs to decide.
+Because surface and motion always offer the same three presets, the work is in the reason: what each would do to this brand, in terms of its values. Every option is a real candidate, so make the honest best case for each: which reading of the values it serves ("Bold gives 'Neighbourly' a loud, hand-made voice"), and in a clause what it gives up. Never write an option as a foil whose reason is a list of the values it pulls against: a person cannot choose between one option and two straw men. If a preset truly fits none of the values, say so plainly in one clause and still say what kind of brand it would suit.
 
 Also check against what is already chosen. A quiet serif system with muted colours and a bold surface with expressive motion pull apart. Say so when an option continues the direction taken and when it breaks it.
 

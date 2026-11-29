@@ -3,6 +3,7 @@
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import type { Alternative } from '#lib/audit.ts';
 	import { cn } from '#lib/utils.ts';
+	import { withoutTools } from '../shell/frame.ts';
 
 	/**
 	 * One way out of a finding as a card: its letter, title, what it does, and the colours it would
@@ -24,6 +25,8 @@
 	} = $props();
 
 	const swatches = $derived(alternative.swatches ?? []);
+	// Written for a model too: what names a tool is left out.
+	const note = $derived(withoutTools(alternative.note ?? ''));
 </script>
 
 {#snippet body()}
@@ -39,7 +42,7 @@
 		</span>
 		<span class="grid min-w-0 gap-1">
 			<span class="heading text-sm leading-snug">{alternative.title}</span>
-			<span class="text-xs leading-relaxed break-words text-muted-foreground">{alternative.note}</span>
+			{#if note}<span class="text-xs leading-relaxed break-words text-muted-foreground">{note}</span>{/if}
 		</span>
 	</span>
 	{#if swatches.length}
@@ -66,7 +69,7 @@
 {#if alternative.action}
 	<button
 		type="button"
-		class="group flex h-full w-full flex-col rounded-lg border border-border bg-card p-3 text-start text-card-foreground shadow-xs transition-colors outline-none hover:border-primary hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
+		class="group flex h-full w-full flex-col rounded-lg border border-border bg-card p-3 text-start text-card-foreground shadow-xs transition-colors outline-none hover:border-primary hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
 		disabled={disabled || pending}
 		aria-busy={pending}
 		onclick={onapply}

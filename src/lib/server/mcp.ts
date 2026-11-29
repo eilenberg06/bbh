@@ -5,6 +5,7 @@ import {
 	type CallToolResult,
 	type JsonSchemaType
 } from '@modelcontextprotocol/server';
+import { plainValidator } from './input.ts';
 import { perform, screen } from './board.ts';
 import { currentBrand } from './brands/context.ts';
 import { describeError } from './claude.ts';
@@ -12,7 +13,7 @@ import { loadDraft } from './draft.ts';
 import { brandUrl } from './links.ts';
 import { png } from './logo.ts';
 import { attachMethod, connectInstructions, placeOf, whatNext, type Place } from './method.ts';
-import type { Image, Tool } from './tool.ts';
+import { CONFIRMED_PROPERTY, PERSON_ONLY, personGate, withMaterialNote, type Image, type Tool } from './tool.ts';
 import { describe, tools } from './tools.ts';
 
 /** A PNG preview for the calling model, or nothing if the SVG cannot be rendered. */
@@ -25,6 +26,13 @@ function preview(svg: string): CallToolResult['content'] {
 }
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
+
+/** A person-only tool's schema with `confirmed` added, for the MCP client to pass the person's word in. */
+function withConfirmed(tool: Tool): Tool['input_schema'] {
+	const rule = PERSON_ONLY[tool.name];
+	if (!rule || rule.word) return tool.input_schema;
+	return { ...tool.input_schema, properties: { ...tool.input_schema.properties, confirmed: CONFIRMED_PROPERTY } };
+}
 
 const image = ({ data, mimeType }: Image) => ({ type: 'image' as const, data, mimeType });
 
@@ -43,11 +51,16 @@ async function next(): Promise<string> {
  * board, as the page does for the voice agent. Every answer ends with what to do next, so a caller
  * without the skills still finds its way.
  */
-async function call(tool: Tool, input: unknown, origin: string, place: Place): Promise<CallToolResult> {
+async function call(tool: Tool, given: unknown, origin: string, place: Place): Promise<CallToolResult> {
+	// The person's word for an act only they may do travels in the call itself; the tool gets it in its context.
+	const { confirmed, ...input } = (given ?? {}) as Record<string, unknown>;
+	const who = { by: 'mcp' as const, confirmed: confirmed === true };
+	const refused = personGate(tool.name, input, who);
+	if (refused) return { content: [text(refused), ...(tool.standalone ? [] : [text(await next())])], isError: true };
 	if (tool.run) {
 		try {
-			const reply = await tool.run(input, { origin });
-			const content = [text(reply.text), ...(reply.images ?? []).map(image)];
+			const reply = await tool.run(input, { origin, ...who });
+			const content = [text(withMaterialNote(tool.name, reply.text)), ...(reply.images ?? []).map(image)];
 			if (tool.standalone) return { content, isError: reply.isError };
 			return { content: [...content, text(await next())], isError: reply.isError };
 		} catch (e) {
@@ -91,7 +104,7 @@ export const handler = createMcpHandler(async ({ requestInfo }) => {
 			tool.name,
 			{
 				description: describe(tool, 'mcp'),
-				inputSchema: fromJsonSchema(tool.input_schema as JsonSchemaType)
+				inputSchema: fromJsonSchema(withConfirmed(tool) as JsonSchemaType, plainValidator)
 			},
 			(input) => call(tool, input, origin, place)
 		);

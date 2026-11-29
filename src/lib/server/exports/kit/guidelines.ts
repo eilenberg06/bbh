@@ -9,7 +9,7 @@ import { ROLE_NAMES, facesOf, loadsFrom, stackOf, weightName } from '#lib/compon
 import { typeRules } from '#lib/components/kit/typography/rules.ts';
 import { fontSize, typeScale } from '#lib/components/kit/typography/scale.ts';
 import { STRATEGY_NAMES, answered, materialTexts, ruleParts, voiceBrief, whereFrom, wordLists } from '#lib/components/kit/words/words.ts';
-import { EXPORT_GROUPS, EXPORT_GROUP_NAMES, type ExportEntry } from '#lib/exports.ts';
+import { EXPORT_GROUPS, EXPORT_GROUP_NAMES, publicReason, type ExportEntry } from '#lib/exports.ts';
 import type { Source } from '#lib/intake.ts';
 import { lookOf } from '#lib/theme.ts';
 import { brandUrl } from '../../links.ts';
@@ -210,7 +210,8 @@ function colours(add: Add, draft: Draft, sources: Source[]) {
 		add(NOT_YET('The colour palette'));
 		return;
 	}
-	if (sheet.title) add(`**${sheet.title}.** ${sheet.reason ?? ''}`.trim());
+	if (sheet.title) add(`**${sheet.title}.** ${publicReason(sheet.reason)}`.trim());
+	if (draft.chosen.colors?.ownMode === 'dark') add(`${draft.name} is dark first: its own pages are dark, and the dark colours below are the ones it is seen in.`);
 	add(
 		'### The brand colours',
 		'',

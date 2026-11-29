@@ -7,11 +7,12 @@ import {
 } from '@modelcontextprotocol/server';
 import { SkillsExtension, memorySkillFiles, type SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
 import { describeError } from '../claude.ts';
+import { plainValidator } from '../input.ts';
 import { loadDraft } from '../draft.ts';
 import { currentBrand } from '../brands/context.ts';
 import { brandUrl } from '../links.ts';
 import { placeOf, secretNote, servingLine, type Place } from '../method.ts';
-import { object, type Tool } from '../tool.ts';
+import { object, withMaterialNote, type Tool } from '../tool.ts';
 import { buildTools } from './index.ts';
 
 /**
@@ -74,7 +75,7 @@ const text = (value: string) => ({ type: 'text' as const, text: value });
 async function call(tool: Tool, input: unknown, origin: string): Promise<CallToolResult> {
 	try {
 		const reply = await tool.run!(input, { origin });
-		return { content: [text(reply.text)], isError: reply.isError };
+		return { content: [text(withMaterialNote(tool.name, reply.text))], isError: reply.isError };
 	} catch (e) {
 		return { content: [text(describeError(e))], isError: true };
 	}
@@ -102,7 +103,8 @@ export const buildHandler = createMcpHandler(async ({ requestInfo }) => {
 			title: 'Build on brand',
 			description: "Start here when you build with this brand: how to use its design system, components, assets and voice so what you make is on brand.",
 			argsSchema: fromJsonSchema(
-				object({ task: { type: 'string', description: 'What to build, in a sentence (optional).' } }, ['task']) as JsonSchemaType
+				object({ task: { type: 'string', description: 'What to build, in a sentence (optional).' } }, ['task']) as JsonSchemaType,
+				plainValidator
 			)
 		},
 		(args) => {
@@ -119,7 +121,7 @@ export const buildHandler = createMcpHandler(async ({ requestInfo }) => {
 				tool.name,
 				{
 					description: tool.mcp ? `${tool.description} ${tool.mcp}` : tool.description,
-					inputSchema: fromJsonSchema(tool.input_schema as JsonSchemaType),
+					inputSchema: fromJsonSchema(tool.input_schema as JsonSchemaType, plainValidator),
 					annotations: { readOnlyHint: true, openWorldHint: false }
 				},
 				(input) => call(tool, input, origin)

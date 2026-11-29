@@ -1,5 +1,5 @@
 import { tally } from '#lib/audit.ts';
-import { STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, type DecisionArea, type Draft, type Step, type Value } from '#lib/brand.ts';
+import { CONFIDENT, STEPS, STRATEGY_FIELDS, missingStrategy, type Competitor, type DecisionArea, type Draft, type Origin, type Step, type Value } from '#lib/brand.ts';
 import type { Source } from '#lib/intake.ts';
 import { FONT_SYSTEMS, MOTIONS, ROUNDNESS, SURFACES } from '#lib/presets.ts';
 import { audit } from '../audit/index.ts';
@@ -7,7 +7,8 @@ import { reset } from '../board.ts';
 import { describeError } from '../claude.ts';
 import { listSources, resetSources } from '../intake/sources.ts';
 import { brandUrl } from '../links.ts';
-import { assertReady, loadDraft, newDraft, requireDraft, saveDraft, setValues } from '../draft.ts';
+import { CONFIRM_PROPERTY, confirm } from './confirm.ts';
+import { assertReady, loadDraft, newDraft, saveDraft, setValues, updateDraft } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 import { summary } from './steps.ts';
 
@@ -120,11 +121,57 @@ function stepLine(draft: Draft, step: Step): string {
 	return `- ${step}: ${parts.join(' | ')}`;
 }
 
+/** The language the brand speaks to its customers, as a tag. */
+const LANGUAGE_PROPERTY = {
+	type: 'string',
+	description:
+		"The language the brand speaks to its customers, as a language tag: 'de', 'da', 'fr', 'en-GB'. Set it when that is not English (the person writes another language, or the brand will speak one); the strategy, the values and the voice samples are then written in it. Leave it out for English."
+};
+
+/** A plain language tag ("de", "pt-BR"), or nothing if the value is not one. */
+export function languageTag(value: unknown): string | undefined {
+	const tag = typeof value === 'string' ? value.trim() : '';
+	if (!tag) return undefined;
+	if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/i.test(tag)) throw new Error(`"${tag}" is not a language tag. Give one such as "de", "da" or "en-GB".`);
+	const [first, ...rest] = tag.split('-');
+	return [first.toLowerCase(), ...rest.map((part) => (part.length === 2 ? part.toUpperCase() : part))].join('-');
+}
+
+const LISTS = ['Stated in the material', 'Read between the lines, to confirm', 'Not answered by the material', 'Left out because no line of the material backs it'];
+const namedList = (fields: string[]) => (fields.length > 1 ? `${fields.slice(0, -1).join(', ')} and ${fields[fields.length - 1]}` : (fields[0] ?? ''));
+const READ_BETWEEN = 'Read between the lines, to confirm';
+
+/**
+ * The strategy's origin once sections of it were written in the conversation: those sections
+ * leave the lists of what the material stated or implied (an adoption wrote them as "Stated in the
+ * material: purpose and mission."), and are named as the person's. When nothing read between the
+ * lines is left, the reading needs no confirmation any more; when no section from the material is
+ * left at all, the strategy is the person's.
+ */
+export function writtenBy(origin: Origin, fields: string[]): Origin {
+	if (origin.from === 'person') return origin;
+	let note = origin.note ?? '';
+	const earlier = /Written with the person: ([^.]+)\./.exec(note)?.[1].split(/, | and /) ?? [];
+	const fromMaterial: string[] = [];
+	for (const label of LISTS) {
+		const found = new RegExp(`${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: ([^.]+)\\.`).exec(note);
+		if (!found) continue;
+		const left = found[1].split(/, | and /).filter((field) => !fields.includes(field));
+		if (label === LISTS[0] || label === READ_BETWEEN) fromMaterial.push(...left);
+		note = note.replace(found[0], left.length ? `${label}: ${namedList(left)}.` : '');
+	}
+	const written = [...new Set([...earlier, ...fields])];
+	note = `${note.replace(/ ?Written with the person: [^.]+\./, '').replace(/\s+/g, ' ').trim()} Written with the person: ${namedList(written)}.`.trim();
+	if (!fromMaterial.length) return { from: 'person', sources: [], confidence: 1, note };
+	const unsure = note.includes(`${READ_BETWEEN}:`);
+	return { ...origin, note, confidence: unsure ? origin.confidence : Math.max(origin.confidence, CONFIDENT) };
+}
+
 export const strategyTools: Tool[] = [
 	{
 		name: 'start_brand',
 		description:
-			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. For a brand that already exists (a website, guidelines, a logo, documents), do not call this: add the material with add_source and call adopt_brand, which starts the brand from it with its own colours, fonts and words. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it.',
+			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. For a brand that already exists (a website, guidelines, a logo, documents), do not call this: add the material with add_source and call adopt_brand, which starts the brand from it with its own colours, fonts and words. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it. Discarding it then takes a confirmation word that the person writes themselves (see confirm).',
 		input_schema: object(
 			{
 				name: {
@@ -146,11 +193,14 @@ export const strategyTools: Tool[] = [
 					type: 'boolean',
 					description:
 						'True discards the brand in progress, with its strategy, every decision, its logos and every source collected for it, and starts over. Pass it only after the person has confirmed, by name, that the existing brand may be discarded.'
-				}
+				},
+				language: LANGUAGE_PROPERTY,
+				confirm: CONFIRM_PROPERTY
 			},
-			['replace']
+			['replace', 'language', 'confirm']
 		),
-		async run({ name, idea, material, replace }) {
+		async run({ name, idea, material, replace, language, confirm: word }, context) {
+			const tag = languageTag(language);
 			name = trimmed(name);
 			idea = trimmed(idea);
 			if (!name) throw new Error('The brand needs a name. A working name is fine.');
@@ -162,8 +212,18 @@ export const strategyTools: Tool[] = [
 				);
 			// A new brand starts without the logos and the material of the one before it.
 			const discarded = existing ? (await listSources()).length : 0;
+			if (existing) {
+				const decided = Object.keys(existing.chosen).length;
+				const asked = await confirm(
+					`start_brand:${existing.name}`,
+					`starting "${name}" discards the brand "${existing.name}" for good: its strategy, ${decided} decision${decided === 1 ? '' : 's'}, its logos and ${discarded} source${discarded === 1 ? '' : 's'}${existing.published ? ', and its signed-off brand kit' : ''}. It cannot be undone.`,
+					word,
+					context
+				);
+				if (!asked.ok) return { text: asked.text, isError: true };
+			}
 			if (existing) await Promise.all([reset(), resetSources()]);
-			await saveDraft(newDraft(name, idea, trimmed(material)));
+			await saveDraft({ ...newDraft(name, idea, trimmed(material)), ...(tag && !/^en\b/i.test(tag) ? { language: tag } : {}) });
 			// Sources collected before any brand was started belong to no one yet, so they stay.
 			const kept = existing ? 0 : (await listSources()).length;
 			const sources = discarded ? `, its logos and its ${discarded} source${discarded === 1 ? '' : 's'}` : ' and its logos';
@@ -233,8 +293,7 @@ export const strategyTools: Tool[] = [
 			},
 			[...STRATEGY_FIELDS]
 		),
-		async run(input) {
-			const draft = await requireDraft();
+		run: (input) => updateDraft((draft) => {
 			const recorded: string[] = [];
 			for (const field of STRATEGY_FIELDS) {
 				if (input[field] === undefined) continue;
@@ -257,10 +316,10 @@ export const strategyTools: Tool[] = [
 			}
 			if (!recorded.length)
 				throw new Error(`Nothing to record: pass at least one filled section (${STRATEGY_FIELDS.join(', ')}).`);
-			await saveDraft(draft);
+			if (draft.origins?.strategy) draft.origins = { ...draft.origins, strategy: writtenBy(draft.origins.strategy, recorded) };
 			const complete = missingStrategy(draft).length === 0;
 			return { text: `Recorded: ${recorded.join(', ')}.${complete ? ' All seven sections of the strategy are filled.' : ''}` };
-		}
+		})
 	},
 	{
 		name: 'propose_values',
@@ -269,14 +328,12 @@ export const strategyTools: Tool[] = [
 		input_schema: object({
 			candidates: { type: 'array', description: 'Eight to ten candidate values.', items: VALUE }
 		}),
-		async run({ candidates }, { origin }) {
-			const draft = await requireDraft();
+		run: ({ candidates }, { origin }) => updateDraft((draft) => {
 			assertReady(draft, 'values');
 			const values = checkedValues(candidates);
 			if (values.length < 8 || values.length > 10)
 				throw new Error(`Give eight to ten candidates, so the person has a real choice. You gave ${values.length}.`);
 			draft.candidates = values;
-			await saveDraft(draft);
 			return {
 				text: [
 					`${values.length} candidate values are on the table:`,
@@ -284,7 +341,7 @@ export const strategyTools: Tool[] = [
 					`Preview: ${brandUrl(origin, '/brand/options/values')}`
 				].join('\n')
 			};
-		}
+		})
 	},
 	{
 		name: 'set_values',
@@ -293,22 +350,20 @@ export const strategyTools: Tool[] = [
 		input_schema: object({
 			values: { type: 'array', description: 'The five or six approved values, complete.', items: VALUE }
 		}),
-		async run({ values }) {
-			const draft = await requireDraft();
+		run: ({ values }) => updateDraft((draft) => {
 			assertReady(draft, 'values');
 			const approved = checkedValues(values);
 			if (approved.length < 5 || approved.length > 6)
 				throw new Error(`A brand keeps five or six values. You gave ${approved.length}.`);
 			const candidates = draft.candidates.length;
 			setValues(draft, approved);
-			await saveDraft(draft);
 			return {
 				text: [
 					`${approved.length} values are recorded${candidates ? ' and the candidates were deleted' : ''}:`,
 					...approved.map((entry) => `- ${valueLine(entry)}`)
 				].join('\n')
 			};
-		}
+		})
 	},
 	{
 		name: 'get_brand',
@@ -331,6 +386,7 @@ export const strategyTools: Tool[] = [
 					`Brand: ${draft.name}`,
 					`Idea: ${draft.idea}`,
 					`Path: ${draft.path === 'existing' ? "existing (built from the brand's own material)" : 'fresh (built from an idea)'}`,
+					`Language of the brand's words: ${draft.language ?? 'en'}${draft.language ? '' : ' (English)'}`,
 					`Material: ${draft.material || 'none'}`,
 					sourcesLine(sources),
 					(missing.length ? `Strategy (missing: ${missing.join(', ')})` : 'Strategy (complete)') + (strategyOrigin ? `, ${strategyOrigin}:` : ':'),

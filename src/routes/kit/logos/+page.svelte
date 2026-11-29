@@ -9,8 +9,8 @@
 	import MinimumSize from '#lib/components/kit/logos/MinimumSize.svelte';
 	import Misuse from '#lib/components/kit/logos/Misuse.svelte';
 	import VersionCard from '#lib/components/kit/logos/VersionCard.svelte';
-	import { MOSTLY_LOST, READS_WELL, clearSpace, minimum, type Ground as GroundName } from '#lib/components/kit/logos/geometry.ts';
-	import { ANIMATED, PACK, availableFile, forGround, headTags, versionsOf } from '#lib/components/kit/logos/versions.ts';
+	import { READS_WELL, clearSpace, minimum, type Ground as GroundName } from '#lib/components/kit/logos/geometry.ts';
+	import { ANIMATED, PACK, availableFile, headTags, versionsOf } from '#lib/components/kit/logos/versions.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { lookOf } from '#lib/theme.ts';
@@ -41,32 +41,48 @@
 
 	const GROUND_NAMES: Record<GroundName, string> = { light: 'Light background', dark: 'Dark background', brand: 'Brand colour' };
 
-	/** For each ground: the picture to show, which file it is, and a word when the logo gets lost there. */
+	/**
+	 * For each ground: the version the server found to read there, and what to say about it. A
+	 * one-colour version standing in is a rule worth stating; a ground nothing reads on is said
+	 * plainly, and the logo is shown on the ground where it does read instead of on an empty tile.
+	 */
 	const grounds = $derived(
 		(['light', 'dark', 'brand'] as const).map((ground) => {
-			const share = measure ? measure.reads[ground] : 1;
-			const version = forGround(data.exports, ground, data.brandTextIsLight, share >= READS_WELL);
-			const amount = share < MOSTLY_LOST ? 'Much' : 'Parts';
-			const advice: Record<GroundName, string> = {
-				light: 'Put it on a darker ground, or use a one-colour version.',
-				dark: 'It needs a version for dark grounds.',
-				brand: 'Use a one-colour version here.'
-			};
+			const placement = data.placements?.[ground];
+			const file = placement?.file ?? 'logo.svg';
+			const entry = file === 'logo.svg' ? undefined : availableFile(data.exports, file);
+			const named = GROUND_NAMES[ground].toLowerCase();
 			return {
 				ground,
-				src: version ? at(version.href) : data.logo!,
-				file: version?.file ?? 'logo.svg',
-				note:
-					!version && share < READS_WELL
-						? `${amount} of the logo get${amount === 'Much' ? 's' : ''} lost on the ${GROUND_NAMES[ground].toLowerCase()}. ${advice[ground]}`
-						: undefined
+				on: placement?.on ?? ground,
+				src: entry ? at(entry.href) : data.logo!,
+				file,
+				note: placement?.lost
+					? `No version of the logo reads on the ${named}. Shown here on the ${GROUND_NAMES[placement.on].toLowerCase()}, where it does: keep it off the ${named}.`
+					: undefined,
+				rule: /mono/.test(file)
+					? `The full-colour logo gets lost here, so this ground takes the ${file.includes('white') ? 'white' : 'black'} version.`
+					: undefined
 			};
 		})
 	);
 
+	// The ground the logo's own drawings (idea, clear space, sizes, misuse) are shown on: light,
+	// unless the logo gets lost there and reads better on dark (a pale or nearly white logo).
+	// A dark-first brand (Linear) shows them on dark, as long as the logo reads there.
+	const stage = $derived.by<'light' | 'dark'>(() => {
+		const own = draft.chosen.colors?.ownMode ?? 'light';
+		if (!measure) return own;
+		if (own === 'dark') return measure.reads.dark >= READS_WELL || measure.reads.dark >= measure.reads.light ? 'dark' : 'light';
+		return measure.reads.light < READS_WELL && measure.reads.dark > measure.reads.light ? 'dark' : 'light';
+	});
+	// The master files are shown on that ground too, else a pale logo's own cards look empty.
+	const shown = $derived(versions.map((version) => (stage === 'dark' && /^logo\.(svg|png)$/.test(version.file) ? { ...version, ground: 'dark' as const } : version)));
+
 	// The animated logo restarts when its image is loaded again.
 	let replay = $state(0);
 	const ratio = $derived(measure ? `${measure.width} / ${measure.height}` : undefined);
+	const smallest = $derived(minimum(measure?.box ?? { x: 0, y: 0, width: 1, height: 1 }));
 </script>
 
 <svelte:head>
@@ -119,7 +135,7 @@
 			<div class="grid gap-4 md:grid-cols-3">
 				{#each grounds as ground (ground.ground)}
 					<figure class="grid break-inside-avoid content-start gap-2">
-						<Ground {look} ground={ground.ground} class="aspect-[4/3] rounded-lg border border-border p-8 shadow-sm">
+						<Ground {look} ground={ground.on} class="aspect-[4/3] rounded-lg border border-border p-8 shadow-sm">
 							<img src={ground.src} alt="{name} logo on the {GROUND_NAMES[ground.ground].toLowerCase()}" class="max-h-full w-auto max-w-full object-contain" />
 						</Ground>
 						<figcaption class="grid gap-1 text-sm">
@@ -128,6 +144,7 @@
 								<span class="font-mono text-xs text-muted-foreground">{ground.file}</span>
 							</span>
 							{#if ground.note}<span class="text-destructive">{ground.note}</span>{/if}
+							{#if ground.rule}<span class="text-muted-foreground">{ground.rule}</span>{/if}
 						</figcaption>
 					</figure>
 				{/each}
@@ -138,7 +155,7 @@
 			{@const story = data.story}
 			<Section id="idea" title="The idea behind it">
 				<div class="grid gap-6 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8 md:grid-cols-[2fr_3fr] md:items-center">
-					<Ground {look} ground="light" class="aspect-square max-h-64 rounded-md p-6 md:max-h-none">
+					<Ground {look} ground={stage} class="aspect-square max-h-64 rounded-md p-6 md:max-h-none">
 						<img src={data.logo} alt="{name} logo" class="max-h-full w-auto max-w-full object-contain" />
 					</Ground>
 					<div class="grid content-start gap-4">
@@ -175,7 +192,7 @@
 		>
 			{#if versions.length}
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{#each versions as version (version.file)}
+					{#each shown as version (version.file)}
 						<VersionCard {version} {look} origin={data.origin} {name} />
 					{/each}
 				</div>
@@ -198,19 +215,19 @@
 				? `Keep a band of x free on every side: x is a quarter of the logo’s ${measure.box.width >= measure.box.height ? 'height' : 'width'}, measured from the drawing itself (${Math.round(clearSpace(measure.box).x)} units of the file). Nothing enters it: no text, no edge, no other logo.`
 				: 'Keep a band of x free on every side: x is a quarter of the logo’s shorter side. Nothing enters it: no text, no edge, no other logo.'}
 		>
-			<ClearSpace {measure} {look} {name} />
+			<ClearSpace {measure} {look} {name} ground={stage} />
 		</Section>
 
 		<Section
 			id="minimum-size"
 			title="Smallest size"
-			note={`Never smaller than ${minimum(measure?.box ?? { x: 0, y: 0, width: 1, height: 1 }).screen} pixels wide on screen. These are real pixels.`}
+			note={`Never smaller than ${smallest.screen} pixels ${smallest.side === 'height' ? 'high' : 'wide'} on screen. These are real pixels.`}
 		>
-			<MinimumSize {measure} {look} {name} />
+			<MinimumSize {measure} {look} {name} ground={stage} />
 		</Section>
 
 		<Section id="misuse" title="What not to do" note="The logo is only ever used as it is in the files above.">
-			<Misuse {measure} {look} {name} headline={copy.headline} />
+			<Misuse {measure} {look} {name} headline={copy.headline} ground={stage} />
 		</Section>
 
 		{#if animated}

@@ -1,5 +1,8 @@
 <script lang="ts">
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Menu from '@lucide/svelte/icons/menu';
 	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import Moon from '@lucide/svelte/icons/moon';
@@ -7,11 +10,11 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import X from '@lucide/svelte/icons/x';
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Theme from '#lib/components/brand/Theme.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import { VIEW_NAMES } from '#lib/studio.ts';
+	import { VIEW_NAMES, viewFor } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { at, brandSlug } from '#lib/at.ts';
 	import { fontFaceCss, fontsHref as fontsLink, lookOf } from '#lib/theme.ts';
@@ -21,7 +24,7 @@
 	import Sheet from './shell/Sheet.svelte';
 	import GateStrip from './shell/GateStrip.svelte';
 	import Stepper from './shell/Stepper.svelte';
-	import { bodyVars, gateEntries, gateOfView, looseViews, viewStatus } from './shell/frame.ts';
+	import { bodyVars, busyLine, darkGround, ownMode, elapsedText, gateEntries, gateOfView, looseViews, viewStatus } from './shell/frame.ts';
 
 	/**
 	 * The studio's frame: the brand's name, mark and completeness in the bar, the gates as a stepper
@@ -46,11 +49,22 @@
 	const loose = $derived(looseViews(entries));
 	const active = $derived(gateOfView(entries, studio.view));
 	const status = $derived(viewStatus(studio.state, studio.view));
+	/** Where the work goes on, when that is not the open panel. */
+	const upNext = $derived.by(() => {
+		const next = viewFor(studio.state);
+		// A signed-off brand has nothing "next" in the finish; pointing there from every panel is noise.
+		if (next === 'finish' && draft?.published) return null;
+		return draft && next !== studio.view && next !== 'collect' ? next : null;
+	});
 
 	// ---------- light and dark ----------
 
 	/** In the address (`?mode=dark`), so a reload or a shared link keeps it. */
-	let mode = $state<'light' | 'dark'>(page.url.searchParams.get('mode') === 'dark' ? 'dark' : 'light');
+	const asked = page.url.searchParams.get('mode');
+	/** The mode the person picked; until they do, the brand's own (a dark-first brand opens dark). */
+	let picked = $state<'light' | 'dark' | null>(asked === 'dark' || asked === 'light' ? asked : null);
+	const own = $derived(ownMode(draft));
+	const mode = $derived(picked ?? own);
 
 	// ---------- drawers and the dock ----------
 
@@ -60,6 +74,7 @@
 	let wordmark = $state(false);
 	// The logo pack's version for dark grounds, with the chosen logo's number so a new choice is not taken from the cache.
 	const onDark = $derived(draft?.chosen.logo === undefined ? undefined : at(`/brand/export/logo-on-dark.svg?logo=${draft.chosen.logo}`));
+	const onLight = $derived(draft?.chosen.logo === undefined ? undefined : at(`/brand/export/logo-mono-black.svg?logo=${draft.chosen.logo}`));
 	/** On wide screens the conversation sits beside the panel; this says whether it is open there. */
 	let docked = $state(untrack(() => studio.state.agent));
 	/** On narrower screens it slides in over the panel. */
@@ -75,7 +90,7 @@
 		} catch {
 			// No storage (a private window): the default stands.
 		}
-		const query = matchMedia('(min-width: 80rem)');
+		const query = matchMedia('(min-width: 90rem)');
 		const follow = () => {
 			wide = query.matches;
 			if (wide) overlay = false;
@@ -122,14 +137,48 @@
 	$effect(() => {
 		const url = new URL(location.href);
 		url.searchParams.set('view', studio.view);
-		if (mode === 'dark') url.searchParams.set('mode', 'dark');
+		// Only a mode that is not the brand's own goes in the address.
+		if (mode !== own) url.searchParams.set('mode', mode);
 		else url.searchParams.delete('mode');
 		if (url.href === location.href) return;
-		try {
-			replaceState(url, untrack(() => page.state));
-		} catch {
+		// A shallow replace: the address changes, nothing loads again and no history entry is added.
+		goto(url, { state: untrack(() => page.state), shallow: true, replace: true }).catch(() => {
 			// Before the router has started; the next change writes it.
+		});
+	});
+
+	// A new panel starts at its top: picked from the stepper half way down the review, it would
+	// otherwise open somewhere in its middle.
+	let shownView = untrack(() => studio.view);
+	let fromReview = $state(false);
+	$effect(() => {
+		const view = studio.view;
+		if (view === shownView) return;
+		// Sent from the review to a step (a finding's way out put options there): the way back stays in sight.
+		fromReview = shownView === 'review';
+		shownView = view;
+		// What was said about the last panel does not follow the person into the next one.
+		untrack(() => {
+			studio.error = null;
+			studio.notice = null;
+		});
+		if (scrollY > 0) scrollTo({ top: 0 });
+	});
+
+	// ---------- what is running ----------
+
+	const busyText = $derived(busyLine(studio.busy));
+	let busySince = 0;
+	let elapsed = $state('');
+	$effect(() => {
+		if (!busyText) {
+			busySince = 0;
+			elapsed = '';
+			return;
 		}
+		if (!busySince) busySince = Date.now();
+		const timer = setInterval(() => (elapsed = elapsedText((Date.now() - busySince) / 1000)), 1000);
+		return () => clearInterval(timer);
 	});
 
 	// ---------- the look outside the frame ----------
@@ -196,16 +245,23 @@
 				onclick={() => (drawer = true)}
 				aria-label={draft ? `${draft.name}: the brand so far` : 'The brand so far'}
 			>
-				<BrandMark logo={studio.state.logo} name={draft?.name} {onDark} bind:wordmark />
+				<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} name={draft?.name} {onDark} {onLight} dark={darkGround(look.colors[mode].background)} bind:wordmark />
 				<span class="grid min-w-0">
-					{#if !wordmark}<span class="heading truncate text-base leading-tight">{draft?.name ?? 'New brand'}</span>{/if}
-					<span class="truncate text-xs text-muted-foreground"
-						>{draft ? (draft.published ? 'Signed off' : 'Draft') : 'Not started'} · Studio</span
+					{#if !wordmark}<span class="heading truncate text-base leading-tight" lang={draft?.language}>{draft?.name ?? 'New brand'}</span>{/if}
+					<span class={['truncate text-xs text-muted-foreground', wordmark && 'max-sm:hidden']}
+						>{draft ? (draft.published ? 'Signed off' : 'Draft') : studio.state.sources.length ? 'Collecting' : 'Not started'} · Studio</span
 					>
 				</span>
 			</button>
 
-			{#if draft}
+			{#if busyText}
+				<!-- While something runs, the bar says what and for how long (adopting takes up to a minute). -->
+				<div class="ms-1 inline-flex min-w-0 items-center gap-2 rounded-full border bg-card px-2.5 py-1 text-xs text-card-foreground shadow-xs sm:ms-2">
+					<LoaderCircle class="size-3.5 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+					<span class="truncate max-sm:sr-only" role="status">{busyText}…</span>
+					{#if elapsed}<span class="shrink-0 text-muted-foreground tabular-nums" aria-hidden="true">{elapsed}</span>{/if}
+				</div>
+			{:else if draft}
 				<div
 					class="ms-2 hidden items-center gap-2 md:flex"
 					role="progressbar"
@@ -227,7 +283,7 @@
 					class="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-accent"
 					aria-label={mode === 'dark' ? 'Switch to light' : 'Switch to dark'}
 					title={mode === 'dark' ? 'Light' : 'Dark'}
-					onclick={() => (mode = mode === 'dark' ? 'light' : 'dark')}
+					onclick={() => (picked = mode === 'dark' ? 'light' : 'dark')}
 				>
 					{#if mode === 'dark'}<Sun class="size-4" aria-hidden="true" />{:else}<Moon class="size-4" aria-hidden="true" />{/if}
 				</button>
@@ -256,15 +312,15 @@
 		</div>
 
 		<!-- On phones and tablets: where you are, and the gates to move between. -->
-		{#if active}
+		{#if gateCount}
 			<div class="flex items-center gap-2 border-t px-3 py-1.5 lg:hidden">
 				<button
 					type="button"
 					class="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors hover:bg-accent"
-					aria-label="Gate {active.index + 1} of {gateCount}: show all gates"
+					aria-label={active ? `Gate ${active.index + 1} of ${gateCount}: show all gates` : 'Show all gates'}
 					onclick={() => (gatesOpen = true)}
 				>
-					{active.index + 1}/{gateCount}
+					{active ? `${active.index + 1}/${gateCount}` : 'Gates'}
 					<ChevronDown class="size-3.5" aria-hidden="true" />
 				</button>
 				<GateStrip {studio} {entries} />
@@ -272,8 +328,7 @@
 		{/if}
 
 		{#if studio.isBusy()}
-			<span class="absolute inset-x-0 -bottom-px h-0.5 animate-pulse bg-primary" aria-hidden="true"></span>
-			<span class="sr-only" role="status">Working…</span>
+			<span class="absolute inset-x-0 -bottom-px h-0.5 animate-pulse bg-primary motion-reduce:animate-none" aria-hidden="true"></span>
 		{/if}
 	</header>
 
@@ -292,13 +347,33 @@
 
 		<main id="studio-main" class="min-w-0 flex-1 px-4 pt-4 pb-24 sm:px-6 sm:pt-6" tabindex="-1">
 			<div class="mx-auto grid max-w-5xl gap-4">
+				<!-- One heading of the first level per view, for a screen reader; the panels' own titles follow at the second. -->
+				<h1 class="sr-only"><span lang={draft?.language}>{draft?.name ?? 'New brand'}</span> studio: {VIEW_NAMES[studio.view]}</h1>
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-					{#if active}<span
-							>Gate {active.index + 1} of {gateCount}{active.gate.title === VIEW_NAMES[studio.view] ? '' : `: ${active.gate.title}`}</span
-						><span aria-hidden="true">·</span>{/if}
+					{#if fromReview && studio.view !== 'review'}
+						<button
+							type="button"
+							class="-ms-2 inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-accent"
+							onclick={() => studio.go('review')}
+						>
+							<ArrowLeft class="size-3.5" aria-hidden="true" />Back to the review
+						</button>
+					{/if}
+					<!-- The gate by name only: the panels count their own steps, and two counts side by side confuse. -->
+					{#if active && active.gate.title !== VIEW_NAMES[studio.view]}<span>{active.gate.title}</span><span aria-hidden="true">·</span>{/if}
 					<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
 					{#if draft}
 						<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>
+					{/if}
+					{#if upNext}
+						<!-- The work may move on without this page (the conversation, an MCP client): the way to it stays in sight. -->
+						<button
+							type="button"
+							class="ms-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-accent"
+							onclick={() => upNext && studio.go(upNext)}
+						>
+							Next up: {VIEW_NAMES[upNext]}<ArrowRight class="size-3.5" aria-hidden="true" />
+						</button>
 					{/if}
 				</p>
 				<Notices {studio} />
@@ -311,9 +386,9 @@
 			class={[
 				'flex-col bg-card text-card-foreground transition-colors',
 				overlay
-					? 'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-50 max-xl:flex max-xl:w-full max-xl:shadow-lg sm:max-xl:w-[26rem] sm:max-xl:border-s'
-					: 'max-xl:hidden',
-				docked ? 'xl:sticky xl:top-14 xl:flex xl:h-[calc(100dvh-3.5rem)] xl:w-[24rem] xl:shrink-0 xl:border-s' : 'xl:hidden'
+					? 'max-[90rem]:fixed max-[90rem]:inset-y-0 max-[90rem]:right-0 max-[90rem]:z-50 max-[90rem]:flex max-[90rem]:w-full max-[90rem]:shadow-lg sm:max-[90rem]:w-[26rem] sm:max-[90rem]:border-s'
+					: 'max-[90rem]:hidden',
+				docked ? 'min-[90rem]:sticky min-[90rem]:top-14 min-[90rem]:flex min-[90rem]:h-[calc(100dvh-3.5rem)] min-[90rem]:w-[24rem] min-[90rem]:shrink-0 min-[90rem]:border-s' : 'min-[90rem]:hidden'
 			]}
 			aria-label="Conversation"
 		>
@@ -335,7 +410,7 @@
 				type="button"
 				tabindex="-1"
 				aria-hidden="true"
-				class="fixed inset-0 z-40 cursor-default bg-foreground/30 xl:hidden"
+				class="fixed inset-0 z-40 cursor-default bg-foreground/30 min-[90rem]:hidden"
 				onclick={() => (overlay = false)}
 			></button>
 		{/if}
@@ -346,8 +421,8 @@
 		type="button"
 		class={[
 			'fixed right-4 bottom-4 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition-colors hover:bg-primary/90',
-			overlay && 'max-xl:hidden',
-			docked && 'xl:hidden'
+			overlay && 'max-[90rem]:hidden',
+			docked && 'min-[90rem]:hidden'
 		]}
 		onclick={toggleChat}
 	>

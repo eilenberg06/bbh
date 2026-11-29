@@ -154,3 +154,44 @@ export const sentences = (text: string) => text.split(/[.!?]+(?:\s|$)/).filter((
 
 /** Newest first: what was just added is what the person looks for. */
 export const newestFirst = (sources: Source[]) => [...sources].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+
+/**
+ * Notes that say the reading fell short (a part could not be opened, the model could not read it,
+ * a wall was in the way): they belong on the row as a line with what to do, not among the quiet notes.
+ */
+const SHORT = /could not|did not describe|^not read:|stopped|failed|behind a|login|consent|blocked/i;
+
+/** The fewest pages of a website that count as a real reading; below it the row says so. */
+const FEW_PAGES = 3;
+
+/**
+ * Where reading a source fell short, each in a line for the person: the notes that say so, and a
+ * website of which only one or two pages were read (a redirect to another address, say). Empty
+ * for a source that was read well, or is not read yet.
+ */
+export function readingTroubles(source: Source): string[] {
+	if (source.status !== 'read' || !source.extract) return [];
+	const troubles = (source.extract.notes ?? []).filter((note) => SHORT.test(note));
+	const pages = source.kind === 'website' ? Number(source.extract.summary?.match(/(\d+) pages? read/)?.[1] ?? NaN) : NaN;
+	if (pages < FEW_PAGES)
+		troubles.unshift(
+			`Only ${plural(pages, 'page')} of the site ${pages === 1 ? 'was' : 'were'} read. If the site moved to another address or language, add that address as a website too; otherwise read it again.`
+		);
+	return troubles;
+}
+
+/**
+ * Which sources changed since the last look, by name, for the one line a screen reader hears:
+ * "Leaflet.pdf read." or "2 sources read: a, b." Empty when nothing changed that is worth saying.
+ */
+export function changedLine(sources: Source[], before: Map<string, string>): string {
+	const said = (status: SourceStatus) =>
+		sources.filter((source) => before.has(source.id) && before.get(source.id) !== status && source.status === status).map((source) => source.name);
+	const parts = (['read', 'failed'] as const).flatMap((status) => {
+		const names = said(status);
+		const word = status === 'read' ? 'read' : 'could not be read';
+		if (!names.length) return [];
+		return [names.length === 1 ? `${names[0]} ${word}.` : `${plural(names.length, 'source')} ${word}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', …' : ''}.`];
+	});
+	return parts.join(' ');
+}

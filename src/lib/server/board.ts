@@ -1,8 +1,9 @@
 import { perBrand } from './brands/context.ts';
 import { describeError } from './claude.ts';
 import { announceChange, loadDraft } from './draft.ts';
-import { animate, drawReviewed, markColours, type Attempt, type MarkColours } from './logo.ts';
-import { read, readJson, remove, write, writeJson } from './store.ts';
+import { animate, drawReviewed, markColours, paints, type Attempt, type MarkColours } from './logo.ts';
+import { rename } from 'node:fs/promises';
+import { DamagedFile, read, readJson, remove, write, writeJson } from './store.ts';
 import type { Action, Idea, Option, Screen } from './tools.ts';
 
 /**
@@ -20,7 +21,10 @@ export type Logo = {
 	stylised: boolean;
 	/** False while the drawing is being made, and for good if it failed. */
 	drawn: boolean;
-	/** Why the drawing failed. Not set while it is still being made, nor for a logo from before this was recorded. */
+	/**
+	 * Why the drawing failed, on boards from before a failed drawing was taken off the board
+	 * (`lastFailed` holds the failure now). Not set while it is being made.
+	 */
 	failed?: string;
 	attempts?: Attempt[];
 	/** Set if the mark was drawn in the brand's palette. */
@@ -28,11 +32,39 @@ export type Logo = {
 	animationIdeas: (Option & { pitch: string })[];
 	animations: Animation[];
 };
-type Board = { ideas: Idea[]; logos: Logo[] };
+/** The last drawing that never came to exist: what was asked for and why, in plain words. */
+export type FailedDrawing = { subject: string; stylised: boolean; why: string; at: string };
+type Board = { ideas: Idea[]; logos: Logo[]; lastFailed?: FailedDrawing };
+
+/**
+ * The next logo number. Numbers follow the drawings that exist, in drawing order; a drawing that
+ * failed gives its number back (it is taken off the board), so taking the highest number in use
+ * keeps two drawings that run at once from sharing one.
+ */
+const nextNumber = (board: Board) => Math.max(0, ...board.logos.map((logo) => logo.n)) + 1;
 
 const KEY = 'board.json';
 
-const load = async (): Promise<Board> => (await readJson<Board>(KEY)) ?? { ideas: [], logos: [] };
+/**
+ * The stored board. A board.json that cannot be read must not take the kit and the exports down
+ * with it: the file is moved aside (`board.json.damaged-<time>`, never overwritten or deleted, so
+ * it can be restored by hand), the log says so loudly, and the brand goes on with an empty board.
+ */
+async function load(): Promise<Board> {
+	try {
+		return (await readJson<Board>(KEY)) ?? { ideas: [], logos: [] };
+	} catch (e) {
+		if (!(e instanceof DamagedFile)) throw e;
+		const aside = `${e.file}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+		try {
+			await rename(e.file, aside);
+			console.error(`[board] DAMAGED: ${e.message} Moved aside to ${aside}; the brand goes on with an empty board.`);
+		} catch (moved) {
+			console.error(`[board] DAMAGED: ${e.message} It could not be moved aside (${moved instanceof Error ? moved.message : String(moved)}).`);
+		}
+		return { ideas: [], logos: [] };
+	}
+}
 
 /**
  * Store keys are plain file names, and a label comes from the caller. Capital letters and digits
@@ -83,7 +115,7 @@ export const SVG_HEADERS = {
 export async function screen(): Promise<Screen> {
 	const { logos } = await load();
 	return {
-		count: logos.length,
+		count: Math.max(0, ...logos.map((logo) => logo.n)),
 		ready: logos.filter((logo) => logo.drawn).map((logo) => logo.n),
 		built: logos.flatMap((logo) => logo.animations.filter((a) => a.built).map((a) => `${logo.n}${a.label}`))
 	};
@@ -123,7 +155,7 @@ export const board = load;
  */
 export async function importLogo(svg: string, name: string, subject: string): Promise<number> {
 	const n = await update((board) => {
-		const n = board.logos.length + 1;
+		const n = nextNumber(board);
 		board.logos.push({ n, name, subject, stylised: false, drawn: false, animationIdeas: [], animations: [] });
 		return n;
 	});
@@ -141,12 +173,29 @@ export async function reset(): Promise<void> {
 		const old = { ...board };
 		board.ideas = [];
 		board.logos = [];
+		delete board.lastFailed;
 		return old;
 	});
 	for (const logo of logos) {
 		await remove(svgKey(logo.n));
 		for (const animation of logo.animations) await remove(svgKey(logo.n, animation.label));
 	}
+}
+
+/**
+ * How long one drawing or one animation may take. A host behind a proxy closes a request at
+ * fifteen minutes whatever happens (Railway does), and a call that is cut there leaves the caller
+ * with nothing to say; well before that, the work is given up and the caller gets a sentence.
+ * The SDK keeps the connection itself alive meanwhile (a comment line on the event stream every
+ * fifteen seconds), so the five-minute idle limit of such a proxy is not what ends it.
+ */
+const LIMIT_MINUTES = 12;
+
+/** The work's result, or an error with `why` once the limit has passed. A late result is dropped. */
+function within<T>(work: Promise<T>, why: string, ms = LIMIT_MINUTES * 60_000): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const limit = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(why)), ms)));
+	return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
 const gone = (logo: number): Done => ({ note: `Logo ${logo} is not on screen yet.`, shown: [], failed: true });
@@ -192,18 +241,23 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 	// The number is taken here and not from the action: two calls that start together are both
 	// told the same next number, and each must get its own.
 	const n = await update((board) => {
-		const n = board.logos.length + 1;
+		const n = nextNumber(board);
 		board.logos.push({ n, name, subject, stylised, drawn: false, animationIdeas: [], animations: [] });
 		return n;
 	});
 	try {
-		const palette = stylised ? (await loadDraft())?.chosen.colors : undefined;
+		const draft = await loadDraft();
+		const palette = stylised ? draft?.chosen.colors : undefined;
 		const colours = palette && markColours(palette);
-		const { svg, attempts, shown: index } = await drawReviewed(subject, name, stylised, colours);
+		const { svg, attempts, shown: index } = await within(
+			drawReviewed(subject, name, stylised, colours, draft?.chosen.roundness),
+			`The drawing took more than ${LIMIT_MINUTES} minutes and was stopped, so nothing was drawn. Try again, or draw it as a stylised mark`
+		);
 		await write(svgKey(n), svg);
 		await update((board) => {
 			const logo = board.logos.find((l) => l.n === n);
 			if (logo) Object.assign(logo, { drawn: true, attempts, colours });
+			delete board.lastFailed;
 		});
 		const shown = attempts[index];
 		const redraws = attempts.filter((a) => a.drawn).length - 1;
@@ -211,7 +265,7 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 		return {
 			note:
 				`Logo ${n} is ready: ${shown.subject}.` +
-				(colours ? ` Drawn in the brand's colours (${Object.values(colours).join(', ')}).` : '') +
+				(colours ? ` Drawn in the brand's colours (${paints(colours).join(', ')}).` : '') +
 				(redraws ? ` Redrawn ${redraws} time${redraws > 1 ? 's' : ''} after review.` : '') +
 				(shown.clean ? '' : ` Review: ${shown.problems}.`) +
 				(failed ? ` A redraw as "${failed.subject}" ${failed.problems}.` : ''),
@@ -219,11 +273,14 @@ async function draw({ name, subject, stylised }: Extract<Action, { type: 'draw' 
 		};
 	} catch (e) {
 		const why = describeError(e);
+		// Nothing was drawn, so there is no logo: the number goes back and no empty card stays on
+		// the board; only the last failure is kept, so a page can say what went wrong. The drawing
+		// service being down (`DrawingServiceDown`) is such a failure, and is not tried again here.
 		await update((board) => {
-			const logo = board.logos.find((l) => l.n === n);
-			if (logo) logo.failed = why;
+			board.logos = board.logos.filter((l) => l.n !== n);
+			board.lastFailed = { subject, stylised, why, at: new Date().toISOString() };
 		});
-		return { note: `Logo ${n} failed: ${why}`, shown: [], failed: true };
+		return { note: `Nothing was drawn for "${subject}": ${why.replace(/\.?$/, '.')} No logo number was used; draw_logo can try again.`, shown: [], failed: true };
 	}
 }
 
@@ -252,7 +309,7 @@ async function build(n: number, options: Option[]): Promise<Done> {
 	const jobs = options.map(async ({ label, motion }, i) => {
 		try {
 			const previous = had[i] ? await read(svgKey(n, label)) : undefined;
-			const svg = await animate(still, motion, previous);
+			const svg = await within(animate(still, motion, previous), `it took more than ${LIMIT_MINUTES} minutes and was stopped`);
 			await write(svgKey(n, label), svg);
 			await update((board) => {
 				const animation = board.logos.find((l) => l.n === n)?.animations.find((a) => a.label === label);

@@ -4,6 +4,7 @@ import { object, type Tool } from '../tool.ts';
 import {
 	acceptFinding,
 	applyFix,
+	callerOf,
 	gatesText,
 	publishBrand,
 	reopenFinding,
@@ -71,8 +72,9 @@ export const auditTools: Tool[] = [
 			finding: FINDING,
 			label: { type: 'string', description: 'The label of the way out the person picked: A, B or C.' }
 		}),
-		async run({ finding, label }: { finding: string; label: string }, { origin }) {
-			return applyFix(text(finding, 'the finding id'), text(label, 'the label'), origin);
+		async run({ finding, label }: { finding: string; label: string }, context) {
+			// The way out runs as whoever asked for it: a person's pick may do what only a person may.
+			return applyFix(text(finding, 'the finding id'), text(label, 'the label'), context.origin, callerOf(context));
 		}
 	},
 	{
@@ -80,8 +82,8 @@ export const auditTools: Tool[] = [
 		description:
 			'Record that the person looked at a finding and keeps things as they are: from then on it blocks no gate and is listed as accepted. Call it only when the person said so, for example when a colour was read from the website with low confidence and they confirm it, or when a remark does not matter to them. The mark stays as long as the finding has the same id; reopen_finding takes it back. The reply says whether a gate is passed now.',
 		input_schema: object({ finding: FINDING }),
-		async run({ finding }: { finding: string }) {
-			return { text: await acceptFinding(text(finding, 'the finding id')) };
+		async run({ finding }: { finding: string }, context) {
+			return { text: await acceptFinding(text(finding, 'the finding id'), callerOf(context)) };
 		}
 	},
 	{
@@ -107,8 +109,8 @@ export const auditTools: Tool[] = [
 		description:
 			"Sign off the design system once the person has looked at the whole of it and confirms it: the brand kit becomes public and the build server stops calling it a draft. It is refused, changing nothing, unless everything but the sign-off is passed; the refusal lists what is still missing, gate by gate. Once it is signed off, give the person the addresses in the reply. unpublish_brand takes the sign-off back.",
 		input_schema: object({}),
-		async run(_input, { origin }) {
-			return publishBrand(origin);
+		async run(_input, context) {
+			return publishBrand(context.origin, callerOf(context));
 		}
 	},
 	{

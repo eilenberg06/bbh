@@ -86,12 +86,15 @@ export function studioTokens(tokens: BrandTokens): Json {
 				}
 			])
 		),
-		borderRadius: Object.fromEntries(
-			tokens.radius.steps.map((step) => [
-				step.name,
-				{ value: n(step.px), type: 'borderRadius', description: step.factor === 1 ? tokens.radius.description : `${step.factor} times the base radius.` }
-			])
-		),
+		borderRadius: {
+			...Object.fromEntries(
+				tokens.radius.steps.map((step) => [
+					step.name,
+					{ value: n(step.px), type: 'borderRadius', description: step.factor === 1 ? tokens.radius.description : `${step.factor} times the base radius.` }
+				])
+			),
+			...(tokens.radius.button ? { button: { value: n(tokens.radius.button.px), type: 'borderRadius', description: 'The radius of buttons, set apart from the other corners.' } } : {})
+		},
 		borderWidth: { default: { value: n(tokens.border.px), type: 'borderWidth', description: tokens.border.description } },
 		motion: {
 			duration: { value: tokens.motion.duration, type: 'other', description: `How long a transition takes. ${tokens.motion.description}` },

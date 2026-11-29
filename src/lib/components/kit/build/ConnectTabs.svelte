@@ -32,7 +32,8 @@
 	type Tab = (typeof TABS)[number]['id'];
 
 	let active = $state<Tab>('claude-code');
-	const buttons: Record<string, HTMLButtonElement> = {};
+	// State, so `bind:this` on its entries is tracked (Svelte warns about a plain object).
+	const buttons = $state<Record<string, HTMLButtonElement>>({});
 
 	// A tab list is one stop for Tab; the arrow keys move between tabs.
 	function onkeydown(event: KeyboardEvent) {
@@ -57,7 +58,7 @@
 				aria-selected={active === tab.id}
 				tabindex={active === tab.id ? 0 : -1}
 				class={[
-					'-mb-px rounded-t-md border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+					'-mb-px rounded-t-md border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none',
 					active === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
 				]}
 				onclick={() => (active = tab.id)}>{tab.title}</button

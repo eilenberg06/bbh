@@ -74,7 +74,10 @@ export function tailwindPreset(tokens: BrandTokens): string {
 		theme: {
 			extend: {
 				colors,
-				borderRadius: Object.fromEntries(tokens.radius.steps.map((step) => [step.name, step.factor === 1 ? 'var(--radius)' : `calc(var(--radius) * ${step.factor})`])),
+				borderRadius: {
+					...Object.fromEntries(tokens.radius.steps.map((step) => [step.name, step.factor === 1 ? 'var(--radius)' : `calc(var(--radius) * ${step.factor})`])),
+					...(tokens.radius.button ? { button: tokens.radius.button.css } : {})
+				},
 				// Tailwind 3 writes the names as given, so a name with a space or the brand's own face
 				// is quoted here, as its docs ask.
 				fontFamily: Object.fromEntries(
@@ -148,6 +151,7 @@ export function tailwindTheme(tokens: BrandTokens): string {
 		`--font-weight-heading: ${tokens.fonts[0].weight};`,
 		'',
 		...tokens.radius.steps.map((step) => `--radius-${step.name}: ${rem(step.px)};`),
+		...(tokens.radius.button ? [`--radius-button: ${tokens.radius.button.css};`] : []),
 		'',
 		// shadcn/ui components ask for `shadow-xs` on buttons and fields: the smallest step.
 		`--shadow-xs: ${renameColorVars(tokens.shadows[0].css)};`,

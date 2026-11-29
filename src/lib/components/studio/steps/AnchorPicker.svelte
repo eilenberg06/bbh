@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
-	import { typedHex } from './describe.ts';
+	import { tooLight, typedHex } from './describe.ts';
 	import { colorHints, type ColorHints } from './suggest.ts';
 
 	/**
@@ -47,7 +47,7 @@
 					<button
 						type="button"
 						class={[
-							'flex items-center gap-2 rounded-lg border-(length:--border-width) py-1.5 ps-1.5 pe-3 text-start text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+							'flex items-center gap-2 rounded-lg border-(length:--border-width) py-1.5 ps-1.5 pe-3 text-start text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
 							value === hint.hex ? 'border-foreground bg-accent text-accent-foreground' : 'border-border hover:bg-accent'
 						]}
 						aria-pressed={value === hint.hex}
@@ -98,7 +98,13 @@
 			/>
 		</div>
 		<p id="{uid}-hex-note" class={['basis-full text-xs', invalid ? 'text-destructive' : 'text-muted-foreground']}>
-			{invalid ? 'A hex value has six digits, like #B4472B.' : 'A clear, medium to dark colour comes through unchanged most often.'}
+			{#if invalid}
+				A hex value has six digits, like #B4472B.
+			{:else if value && tooLight(value)}
+				{value} is a light colour: its buttons get dark text, and links, focus rings and charts in it barely show on a light page. A deeper shade of it carries the brand more safely.
+			{:else}
+				A clear, medium to dark colour comes through unchanged most often.
+			{/if}
 		</p>
 	</div>
 

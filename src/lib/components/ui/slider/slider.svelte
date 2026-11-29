@@ -55,7 +55,7 @@
 				index={thumb.index}
 				aria-label={thumbLabels[thumb.index]}
 				aria-valuetext={valueText?.(thumb.value)}
-				class="block size-4 shrink-0 rounded-[calc(var(--radius)*2)] border-(length:--border-width) border-primary bg-background shadow-sm ring-ring/50 transition-[color,box-shadow] group-data-[disabled]/slider:pointer-events-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden"
+				class="block size-4 shrink-0 rounded-[calc(var(--radius)*2)] border-(length:--border-width) border-primary bg-background shadow-sm ring-ring transition-[color,box-shadow] group-data-[disabled]/slider:pointer-events-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden"
 			/>
 		{/each}
 	{/snippet}

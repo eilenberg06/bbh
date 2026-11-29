@@ -36,6 +36,9 @@
 	 * the page and as half of it.
 	 */
 	let { name, copy }: { name: string; copy: Words } = $props();
+
+	// A button that carries the brand's name wraps when the name is one long word, as German ones can be.
+	const NAMED = 'h-auto min-h-9 shrink py-2 whitespace-normal wrap-anywhere text-start';
 	const uid = $props.id();
 
 	/** A short handle for example addresses: "Lumen & Rye" becomes "lumenrye". */
@@ -155,7 +158,7 @@
 			)}
 			<div class="flex flex-wrap items-center gap-3">
 				<Dialog.Root bind:open={dialogOpen}>
-					<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}><Mail aria-hidden="true" />Hear from {name}</Dialog.Trigger>
+					<Dialog.Trigger class={buttonVariants({ variant: 'outline', class: NAMED })}><Mail aria-hidden="true" />Hear from {name}</Dialog.Trigger>
 					<Dialog.Content>
 						<form class="grid gap-4" novalidate onsubmit={submitDialog}>
 							<Dialog.Header>
@@ -244,7 +247,7 @@
 							<p class="text-sm text-muted-foreground">Every decision made so far goes with it. This cannot be undone.</p>
 						</div>
 						<div class="flex flex-wrap-reverse justify-end gap-2">
-							<span class={cn(buttonVariants({ variant: 'outline' }), 'border-ring ring-[3px] ring-ring/50')}>Keep it</span>
+							<span class={cn(buttonVariants({ variant: 'outline' }), 'border-ring ring-[3px] ring-ring')}>Keep it</span>
 							<span class={buttonVariants({ variant: 'destructive' })}>Delete</span>
 						</div>
 					</div>
@@ -406,7 +409,7 @@
 			<p class="text-sm">
 				The story behind
 				<HoverCard.Root>
-					<HoverCard.Trigger href={at('/kit/story')} class="font-medium text-primary underline underline-offset-4 outline-none focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50">{name}</HoverCard.Trigger>
+					<HoverCard.Trigger href={at('/kit/story')} class="font-medium text-primary underline underline-offset-4 outline-none focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring">{name}</HoverCard.Trigger>
 					<HoverCard.Content align="start">
 						{@render card()}
 					</HoverCard.Content>

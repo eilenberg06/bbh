@@ -52,7 +52,7 @@
 {:else}
 	<PageHeader eyebrow="Build" title="Downloads" {lead}>
 		{#snippet actions()}
-			<Button href={pageHref(at('/kit/ai'), data.mode)} variant="outline">Build with AI instead</Button>
+			<Button href={pageHref(at('/kit/ai'), data.mode, data.home)} variant="outline">Build with AI instead</Button>
 		{/snippet}
 	</PageHeader>
 

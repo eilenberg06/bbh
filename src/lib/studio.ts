@@ -46,7 +46,7 @@ export type StudioState = {
 	/** The "Next: ..." line the tools end with: what to do now, in words. */
 	guide: string;
 	board: BoardView;
-	/** The chosen logo as a `data:` address for an `<img>`, or `null`. */
+	/** The chosen logo's address for an `<img>`, without the brand's prefix (show it through `at()`), or `null`. */
 	logo: string | null;
 	/** True if this server has a Claude key, so the studio's own agent can talk. Without it the studio works by clicking only. */
 	agent: boolean;

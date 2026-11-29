@@ -11,7 +11,8 @@
 	import { at } from '#lib/at.ts';
 	import { fontFaceCss, fontsHref, lookOf } from '#lib/theme.ts';
 	import DecisionCard from './steps/DecisionCard.svelte';
-	import { OPTION_STEPS, STEP_PROMPTS, blockedBy, modeOf, tableLine } from './steps/describe.ts';
+	import Glance from './steps/Glance.svelte';
+	import { OPTION_STEPS, STEP_PROMPTS, badgeShown, blockedBy, modeOf, provenance, tableLine } from './steps/describe.ts';
 	import OptionCard from './steps/OptionCard.svelte';
 	import SuggestCard from './steps/SuggestCard.svelte';
 	import Pictures from './pictures/Pictures.svelte';
@@ -59,6 +60,15 @@
 	// As in `Chrome`: the faces of every look shown, Google's where it has them, the brand's own files by checked rules.
 	const href = $derived(fontsHref([base, ...looks]));
 	const faces = $derived(fontFaceCss([base, ...looks], at));
+	// A badge only where it tells the options apart (or says it was read, or written by the person).
+	const origins = $derived(options.map((option) => provenance(option.origin, studio.state.sources)));
+	const badges = $derived(origins.map((own) => badgeShown(own, origins)));
+	// Generated or uploaded pictures live under the imagery; the line under the name says so.
+	const pictures = $derived(step === 'imagery' ? studio.state.sources.filter((source) => source.kind === 'image').length : 0);
+	const prompt = $derived(
+		pictures ? `${STEP_PROMPTS.imagery} The brand’s ${pictures === 1 ? 'picture is' : `${pictures} pictures are`} here too, below the style.` : STEP_PROMPTS[step]
+	);
+	const anchor = (label: string) => `option-${step}-${label}`;
 	const COLUMNS = { 1: '', 2: '@3xl/steps:grid-cols-2', 3: '@4xl/steps:grid-cols-3' } as Record<number, string>;
 
 	// A new step, or options arriving, closes the suggestions that were opened for a change.
@@ -78,7 +88,7 @@
 	<header class="grid gap-1">
 		<p class="eyebrow text-muted-foreground">Step {number} of {OPTION_STEPS.length} · {status}</p>
 		<h2 class="heading text-2xl sm:text-3xl">{VIEW_NAMES[step]}</h2>
-		<p class="max-w-2xl text-sm text-muted-foreground">{STEP_PROMPTS[step]}</p>
+		<p class="max-w-2xl text-sm text-muted-foreground">{prompt}</p>
 	</header>
 
 	{#if !draft}
@@ -113,9 +123,15 @@
 				{#if changing}
 					<SuggestCard {studio} {draft} {step} oncancel={() => (changing = false)} />
 				{/if}
+				{#if options.length > 1}
+					<!-- Side by side the cards are their own comparison; stacked, the strip is. -->
+					<div class={options.length === 3 ? '@4xl/steps:hidden' : '@3xl/steps:hidden'}>
+						<Glance {draft} {step} {options} {looks} {mode} {anchor} />
+					</div>
+				{/if}
 				<div class={['grid grid-cols-1 gap-4', COLUMNS[Math.min(options.length, 3)]]}>
 					{#each options as option, i (option.label)}
-						<OptionCard {studio} {draft} {step} {option} look={looks[i]} {mode} />
+						<OptionCard {studio} {draft} {step} {option} look={looks[i]} {mode} id={anchor(option.label)} badge={badges[i]} />
 					{/each}
 				</div>
 				{#if decided}

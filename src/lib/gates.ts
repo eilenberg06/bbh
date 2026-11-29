@@ -1,4 +1,4 @@
-import { open, type Area, type Finding, type Severity } from './audit.ts';
+import { open, restatesRequirement, type Area, type Finding, type Severity } from './audit.ts';
 import { missingStrategy, type Draft, type Step } from './brand.ts';
 import type { Source } from './intake.ts';
 
@@ -103,7 +103,42 @@ export type GateState = {
 	passed: boolean;
 	/** What is still needed, each as a short phrase. Empty when passed. */
 	missing: string[];
+	/**
+	 * Where the gate stands, in one word the pages show as they are, so no page makes up its own:
+	 * `passed`; `current` (reached, work left); `ready` (not reached, but its own work is done, as
+	 * when an existing brand brings its look before its strategy); `later` (not reached, and either
+	 * work left or nothing that could be done yet, like the Assets gate of an empty brand).
+	 */
+	status?: GateStatus;
 };
+
+export type GateStatus = 'passed' | 'current' | 'ready' | 'later';
+
+/** The words for each status, as a person reads them beside a gate. */
+export const STATUS_WORDS: Record<GateStatus, string> = {
+	passed: 'Done',
+	current: 'In progress',
+	// Short, because the stepper's column is narrow; the gate's note says what it waits for.
+	ready: 'Ready, waits',
+	later: 'Later'
+};
+
+/** How a finding appears in a gate's `missing` list. Pages match findings to those lines with this. */
+export const missingLine = (finding: Pick<Finding, 'area' | 'title'>) => `${finding.area}: ${finding.title}`;
+
+/** A step as a person names it: British spelling, and "typography" rather than the id "fonts". */
+export const STEP_WORDS: Record<Step, string> = {
+	values: 'values',
+	fonts: 'typography',
+	colors: 'colours',
+	roundness: 'roundness',
+	surface: 'surface',
+	motion: 'motion',
+	voice: 'voice',
+	imagery: 'imagery'
+};
+
+const named = (steps: Step[]) => steps.map((step) => STEP_WORDS[step]).join(', ');
 
 function unmet(need: Requirement, draft: Draft, findings: Finding[], sources: Source[]): string[] {
 	switch (need.kind) {
@@ -120,17 +155,21 @@ function unmet(need: Requirement, draft: Draft, findings: Finding[], sources: So
 		}
 		case 'steps': {
 			const undecided = need.steps.filter((step) => draft.chosen[step] === undefined);
-			const stale = need.steps.filter((step) => draft.stale.includes(step));
+			// Not for a brand that exists: its order is not enforced, so neither is a second look.
+			const stale = draft.path === 'existing' ? [] : need.steps.filter((step) => draft.stale.includes(step));
 			return [
-				...(undecided.length ? [`not decided: ${undecided.join(', ')}`] : []),
-				...(stale.length ? [`worth a second look after an earlier change: ${stale.join(', ')}`] : [])
+				...(undecided.length ? [`not decided: ${named(undecided)}`] : []),
+				...(stale.length ? [`worth a second look after an earlier change: ${named(stale)}`] : [])
 			];
 		}
 		case 'logo':
 			return draft.chosen.logo === undefined ? ['no final logo is chosen'] : [];
 		case 'audit': {
-			const standing = open(findings, need.atLeast).filter((finding) => !need.areas || need.areas.includes(finding.area));
-			return standing.map((finding) => `${finding.area}: ${finding.title}`);
+			// A finding that restates an open step is said once, by the step's own line above.
+			const standing = open(findings, need.atLeast).filter(
+				(finding) => (!need.areas || need.areas.includes(finding.area)) && !restatesRequirement(finding)
+			);
+			return standing.map(missingLine);
 		}
 		case 'signoff':
 			return draft.published ? [] : [SIGN_OFF_MISSING];
@@ -142,8 +181,13 @@ export function gateStates(draft: Draft, findings: Finding[], sources: Source[])
 	let reached = true;
 	return GATES.map((gate) => {
 		const missing = gate.needs.flatMap((need) => unmet(need, draft, findings, sources));
-		const state = { gate, reached, passed: reached && missing.length === 0, missing };
-		reached = state.passed;
+		const passed = reached && missing.length === 0;
+		// Only a gate that asks for a decision can be done ahead of its turn; one that only looks at
+		// findings has nothing to show before the work it looks at exists.
+		const ownWork = gate.needs.some((need) => need.kind !== 'audit' && need.kind !== 'signoff');
+		const status: GateStatus = passed ? 'passed' : reached ? 'current' : !missing.length && ownWork ? 'ready' : 'later';
+		const state = { gate, reached, passed, missing, status };
+		reached = passed;
 		return state;
 	});
 }

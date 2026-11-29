@@ -190,6 +190,7 @@ describe('the prompt', () => {
 
 	it('names the picture and its file after the subject', () => {
 		expect(pictureName('a worn hammer drill')).toBe('A worn hammer drill');
+		expect(pictureName('What Halde is about, as one clear picture: Halde rents serviced tools by the month')).toBe('Halde rents serviced tools by the month');
 		expect(pictureName('x '.repeat(80)).length).toBeLessThanOrEqual(61);
 		expect(fileName('A worn hammer drill, with tag!', 'jpg')).toBe('a-worn-hammer-drill-with-tag.jpg');
 		expect(fileName('…', 'png')).toBe('picture.png');

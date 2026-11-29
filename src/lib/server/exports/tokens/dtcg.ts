@@ -106,7 +106,8 @@ export function dtcgTokens(tokens: BrandTokens): Json {
 					step.name,
 					{ $value: px(step.px), $description: step.factor === 1 ? 'The base radius: cards, dialogs.' : `${step.factor} times the base radius.` }
 				])
-			)
+			),
+			...(tokens.radius.button ? { button: { $value: px(tokens.radius.button.px), $description: 'The radius of buttons, set apart from the other corners.' } } : {})
 		},
 		border: {
 			width: { $type: 'dimension', $value: px(tokens.border.px), $description: tokens.border.description }

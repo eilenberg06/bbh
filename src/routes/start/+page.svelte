@@ -110,7 +110,7 @@
 					</p>
 				</div>
 
-				<IdeaForm {studio} />
+				<IdeaForm {studio} known={data.name} />
 
 				<div class="grid gap-3 border-t border-border pt-5">
 					<p class="eyebrow flex items-center gap-1.5 text-muted-foreground">

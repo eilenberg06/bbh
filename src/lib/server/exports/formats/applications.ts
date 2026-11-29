@@ -3,14 +3,14 @@ import { fontFaceCss } from '#lib/theme.ts';
 import { currentBrand } from '../../brands/context.ts';
 import { onAnyChange } from '../../draft.ts';
 import { brandUrl } from '../../links.ts';
-import { withBrandPage } from '../../render.ts';
+import { RETRY_AFTER, RenderBusy, withBrandPage } from '../../render.ts';
 import type { ExportContext, Exporter } from '../index.ts';
 
 /**
  * The kit's Applications as pictures: each piece (`/kit/applications?only=<name>`) opened in
  * Chromium at its real size and taken as a PNG, `applications/<name>.png` (and `-dark.png` for the
- * dark version). A render takes seconds, so they run one at a time and each picture is kept until
- * its brand changes.
+ * dark version). A render takes seconds, so renders take turns (`render.ts`) and each picture is
+ * kept until its brand changes.
  *
  * The browser never goes to the network for this server's pages: `render.ts` answers every
  * request for the brand's pages through the request's own fetch, so the picture is of exactly
@@ -34,9 +34,6 @@ function madeHere(): Map<string, Promise<Uint8Array>> {
 	if (!mine) pictures.set(brand, (mine = new Map()));
 	return mine;
 }
-
-/** The render running now, of any brand: Chromium is heavy, so the next one waits for it. */
-let queue: Promise<unknown> = Promise.resolve();
 
 const TIMEOUT = 45_000;
 
@@ -77,8 +74,8 @@ function pictureOf(context: ExportContext, app: Application, mode: 'light' | 'da
 	const file = `${currentBrand().access === 'public' ? 'public' : 'team'}|${context.origin}|${pngFile(app.name, mode)}`;
 	const known = made.get(file);
 	if (known) return known;
-	const next = queue.then(() => render(context, app, mode));
-	queue = next.catch(() => undefined);
+	// Renders of every kind and brand take turns in `render.ts`.
+	const next = render(context, app, mode);
 	made.set(file, next);
 	// A failed render is not kept: the next request tries again.
 	next.catch(() => {
@@ -112,6 +109,8 @@ export const exporters: Exporter[] = [
 					}
 				});
 			} catch (e) {
+				if (e instanceof RenderBusy)
+					return new Response(e.message, { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(RETRY_AFTER) } });
 				const why = e instanceof Error ? e.message.split('\n')[0] : String(e);
 				return new Response(`The ${wanted.app.title.toLowerCase()} could not be drawn as a picture: ${why}`, {
 					status: 503,

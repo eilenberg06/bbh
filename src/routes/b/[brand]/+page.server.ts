@@ -13,7 +13,7 @@ import type { PageServerLoad } from './$types';
  * to the studio (or its start page while it is empty), everyone else to the brand kit once the
  * brand is signed off. Otherwise as for any page of a brand: someone signed out is asked to sign
  * in, someone signed in learns nothing (404).
- * A former slug leads on to the brand's address now. Nothing is shown here itself.
+ * A former slug leads on to the brand's address now, for those who may open it. Nothing is shown here itself.
  */
 
 /** Whether the brand was started (it has a draft) and whether it is signed off. */
@@ -35,12 +35,17 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		error(404, 'Not found');
 	}
 	const { brand } = named;
-	if (!named.current) redirect(308, `/b/${brand.slug}${url.search}`);
 	const home = `/b/${brand.slug}`;
 	let member = user ? user.admin || (await isMemberOf(brand.id, user.id)) : false;
 	// Membership is added when an invite is used; this catches up a sign-up that stopped in between.
 	if (user && !member) member = (await catchUpInvites(user.id)).some((joined) => joined.id === brand.id);
 	const state = await stateOf(brand.id);
+	// A former slug leads on only for someone who may open the brand; to anyone else it is a slug like any unknown one.
+	if (!named.current) {
+		if (member || state.published) redirect(308, `${home}${url.search}`);
+		if (!user) redirect(303, signInAddress(url.pathname));
+		error(404, 'Not found');
+	}
 	// A brand nobody has started yet opens at its start page, where the two ways in are.
 	if (member) redirect(303, inMode(url, `${home}${state.started ? '/studio' : '/start'}`));
 	if (state.published) redirect(303, inMode(url, `${home}/kit`));

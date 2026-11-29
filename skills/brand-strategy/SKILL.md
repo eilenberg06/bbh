@@ -11,7 +11,7 @@ For a brand that already exists, skip the start: the brand comes from `adopt_bra
 
 ## 1. Start (fresh idea)
 
-1. Call `get_brand`. The server keeps one brand. If one is in progress, tell the person its name and ask whether to continue with it or discard it. `start_brand` only replaces a brand when they have confirmed that by name.
+1. Call `get_brand`. The server keeps one brand. If one is in progress, tell the person its name and ask whether to continue with it or discard it. Discarding it is for good, so it is the person's own act: `start_brand` with `replace` answers with the address of the start page, where they start over themselves. Give it to them, wait until they say it is done, then `get_brand` shows the new start.
 2. In one message, ask what the idea is and whether they have anything already: notes, a pitch, a strategy paper, a deck or PDF, images such as a moodboard or screenshots of brands they like.
 3. Read all of it before asking anything else. On this way the server never sees the files, only what you pass as text, so read them yourself (files on disk in Claude Code, uploads in Claude). For images, note what they show: colours, typefaces, mood, and what the brands they like have in common.
 4. Call `start_brand` with the name, the language the brand speaks to its customers when it is not English (`language`, a tag such as `de`), the idea in your own words, and a summary of the material that keeps the facts and wording that matter for a brand: audience, competitors, claims, tone, colours or names already in use. If there is no name yet, agree on a working name; it can change.

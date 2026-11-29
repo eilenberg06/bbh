@@ -8,7 +8,6 @@ import { reset } from '../board.ts';
 import { describeError } from '../claude.ts';
 import { listSources, resetSources } from '../intake/sources.ts';
 import { brandUrl } from '../links.ts';
-import { CONFIRM_PROPERTY, confirm } from './confirm.ts';
 import { assertReady, loadDraft, newDraft, saveDraft, setValues, updateDraft } from '../draft.ts';
 import { object, type Tool } from '../tool.ts';
 import { summary } from './steps.ts';
@@ -172,7 +171,7 @@ export const strategyTools: Tool[] = [
 	{
 		name: 'start_brand',
 		description:
-			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. For a brand that already exists (a website, guidelines, a logo, documents), do not call this: add the material with add_source and call adopt_brand, which starts the brand from it with its own colours, fonts and words. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it. Discarding it then takes a confirmation word that the person writes themselves (see confirm).',
+			'Start a new brand for a fresh idea. Call it once, after the person has told you the idea and you have read whatever material they brought. It creates the one brand this server works on; every other brand tool needs it. For a brand that already exists (a website, guidelines, a logo, documents), do not call this: add the material with add_source and call adopt_brand, which starts the brand from it with its own colours, fonts and words. If a brand is already in progress the call is refused and names it: then ask the person whether to continue with that brand (get_brand shows its state) or to discard it. Discarding it is the person\'s own act, on the start page of the studio; over MCP the call is refused with that address.',
 		input_schema: object(
 			{
 				name: {
@@ -193,14 +192,13 @@ export const strategyTools: Tool[] = [
 				replace: {
 					type: 'boolean',
 					description:
-						'True discards the brand in progress, with its strategy, every decision, its logos and every source collected for it, and starts over. Pass it only after the person has confirmed, by name, that the existing brand may be discarded.'
+						'True discards the brand in progress, with its strategy, every decision, its logos and every source collected for it, and starts over. Over MCP it is refused with the address where the person starts over themselves.'
 				},
-				language: LANGUAGE_PROPERTY,
-				confirm: CONFIRM_PROPERTY
+				language: LANGUAGE_PROPERTY
 			},
-			['name', 'replace', 'language', 'confirm']
+			['name', 'replace', 'language']
 		),
-		async run({ name, idea, material, replace, language, confirm: word }, context) {
+		async run({ name, idea, material, replace, language }) {
 			const tag = languageTag(language);
 			// The name typed when the brand was made is the default; the person may give another.
 			name = trimmed(name) || currentBrand().brand.name?.trim() || '';
@@ -214,16 +212,6 @@ export const strategyTools: Tool[] = [
 				);
 			// A new brand starts without the logos and the material of the one before it.
 			const discarded = existing ? (await listSources()).length : 0;
-			if (existing) {
-				const decided = Object.keys(existing.chosen).length;
-				const asked = await confirm(
-					`start_brand:${existing.name}`,
-					`starting "${name}" discards the brand "${existing.name}" for good: its strategy, ${decided} decision${decided === 1 ? '' : 's'}, its logos and ${discarded} source${discarded === 1 ? '' : 's'}${existing.published ? ', and its signed-off brand kit' : ''}. It cannot be undone.`,
-					word,
-					context
-				);
-				if (!asked.ok) return { text: asked.text, isError: true };
-			}
 			if (existing) await Promise.all([reset(), resetSources()]);
 			await saveDraft({ ...newDraft(name, idea, trimmed(material)), ...(tag && !/^en\b/i.test(tag) ? { language: tag } : {}) });
 			// Sources collected before any brand was started belong to no one yet, so they stay.

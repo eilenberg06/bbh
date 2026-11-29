@@ -49,7 +49,7 @@ export async function callTool(name: string, input: Record<string, unknown>, ori
 	try {
 		assertInput(tool.input_schema, input ?? {});
 		// A call from inside the server that does not say who made it is not the person's word.
-		const refused = personGate(name, input ?? {}, who.by ? who : { by: 'assistant' });
+		const refused = personGate(name, input ?? {}, who.by ? who : { by: 'assistant' }, (path) => brandUrl(origin, path));
 		if (refused) return { text: refused, isError: true, files: [], next: '' };
 		if (tool.run) {
 			const reply = await tool.run(input ?? {}, { origin, ...who });

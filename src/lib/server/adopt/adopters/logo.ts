@@ -2,6 +2,8 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { converter, formatHex, parse } from 'culori';
 import type { SeenLogo, Source } from '#lib/intake.ts';
+import type { Browser } from 'playwright';
+import { withBrowser } from '../../browsers.ts';
 import { launchBrowser } from '../../capture/crawl/crawl.ts';
 import { listSources, sourcePath } from '../../intake/sources.ts';
 import { checkedSvg } from '../../logo.ts';
@@ -226,39 +228,60 @@ type Raster = { png: string; width: number; height: number; ground: 'light' | 'd
  * its real size and the ground it is made for. Decoded by Chromium, which reads every format the
  * web uses; nothing in a picture runs.
  */
-async function rasterToPng(bytes: Buffer): Promise<Raster> {
+/** How long turning a raster logo into PNG may take, browser start included. */
+export const RASTER_LIMIT_MS = 30_000;
+
+type Launch = () => Promise<Pick<Browser, 'newPage' | 'close'>>;
+
+export async function rasterToPng(bytes: Buffer, { launch = launchBrowser as Launch, limit = RASTER_LIMIT_MS } = {}): Promise<Raster> {
 	const type = bytes.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp' : bytes[0] === 0xff ? 'jpeg' : bytes.subarray(0, 3).toString('latin1') === 'GIF' ? 'gif' : 'png';
-	const browser = await launchBrowser();
-	try {
-		const page = await browser.newPage();
-		const seen = await page.evaluate(async (src: string) => {
-			const image = new Image();
-			image.src = src;
-			await image.decode();
-			const canvas = document.createElement('canvas');
-			canvas.width = image.naturalWidth;
-			canvas.height = image.naturalHeight;
-			const context = canvas.getContext('2d')!;
-			context.drawImage(image, 0, 0);
-			const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-			let light = 0;
-			let opaque = 0;
-			let all = 0;
-			for (let i = 0; i < data.length; i += 16) {
-				all++;
-				if (data[i + 3] < 128) continue;
-				opaque++;
-				if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] >= 200) light++;
-			}
-			return { png: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height, light, opaque, all };
-		}, `data:image/${type};base64,${bytes.toString('base64')}`);
-		// Light artwork with transparency around it, with next to nothing that shows on white (outlines,
-		// shading), is made for a dark ground.
-		const ground = seen.opaque < seen.all * 0.9 && seen.light > seen.opaque * 0.9 ? 'dark' : 'light';
-		return { png: seen.png, width: seen.width, height: seen.height, ground };
-	} finally {
-		await browser.close();
-	}
+	// A browser of the render kind, in its turn, and never longer than the limit: a picture that
+	// will not decode must not hold a turn, or adoption, for ever.
+	return withBrowser('render', async () => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let browser: Awaited<ReturnType<Launch>> | undefined;
+		const late = new Promise<never>((_, reject) => {
+			timer = setTimeout(() => reject(new Error(`turning the picture into PNG took longer than ${Math.round(limit / 1000)} s`)), limit);
+		});
+		try {
+			return await Promise.race([
+				(async () => {
+					browser = await launch();
+					const page = await browser.newPage();
+					const seen = await page.evaluate(async (src: string) => {
+						const image = new Image();
+						image.src = src;
+						await image.decode();
+						const canvas = document.createElement('canvas');
+						canvas.width = image.naturalWidth;
+						canvas.height = image.naturalHeight;
+						const context = canvas.getContext('2d')!;
+						context.drawImage(image, 0, 0);
+						const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+						let light = 0;
+						let opaque = 0;
+						let all = 0;
+						for (let i = 0; i < data.length; i += 16) {
+							all++;
+							if (data[i + 3] < 128) continue;
+							opaque++;
+							if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] >= 200) light++;
+						}
+						return { png: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height, light, opaque, all };
+					}, `data:image/${type};base64,${bytes.toString('base64')}`);
+					// Light artwork with transparency around it, with next to nothing that shows on white
+					// (outlines, shading), is made for a dark ground.
+					const ground: Raster['ground'] = seen.opaque < seen.all * 0.9 && seen.light > seen.opaque * 0.9 ? 'dark' : 'light';
+					return { png: seen.png, width: seen.width, height: seen.height, ground };
+				})(),
+				late
+			]);
+		} finally {
+			clearTimeout(timer);
+			// A browser still starting when the limit passed is closed once it is there.
+			await (browser as Awaited<ReturnType<Launch>> | undefined)?.close().catch(() => {});
+		}
+	});
 }
 
 /** The SVG that carries a raster logo: one image at the picture's own size, nothing else. */

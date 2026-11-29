@@ -186,6 +186,13 @@ export type Origin = {
 /** From this confidence on, a captured decision stands without the person confirming it. */
 export const CONFIDENT = 0.7;
 
+/**
+ * Who did something only a person may do (the sign-off, accepting a finding), and how: in the
+ * studio, signed in as `account`; over MCP, where the person's word is passed on by the model; or
+ * by a call that did not say. `how` is the same in words, for showing.
+ */
+export type Signature = { by: 'person' | 'mcp' | 'unknown'; account?: string; how: string; at: string };
+
 export type Draft = {
 	name: string;
 	idea: string;
@@ -217,8 +224,10 @@ export type Draft = {
 	origins?: { [A in DecisionArea]?: Origin };
 	/** Audit findings the person has looked at and accepts as they are, by finding id. */
 	accepted?: string[];
-	/** Set when the person released the finished design system; `at` is an ISO date. */
-	published?: { at: string };
+	/** Who accepted each of those findings, by finding id. */
+	acceptedBy?: Record<string, Signature>;
+	/** Set when the person released the finished design system; `at` is an ISO date, `signed` who gave the sign-off. */
+	published?: { at: string; signed?: Signature };
 };
 
 export const STRATEGY_FIELDS = [

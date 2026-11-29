@@ -8,7 +8,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { splitBrandPath } from '#lib/brands.ts';
 
-const flags = vi.hoisted(() => ({ dir: '', allow: '1' as string | undefined }));
+const flags = vi.hoisted(() => ({ dir: '', allow: '1' as string | undefined, bypass: undefined as string | undefined, dev: true }));
 vi.mock('$app/env/private', () => ({
 	get DATA_DIR() {
 		return flags.dir;
@@ -16,7 +16,17 @@ vi.mock('$app/env/private', () => ({
 	TEST_SESSION: 't'.repeat(32),
 	get ALLOW_TEST_SESSION() {
 		return flags.allow;
+	},
+	get DEV_AUTH_BYPASS() {
+		return flags.bypass;
 	}
+}));
+vi.mock('$app/env', () => ({
+	get dev() {
+		return flags.dev;
+	},
+	browser: false,
+	building: false
 }));
 
 flags.dir = mkdtempSync(path.join(tmpdir(), 'bbh-hook-'));
@@ -103,6 +113,22 @@ describe('the request hook', () => {
 			expect((await serve('/b/halde/studio', { cookie: TEST_COOKIE })).status).toBe(303);
 		} finally {
 			flags.allow = '1';
+		}
+	});
+
+	it('lets everyone in as an admin with DEV_AUTH_BYPASS under the dev server, and nobody in a build', async () => {
+		await registry.createBrand({ name: 'Bypass', createdBy: 'acc-1' });
+		const page = { headers: { accept: 'text/html' } };
+		expect((await serve('/b/bypass/studio', page)).status).toBe(303);
+		flags.bypass = '1';
+		try {
+			expect((await serve('/b/bypass/studio', page)).status).toBe(200);
+			expect((await serve('/b/bypass/studio', { ...page, cookie: 'bbh_dev_out=1' })).status).toBe(303);
+			flags.dev = false;
+			expect((await serve('/b/bypass/studio', page)).status).toBe(303);
+		} finally {
+			flags.bypass = undefined;
+			flags.dev = true;
 		}
 	});
 

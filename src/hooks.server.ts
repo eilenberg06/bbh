@@ -6,9 +6,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { dev } from '$app/env';
 import * as privateEnv from '$app/env/private';
 import { SLUG, globalRoute, isGlobalRoute, mcpRoute, splitBrandPath, type Access, type BrandMeta } from '#lib/brands.ts';
 import { catchUpInvites } from '#lib/server/accounts/brand-invite.ts';
+import { bypassEmail, bypassUser } from '#lib/server/accounts/dev-bypass.ts';
 import { hereOf, readSession, signInAddress, type User } from '#lib/server/accounts/guard.ts';
 import { COOKIE } from '#lib/server/accounts/sessions.ts';
 import { decideAccess, refusalFor, type Refusal } from '#lib/server/brands/access.ts';
@@ -37,6 +39,9 @@ export const init: ServerInit = async () => {
 	const index = await openRegistry();
 	const slugs = [...index.brands.values()].map((brand) => brand.slug);
 	console.log(`[brands] ${slugs.length} brand${slugs.length === 1 ? '' : 's'}: ${slugs.join(', ') || 'none yet'}.`);
+	const bypass = bypassEmail(setting('DEV_AUTH_BYPASS'));
+	if (dev && bypass) console.log(`[accounts] Dev sign-in bypass is on: every visitor is the admin ${bypass} (?signedout=1 to look signed out).`);
+	else if (bypass) console.log('[accounts] DEV_AUTH_BYPASS is set but ignored: the bypass works only under the dev server.');
 };
 
 const TEST_COOKIE = 'bbh_test';
@@ -81,6 +86,7 @@ async function readWho(event: RequestEvent): Promise<void> {
 		event.locals.session = null;
 	}
 	if (!event.locals.user && isTestSession(event)) event.locals.user = TEST_USER;
+	if (!event.locals.user) event.locals.user = await bypassUser({ dev, setting: setting('DEV_AUTH_BYPASS'), cookies: event.cookies, url: event.url });
 }
 
 /** Thrown for a script that must sign in first: answered with 401 and a small JSON body (`handle`). */

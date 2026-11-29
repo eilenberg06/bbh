@@ -117,7 +117,8 @@ const env = {
 // What only the server gets: where it listens and how it learns its own address.
 // CAPTURE_ALLOW_LOCAL lets the capture open the local fixture site; ALLOW_TEST_SESSION lets the
 // production build honour TEST_SESSION. Both are for tests only and never set on a host.
-const serverEnv = { ...env, PORT: String(port), HOST: '127.0.0.1', CAPTURE_ALLOW_LOCAL: '1', ALLOW_TEST_SESSION: '1' };
+// DEV_AUTH_BYPASS is forced off: the checks look at what the anonymous and strangers get, whatever .env says.
+const serverEnv = { ...env, PORT: String(port), HOST: '127.0.0.1', CAPTURE_ALLOW_LOCAL: '1', ALLOW_TEST_SESSION: '1', DEV_AUTH_BYPASS: '' };
 if (built) serverEnv.BODY_SIZE_LIMIT = process.env.BODY_SIZE_LIMIT || '200M';
 if (publicHost) {
 	// As in the Dockerfile: the address comes from the proxy's headers unless ORIGIN is given.

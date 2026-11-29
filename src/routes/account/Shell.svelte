@@ -67,6 +67,15 @@
 						</a>
 					{/each}
 				</nav>
+				{#if page.data.devBypass}
+					<a
+						href="?signedout=1"
+						data-sveltekit-reload
+						class="shrink-0 rounded-md border border-dashed border-foreground px-2 py-1 font-mono text-xs"
+						title="The dev server lets every visitor in as {page.data.devBypass}. Follow this to look at the product signed out (?signedout=0 to come back)."
+						>Dev bypass</a
+					>
+				{/if}
 				{#if user}
 					{#if user.admin}
 						<Button variant="ghost" size="sm" href={here('/admin')}>Team</Button>

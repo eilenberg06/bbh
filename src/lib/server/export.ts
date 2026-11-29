@@ -29,7 +29,7 @@ import { sourcePath } from './intake/sources.ts';
 import { brandPath, brandUrl, selfFetch } from './links.ts';
 import { exportDraft, visibleSources } from './public-view.ts';
 import { checkedSvg, png } from './logo.ts';
-import { drawableOnly, forLightGround } from './logo-variants.ts';
+import { drawableOnly, forLightGround, renderPng } from './logo-variants.ts';
 
 /**
  * Everything a finished brand can be taken away as: `brand.json`, the shadcn/ui theme as a
@@ -1096,12 +1096,44 @@ export function unavailable(draft: Draft, logo: Finished): Partial<Record<Export
 const UNSAFE =
 	/<(?:[\w.-]+:)?(?:script|foreignObject|iframe|embed|object|handler)\b|<(?:[\w.-]+:)?(?:set|animate\w*)\b[^>]*attributeName\s*=\s*["']?(?:[\w.-]+:)?href|\\[0-9a-f]{1,6}|\\[^\n0-9a-f]|javascript:/i;
 
-/** An SVG that passes `checkedSvg` now, or `undefined`. */
+/** The SVG elements a logo may be drawn with. Anything else (HTML, another namespace, a prefix) is refused. */
+const SVG_ELEMENTS = new Set(
+	(
+		'svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textPath title desc style image ' +
+		'linearGradient radialGradient stop clipPath mask pattern marker filter switch a view animate animateTransform animateMotion mpath ' +
+		'feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDistantLight ' +
+		'feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode feMorphology feOffset ' +
+		'fePointLight feSpecularLighting feSpotLight feTile feTurbulence'
+	).split(' ')
+);
+
+/** The namespaces a logo may declare: SVG's and XLink's. */
+const NAMESPACES = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink']);
+
+/**
+ * The export's own rule, an allow-list: the logo leaves the server only if every element is an
+ * SVG element without a prefix, it declares no namespace but SVG's and XLink's, no attribute is an
+ * event handler (after any separator an HTML parser accepts, `/` included), no attribute carries a
+ * prefix but `xlink:`, `xml:` or `xmlns:`, and there is no CDATA, doctype or processing instruction
+ * outside a `<style>`. A logo put into an HTML page cannot then break out of its `<svg>`.
+ */
+export function exportable(svg: string): boolean {
+	if (UNSAFE.test(svg)) return false;
+	const outside = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/(<style\b[^>]*>)[\s\S]*?(<\/style\s*>)/gi, '$1$2');
+	if (/<!|<\?/.test(outside)) return false;
+	for (const tag of outside.matchAll(/<\/?\s*([^\s/>]+)/g)) if (!SVG_ELEMENTS.has(tag[1])) return false;
+	if (/[\s/"'](?:[\w.-]+:)?on[a-z]+\s*=/i.test(outside)) return false;
+	for (const ns of outside.matchAll(/\sxmlns(?::[\w.-]+)?\s*=\s*(["'])([\s\S]*?)\1/g)) if (!NAMESPACES.has(ns[2].trim())) return false;
+	for (const attr of outside.matchAll(/[\s/"']([\w.-]+):[\w.-]+\s*=/g)) if (!['xlink', 'xml', 'xmlns'].includes(attr[1])) return false;
+	return true;
+}
+
+/** An SVG that passes `checkedSvg` now and the export's own rule (`exportable`), or `undefined`. */
 export const safeSvg = (svg: string) => {
 	try {
 		// A raster logo is wrapped as an SVG with the picture inside (`data:`), so pictures are allowed.
 		const checked = checkedSvg(svg, 'logo', { rasters: true });
-		return UNSAFE.test(checked) ? undefined : checked;
+		return exportable(checked) ? checked : undefined;
 	} catch {
 		return undefined;
 	}
@@ -1115,7 +1147,9 @@ export const logoVersion = (svg: string) => createHash('sha1').update(svg).diges
  * The address of the chosen logo for a page to show it by (`<img src>`), unprefixed as stored
  * addresses are (pages put it through `at()`): `/brand/export/logo.svg?v=<version>`. The version
  * changes with the drawing, so the file may be kept for a year. `undefined` without a logo that can
- * be exported. Kit layout, studio state and front door all use this.
+ * be exported. Nothing calls it yet: the kit layout builds the same address with `logoAddress` in
+ * `routes/kit/logo-grounds.ts` (the same recipe, the SHA-1 of the stored file); the studio and the
+ * front door can take this one.
  */
 export async function logoHref(draft: Draft): Promise<string | undefined> {
 	const version = await storedLogoVersion(draft);
@@ -1169,7 +1203,7 @@ const FIRST: Record<ExportName, Pick<ExportEntry, 'title' | 'what' | 'group' | '
 	'logo.svg': { title: 'Logo (SVG)', what: 'The final logo as a vector file.', group: 'logo' },
 	'logo.png': {
 		title: 'Logo (PNG)',
-		what: 'The final logo as an image for light backgrounds, 1024 pixels wide, on a transparent ground; a light logo comes in its version for light grounds (logo-on-dark.svg is the one for dark).',
+		what: 'The final logo as an image for light backgrounds, its longer side 1024 pixels, on a transparent ground; a light logo comes in its version for light grounds (logo-on-dark.svg is the one for dark).',
 		group: 'logo'
 	},
 	'logo-animated.svg': { title: 'Animated logo', what: 'The final logo with its approved animation.', group: 'logo' },
@@ -1273,7 +1307,8 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 		case 'logo.png':
 			// Rendered without anything from outside the file (`drawableOnly`), whatever the check let through.
 			// On the light ground it is described for: a light logo is shown in its version for light grounds.
-			return new Response(Buffer.from(png(drawableOnly(forLightGround(logo!.svg, lookOf(draft).colors)), 1024), 'base64'), {
+			// The longer side is 1024 px: a very tall logo fitted by its width would take gigabytes.
+			return new Response(renderPng(forLightGround(logo!.svg, lookOf(draft).colors), 1024) as BodyInit, {
 				headers: { 'content-type': 'image/png', 'cache-control': 'no-store' }
 			});
 		case 'brand.html': {

@@ -4,6 +4,7 @@ import type { Mode } from '#lib/components/brand/kit.ts';
 import { loadDraft } from '#lib/server/draft.ts';
 import { ownModeOf } from '#lib/components/kit/shell/nav.ts';
 import { chosenLogo, listExports } from '#lib/server/export.ts';
+import { exportDraft } from '#lib/server/public-view.ts';
 
 /**
  * What the brand pages need from the server. The normal pages and their standalone twins show the
@@ -30,7 +31,9 @@ async function logoOf(draft: Draft | null): Promise<string | null> {
 }
 
 export async function brandData(url: URL) {
-	const draft = (await loadDraft()) ?? null;
+	// As the asker may see it: no competitors or private fields for the public (`brand.html` too).
+	const stored = (await loadDraft()) ?? null;
+	const draft = stored && exportDraft(stored);
 	return {
 		draft,
 		mode: modeOf(url, draft),
@@ -43,6 +46,7 @@ export async function brandData(url: URL) {
 
 export async function optionsData(url: URL, step: string) {
 	if (!(STEPS as readonly string[]).includes(step)) error(404, `There is no step called "${step}".`);
-	const draft = (await loadDraft()) ?? null;
+	const stored = (await loadDraft()) ?? null;
+	const draft = stored && exportDraft(stored);
 	return { draft, mode: modeOf(url, draft), step: step as Step };
 }

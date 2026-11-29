@@ -321,3 +321,20 @@ describe('the marks adoption leaves on a logo', () => {
 		expect(all['logo-on-dark.svg'].body).not.toContain('data-ground="light"');
 	});
 });
+
+describe('a vivid logo on its own light ground', () => {
+	it('stays itself when 85% of it differs from the page by 1.8 to 1, though under 3 to 1', () => {
+		// Fizzle: orange and teal on cream; #FF821F on #FCFAF7 is 2.38 to 1.
+		const cream = { ...colors, light: { ...colors.light, background: '#fcfaf7', foreground: '#1c1917' } };
+		const mark = svg('<circle cx="40" cy="50" r="30" fill="#ff821f"/><circle cx="70" cy="50" r="20" fill="#0f766e"/>');
+		const all = logoVariants({ svg: mark, name: 'Fizzle', colors: cream, heading: fonts.heading, body: fonts.body });
+		const light = (all['logo-on-light.svg'].body as string).toLowerCase();
+		expect(light).toContain('#ff821f');
+		expect(light).not.toContain('#1c1917');
+		// The black one-colour version stays in the pack as an option.
+		expect(all['logo-mono-black.svg'].unavailable).toBeUndefined();
+		// A pale logo still is not itself on the light page.
+		const pale = logoVariants({ svg: svg('<circle cx="50" cy="50" r="40" fill="#f3efe6"/>'), name: 'Pale', colors: cream, heading: fonts.heading, body: fonts.body });
+		expect((pale['logo-on-light.svg'].body as string).toLowerCase()).not.toContain('#f3efe6');
+	});
+});

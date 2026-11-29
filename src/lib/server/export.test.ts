@@ -346,3 +346,42 @@ describe('a logo leaves only checked', () => {
 		expect(logo?.animation).toBeUndefined();
 	});
 });
+
+describe('the export allow-list', () => {
+	// The security re-test's payload: an element of another namespace and a CDATA section break out of
+	// <svg> in an HTML parser, and the tag after them runs.
+	const BREAKOUT =
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#c33"/><p xmlns="urn:x"/><![CDATA[><details/open/ontoggle=window.__pwned=document.domain>]]></svg>';
+
+	it('refuses what is not SVG, foreign namespaces, CDATA outside a style and handlers after any separator', async () => {
+		const { exportable, safeSvg } = await import('./export.ts');
+		const { inlineLogo } = await import('./exports/react/logo.ts');
+		const svg = (inner: string, root = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"${root}>${inner}</svg>`;
+		for (const [what, text] of [
+			['breakout', BREAKOUT],
+			['html element', svg('<div>x</div>')],
+			['prefixed element', svg('<x:rect xmlns:x="http://www.w3.org/2000/svg" width="1" height="1"/>')],
+			['foreign namespace', svg('<rect width="1" height="1"/>', ' xmlns:h="http://www.w3.org/1999/xhtml"')],
+			['cdata', svg('<![CDATA[x]]><rect width="1" height="1"/>')],
+			['handler after slash', svg('<rect/onclick="x()" width="1" height="1"/>')],
+			['foreign attribute', svg('<rect h:x="1" width="1" height="1"/>')]
+		] as const) {
+			expect(exportable(text), what).toBe(false);
+		}
+		expect(safeSvg(BREAKOUT)).toBeUndefined();
+		expect(inlineLogo(BREAKOUT)).toBeUndefined();
+		// A real logo, a style with CDATA, a gradient and a raster wrapped as adoption wraps it pass.
+		expect(exportable(readFileSync('fixtures/fresh/logo-1.svg', 'utf8'))).toBe(true);
+		expect(exportable(svg('<style><![CDATA[.a{fill:#c33}]]></style><linearGradient id="g"><stop offset="0"/></linearGradient><rect class="a" width="9" height="9"/>'))).toBe(true);
+		expect(exportable(svg('<image href="data:image/png;base64,iVBORw0KGgo=" width="9" height="9"/>', ' data-raster="true" xmlns:xlink="http://www.w3.org/1999/xlink"'))).toBe(true);
+	});
+});
+
+describe('renders fit the longer side', () => {
+	it('draws a very tall logo at 1024 tall, not 1024 wide', async () => {
+		const { renderPng } = await import('./logo-variants.ts');
+		const png = renderPng('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 300"><rect width="1" height="300"/></svg>', 1024);
+		const view = new DataView(png.buffer, png.byteOffset);
+		expect([view.getUint32(16), view.getUint32(20)]).toEqual([3, 1024]);
+	});
+});

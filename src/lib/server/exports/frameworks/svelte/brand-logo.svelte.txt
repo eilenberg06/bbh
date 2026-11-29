@@ -40,10 +40,8 @@
 
 	let { variant = "auto", showName = false, class: className, nameClass, ...rest }: Props = $props();
 
-	// $props.id() is unique per instance; ids in an SVG want letters, digits and dashes only.
-	const uid = $props.id();
-	const id = uid.replace(/[^a-zA-Z0-9_-]/g, "");
-	const drawing = (svg: string, copy: string) => svg.replaceAll("__bl__", `bl-${id}-${copy}-`);
+	// The drawing as a picture (a data: address), never as markup on the page.
+	const picture = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replaceAll("__bl__", "bl-"))}`;
 
 	// Which drawing shows in light mode and which in dark: a dark logo turns to one colour in dark
 	// mode, a light one in light mode.
@@ -58,14 +56,18 @@
 {/snippet}
 
 {#snippet mark(svg: string, copy: string, classes: string)}
-	<span
-		aria-hidden="true"
-		class={cn("block h-full shrink-0 [&>svg]:block [&>svg]:size-full", classes)}
-		style:aspect-ratio={LOGO?.ratio}
-	>
-		<!-- Only the logo that was checked at export time is ever put in here. -->
-		{@html drawing(svg, copy)}
-	</span>
+	<!-- An <img> of the checked drawing, or for one colour a mask the text colour shows through:
+	     nothing in the file is ever markup on the page. -->
+	{#if svg === LOGO?.mono}
+		<span
+			aria-hidden="true"
+			data-copy={copy}
+			class={cn("block h-full shrink-0 bg-current", classes)}
+			style={`aspect-ratio: ${LOGO?.ratio}; mask: url("${picture(svg)}") center / contain no-repeat; -webkit-mask: url("${picture(svg)}") center / contain no-repeat;`}
+		></span>
+	{:else}
+		<img alt="" aria-hidden="true" src={picture(svg)} class={cn("block h-full w-auto shrink-0", classes)} style:aspect-ratio={LOGO?.ratio} />
+	{/if}
 {/snippet}
 
 {#if !LOGO}

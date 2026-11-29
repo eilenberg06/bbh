@@ -437,7 +437,7 @@ const block = (selector: string, vars: Vars) =>
  * Here the fonts come from the Google Fonts stylesheet the preview loads; pasted by hand, its
  * `@import` can be put where it works, on the first line.
  */
-export function themeCss(draft: Draft, origin = ''): string {
+export function themeCss(draft: Draft, origin = '', embedded: Map<string, string> = new Map()): string {
 	const look = lookOf(draft);
 	const { light, dark, theme } = themeVarsOf(look);
 	const open = undecided(draft);
@@ -447,7 +447,7 @@ export function themeCss(draft: Draft, origin = ''): string {
 	const note = open.length ? `\n * Not decided yet, so still the shadcn default: ${open.join(', ')}.` : '';
 	const google = googleFontsHref(look);
 	const rules = faceRules(look, origin);
-	const own = ownFacesNote(look, origin, false)
+	const own = ownFacesNote(look, origin, rules.length > 0 && rules.every((rule) => embedded.has(rule.url)))
 		.trim()
 		.replace(/([^\n]{1,92})(\s+|$)/g, '\n * $1')
 		.replace(/^\n \* $/, '');
@@ -464,7 +464,9 @@ export function themeCss(draft: Draft, origin = ''): string {
 	}
  */`,
 		...(google ? [`@import url("${google}");`] : []),
-		...rules.map((rule) => cssRule('@font-face', faceDeclarations(rule, rule.url))),
+		// The brand's own font files inside the CSS when they are small enough (`embeddedFonts`), so a
+		// project, a skill or a page made from this file needs nothing from this server.
+		...rules.map((rule) => cssRule('@font-face', faceDeclarations(rule, embedded.get(rule.url) ?? rule.url))),
 		block(':root', light),
 		block('.dark', dark),
 		block('@theme inline', { ...colours, ...fontVars(look), ...theme }),
@@ -1263,7 +1265,7 @@ export async function exportFile(name: string, origin: string, fetch: typeof glo
 		case 'theme.json':
 			return json(themeItem(draft, origin, await embeddedFonts(draft, origin)));
 		case 'theme.css':
-			return text(themeCss(draft, origin), 'text/css');
+			return text(themeCss(draft, origin, await embeddedFonts(draft, origin)), 'text/css');
 		case 'logo.svg':
 			return new Response(logo!.svg, { headers: SVG_HEADERS });
 		case 'logo-animated.svg':

@@ -9,9 +9,9 @@
 	import { applicationOf, picturesOf, wordsOf, type Brand } from '#lib/components/kit/applications/applications.ts';
 	import { typeScale } from '#lib/components/kit/typography/scale.ts';
 	import { specimenDraft } from '#lib/components/studio/steps/describe.ts';
-	import { Button } from '#lib/components/ui/button/index.ts';
 	import { lookSoFar } from '#lib/look-so-far.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
+	import ChoiceTile from './ChoiceTile.svelte';
 	import type { Guide } from './guide.svelte.ts';
 	import Question from './Question.svelte';
 
@@ -63,14 +63,14 @@
 	const logo = $derived(studio.state.logo ? at(studio.state.logo) : null);
 </script>
 
-<div class="grid gap-8">
+<div class="grid gap-6">
 	<Question
-		title={draft ? `This is ${draft.name}, as we read it. Does it look right?` : 'Nothing was read yet'}
+		title={draft ? `Is this ${draft.name}?` : 'Nothing was read yet'}
 		why="Nothing is final: every reading can be changed, and the unsure ones are asked next."
 	/>
 
 	{#if draft && brand}
-		<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+		<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-rise style:--rise="1">
 			<Frame {app} label="A landing page of {draft.name} in the look that was read">
 				<div lang={draft.language} class="contents"><Piece name={app.name} {brand} /></div>
 			</Frame>
@@ -98,16 +98,20 @@
 			</div>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-3">
-			<Button
-				size="lg"
-				class="max-sm:w-full"
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:max-w-4xl" data-rise style:--rise="2">
+			<ChoiceTile
+				kind="button"
+				data-answer="yes"
+				emphasis
+				icon={Check}
+				title="Yes, that is it"
+				line="On to what is still open."
 				onclick={() => {
 					guide.markSeen('show-read');
 					guide.resume();
-				}}><Check aria-hidden="true" />Looks right</Button
-			>
-			<Button variant="outline" size="lg" href={at('/studio?view=review')} class="max-sm:w-full">Something is off<ArrowRight aria-hidden="true" /></Button>
+				}}
+			/>
+			<ChoiceTile kind="link" data-answer="no" href={at('/studio?view=review')} icon={ArrowRight} title="Something is off" line="Every reading, to look at and change, in the studio." />
 		</div>
 	{/if}
 </div>

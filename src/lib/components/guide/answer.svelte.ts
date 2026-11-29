@@ -1,7 +1,7 @@
 import type { Competitor } from '#lib/brand.ts';
-import { Drafting } from '#lib/components/studio/foundation/drafting.svelte.ts';
 import { sectionInput, sectionProblem, type Field } from '#lib/components/studio/foundation/foundation.ts';
 import { draftValue, type AnyDraft } from '#lib/components/studio/foundation/suggest.ts';
+import { GuideDrafting } from './drafting.svelte.ts';
 import type { Guide } from './guide.svelte.ts';
 
 /**
@@ -18,7 +18,7 @@ export class Answer<T extends SectionValue> {
 	saving = $state(false);
 	/** Why it could not be saved, in one sentence. */
 	problem = $state<string | null>(null);
-	drafting: Drafting;
+	drafting: GuideDrafting;
 
 	#guide: Guide;
 	#field: Field;
@@ -29,7 +29,7 @@ export class Answer<T extends SectionValue> {
 		this.#field = field;
 		this.value = clone(saved);
 		this.#saved = JSON.stringify(sectionInput(field, saved));
-		this.drafting = new Drafting(guide.studio, () => field);
+		this.drafting = new GuideDrafting(guide.studio, field);
 	}
 
 	/** Nothing to send: the section has no answer in the editor. */
@@ -54,7 +54,8 @@ export class Answer<T extends SectionValue> {
 		if (JSON.stringify(input) !== this.#saved) {
 			this.saving = true;
 			const studio = this.#guide.studio;
-			const result = await studio.act('set_strategy', input);
+			// Held for a beat, so the answer is seen taken before the next screen comes.
+			const result = await this.#guide.answer(() => studio.act('set_strategy', input));
 			this.saving = false;
 			if (!result) {
 				// Said once, beside the editor.

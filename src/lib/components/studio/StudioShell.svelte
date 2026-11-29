@@ -9,7 +9,7 @@
 	import PanelRight from '@lucide/svelte/icons/panel-right';
 	import Sun from '@lucide/svelte/icons/sun';
 	import X from '@lucide/svelte/icons/x';
-	import { onMount, untrack, type Snippet } from 'svelte';
+	import { onMount, tick, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Theme from '#lib/components/brand/Theme.svelte';
@@ -25,7 +25,7 @@
 	import Sheet from './shell/Sheet.svelte';
 	import GateStrip from './shell/GateStrip.svelte';
 	import Stepper from './shell/Stepper.svelte';
-	import { busyLine, darkGround, ownMode, elapsedText, gateEntries, gateOfView, looseViews, viewStatus, wearOnBody } from './shell/frame.ts';
+	import { busyLine, darkGround, framePick, ownMode, elapsedText, gateEntries, gateOfView, looseViews, viewStatus, wearOnBody } from './shell/frame.ts';
 
 	/**
 	 * The studio's frame: the brand's name, mark and completeness in the bar, the gates as a stepper
@@ -83,6 +83,8 @@
 	/** Until a logo is chosen: the one read from the brand's material, which has no other versions yet. */
 	const readLogo = $derived(studio.state.logo ? null : (studio.state.preview?.logo ?? null));
 	const barLogo = $derived(studio.state.logo ? at(studio.state.logo) : readLogo ? at(readLogo) : null);
+	/** The chosen logo's file measured to read on this mode's page (`frameLogo` in the state), or `null` when none does. */
+	const framed = $derived(framePick(studio.state, mode, at));
 	/** On wide screens the conversation sits beside the panel; this says whether it is open there. */
 	let docked = $state(untrack(() => studio.state.agent));
 	/** On narrower screens it slides in over the panel. */
@@ -119,25 +121,41 @@
 
 	const chatShown = $derived(wide ? docked : overlay);
 
-	function toggleChat() {
-		if (wide) setDocked(!docked);
-		else overlay = !overlay;
+	/*
+	 * The pill is the one way in, the conversation's own X (or Escape) the way out. Opening puts the
+	 * keyboard in the conversation; closing gives it back to the pill, which shows again.
+	 */
+	let dock = $state<HTMLElement>();
+	let pill = $state<HTMLButtonElement>();
+
+	async function openChat(focus = true) {
+		if (wide) setDocked(true);
+		else overlay = true;
+		if (!focus) return;
+		await tick();
+		(dock?.querySelector<HTMLElement>('textarea, input') ?? dock?.querySelector<HTMLElement>('button'))?.focus();
 	}
 
-	function closeChat() {
+	async function closeChat() {
+		const inside = Boolean(dock?.contains(document.activeElement));
 		if (wide) setDocked(false);
 		else overlay = false;
+		await tick();
+		if (inside || document.activeElement === document.body) pill?.focus();
 	}
 
-	/* Over the panel, the conversation takes the keyboard while it is open and gives it back after. */
-	let dock = $state<HTMLElement>();
+	/*
+	 * A panel that asks the assistant for something ("Ask the agent for three") is answered in the
+	 * conversation, so it shows: docked beside the panel it opens quietly; over the panel it takes
+	 * the keyboard as the pill would.
+	 */
+	let heard = untrack(() => studio.messages.length);
 	$effect(() => {
-		if (!overlay || !dock) return;
-		const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-		(dock.querySelector<HTMLElement>('textarea, input') ?? dock.querySelector<HTMLElement>('button'))?.focus();
-		return () => {
-			if (before?.isConnected && (document.activeElement === document.body || dock?.contains(document.activeElement))) before.focus();
-		};
+		const count = studio.messages.length;
+		const last = studio.messages[count - 1];
+		const grew = count > heard;
+		heard = count;
+		if (grew && last?.role === 'user' && !untrack(() => chatShown)) untrack(() => openChat(!wide));
 	});
 
 	// ---------- the address follows the view and the mode ----------
@@ -207,7 +225,7 @@
 
 <svelte:window
 	onkeydown={(event) => {
-		if (event.key === 'Escape' && overlay && !drawer && !gatesOpen) overlay = false;
+		if (event.key === 'Escape' && !drawer && !gatesOpen && (overlay || (chatShown && dock?.contains(document.activeElement)))) closeChat();
 	}}
 />
 
@@ -241,14 +259,10 @@
 					{onLight}
 					dark={darkGround(look.colors[mode].background)}
 					grounds={{ light: look.colors.light.background, dark: look.colors.dark.background }}
+					picked={framed}
 					bind:wordmark
 				/>
-				<span class="grid min-w-0">
-					{#if !wordmark}<span class="heading truncate text-base leading-tight" lang={draft?.language}>{name ?? 'New brand'}</span>{/if}
-					<span class={['truncate text-xs text-muted-foreground', wordmark && 'max-sm:hidden']}
-						>{draft ? (draft.published ? 'Signed off' : 'Draft') : studio.state.sources.length ? 'Collecting' : 'Not started'} · Studio</span
-					>
-				</span>
+				{#if !wordmark}<span class="heading min-w-0 truncate text-base leading-tight" lang={draft?.language}>{name ?? 'New brand'}</span>{/if}
 			</button>
 
 			{#if busyText}
@@ -259,18 +273,19 @@
 					{#if elapsed}<span class="shrink-0 text-muted-foreground tabular-nums" aria-hidden="true">{elapsed}</span>{/if}
 				</div>
 			{:else if draft}
+				<!-- Where the brand stands, in one label: draft or signed off, and how complete. -->
 				<div
-					class="ms-2 hidden items-center gap-2 md:flex"
+					class="ms-1 flex shrink-0 items-center gap-2 sm:ms-2"
 					role="progressbar"
-					aria-label="Complete"
+					aria-label={draft.published ? 'Signed off, complete' : 'Draft, complete'}
 					aria-valuemin={0}
 					aria-valuemax={100}
 					aria-valuenow={studio.state.completeness}
 				>
-					<span class="h-1.5 w-28 overflow-hidden rounded-full bg-muted">
+					<span class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-muted md:block">
 						<span class="block h-full rounded-full bg-primary transition-all" style:width="{studio.state.completeness}%"></span>
 					</span>
-					<span class="text-xs text-muted-foreground tabular-nums">{studio.state.completeness}% complete</span>
+					<span class="text-xs text-muted-foreground tabular-nums">{draft.published ? 'Signed off' : 'Draft'} · {studio.state.completeness}%</span>
 				</div>
 			{/if}
 
@@ -294,18 +309,6 @@
 				>
 					<PanelRight class="size-4" aria-hidden="true" />
 					<span class="max-sm:sr-only">Brand so far</span>
-				</button>
-				<button
-					type="button"
-					class={[
-						'inline-flex h-9 items-center gap-2 rounded-md px-2.5 text-sm transition-colors',
-						chatShown ? 'bg-secondary text-secondary-foreground' : 'hover:bg-accent'
-					]}
-					aria-pressed={chatShown}
-					onclick={toggleChat}
-				>
-					<MessageSquare class="size-4" aria-hidden="true" />
-					<span class="max-sm:sr-only">Conversation</span>
 				</button>
 			</div>
 		</div>
@@ -356,10 +359,13 @@
 						</button>
 					{/if}
 					<!-- The gate by name only: the panels count their own steps, and two counts side by side confuse. -->
-					{#if active && active.gate.title !== VIEW_NAMES[studio.view]}<span>{active.gate.title}</span><span aria-hidden="true">·</span>{/if}
-					<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
-					{#if draft}
-						<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>
+					<!-- Not on the review: its heading and tally line say the same. -->
+					{#if studio.view !== 'review'}
+						{#if active && active.gate.title !== VIEW_NAMES[studio.view]}<span>{active.gate.title}</span><span aria-hidden="true">·</span>{/if}
+						<span class="font-medium text-foreground">{VIEW_NAMES[studio.view]}</span>
+						{#if draft}
+							<Badge variant={status.tone === 'done' ? 'secondary' : 'outline'}>{status.text}</Badge>
+						{/if}
 					{/if}
 					{#if upNext}
 						<!-- The work may move on without this page (the conversation, an MCP client): the way to it stays in sight. -->
@@ -407,14 +413,15 @@
 				tabindex="-1"
 				aria-hidden="true"
 				class="fixed inset-0 z-40 cursor-default bg-foreground/30 min-[90rem]:hidden"
-				onclick={() => (overlay = false)}
+				onclick={() => closeChat()}
 			></button>
 		{/if}
 	</div>
 
-	<!-- The way back to the conversation while it is closed. It fades out while the conversation is
-	     open; the breakpoint classes (not `chatShown` alone) keep it from flashing before `wide` is known. -->
+	<!-- The one way to the conversation. It fades out while the conversation is open; the breakpoint
+	     classes (not `chatShown` alone) keep it from flashing before `wide` is known. -->
 	<button
+		bind:this={pill}
 		type="button"
 		class={[
 			'fixed right-4 bottom-4 z-30 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg transition hover:bg-primary/90',
@@ -423,7 +430,7 @@
 		]}
 		inert={chatShown}
 		aria-hidden={chatShown}
-		onclick={toggleChat}
+		onclick={() => openChat()}
 	>
 		<MessageSquare class="size-4" aria-hidden="true" />
 		<span class="max-sm:sr-only">Talk it through</span>

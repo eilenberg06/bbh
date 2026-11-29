@@ -11,12 +11,14 @@
 	import PickMany from '#lib/components/guide/PickMany.svelte';
 	import PickOne from '#lib/components/guide/PickOne.svelte';
 	import PickWords from '#lib/components/guide/PickWords.svelte';
+	import ReadingScreen from '#lib/components/guide/ReadingScreen.svelte';
 	import Propose from '#lib/components/guide/Propose.svelte';
 	import ShowRead from '#lib/components/guide/ShowRead.svelte';
 	import SignOff from '#lib/components/guide/SignOff.svelte';
 	import Wait from '#lib/components/guide/Wait.svelte';
 	import Way from '#lib/components/guide/Way.svelte';
 	import { Guide } from '#lib/components/guide/guide.svelte.ts';
+	import { screenMove } from '#lib/components/guide/motion.ts';
 	import { screenKey, screenTitle } from '#lib/components/guide/screens.ts';
 	import { stepId, type GuideStep } from '#lib/guide.ts';
 	import { Studio } from '#lib/studio/client.svelte.ts';
@@ -44,7 +46,21 @@
 	/** On the Adopt screen, "add another source" shows the material again in its place. */
 	const adding = $derived(guide.adding && step.kind === 'adopt');
 	const key = $derived(`${screenKey(step)}${guide.lookingBack ? ':back' : ''}${adding ? ':adding' : ''}`);
-	const wide = $derived(step.kind === 'pick-one' || step.kind === 'show-read');
+	const WIDTHS: Partial<Record<GuideStep['kind'], 'wide' | 'full'>> = {
+		'pick-one': 'full',
+		'show-read': 'full',
+		way: 'wide',
+		'ask-text': 'wide',
+		'pick-words': 'wide',
+		finding: 'wide',
+		'confirm-reading': 'wide',
+		logo: 'wide',
+		adopt: 'wide',
+		'sign-off': 'wide',
+		done: 'wide'
+	};
+	const width = $derived(WIDTHS[step.kind] ?? 'text');
+	const back = $derived(guide.direction === 'back');
 
 	// The screen the work is at joins the trail for "Back".
 	let first = true;
@@ -67,7 +83,8 @@
 		});
 		void tick().then(() => {
 			if (scrollY > 0) scrollTo({ top: 0 });
-			document.getElementById('guide-title')?.focus({ preventScroll: true });
+			// The screen that comes, never the one that leaves (it is inert while it fades).
+			document.querySelector<HTMLElement>('#guide-main [data-now]:not([inert]) #guide-title')?.focus({ preventScroll: true });
 		});
 	});
 
@@ -89,9 +106,12 @@
 	<title>{screenTitle(step)}{name ? ` · ${name}` : ''} · Guide</title>
 </svelte:head>
 
-<GuideShell {guide} {wide} screen={key}>
+<GuideShell {guide} {width} screen={key}>
 	{#snippet children(mode)}
+		<!-- One cell for both screens while one leaves and the next comes, so nothing jumps. -->
+		<div class="grid min-w-0 flex-1 *:[grid-area:1/1]">
 		{#key key}
+		<div class="flex min-w-0 flex-col justify-center lg:pb-[4vh]" data-now in:screenMove={{ back }} out:screenMove={{ back, leaving: true }}>
 			{#if adding}
 				<AddSource {guide} />
 			{:else if step.kind === 'way'}
@@ -115,9 +135,9 @@
 			{:else if step.kind === 'show-read'}
 				<ShowRead {guide} {mode} />
 			{:else if step.kind === 'confirm-reading'}
-				<FindingScreen {guide} finding={as('confirm-reading').finding} reading />
+				<ReadingScreen {guide} finding={as('confirm-reading').finding} {mode} />
 			{:else if step.kind === 'finding'}
-				<FindingScreen {guide} finding={as('finding').finding} />
+				<FindingScreen {guide} finding={as('finding').finding} {mode} />
 			{:else if step.kind === 'logo'}
 				<LogoScreen {guide} phase={as('logo').phase} />
 			{:else if step.kind === 'sign-off'}
@@ -125,6 +145,8 @@
 			{:else}
 				<Done {guide} />
 			{/if}
+		</div>
 		{/key}
+		</div>
 	{/snippet}
 </GuideShell>

@@ -4,31 +4,45 @@
 	import { adoptReadiness } from '#lib/components/studio/sources/describe.ts';
 	import SourceList from '#lib/components/studio/sources/SourceList.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import ChoiceTile from './ChoiceTile.svelte';
 	import type { Guide } from './guide.svelte.ts';
 	import Question from './Question.svelte';
 
 	/**
 	 * The step from the material to the brand: `adopt_brand` turns what was read into decisions.
-	 * While it runs the studio names it as busy, so the guide shows the wait by itself. Another
-	 * source can still be added first.
+	 * The answer is one large tile; what was read waits behind a disclosure, and another source can
+	 * still be added first. While adoption runs the studio names it as busy, so the guide shows the
+	 * wait by itself.
 	 */
 	let { guide }: { guide: Guide } = $props();
 
 	const studio = $derived(guide.studio);
 	const readiness = $derived(adoptReadiness(studio.state.sources));
 	const started = $derived(Boolean(studio.state.draft));
+	const read = $derived(studio.state.sources.filter((source) => source.status === 'read').length);
 </script>
 
-<div class="grid gap-8">
+<div class="grid gap-6">
 	<Question
 		title={started ? 'More was read. Adopt it too?' : 'Everything is read. Turn it into the brand?'}
-		why="What is clear becomes a decision, marked as read from your material. What is unclear comes back as a question with options."
+		why="What is clear becomes a decision, marked as read from your material. What is unclear comes back as a question."
 	/>
-	<SourceList {studio} heading="Read" limit={4} />
-	<div class="flex flex-wrap items-center gap-3">
-		<Button size="lg" disabled={!readiness.ready || studio.isBusy()} onclick={() => studio.act('adopt_brand', {})} class="max-sm:w-full">
-			<WandSparkles aria-hidden="true" />Adopt the brand
-		</Button>
+	<div class="grid md:max-w-xl" data-rise style:--rise="1">
+		<ChoiceTile
+			kind="button"
+			emphasis
+			icon={WandSparkles}
+			title="Adopt the brand"
+			line="Colours, type, shape, voice and the logo, read from {read === 1 ? 'one source' : `${read} sources`}."
+			disabled={!readiness.ready || studio.isBusy()}
+			onclick={() => studio.act('adopt_brand', {})}
+		/>
+	</div>
+	<div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-rise style:--rise="2">
 		<Button variant="ghost" onclick={() => (guide.adding = true)}><Plus aria-hidden="true" />Add another source</Button>
 	</div>
+	<details class="max-w-3xl" data-rise style:--rise="3">
+		<summary class="w-fit cursor-pointer rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring">What was read</summary>
+		<div class="mt-3"><SourceList {studio} heading="Read" limit={6} /></div>
+	</details>
 </div>

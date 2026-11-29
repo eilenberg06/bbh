@@ -10,6 +10,7 @@
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import { at } from '#lib/at.ts';
 	import { fontFaceCss, fontsHref, lookOf } from '#lib/theme.ts';
+	import FontStatus from '#lib/components/brand/FontStatus.svelte';
 	import DecisionCard from './steps/DecisionCard.svelte';
 	import Glance from './steps/Glance.svelte';
 	import { STEP_PROMPTS, badgeShown, blockedBy, modeOf, provenance, tableLine } from './steps/describe.ts';
@@ -98,6 +99,7 @@
 			<Button variant="outline" onclick={() => studio.go('collect')}>Start with the material<ArrowRight aria-hidden="true" /></Button>
 		</section>
 	{:else}
+		{#if step === 'fonts'}<FontStatus state={studio.state} upload={() => studio.go('collect')} />{/if}
 		{#if decided}
 			<DecisionCard
 				{studio}

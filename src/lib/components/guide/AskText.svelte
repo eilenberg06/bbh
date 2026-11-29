@@ -65,7 +65,7 @@
 </script>
 
 {#if !field || !section || !answer}
-	<div class="grid gap-8">
+	<div class="grid gap-6">
 		{#if draft}
 			<!-- Looked back at: the idea is what the brand was started from, and stays. -->
 			<Question title="The idea {draft.name} started from" />
@@ -75,7 +75,7 @@
 			</p>
 		{:else}
 			<Question title="What is the idea?" why="Two to four sentences are enough: what it is, who it is for, and why it should exist." />
-			<form class="grid gap-5" onsubmit={start}>
+			<form class="grid max-w-3xl gap-5" onsubmit={start} data-rise style:--rise="1">
 				<div class="grid gap-2 sm:max-w-sm">
 					<Label for="guide-name">Name</Label>
 					<Input id="guide-name" bind:value={name} autocomplete="organization" maxlength={80} aria-describedby="guide-name-hint" />
@@ -96,9 +96,9 @@
 		{/if}
 	</div>
 {:else}
-	<div class="grid gap-8">
+	<div class="grid gap-6">
 		<Question eyebrow={section.title} title={QUESTIONS[field]} why={section.asks} />
-		<div class="grid gap-3">
+		<div class="grid max-w-3xl gap-3" data-rise style:--rise="1">
 			<label for="guide-answer" class="sr-only">{section.title}</label>
 			<textarea
 				id="guide-answer"
@@ -120,7 +120,7 @@
 			{#if long && !answer.problem}<p class="text-sm text-muted-foreground" role="status">{long}</p>{/if}
 			{#if answer.problem}<p class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{answer.problem}</p>{/if}
 		</div>
-		<div class="flex flex-wrap items-center gap-3">
+		<div class="flex flex-wrap items-center gap-3" data-rise style:--rise="2">
 			<Button size="lg" variant={answer.drafting.open ? 'outline' : 'default'} disabled={answer.saving || answer.empty} onclick={() => answer.save()} class="max-sm:w-full">
 				{#if answer.saving}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />Saving…{:else}Save and continue<ArrowRight aria-hidden="true" />{/if}
 			</Button>

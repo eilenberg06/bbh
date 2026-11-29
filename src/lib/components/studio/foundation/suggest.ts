@@ -30,6 +30,8 @@ export type WriteOptions = {
 	finding?: string;
 	/** Write afresh instead of answering what was written in the last ten minutes. */
 	again?: boolean;
+	/** What the person typed under the drafts: what to change, or another draft described. */
+	note?: string;
 };
 
 /** What `studio.busy` holds while drafts are written, and while candidates are (the tool the server runs for them). */
@@ -88,7 +90,8 @@ export async function writeThree(studio: Studio, section: Field, options: WriteO
 			section,
 			...(options.again ? { again: true } : {}),
 			...(options.avoid?.length ? { avoid: options.avoid } : {}),
-			...(options.finding ? { finding: options.finding } : {})
+			...(options.finding ? { finding: options.finding } : {}),
+			...(options.note?.trim() ? { note: options.note.trim() } : {})
 		})
 	);
 	const kind = answer.kind;

@@ -8,6 +8,9 @@
 	import { imported } from '#lib/components/studio/logo/describe.ts';
 	import Ideas from '#lib/components/studio/logo/Ideas.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { cn } from '#lib/utils.ts';
+	import ChoiceGroup from './ChoiceGroup.svelte';
+	import ChoiceTile from './ChoiceTile.svelte';
 	import { lookSoFar } from '#lib/look-so-far.ts';
 	import type { Guide } from './guide.svelte.ts';
 	import Question from './Question.svelte';
@@ -30,10 +33,14 @@
 	const busy = $derived(studio.isBusy());
 	let more = $state(false);
 	let choosing = $state<number | null>(null);
+	/** The drawing marked: the person's tap, else the logo that is chosen. */
+	let selected = $state(-1);
+	const marked = $derived(selected >= 0 ? selected : logos.findIndex((logo) => logo.n === chosen));
+	const pickedLogo = $derived(marked >= 0 ? logos[marked] : undefined);
 
 	async function choose(n: number) {
 		choosing = n;
-		const result = await studio.act('choose_logo', { logo: n });
+		const result = await guide.answer(() => studio.act('choose_logo', { logo: n }));
 		choosing = null;
 		if (result) {
 			studio.notice = null;
@@ -49,7 +56,7 @@
 		);
 </script>
 
-<div class="grid gap-8">
+<div class="grid gap-6">
 	{#if !draft}
 		<Question title="The logo comes once a brand is started" />
 	{:else if phase === 'ideas' || more}
@@ -78,32 +85,35 @@
 			title={logos.length > 1 ? 'Which one is the logo?' : 'Is this the logo?'}
 			why="Each drawing is shown on light, on dark and on the brand colour."
 		/>
-		<div class="grid gap-5">
-			{#each logos as logo (logo.n)}
-				<article
-					data-guide-stage
-					class={['grid min-w-0 gap-4 rounded-xl border-(length:--border-width) bg-card p-4 text-card-foreground shadow-sm sm:p-6', logo.n === chosen ? 'border-primary' : 'border-border']}
-					aria-labelledby="guide-logo-{logo.n}"
-				>
-					<div class="flex flex-wrap items-center gap-3">
-						<h2 id="guide-logo-{logo.n}" class="heading min-w-0 flex-1 text-lg break-words">{logo.subject}</h2>
-						{#if logo.n === chosen}
-							<span class="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">
-								<BadgeCheck class="size-3.5" aria-hidden="true" />The brand’s logo
-							</span>
-						{:else}
-							<Button disabled={busy} onclick={() => choose(logo.n)}>
-								{#if choosing === logo.n}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />{:else}<BadgeCheck aria-hidden="true" />{/if}
-								This is the one
-							</Button>
-						{/if}
-					</div>
-					<Backdrops src={at(logo.url!)} alt="Logo {logo.n}: {logo.subject}" {look} name={imported(logo) ? undefined : logo.name} grounds={logo} />
-				</article>
+		<ChoiceGroup label="The drawings" count={logos.length} onselect={(i) => (selected = i)} class={cn('grid grid-cols-1 gap-4', logos.length > 1 && 'lg:grid-cols-2')}>
+			{#each logos as logo, i (logo.n)}
+				<div class="grid min-w-0" data-guide-stage data-rise style:--rise={i + 1}>
+					<ChoiceTile
+						kind="radio"
+						data-index={i}
+						tabindex={i === (marked >= 0 ? marked : 0) ? 0 : -1}
+						selected={i === marked}
+						quiet={marked >= 0 && i !== marked}
+						busy={choosing === logo.n}
+						title={logo.subject}
+						line={logo.n === chosen ? 'The brand’s logo now.' : undefined}
+						onclick={() => (selected = i)}
+					>
+						{#snippet visual()}
+							<span class="block p-3 sm:p-4"><Backdrops src={at(logo.url!)} alt="Logo {logo.n}: {logo.subject}" {look} name={imported(logo) ? undefined : logo.name} grounds={logo} /></span>
+						{/snippet}
+					</ChoiceTile>
+				</div>
 			{/each}
-		</div>
-		<div class="flex flex-wrap items-center gap-3">
-			<Button variant="outline" onclick={() => (more = true)}><Pencil aria-hidden="true" />Draw another</Button>
+		</ChoiceGroup>
+		<div class="flex flex-wrap items-center gap-3" data-rise style:--rise={logos.length + 1}>
+			<Button size="lg" class="max-sm:w-full sm:min-w-56" disabled={!pickedLogo || busy || pickedLogo.n === chosen} onclick={() => pickedLogo && choose(pickedLogo.n)}>
+				{#if pickedLogo && choosing === pickedLogo.n}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />Recording…
+				{:else if pickedLogo && pickedLogo.n === chosen}<BadgeCheck aria-hidden="true" />It is the logo
+				{:else if pickedLogo}<BadgeCheck aria-hidden="true" />This is the one
+				{:else}Pick a drawing above{/if}
+			</Button>
+			<Button variant="ghost" onclick={() => (more = true)}><Pencil aria-hidden="true" />Draw another</Button>
 		</div>
 	{/if}
 </div>

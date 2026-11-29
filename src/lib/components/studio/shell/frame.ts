@@ -439,3 +439,19 @@ export const serverName = (draft: Draft | null) =>
 		.toLowerCase()
 		.replace(/[\s_]+/g, '-')
 		.replace(/-+/g, '-') || 'brand';
+
+/**
+ * The chosen logo for a frame on this mode's page, as the server measured it (`StudioState.frameLogo`),
+ * with the brand's prefix (`at`): the file and the tile it sits on, `null` where no version reads (the
+ * frame sets the initial), or `undefined` when there is no measure (no chosen logo, or an older state),
+ * and the frame judges the logo it has itself.
+ */
+export function framePick(
+	state: Pick<StudioState, 'logo' | 'frameLogo'>,
+	mode: 'light' | 'dark',
+	prefix: (path: string) => string
+): { address: string; tile?: string } | null | undefined {
+	if (!state.logo || !state.frameLogo) return undefined;
+	const pick = state.frameLogo[mode];
+	return pick ? { ...pick, address: prefix(pick.address) } : null;
+}

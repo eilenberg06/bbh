@@ -10,17 +10,21 @@ import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import type { Readable } from 'node:stream';
 import { isPublicAddress } from './address.ts';
 import { openTo } from './proxy.ts';
+import { fetchHeaders, type Identity } from './identity.ts';
 
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+/** What a browser says it accepts when it asks for a picture. */
+const ACCEPT = 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8';
 
 export type Fetched = { buf: Buffer; type: string; url: string };
 
 /**
  * GETs `url` (http or https, public addresses only), following up to five redirects, and gives
  * back the body if it is at most `max` bytes (after decompression) and came within `ms`.
- * `onRefuse` hears an address that was turned away. Never throws: null when it did not work.
+ * `onRefuse` hears an address that was turned away. `identity`: the browser that read the page
+ * naming this file, so the file is asked for under the same user agent. Never throws: null when
+ * it did not work.
  */
-export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, onRefuse, local = [] }: { max?: number; ms?: number; onRefuse?: (url: string, reason: string) => void; local?: string[] } = {}): Promise<Fetched | null> {
+export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, onRefuse, local = [], identity }: { max?: number; ms?: number; onRefuse?: (url: string, reason: string) => void; local?: string[]; identity?: Identity } = {}): Promise<Fetched | null> {
 	const until = Date.now() + ms;
 	let current = url;
 	for (let hop = 0; hop <= 5; hop++) {
@@ -29,14 +33,13 @@ export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, o
 			onRefuse?.(current, verdict.reason);
 			return null;
 		}
-		const address = verdict.addresses[0];
 		const target = new URL(current);
-		// Connect to the address that was checked (or through the upstream proxy, see proxy.ts).
+		// Connect to one of the addresses that were checked (or through the upstream proxy, see proxy.ts).
 		const host = target.hostname.replace(/^\[|\]$/g, '');
 		const port = Number(target.port) || (target.protocol === 'https:' ? 443 : 80);
 		let socket: net.Socket;
 		try {
-			const raw = await openTo(host, port, address);
+			const raw = await openTo(host, port, verdict.addresses);
 			socket = target.protocol === 'https:' ? tls.connect({ socket: raw, servername: net.isIP(host) ? undefined : host }) : raw;
 		} catch {
 			return null;
@@ -47,7 +50,7 @@ export async function guardedGet(url: string, { max = 12_000_000, ms = 20_000, o
 					createConnection: () => socket,
 					method: 'GET',
 					path: target.pathname + target.search,
-					headers: { host: target.host, 'user-agent': USER_AGENT, accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8', 'accept-encoding': 'gzip, deflate, br', connection: 'close' },
+					headers: { host: target.host, ...fetchHeaders(ACCEPT, identity), 'accept-encoding': 'gzip, deflate, br', connection: 'close' },
 					timeout: Math.max(1000, until - Date.now())
 				},
 				(res) => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: res })

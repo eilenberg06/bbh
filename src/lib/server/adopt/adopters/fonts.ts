@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SAFE_SEGMENT } from '../../files.ts';
 import { sourcePath } from '../../intake/sources.ts';
+import { isFontFile } from '../../studio/font-notes.ts';
 import { readFonts, type FontFiles } from '../fonts/read.ts';
 import type { Adopter } from '../index.ts';
 
@@ -33,7 +34,8 @@ const disk: FontFiles = {
 		if (!parts) return false;
 		try {
 			const from = path.join(captureDir, ...parts);
-			if (!fs.statSync(from).isFile()) return false;
+			// Only what is a font by its bytes: a capture can be led to save anything under a font's name.
+			if (!isFontFile(from)) return false;
 			const to = sourcePath(sourceId, ...parts);
 			fs.mkdirSync(path.dirname(to), { recursive: true });
 			fs.copyFileSync(from, to);

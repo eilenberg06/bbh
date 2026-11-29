@@ -3,6 +3,7 @@
 	import AdoptCard from './sources/AdoptCard.svelte';
 	import SourceList from './sources/SourceList.svelte';
 	import BrandPicture from './shell/BrandPicture.svelte';
+	import FontStatus from '#lib/components/brand/FontStatus.svelte';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 
 	/**
@@ -33,6 +34,7 @@
 
 	{#if hasSources}
 		<AdoptCard {studio} />
+		<FontStatus state={studio.state} upload="#panel-files-label" />
 	{/if}
 
 	<div class="grid grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">

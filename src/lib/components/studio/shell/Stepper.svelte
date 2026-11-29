@@ -3,6 +3,7 @@
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import { VIEW_NAMES, type View } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import { NO_FILTER, groupByGate } from '../review/review.ts';
 	import {
 		decidedButStale,
 		doneWaiting,
@@ -21,8 +22,9 @@
 
 	/**
 	 * The gates as a stepper, for any number of them: one compact line each, with its number or a
-	 * check, its name and a word on where it stands, so a dozen and more still fit a laptop's
-	 * height. The gate of the open view unfolds to what it is about, its views (where it has more
+	 * check and its name, so a dozen and more still fit a laptop's height. Only the current gate
+	 * says in a word where it stands; another gate says only how many findings are open in it, where
+	 * it has some, so the column reads as a list and not as thirteen statuses. The gate of the open view unfolds to what it is about, its views (where it has more
 	 * than one) and what it still needs. Picking a gate opens its first view that is not done.
 	 * Gates not reached yet can be opened too (an existing brand is not held to the order); one
 	 * whose own work is already done says so and only waits for the gates before it.
@@ -40,7 +42,10 @@
 
 	const active = $derived(gateOfView(entries, studio.view));
 	const started = $derived(studio.state.draft !== null);
-	const passed = $derived(entries.filter((entry) => entry.passed).length);
+	/** Open findings by gate, as the review groups them. */
+	const openIn = $derived(
+		new Map(groupByGate(studio.state.gates, studio.state.findings, NO_FILTER).map((group) => [group.state.gate.id, group.open.length]))
+	);
 
 	const draft = $derived(studio.state.draft);
 	const waitingSteps = $derived(new Set<string>(waitingOptions(draft).map(({ step }) => step)));
@@ -89,12 +94,13 @@
 				]}>{review.text}</span
 			>
 		</button>
-		<p class="mb-1 px-2.5 text-xs text-muted-foreground tabular-nums">{passed} of {entries.length} gates passed</p>
 	{/if}
 	<ol class="grid grid-cols-[minmax(0,1fr)]">
 		{#each entries as entry (entry.gate.id)}
 			{@const isActive = active?.gate.id === entry.gate.id}
 			{@const summary = gateSummary(entry, entries, started, draft)}
+			{@const openHere = started ? (openIn.get(entry.gate.id) ?? 0) : 0}
+			{@const said = entry.current && started ? summary : openHere ? `${openHere} open` : ''}
 			{@const waiting = started && doneWaiting(entry)}
 			{@const decided = started && decidedButStale(entry)}
 			<li class="relative">
@@ -132,15 +138,16 @@
 							{entry.index + 1}
 						{/if}
 					</span>
-					<!-- The gate's name keeps its room; the word beside it gives way (the audit's "Ready, waits
-					     for an earlier gate" is longer than the column), with the whole of it on hover. -->
+					<!-- The gate's name keeps its room; the word beside it gives way, with the whole of where the
+					     gate stands on hover and for a screen reader. -->
 					<span class={['shrink-0 text-sm', entry.current && started ? 'font-medium' : '']}>{entry.gate.title}</span>
 					<span
 						class={[
 							'min-w-0 flex-1 truncate text-end text-xs',
 							entry.current && !entry.passed && started ? 'text-foreground' : 'text-muted-foreground'
 						]}
-						title={summary}>{summary}</span
+						title={summary}
+						>{said}{#if summary && summary !== said}<span class="sr-only">{said ? ', ' : ''}{summary}</span>{/if}</span
 					>
 				</button>
 

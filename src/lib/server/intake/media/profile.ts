@@ -3,7 +3,8 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import type { Extract, SeenImage, SeenLogo } from '#lib/intake.ts';
-import { launchBrowser } from '../../capture/crawl/crawl.ts';
+import { launchOutwardBrowser } from '../../capture/crawl/crawl.ts';
+import { contextIdentity, dressPage, identityOf } from '../../capture/identity.ts';
 import { palette, type Sample } from './colors.ts';
 import { atHandle, bioFromDescription, cleanPost, fromStructuredData, handleOf, isMissing, nameFromTitle, networkOf, wallOf, wallOfFailure, type Counts, type Network, type Wall } from './networks.ts';
 import { decode, pictureType } from './pixels.ts';
@@ -37,8 +38,6 @@ const POST_TEXT = 600;
 /** Files this reader writes in the source's folder; cleared before each reading. */
 const OWN_FILE = /^(avatar|banner|share)\.[a-z]+$/;
 const POSTS_FOLDER = 'posts';
-
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 
 /** A picture on the page, where it is and what is said about it. */
 export type PagePicture = {
@@ -276,10 +275,13 @@ export async function readProfile(url: string, dir: string, failure: (message: s
 	// goes through this check, so nothing it names can lead into this machine or its network.
 	const guard = await startGuard([url]);
 	const refusedAddress = () => (guard.blocked.length ? new Error(`The profile could not be opened: ${privateAddressMessage(guard.blocked[0])}`) : undefined);
-	const browser = await launchBrowser();
+	const browser = await launchOutwardBrowser();
 	try {
-		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, userAgent: UA, locale: 'en-US', proxy: guard.proxy });
+		// The profile sees the same ordinary Chrome as a captured website does (capture/identity.ts).
+		const identity = await identityOf(browser);
+		const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...contextIdentity(identity), proxy: guard.proxy });
 		const page = await context.newPage();
+		await dressPage(page, identity);
 		let opened: Awaited<ReturnType<typeof open>>;
 		try {
 			opened = await open(page, url);

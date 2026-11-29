@@ -6,11 +6,13 @@ import {
 	NO_FILTER,
 	areaName,
 	blocks,
+	foldDetail,
 	gateOfArea,
 	groupByGate,
 	matches,
 	outcomeLines,
 	outcomeOf,
+	shownGroups,
 	statusOf,
 	summaryOf,
 	tallyLine,
@@ -175,5 +177,35 @@ describe('outcomeOf', () => {
 		const outcome = outcomeOf(a.id, { findings: [a], gates: [] }, { findings: [{ ...a, accepted: true }], gates: [] });
 		expect(outcome).toMatchObject({ resolved: false, accepted: true });
 		expect(outcomeLines(outcome)).toEqual([]);
+	});
+});
+
+describe('foldDetail', () => {
+	it('keeps a short detail whole', () => {
+		expect(foldDetail('Measured: 13, 14 and 15 px.')).toEqual({ start: 'Measured: 13, 14 and 15 px.', rest: '' });
+	});
+	it('cuts a long one at a word and keeps all of it for the disclosure', () => {
+		const long = 'word '.repeat(100).trim();
+		const { start, rest } = foldDetail(long);
+		expect(rest).toBe(long);
+		expect(start.endsWith('word…')).toBe(true);
+		expect(start.length).toBeLessThanOrEqual(281);
+	});
+});
+
+describe('shownGroups', () => {
+	const gates = PER_STEP.map((gate) => state(gate));
+	const findings = [
+		finding({ id: 'fonts-a', area: 'fonts', severity: 'blocker' }),
+		finding({ id: 'fonts-b', area: 'fonts', severity: 'nice' })
+	];
+	it('leaves out the gates with nothing to show, in the gates\' order', () => {
+		const groups = shownGroups(groupByGate(gates, findings, NO_FILTER), gates);
+		expect(groups.map((group) => group.state.gate.id)).toEqual(['fonts']);
+		expect(groups[0].findings.map((f) => f.id)).toEqual(['fonts-a', 'fonts-b']);
+	});
+	it('keeps only what holds a gate when asked', () => {
+		const groups = shownGroups(groupByGate(gates, findings, NO_FILTER), gates, true);
+		expect(groups[0].findings.map((f) => f.id)).toEqual(['fonts-a']);
 	});
 });

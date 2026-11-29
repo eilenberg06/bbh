@@ -3,19 +3,24 @@
 	import { at } from '#lib/at.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { tally } from '#lib/components/studio/sources/describe.ts';
+	import { framePick } from '#lib/components/studio/shell/frame.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import { VIEW_NAMES, viewFor } from '#lib/studio.ts';
 
 	/**
 	 * Offered above the two ways in when work already exists on this server: a brand in progress
 	 * (its name, logo, how complete, what is next), or material collected and not yet adopted.
+	 * The logo is the file measured to read on the page in this `mode` (as the studio's bar shows
+	 * it), set on a tile of the ground it reads on where it needs one; the initial where none reads.
 	 */
-	let { studio }: { studio: Studio } = $props();
+	let { studio, mode = 'light' }: { studio: Studio; mode?: 'light' | 'dark' } = $props();
 
 	const draft = $derived(studio.state.draft);
 	const counts = $derived(tally(studio.state.sources));
 	const next = $derived(viewFor(studio.state));
 	const initial = $derived(draft?.name.trim().charAt(0).toUpperCase() ?? '');
+	const picked = $derived(framePick(studio.state, mode, at));
+	const logo = $derived(picked === undefined ? (studio.state.logo ? { address: at(studio.state.logo) } : null) : picked);
 </script>
 
 {#if draft}
@@ -23,9 +28,12 @@
 		class="flex flex-wrap items-center gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
 		aria-label="Brand in progress"
 	>
-		<span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background">
-			{#if studio.state.logo}
-				<img src={studio.state.logo.startsWith('/') ? at(studio.state.logo) : studio.state.logo} alt="" class="size-10 object-contain" />
+		<span
+			class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background"
+			style:background-color={logo?.tile}
+		>
+			{#if logo}
+				<img src={logo.address} alt="" class="size-10 object-contain" />
 			{:else}
 				<span class="heading text-xl" aria-hidden="true">{initial}</span>
 			{/if}

@@ -8,6 +8,7 @@
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import type { Look } from '#lib/theme.ts';
 	import BrandMark from './BrandMark.svelte';
+	import { framePick } from './frame.ts';
 
 	/**
 	 * The brand so far, in the drawer: its name and words, the colours and faces in use, and every
@@ -48,7 +49,7 @@
 {:else}
 	<div class="grid gap-6 p-5">
 		<div class="flex items-start gap-3">
-			<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} name={draft.name} class="size-12 text-lg" />
+			<BrandMark logo={studio.state.logo ? at(studio.state.logo) : null} picked={framePick(studio.state, mode, at)} name={draft.name} class="size-12 text-lg" />
 			<div class="grid min-w-0 gap-1">
 				<p class="heading truncate text-xl" lang={draft.language}>{draft.name}</p>
 				<p class="text-xs text-muted-foreground">

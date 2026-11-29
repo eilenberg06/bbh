@@ -1,6 +1,7 @@
 import { suggest } from '#lib/components/studio/steps/suggest.ts';
 import { guideStep, stepId, stepOf, type GuideLocal, type GuideStep } from '#lib/guide.ts';
 import type { Studio } from '#lib/studio/client.svelte.ts';
+import { beat } from './motion.ts';
 import { NOTHING_KEPT, keptKey, parseKept, visit, type Kept } from './screens.ts';
 
 /**
@@ -26,6 +27,16 @@ export class Guide {
 	adding = $state(false);
 	/** Requests the guide made by itself, once each, so one that fails is not asked again in a loop. */
 	tried = $state<string[]>([]);
+	/** Which way the last change of screen went, so the screens move the right way. */
+	direction = $state<'on' | 'back'>('on');
+	/** The screen held on the page for the beat after an answer, while the work has moved on. */
+	held = $state<GuideStep | null>(null);
+	/** Screens to look at one after the other (correcting a reading section by section), after the one shown. */
+	walk = $state<string[]>([]);
+	/** A walk is on: the screens it opens stay on the page while the work moves underneath. */
+	walking = $state(false);
+	/** Per step, the ids of the presets the person has been shown here, so "three others" are others. */
+	shownPresets = $state<Record<string, string[]>>({});
 
 	#slug: string | undefined;
 
@@ -40,7 +51,7 @@ export class Guide {
 	/** The earlier screen being looked at, as the state has it now, or nothing. */
 	earlier = $derived.by<GuideStep | undefined>(() => (this.back === null ? undefined : stepOf(this.studio.state, this.trail[this.back] ?? '')));
 	/** The screen on the page. */
-	shown = $derived.by<GuideStep>(() => this.earlier ?? this.step);
+	shown = $derived.by<GuideStep>(() => this.held ?? this.earlier ?? this.step);
 	lookingBack = $derived.by(() => this.earlier !== undefined);
 
 	/** Where "Back" would start from: the place of the open screen in the trail, or its end during a wait. */
@@ -59,18 +70,74 @@ export class Guide {
 
 	goBack(): void {
 		const index = this.#before();
-		if (index >= 0) this.back = index;
+		if (index >= 0) {
+			this.direction = 'back';
+			this.walk = [];
+			this.walking = false;
+			this.back = index;
+		}
 	}
 
-	/** Back to where the work is. */
+	/** Back to where the work is, or on to the next screen of a walk. */
 	resume(): void {
-		this.back = null;
+		this.direction = 'on';
+		const [next, ...rest] = this.walk;
+		this.walk = rest;
+		if (next && stepOf(this.studio.state, next)) this.#open(next);
+		else {
+			this.walking = false;
+			this.back = null;
+		}
+	}
+
+	/** Leaves a walk and goes back to where the work is. */
+	leave(): void {
+		this.walk = [];
+		this.resume();
+	}
+
+	/** Shows earlier screens one after the other (each `resume` goes on to the next), then the work again. */
+	look(ids: string[]): void {
+		const [first, ...rest] = ids.filter((id) => stepOf(this.studio.state, id));
+		if (!first) return;
+		this.direction = 'on';
+		this.walk = rest;
+		this.walking = true;
+		this.#open(first);
+	}
+
+	#open(id: string): void {
+		this.trail = [...this.trail.filter((entry) => entry !== id), id];
+		this.back = this.trail.length - 1;
+	}
+
+	/**
+	 * Runs an answer and, when it went through, keeps the screen on the page for a short beat, so
+	 * the person sees their pick marked before the next screen comes.
+	 */
+	async answer<T>(work: () => Promise<T>): Promise<T> {
+		this.held = this.shown;
+		try {
+			const result = await work();
+			if (result) await beat();
+			return result;
+		} finally {
+			this.direction = 'on';
+			this.held = null;
+		}
+	}
+
+	/** Notes the presets shown for a step. */
+	sawPresets(step: string, ids: string[]): void {
+		const known = this.shownPresets[step] ?? [];
+		const fresh = ids.filter((id) => !known.includes(id));
+		if (fresh.length) this.shownPresets = { ...this.shownPresets, [step]: [...known, ...fresh] };
 	}
 
 	/** Called by the page whenever the screen the work is at changes: it joins the trail, and looking back ends. */
 	arrive(id: string, first = false): void {
 		this.trail = visit(this.trail, id);
-		if (!first) this.back = null;
+		if (!first && !this.walking) this.back = null;
 		if (id !== 'adopt' && !id.startsWith('wait:')) this.adding = false;
 	}
 

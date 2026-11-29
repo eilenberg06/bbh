@@ -2,7 +2,8 @@
 import fs from "fs";
 import path from "path";
 import type { Brand, Entry, RunEvent, RunInput, ImageValue, LogoValue, VoiceTrait, SignatureMove, ImageryValue, Conflict, ColorValue, FontFamilyValue, TextStyleValue, Evidence } from "./types";
-import { launchGuardedBrowser, Session, capturePage, download, fetchText, type RawPage } from "./crawl/crawl";
+import { launchGuardedBrowser, Session, capturePage, download, fetchText, PAGE_DEADLINE, type RawPage } from "./crawl/crawl";
+import { CUT_OFF, CUT_OFF_ADVICE, CUT_OFF_REASON, readStart } from "./start.ts";
 import {
   aggregateColors,
   colorEntries,
@@ -113,9 +114,15 @@ export async function runBrand(id: string, input: RunInput) {
     await session.init();
     // 1. Homepage
     step("open", `Opening ${host}`);
-    const home = await capturePage(session, input.url, "site", dir, 0, true).catch((e) => {
+    // A start address that cuts the connection is tried once more, then under its other name
+    // (www or bare); each try needs room for a whole page before the capture's own limit.
+    const start = await readStart(input.url, (u) => capturePage(session, u, "site", dir, 0, true), {
+      mayRetry: () => !expired && DEADLINE - (Date.now() - t0) > PAGE_DEADLINE + 30_000,
+    }).catch((e) => {
       throw new Error(`${cap(host)} could not be read: ${plainError(e)}.`);
     });
+    const home = start.page;
+    if (start.insteadOf) find("open", `${cap(host)} closed the connection, so ${shortUrl(start.url)} was read instead`);
     pageEvent(home);
     find("open", `Rendered “${clip(home.title, 60)}”, ${home.docH.toLocaleString("en")}px tall`);
     step("open", `Opened ${host}`, "done");
@@ -123,7 +130,7 @@ export async function runBrand(id: string, input: RunInput) {
     // 2. Pick internal pages + start guideline crawl in parallel
     step("explore", "Choosing which pages to read");
     // The guideline page is read as guidelines, not as one of the site's pages too.
-    const picks = pickSitePages(home, input.url).filter((u) => !input.guidelineUrl || norm(u) !== norm(input.guidelineUrl));
+    const picks = pickSitePages(home, start.url).filter((u) => !input.guidelineUrl || norm(u) !== norm(input.guidelineUrl));
     find("explore", picks.length ? `Picked ${plural(picks.length, "page")}: ${picks.map((u) => new URL(u).pathname).join(", ")}` : "No internal pages found, working from the homepage");
     step("explore", `Reading ${plural(picks.length + 1, "page")}`, "done");
 
@@ -366,6 +373,7 @@ export async function runBrand(id: string, input: RunInput) {
       handles: socialHandles(allPages.flatMap((p) => p.links.map((l) => l.href))),
       pages: allPages.map((p) => ({ url: p.url, title: p.title, kind: p.kind, text: p.text.slice(0, PAGE_TEXT) })),
       skipped,
+      ...(start.insteadOf ? { readInstead: { given: start.insteadOf, read: start.url } } : {}),
     };
     fs.writeFileSync(path.join(dir, SITE_FILE), JSON.stringify(site, null, 2));
 
@@ -568,7 +576,8 @@ const norm = (u: string) => u.replace(/#.*$/, "").replace(/\/$/, "").replace(/^h
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const dedupe = (a: string[]) => [...new Set(a)];
-const errMsg = (e: unknown) => (e instanceof Error ? e.message.split("\n")[0].slice(0, 140) : String(e));
+// The first line, long enough for a whole sentence of ours with its advice (140 characters cut those short).
+const errMsg = (e: unknown) => (e instanceof Error ? e.message.split("\n")[0].slice(0, 320) : String(e));
 const normText = (s: string) =>
   s
     .toLowerCase()
@@ -661,7 +670,9 @@ export function plainError(e: unknown): string {
   const known: [RegExp, string][] = [
     [/ERR_NAME_NOT_RESOLVED|ENOTFOUND/, "the address could not be found; check its spelling"],
     [/ERR_CONNECTION_REFUSED|ECONNREFUSED/, "nothing answered at that address"],
-    [/ERR_CONNECTION_(RESET|CLOSED)|ERR_EMPTY_RESPONSE/, "the site closed the connection"],
+    [CUT_OFF, `${CUT_OFF_REASON}. ${CUT_OFF_ADVICE}`],
+    // The guard proxy could not connect to any of the site's addresses (a refusal by the guard is said before this).
+    [/ERR_TUNNEL_CONNECTION_FAILED|ERR_PROXY_CONNECTION_FAILED/, "this server could not connect to the site; try again in a moment"],
     [/ERR_CERT|ERR_SSL/, "the site's certificate is not valid, so it was not read"],
     [/ERR_TOO_MANY_REDIRECTS/, "the site keeps redirecting and never shows a page"],
     [/ERR_BLOCKED_BY_CLIENT/, "the address leads to a private network or this server, which a capture does not open"],

@@ -1,5 +1,6 @@
 import type { Finding } from './audit.ts';
 import { STEPS, type Draft, type Step } from './brand.ts';
+import type { FontNote } from './fonts-status.ts';
 import type { GateState } from './gates.ts';
 import type { Source } from './intake.ts';
 import type { Look } from './theme.ts';
@@ -60,6 +61,11 @@ export type StudioState = {
 	board: BoardView;
 	/** The chosen logo's address for an `<img>`, without the brand's prefix (show it through `at()`), or `null`. */
 	logo: string | null;
+	/**
+	 * What the frame's bar shows of the chosen logo on its light and its dark page, measured there
+	 * (`server/studio/frame-logo.ts`); absent without a chosen logo.
+	 */
+	frameLogo?: FrameLogo;
 	/** True if this server has a model (a Gemini or an Anthropic key), so the studio's own agent can talk and write. Without it the studio works by clicking only. */
 	agent: boolean;
 	/** The brand's name for the frame: the draft's own once it has one, else the name typed at `/new`. Empty when neither is there. */
@@ -79,7 +85,20 @@ export type StudioState = {
 	 * (show them through `at()`), or `null`. Decides nothing, and is for the brand's people only.
 	 */
 	preview?: { look: Partial<Look>; mode: 'light' | 'dark'; logo: string | null; picture: string | null };
+	/**
+	 * What the material says about each typeface it shows: whether a font file of it is kept, and if
+	 * not, what is known about why (`server/studio/font-notes.ts`). The font status reads it
+	 * (`fontStatus` in `fonts-status.ts`). Absent until a source has been read.
+	 */
+	fonts?: FontNote[];
 };
+
+/**
+ * Per mode, the file of the chosen logo that reads on the frame's page there: an address without
+ * the brand's prefix, and `tile`, the colour of a small ground to set it on when it reads only on
+ * the other mode's page; `null` where no version reads (the frame sets the initial and the name).
+ */
+export type FrameLogo = Record<'light' | 'dark', { address: string; tile?: string } | null>;
 
 /** The places of the studio. `collect`: sources. `review`: the audit. Then the decisions in order, and the end. */
 export const VIEWS = ['collect', 'review', 'strategy', ...STEPS, 'logo', 'finish'] as const;

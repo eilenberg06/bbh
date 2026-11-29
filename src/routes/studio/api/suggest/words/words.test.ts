@@ -132,6 +132,19 @@ describe('write three', () => {
 		expect(model.seen).toHaveLength(3);
 	});
 
+	it("writes afresh for a note, passes it on fenced, and does not remember it", async () => {
+		await callTool('set_strategy', { mission: STRATEGY.mission }, ORIGIN);
+		model.replies.push(three('One.', 'Two.', 'Three.'), three('Four.', 'Five.', 'Six.'), three('Seven.', 'Eight.', 'Nine.'));
+		expect((await post({ section: 'purpose' })).body.options[0].text).toBe('One.');
+		const asked = await post({ section: 'purpose', note: 'Shorter, about the swimmers.' });
+		expect(asked.body.options[0].text).toBe('Four.');
+		expect(JSON.stringify(model.seen.at(-1))).toContain('Shorter, about the swimmers.');
+		expect(JSON.stringify(model.seen.at(-1))).toContain('the owner');
+		// The plain question still has its own answer, not the one the note asked for.
+		expect((await post({ section: 'purpose' })).body.options[0].text).toBe('One.');
+		expect(model.seen).toHaveLength(2);
+	});
+
 	it('writes one at a time for a brand', async () => {
 		model.hold = true;
 		model.replies.push(three('One.', 'Two.', 'Three.'));

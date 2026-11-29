@@ -222,3 +222,30 @@ export function outcomeLines(outcome: Outcome): string[] {
 		lines.push(`New because of it: ${outcome.fresh.map((finding) => finding.title).join('; ')}.`);
 	return lines;
 }
+
+/** A finding's detail longer than this (about three lines of the card) folds behind "Show what was read". */
+export const LONG_DETAIL = 280;
+
+/**
+ * How a finding's detail is shown: whole when it is short, else its start (cut at a word, about
+ * three lines) with the rest behind a disclosure, which also holds where it was seen. Nothing is
+ * left out; only what is quoted from the material waits for a click.
+ */
+export function foldDetail(detail: string, limit = LONG_DETAIL): { start: string; rest: string } {
+	const text = detail.trim();
+	if (text.length <= limit) return { start: text, rest: '' };
+	const cut = text.lastIndexOf(' ', limit);
+	const at = cut > limit / 2 ? cut : limit;
+	return { start: `${text.slice(0, at).trimEnd()}…`, rest: text };
+}
+
+/**
+ * The gates the review shows: only those with findings to show, in the gates' order; with
+ * `blockingOnly`, only the findings that keep a gate from passing (`blocks`). The stepper beside
+ * the panel shows every gate, so a gate with nothing here is not repeated as an empty card.
+ */
+export function shownGroups(groups: GateGroup[], gates: GateState[], blockingOnly = false): GateGroup[] {
+	return groups
+		.map((group) => (blockingOnly ? { ...group, findings: group.findings.filter((finding) => blocks(finding, gates)) } : group))
+		.filter((group) => group.findings.length > 0);
+}

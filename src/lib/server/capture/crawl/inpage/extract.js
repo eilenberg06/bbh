@@ -528,18 +528,37 @@
     });
     // <use href="#logo-symbol"> points at a symbol elsewhere in the page (a sprite): copy what it
     // points at into the logo, or the logo is an empty frame once it leaves the page.
+    // What it points at lies outside this SVG, so currentColor inside it would take the colour of
+    // nothing once copied (black on its own, or a guess later): it gets the colour the <use> shows
+    // it in, as the logo's own parts got theirs above.
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     const copied = new Set();
-    for (const use of Array.from(clone.querySelectorAll("use"))) {
+    const srcUses = Array.from(svg.querySelectorAll("use"));
+    Array.from(clone.querySelectorAll("use")).forEach((use, idx) => {
       const ref = (use.getAttribute("href") || use.getAttribute("xlink:href") || "").trim();
-      if (!ref.startsWith("#") || copied.has(ref)) continue;
+      if (!ref.startsWith("#") || copied.has(ref)) return;
       copied.add(ref);
       let target = null;
       try {
         target = document.getElementById(ref.slice(1));
       } catch (e) {}
-      if (target && !clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) defs.appendChild(target.cloneNode(true));
-    }
+      if (!target || clone.querySelector(ref.replace(/([^\w#-])/g, "\\$1"))) return;
+      const copy = target.cloneNode(true);
+      let ink = "";
+      try {
+        ink = getComputedStyle(srcUses[idx] || svg).color;
+      } catch (e) {}
+      if (ink) {
+        for (const el of [copy, ...copy.querySelectorAll("*")]) {
+          if (!el.getAttribute) continue;
+          for (const attr of ["fill", "stroke", "color", "stop-color", "flood-color", "style"]) {
+            const v = el.getAttribute(attr);
+            if (v && /currentcolor/i.test(v)) el.setAttribute(attr, v.replace(/currentcolor/gi, ink));
+          }
+        }
+      }
+      defs.appendChild(copy);
+    });
     if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
     // An SVG written inside HTML has no namespace of its own; outside the page it needs one.
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");

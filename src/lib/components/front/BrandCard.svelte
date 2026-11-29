@@ -21,6 +21,9 @@
 	const base = $derived(`/b/${brand.slug}`);
 	const withMode = (path: string) => (mode === 'dark' ? `${path}?mode=dark` : path);
 	const titleId = $derived(`brand-${brand.id}`);
+	/** The logo file that reads on this mode's tile, as measured on the server; the logo itself when there is no measure. */
+	const shown = $derived(brand.logos ? brand.logos[mode] : brand.logo ? { address: brand.logo } : null);
+	const initial = $derived(brand.name.trim().match(/\p{L}|\p{N}/u)?.[0]?.toUpperCase() ?? '');
 </script>
 
 <article
@@ -28,9 +31,14 @@
 	aria-labelledby={titleId}
 >
 	<div class="flex min-w-0 items-center gap-3">
-		<span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background">
-			{#if brand.logo}
-				<img src={brand.logo} alt="" class="size-10 object-contain" />
+		<span
+			class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border-(length:--border-width) border-border bg-background"
+			style:background-color={shown?.tile}
+		>
+			{#if shown}
+				<img src={shown.address} alt="" class="size-10 object-contain" />
+			{:else if brand.logo && initial}
+				<span class="heading text-xl" aria-hidden="true">{initial}</span>
 			{:else}
 				<Shapes class="size-5 text-muted-foreground" aria-hidden="true" />
 			{/if}

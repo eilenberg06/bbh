@@ -35,9 +35,9 @@
 	} as const;
 </script>
 
-<div class="grid gap-8">
+<div class="grid gap-6">
 	<Question eyebrow={section.title} {...QUESTIONS[field]} />
-	<div class="grid gap-3">
+	<div class="grid max-w-3xl gap-3" data-rise style:--rise="1">
 		<p id="guide-asks" class="text-sm text-pretty text-muted-foreground"><span class="font-medium">Another brand answered:</span> {section.example}</p>
 		{#if rows}
 			<CompetitorRows rows={rows.value} set={(value) => rows.set(value)} save={() => void rows.save()} id="guide-answer" describedby="guide-asks" />
@@ -46,7 +46,7 @@
 		{/if}
 		{#if answer.problem}<p class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{answer.problem}</p>{/if}
 	</div>
-	<div class="flex flex-wrap items-center gap-3">
+	<div class="flex flex-wrap items-center gap-3" data-rise style:--rise="2">
 		<Button size="lg" variant={answer.drafting.open ? 'outline' : 'default'} disabled={answer.saving || answer.empty} onclick={() => answer.save()} class="max-sm:w-full">
 			{#if answer.saving}<LoaderCircle class="animate-spin motion-reduce:animate-none" aria-hidden="true" />Saving…{:else}Save and continue<ArrowRight aria-hidden="true" />{/if}
 		</Button>

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { converter } from 'culori';
 import { nextStep, type Draft } from '#lib/brand.ts';
 import { completeness, gateStates } from '#lib/gates.ts';
-import { visualOpen } from '#lib/look-so-far.ts';
+import { lookSoFar, visualOpen } from '#lib/look-so-far.ts';
+import { lookOf } from '#lib/theme.ts';
 import type { BoardView, LogoGrounds, StudioState } from '#lib/studio.ts';
 import { audit } from '../audit/index.ts';
 import { board, file } from '../board.ts';
@@ -11,6 +12,8 @@ import { listSources } from '../intake/sources.ts';
 import { llmAvailable } from '../llm/index.ts';
 import { markColours, onGrounds } from '../logo.ts';
 import { maybeBrand } from '../brands/context.ts';
+import { frameLogo } from './frame-logo.ts';
+import { fontNotes } from './font-notes.ts';
 import { brandPicture, previewLook } from './preview-look.ts';
 
 /** The state the studio shows, put together from the brand, the sources, the audit and the logo board. */
@@ -100,12 +103,35 @@ export function nextOf(draft: Draft): StudioState['next'] {
 	return next === 'done' && draft.stale?.length ? draft.stale[0] : next;
 }
 
+/**
+ * The chosen logo for the frame's bar, on the grounds the frame wears (the look so far, the
+ * material's before the colours are decided). A drawing that cannot be measured leaves it out,
+ * and the bar shows the logo as it is.
+ */
+async function barLogo(draft: Draft | null, logo: string | null, preview: Awaited<ReturnType<typeof previewLook>> | undefined): Promise<StudioState['frameLogo']> {
+	const n = draft?.chosen.logo;
+	if (!draft || n === undefined || !logo) return undefined;
+	try {
+		const svg = await file(`logo-${n}.svg`);
+		if (!svg) return undefined;
+		const worn = lookSoFar(draft, preview?.look).colors;
+		const grounds = { light: worn.light.background, dark: worn.dark.background, brand: worn.light.primary };
+		const textIsLight = (oklch(worn.light['primary-foreground'])?.l ?? 1) > 0.6;
+		return frameLogo(n, svg, logo, lookOf(draft).colors, grounds, textIsLight);
+	} catch {
+		return undefined;
+	}
+}
+
 export async function studioState(): Promise<StudioState> {
 	const draft = (await loadDraft()) ?? null;
 	const sources = await listSources();
 	const findings = draft ? await audit(draft) : [];
 	// What the material shows of the look, only while it still has something to add to what is decided.
 	const preview = visualOpen(draft) ? await previewLook(draft, sources) : undefined;
+	const logo = await logoAddress(draft?.chosen.logo);
+	const frame = await barLogo(draft, logo, preview);
+	const fonts = fontNotes(sources);
 	return {
 		draft,
 		sources,
@@ -115,11 +141,13 @@ export async function studioState(): Promise<StudioState> {
 		next: draft ? nextOf(draft) : 'start',
 		guide: guide(draft ?? undefined, { sources, findings }),
 		board: await boardView(draft).catch(() => ({ ideas: [], logos: [] })),
-		logo: await logoAddress(draft?.chosen.logo),
+		logo,
+		...(frame ? { frameLogo: frame } : {}),
 		agent: llmAvailable(),
 		// The draft's own name once it has one, else the one typed at `/new`.
 		name: draft?.name.trim() || maybeBrand()?.brand.name || '',
 		picture: await brandPicture(sources),
-		...(preview ? { preview } : {})
+		...(preview ? { preview } : {}),
+		...(fonts.length ? { fonts } : {})
 	};
 }

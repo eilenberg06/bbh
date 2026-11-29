@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import type { Draft, Palette } from '#lib/brand.ts';
+import type { Draft, FontFace, FontSystem, Palette } from '#lib/brand.ts';
 import { picturesOf } from '#lib/components/kit/applications/applications.ts';
 import { MIN_LONG, MIN_SHORT, SAMPLE, detailOf, isPicture } from '#lib/components/kit/applications/detail.ts';
 import { sourceFileUrl, type Source } from '#lib/intake.ts';
@@ -23,6 +23,7 @@ import { newDraft } from '../draft.ts';
 import { SAFE_SEGMENT } from '../files.ts';
 import { sourcePath } from '../intake/sources.ts';
 import { checkedSvg } from '../logo.ts';
+import { captureFile, captureFileUrl, isFontFile } from './font-notes.ts';
 
 /** What the studio wears before adoption. Addresses are unprefixed: pages show them through `at()`. */
 export type PreviewLook = {
@@ -52,20 +53,39 @@ function inSource(sourceId: string, file: string): string | undefined {
 
 /**
  * The disk as the font reading sees it here: it may look, never copy. A face whose file is still
- * only in the capture's folder comes out without files (it shows in its fallback until adoption
- * copies the file), rather than this preview writing into the brand's folder.
+ * only in the capture's folder (a website read before the reader copied fonts, or a file it left
+ * behind) is not copied into the brand's folder: adoption does that. The reading is told the file
+ * is there when it is a font by its bytes, and `fromCapture` remembers the address it then writes
+ * (the source's) with the one the file is really served at, the capture's own, for `served` below.
  */
-const lookOnly: FontFiles = {
-	has(sourceId, file) {
-		try {
-			const at = inSource(sourceId, file);
-			return at !== undefined && fs.statSync(at).isFile();
-		} catch {
-			return false;
+function lookOnly(captureId: string | undefined): { disk: FontFiles; fromCapture: Map<string, string> } {
+	const fromCapture = new Map<string, string>();
+	const disk: FontFiles = {
+		has(sourceId, file) {
+			try {
+				const at = inSource(sourceId, file);
+				return at !== undefined && fs.statSync(at).isFile();
+			} catch {
+				return false;
+			}
+		},
+		copyFromCapture(captureDir, file, sourceId) {
+			const at = captureId ? captureFile(captureDir, file) : undefined;
+			if (!captureId || !at || !isFontFile(at)) return false;
+			fromCapture.set(sourceFileUrl(sourceId, file), captureFileUrl(captureId, file));
+			return true;
 		}
-	},
-	copyFromCapture: () => false
-};
+	};
+	return { disk, fromCapture };
+}
+
+/** The faces with every file named where it can be fetched today. */
+function served(fonts: FontSystem, fromCapture: Map<string, string>): FontSystem {
+	if (!fromCapture.size) return fonts;
+	const face = (from: FontFace): FontFace =>
+		from.files ? { ...from, files: from.files.map((file) => ({ ...file, url: fromCapture.get(file.url) ?? file.url })) } : from;
+	return { ...fonts, heading: face(fonts.heading), body: face(fonts.body), mono: face(fonts.mono) };
+}
 
 /** One part of the preview; a reader that throws (or has no model) leaves its part out. */
 function attempt<T>(read: () => T | undefined): T | undefined {
@@ -165,8 +185,9 @@ async function read(draft: Draft | null): Promise<PreviewLook | undefined> {
 	const look: Partial<Look> = {};
 	const colors = attempt(() => readColors(evidence));
 	if (colors) look.colors = attempt(() => wearable(colors)) ?? colors.value;
-	const fonts = attempt(() => readFonts(evidence, lookOnly));
-	if (fonts) look.fonts = fonts.value;
+	const { disk, fromCapture } = lookOnly(evidence.captured?.captureId);
+	const fonts = attempt(() => readFonts(evidence, disk));
+	if (fonts) look.fonts = served(fonts.value, fromCapture);
 	const roundness = attempt(() => readRoundness(evidence));
 	if (roundness) look.roundness = roundness.value;
 	const surface = attempt(() => readSurface(evidence));
@@ -188,10 +209,24 @@ async function read(draft: Draft | null): Promise<PreviewLook | undefined> {
  */
 const memo = perBrand(() => ({ key: '', value: undefined as Promise<PreviewLook | undefined> | undefined }));
 
-/** Changes when a source is added, removed, read or read again; nothing else changes the preview. */
+/** When the fonts kept with a website source last changed (adoption copies a capture's file there), or 0. */
+function fontsKept(source: Source): number {
+	if (source.kind !== 'website' || !source.captureId) return 0;
+	try {
+		return fs.statSync(sourcePath(source.id, 'fonts')).mtimeMs;
+	} catch {
+		return 0;
+	}
+}
+
+/**
+ * Changes when a source is added, removed, read or read again, and when a font file arrives in a
+ * website source's folder: from then on the face is named by the source's address, the one the
+ * decision stores, so a page never loads one face from two places. Nothing else changes the preview.
+ */
 function keyOf(sources: Source[]): string {
 	const hash = createHash('sha1');
-	for (const source of sources) hash.update(JSON.stringify([source.id, source.status, source.captureId ?? '', source.extract ?? null]));
+	for (const source of sources) hash.update(JSON.stringify([source.id, source.status, source.captureId ?? '', source.extract ?? null, fontsKept(source)]));
 	return hash.digest('hex');
 }
 

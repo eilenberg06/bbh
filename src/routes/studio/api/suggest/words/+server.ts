@@ -7,7 +7,7 @@ import { assertReady, loadDraft } from '#lib/server/draft.ts';
 import { NO_MODEL, describeError, llmAvailable } from '#lib/server/llm/index.ts';
 import { studioState } from '#lib/server/studio/state.ts';
 import { callAs, person } from '#lib/server/studio/who.ts';
-import { WRITE_SECTIONS, writeThree, type WriteSection, type Written } from '#lib/server/studio/write-three.ts';
+import { MAX_NOTE, WRITE_SECTIONS, writeThree, type WriteSection, type Written } from '#lib/server/studio/write-three.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -20,6 +20,9 @@ import type { RequestHandler } from './$types';
  * - `again: true`: write afresh instead of answering what was written in the last ten minutes.
  * - `avoid`: drafts already shown (as plain text), so "three others" are others.
  * - `finding`: the id of an open review finding on the section, which the drafts should settle.
+ * - `note`: what the person typed under the drafts ("none of these": what to change, or a draft
+ *   they describe). The next three follow it; it is fenced as data like the material, and a
+ *   request with a note is always written afresh.
  *
  * A strategy section answers `{ section, kind, options }` and stores nothing: the page saves the
  * person's pick with `set_strategy`. `values` puts the candidates on the table with
@@ -41,7 +44,7 @@ type Kept = { at: number; written: Written };
 const work = perBrand(() => ({ busy: false, memo: new Map<string, Kept>() }));
 
 export const POST: RequestHandler = async ({ request, url }) => {
-	const body = (await request.json().catch(() => null)) as { section?: unknown; again?: unknown; avoid?: unknown; finding?: unknown } | null;
+	const body = (await request.json().catch(() => null)) as { section?: unknown; again?: unknown; avoid?: unknown; finding?: unknown; note?: unknown } | null;
 	const section = body?.section as WriteSection;
 	if (!WRITE_SECTIONS.includes(section)) return refuse(`Say which section: one of ${WRITE_SECTIONS.join(', ')}.`);
 	if (!llmAvailable()) return refuse(sentence(NO_MODEL), 503);
@@ -57,6 +60,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	}
 	const avoid = Array.isArray(body?.avoid) ? body.avoid.filter((entry): entry is string => typeof entry === 'string') : [];
 	const findingId = typeof body?.finding === 'string' ? body.finding : undefined;
+	const note = typeof body?.note === 'string' ? body.note.trim().slice(0, MAX_NOTE) : '';
 
 	const evidence = await gather(draft);
 	// The finding is looked up here, never taken from the request, so only the review's own words reach the model.
@@ -70,13 +74,14 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		.update(JSON.stringify([section, draft.name, draft.idea, draft.language, draft.strategy, evidence.sources.map((source) => source.id), findingId]))
 		.digest('hex');
 
-	let written = body?.again === true || avoid.length ? undefined : state.memo.get(key)?.written;
+	let written = body?.again === true || avoid.length || note ? undefined : state.memo.get(key)?.written;
 	if (!written) {
 		if (state.busy) return refuse('Three are already being written.', 409);
 		state.busy = true;
 		try {
-			written = await writeThree(draft, evidence, section, { finding, avoid });
-			state.memo.set(key, { at: Date.now(), written });
+			written = await writeThree(draft, evidence, section, { finding, avoid, ...(note ? { note } : {}) });
+			// What a note asked for answers that note only, not the plain question next time.
+			if (!note) state.memo.set(key, { at: Date.now(), written });
 		} catch (e) {
 			return refuse(sentence(describeError(e)), 502);
 		} finally {

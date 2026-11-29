@@ -11,10 +11,11 @@
 	 * shown at its own width, without the square, and `wordmark` tells the frame to leave the name
 	 * beside it out, since the logo already says it.
 	 *
-	 * The logo must be seen on the bar in either mode. Once it has loaded, how light its ink is is
-	 * measured (`inkOf`), and the version of the logo pack that reads on the ground is shown where
-	 * the logo itself would not: the one made for dark grounds on a dark bar, the black one-colour
-	 * version for a white logo on a light bar (a dark-first brand such as Linear in light mode).
+	 * The logo must be seen on the bar in either mode. For the chosen logo the server has measured
+	 * which file reads on the frame's page (`picked`, from `StudioState.frameLogo`): the logo itself,
+	 * a version of the pack, or the logo on a small tile of the ground it reads on; `null` when none
+	 * reads, and the letter stands in. Without that (an older state), how light the loaded logo's ink
+	 * is is measured in the browser (`inkOf`) and the pack's version for the ground is swapped in.
 	 *
 	 * Before a logo is chosen the frame shows the one read from the brand's material (`alone`): there
 	 * is no pack of versions for it yet, so where it would not read on the ground it is set on a small
@@ -29,6 +30,7 @@
 		dark: ground = false,
 		alone = false,
 		grounds,
+		picked,
 		wordmark = $bindable(false),
 		class: className
 	}: {
@@ -44,6 +46,8 @@
 		alone?: boolean;
 		/** The look's page colour in each mode, for the tile under a lone logo that does not read on the bar. */
 		grounds?: { light: string; dark: string };
+		/** The file measured to read on this ground (address with the prefix, and a tile colour), or `null` when none does. Wins over `logo`. */
+		picked?: { address: string; tile?: string } | null;
 		wordmark?: boolean;
 		class?: string;
 	} = $props();
@@ -55,27 +59,41 @@
 	/** The logo itself did not load. */
 	let broken = $state<string | null>(null);
 	const known = $derived(measured && measured.logo === logo ? measured : null);
-	/** A lone logo whose ink is lost on the bar: the colour of the tile it is set on, or `null` when it reads as it is. */
-	const tile = $derived(alone && known && !inkReads(known.ink, ground) ? (grounds?.[ground ? 'light' : 'dark'] ?? null) : null);
+	const wide = $derived(Boolean(measured && (picked ? measured.logo === picked.address : measured.logo === logo) && measured.wide));
+	/** The colour of the tile the logo is set on, or `null` when it reads on the bar as it is. */
+	const tile = $derived(
+		picked !== undefined
+			? (picked?.tile ?? null)
+			: alone && known && !inkReads(known.ink, ground)
+				? (grounds?.[ground ? 'light' : 'dark'] ?? null)
+				: null
+	);
 	const shown = $derived.by(() => {
+		if (picked !== undefined) return picked && broken !== picked.address ? picked.address : null;
 		if (!logo || broken === logo) return null;
 		if (alone && known && !inkReads(known.ink, ground)) return tile ? logo : null;
 		const pick = logoFor(known?.ink ?? null, ground, { logo, onDark, onLight });
 		return pick === failed ? logo : pick;
 	});
 	$effect(() => {
-		wordmark = Boolean(shown) && known?.wide === true;
+		wordmark = Boolean(shown) && wide;
 	});
 
 	function loaded(event: Event) {
 		const img = event.currentTarget as HTMLImageElement;
-		// Only the logo itself is measured; a version swapped in keeps what was learnt from it.
-		if (!logo || img.getAttribute('src') !== logo) return;
+		const src = img.getAttribute('src');
+		// A file the server picked only needs its shape; otherwise only the logo itself is measured, and
+		// a version swapped in keeps what was learnt from it.
+		if (picked) {
+			if (src === picked.address) measured = { logo: src, wide: isWordmark(img.naturalWidth, img.naturalHeight), ink: null };
+			return;
+		}
+		if (!logo || src !== logo) return;
 		measured = { logo, wide: isWordmark(img.naturalWidth, img.naturalHeight), ink: inkOf(img) };
 	}
 </script>
 
-{#if logo && shown}
+{#if shown}
 	<span
 		class={cn(
 			'inline-flex h-8 shrink-0 items-center',
@@ -92,8 +110,8 @@
 			class={cn('object-contain', wordmark ? 'h-full w-auto max-w-full object-left' : 'size-full')}
 			onload={loaded}
 			onerror={() => {
-				if (shown !== logo) failed = shown;
-				else broken = logo;
+				if (picked !== undefined || shown === logo) broken = shown;
+				else failed = shown;
 			}}
 		/>
 	</span>

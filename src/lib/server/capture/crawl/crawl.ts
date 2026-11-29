@@ -12,6 +12,7 @@ import {
 import { addressGuard } from "../address.ts";
 import { startGuardProxy, type GuardProxy } from "../proxy.ts";
 import { guardedGet } from "../fetch.ts";
+import { OUTWARD_ARGS, contextIdentity, dressPage, identityOf, type Identity } from "../identity.ts";
 import { MOTION_LIBRARIES } from "#lib/brand-json.ts";
 // The in-page measuring script, bundled as text so the built server needs no source files.
 import EXTRACT from "./inpage/extract.js?raw";
@@ -55,6 +56,25 @@ export async function launchBrowser(
 }
 
 /**
+ * A browser that opens a customer's address (the capture, the profile reader). It is the full
+ * Chromium where that is installed, not the headless shell `chromium.launch` takes by default:
+ * the full browser says of itself what a browser with a window says (its client hints carry no
+ * "HeadlessChrome" brand, it has the usual plugins), so a site sees an ordinary Chrome. Where
+ * only the shell is there, it is used and `dressPage` (identity.ts) corrects its hints.
+ * `OUTWARD_ARGS` are added either way. Pages of our own (renders) keep `launchBrowser`.
+ */
+export async function launchOutwardBrowser(
+  options: LaunchOptions = {},
+): Promise<Browser> {
+  const outward = { ...options, args: [...(options.args ?? []), ...OUTWARD_ARGS] };
+  try {
+    return await chromium.launch({ ...outward, channel: "chromium" });
+  } catch {
+    return launchBrowser(outward);
+  }
+}
+
+/**
  * A browser for opening a customer's addresses: every connection it makes goes through the
  * guard proxy (`proxy.ts`), which refuses this machine and private networks, redirects and
  * frames included. `<-loopback>` stops Chromium sending 127.0.0.1 past the proxy, and QUIC and
@@ -71,7 +91,7 @@ export async function launchGuardedBrowser(
   const proxy = await startGuardProxy(onRefuse, local);
   let browser: Browser;
   try {
-    browser = await launchBrowser({
+    browser = await launchOutwardBrowser({
       proxy: { server: proxy.server, bypass: "<-loopback>" },
       args: [
         "--disable-quic",
@@ -120,6 +140,8 @@ export class Session {
   cssTexts = new Map<string, string>();
   pending: Promise<unknown>[] = [];
   refused: Refused[] = [];
+  /** Who the browser says it is (identity.ts); the server's own fetches for this capture say the same. */
+  identity!: Identity;
   private guard: ReturnType<typeof addressGuard>;
   /** Pages this capture opened itself; anything else (window.open, target=_blank) is closed. */
   private own = new WeakSet<Page>();
@@ -134,12 +156,12 @@ export class Session {
   }
 
   async init() {
+    this.identity = await identityOf(this.browser);
     this.ctx = await this.browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1,
-      userAgent:
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
-      locale: "en-US",
+      // An ordinary Chrome of the version that was launched, on the platform it runs on.
+      ...contextIdentity(this.identity),
       // A site whose certificate does not hold is not read: what it serves may not be the site.
       ignoreHTTPSErrors: false,
       acceptDownloads: false,
@@ -192,6 +214,7 @@ export class Session {
   async newPage(): Promise<Page> {
     const page = await this.ctx.newPage();
     this.own.add(page);
+    await dressPage(page, this.identity);
     page.on("dialog", (d) => void d.dismiss().catch(() => {}));
     return page;
   }
@@ -655,7 +678,7 @@ async function browserGet(session: Session, url: string): Promise<{ buf: Buffer;
     session.refuse(url, "Only web addresses (http or https) are opened.");
     return null;
   }
-  return guardedGet(url, { max: MAX_FILE, local: session.local, onRefuse: (u, reason) => session.refuse(u, reason) });
+  return guardedGet(url, { max: MAX_FILE, local: session.local, identity: session.identity, onRefuse: (u, reason) => session.refuse(u, reason) });
 }
 
 /** Download a binary into the run folder. */

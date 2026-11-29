@@ -10,7 +10,7 @@
 	import { at } from '#lib/at.ts';
 	import Theme from '#lib/components/brand/Theme.svelte';
 	import BrandMark from '#lib/components/studio/shell/BrandMark.svelte';
-	import { darkGround, ownMode, personError, wearOnBody } from '#lib/components/studio/shell/frame.ts';
+	import { darkGround, framePick, ownMode, personError, wearOnBody } from '#lib/components/studio/shell/frame.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { canPutOff, guideProgress, stepId, viewOfStep } from '#lib/guide.ts';
 	import { lookSoFar } from '#lib/look-so-far.ts';
@@ -23,7 +23,20 @@
 	 * screen in the middle, and under it the way back and, where the screen may wait, "Later".
 	 * Nothing else is on the page: no list of steps, no conversation, no second question.
 	 */
-	let { guide, screen, wide = false, children }: { guide: Guide; /** The screen's key, for scripts that walk the guide. */ screen: string; wide?: boolean; children: Snippet<['light' | 'dark']> } = $props();
+	let {
+		guide,
+		screen,
+		width = 'text',
+		children
+	}: {
+		guide: Guide;
+		/** The screen's key, for scripts that walk the guide. */
+		screen: string;
+		/** How wide the screen may be: a readable measure, room for a row of tiles, or the whole width for options side by side. */
+		width?: 'text' | 'wide' | 'full';
+		children: Snippet<['light' | 'dark']>;
+	} = $props();
+	const MEASURE = { text: 'max-w-3xl', wide: 'max-w-6xl', full: 'max-w-[110rem]' } as const;
 
 	const studio = $derived(guide.studio);
 	const draft = $derived(studio.state.draft);
@@ -81,7 +94,17 @@
 	<header class="border-b border-border">
 		<div class="flex h-14 min-w-0 items-center gap-2 px-4 sm:gap-3 sm:px-6">
 			<div class="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
-				<BrandMark logo={barLogo} alone={readLogo !== null} {name} {onDark} {onLight} dark={darkGround(look.colors[mode].background)} bind:wordmark />
+				<BrandMark
+					logo={barLogo}
+					alone={readLogo !== null}
+					{name}
+					{onDark}
+					{onLight}
+					dark={darkGround(look.colors[mode].background)}
+					grounds={{ light: look.colors.light.background, dark: look.colors.dark.background }}
+					picked={framePick(studio.state, mode, at)}
+					bind:wordmark
+				/>
 				{#if !wordmark && name}<span class="heading truncate text-base" lang={draft?.language}>{name}</span>{/if}
 			</div>
 
@@ -118,7 +141,7 @@
 		</div>
 	</header>
 
-	<main id="guide-main" data-screen={screen} class={['mx-auto flex w-full min-w-0 flex-1 flex-col px-4 pt-8 pb-10 sm:px-6 sm:pt-14', wide ? 'max-w-[110rem]' : 'max-w-3xl']}>
+	<main id="guide-main" data-screen={screen} class={['mx-auto flex w-full min-w-0 flex-1 flex-col px-4 pt-6 pb-8 sm:px-6 sm:pt-8 lg:pt-10', MEASURE[width]]}>
 		{#if studio.error}
 			<p class="mb-6 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{personError(studio.error)}</p>
 		{/if}
@@ -127,12 +150,12 @@
 
 	{#if guide.canGoBack || guide.lookingBack || later}
 		<footer class="border-t border-border">
-			<div class={['mx-auto flex w-full flex-wrap items-center gap-2 px-4 py-3 sm:px-6', wide ? 'max-w-[110rem]' : 'max-w-3xl']}>
+			<div class={['mx-auto flex w-full flex-wrap items-center gap-2 px-4 py-2 sm:px-6', MEASURE[width]]} data-rise style:--rise="6">
 				{#if guide.canGoBack}
 					<Button variant="ghost" size="sm" onclick={() => guide.goBack()}><ArrowLeft aria-hidden="true" />Back</Button>
 				{/if}
 				{#if guide.lookingBack}
-					<Button variant="outline" size="sm" class="ms-auto" onclick={() => guide.resume()}>Go on where you were<ArrowRight aria-hidden="true" /></Button>
+					<Button variant="outline" size="sm" class="ms-auto" onclick={() => guide.leave()}>Go on where you were<ArrowRight aria-hidden="true" /></Button>
 				{:else if later}
 					<Button variant="ghost" size="sm" class="ms-auto" onclick={() => guide.putOff(stepId(step))}>
 						<Clock aria-hidden="true" />Later
@@ -142,3 +165,26 @@
 		</footer>
 	{/if}
 </Theme>
+
+<style>
+	/*
+	 * Within a screen, a light stagger as it arrives: the question, then the answers one after the
+	 * other, then the quieter rows. At the brand's entrance speed, kept short; with reduced motion,
+	 * nothing moves.
+	 */
+	@keyframes -global-guide-rise {
+		from {
+			opacity: 0;
+			translate: 0 0.75rem;
+		}
+	}
+	:global([data-rise]) {
+		animation: guide-rise min(var(--duration-entrance, var(--duration)), 380ms) var(--easing-entrance, var(--easing)) both;
+		animation-delay: calc(min(var(--rise, 0), 6) * 50ms);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global([data-rise]) {
+			animation: none;
+		}
+	}
+</style>

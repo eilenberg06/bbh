@@ -26,6 +26,8 @@ const internalHits: string[] = [];
 let internal: http.Server;
 let site: http.Server;
 let A = 0;
+let cutOnce = 0;
+let cuts = 0;
 let B = 0;
 
 const page = (body: string, head = '') =>
@@ -88,6 +90,13 @@ function routes(req: http.IncomingMessage, res: http.ServerResponse) {
 			return html('<!doctype html><html><head><title>Picture</title></head><body style="margin:0"><img src="/pic.png" width="1440" height="900" alt=""></body></html>');
 		case '/pic.png':
 			return res.writeHead(200, { 'content-type': 'image/png' }).end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+		// Cuts the first connection and answers the second; '/cut' cuts every one.
+		case '/cut-once':
+			if (cutOnce++ === 0) return void req.socket.destroy();
+			return html(page('<p>Second time lucky.</p>'));
+		case '/cut':
+			cuts++;
+			return void req.socket.destroy();
 		case '/never':
 			// Headers and the start of a page, then nothing, ever.
 			res.writeHead(200, { 'content-type': 'text/html' });
@@ -203,6 +212,19 @@ live('a capture of a hostile or broken site', () => {
 			setResolver(async (host) => (host === 'rebind.example' ? ['127.0.0.1'] : ['93.184.216.34']));
 		}
 		expect(internalHits).toEqual([]);
+	});
+
+	it('tries a start address once more when its connection is cut, and says what to do when it stays cut', { timeout: 120_000 }, async () => {
+		const second = await capture(`http://127.0.0.1:${A}/cut-once`);
+		expect(second.brand).not.toBeNull();
+		const never = await capture(`http://127.0.0.1:${A}/cut`);
+		expect(never.brand).toBeNull();
+		expect(never.error).toMatch(/could not be read: the site closed the connection\. It may turn away automated visitors; try the www address, or add the brand's material as files\.$/);
+		// Twice as given (the full browser asks again itself each time, the headless shell does not);
+		// an IP address has no other name to try.
+		expect(cuts).toBeGreaterThanOrEqual(2);
+		expect(cuts).toBeLessThanOrEqual(4);
+		expect(never.seconds).toBeLessThan(20);
 	});
 
 	it('ends a redirect loop with a sentence', { timeout: 120_000 }, async () => {

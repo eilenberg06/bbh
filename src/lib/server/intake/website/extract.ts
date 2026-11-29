@@ -5,6 +5,7 @@ import type { Extract, SeenColor, SeenFont, SeenImage, SeenLogo } from '#lib/int
 import { brandName, logoLabel, logoText, looksLikeTagline, taglineOf } from './name.ts';
 import { readSiteFacts } from './site.ts';
 import { plainReason } from './failure.ts';
+import { CUT_OFF_ADVICE } from '../../capture/start.ts';
 import { checkedSvg } from '../../logo.ts';
 import { sniff } from '../pixels/decode.ts';
 import { cleanSvg } from '../pixels/svg.ts';
@@ -130,7 +131,8 @@ export function skippedLine(line: string): { what: string; reason: string; guide
 	const open = line.indexOf(' (');
 	const what = (open > 0 ? line.slice(0, open) : line).trim();
 	const raw = open > 0 ? line.slice(open + 2).replace(/\)\s*$/, '') : '';
-	return { what, reason: plainReason(raw, 'it could not be opened'), guideline: /^the guideline site\b/i.test(what) };
+	// The advice that goes with a cut connection is about the start address; one page of many gets the reason alone.
+	return { what, reason: plainReason(raw, 'it could not be opened').replace(`. ${CUT_OFF_ADVICE}`, ''), guideline: /^the guideline site\b/i.test(what) };
 }
 
 export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
@@ -313,6 +315,7 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 	if (!images.length) notes.push('No large pictures were found on the pages read.');
 	if (brand.conflicts.length)
 		notes.push(`${plural(brand.conflicts.length, 'question')} where the site disagrees with itself or with its guidelines, listed on the capture board: ${brand.conflicts.map((conflict) => conflict.question).slice(0, 3).join(' ')}`);
+	if (site?.readInstead) notes.push(`${host(site.readInstead.given)} closed the connection, so ${host(site.readInstead.read)} was read instead.`);
 	for (const line of skipped) if (!line.guideline || guidePages.length) notes.push(`Not read: ${line.what}, because ${line.reason}.`);
 	if (refused.length)
 		notes.push(`${plural(refused.length, 'file')} of the capture left out, because ${refused.length === 1 ? 'it is' : 'they are'} not the picture or font file ${refused.length === 1 ? 'it claims' : 'they claim'} to be: ${refused.slice(0, 4).join(', ')}.`);

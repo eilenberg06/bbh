@@ -231,9 +231,23 @@ describe('what the person reads', () => {
 			...(await audit(context(existing('#FFA8CD'), { logoSvg: readFileSync('fixtures/fresh/logo-1.svg', 'utf8') })))
 		];
 		expect(findings.length).toBeGreaterThan(8);
-		for (const finding of findings) {
+		// The ways out are read by the person too: a rival in red, a near pair, a picture logo.
+		const rival = fresh();
+		rival.chosen.colors = derivePalette({ anchor: '#D0342C', harmony: 'analogous', neutral: 'neutral', distance: 'apart' });
+		const pair = [text('site-1', [{ hex: '#FF5900', share: 0.02 }, { hex: '#FF6801', share: 0.02 }], 'website')];
+		const picture = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" data-raster="true"><image width="10" height="10" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAAJRU5ErkJggg=="/></svg>`;
+		const ways = [
+			...(await audit(context(rival, { extracts: pair, logoSvg: readFileSync('fixtures/fresh/logo-1.svg', 'utf8'), logoSubject: 'a drill' }))),
+			...(await audit(context(existing('#2563EB'), { extracts: pair, logoSvg: picture })))
+		];
+		expect(ways.flatMap((finding) => finding.alternatives ?? []).length).toBeGreaterThan(8);
+		for (const finding of [...findings, ...ways]) {
 			expect(finding.todo, finding.id).toBeTruthy();
 			expect(finding.todo, finding.id).not.toMatch(TOOL);
+			for (const way of finding.alternatives ?? []) {
+				expect(`${way.title} ${way.note}`, `${finding.id} ${way.label}`).not.toMatch(TOOL);
+				expect(way.note, `${finding.id} ${way.label}`).not.toMatch(/\bwith (choose|keep)\b/);
+			}
 		}
 		for (const finding of findings.slice(0, findings.length / 2)) expect(`${finding.todo} ${finding.detail}`, finding.id).not.toMatch(/material/i);
 	});
@@ -275,6 +289,54 @@ describe('what the person reads', () => {
 		} as Source;
 		expect(await ids(context(fresh(), { sources: [picture] }))).not.toContain('upload-unused:image-1');
 		expect(await ids(context(fresh(), { sources: [{ ...picture, generated: undefined }] }))).toContain('upload-unused:image-1');
+	});
+});
+
+describe('the closing round', () => {
+	it('renders a tall logo fitted on its longer side', () => {
+		const tall = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 300"><rect width="1" height="300" fill="#000"/></svg>';
+		const report = inspect(tall);
+		expect(report.pixels!.height).toBeLessThanOrEqual(256);
+		expect(report.pixels!.width).toBeLessThanOrEqual(256);
+	});
+
+	it('lets a vivid logo read softly on the brand’s own light page, and says so only when it truly fades', async () => {
+		const page = (svg: string) => {
+			const draft = existing('#FF821F');
+			draft.chosen.colors!.light.background = '#FCFAF7';
+			return audit(context(draft, { logoSvg: svg }));
+		};
+		const mark = (fill: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${fill}"/></svg>`;
+		const vivid = (await page(mark('#FF821F'))).find((f) => f.id === 'logo-contrast:light')!;
+		expect(vivid.severity).toBe('nice');
+		expect(vivid.kind).toBe('unclear');
+		expect(vivid.title).toBe('The logo is soft on the light background');
+		const pale = (await page(mark('#FFE3CC'))).find((f) => f.id === 'logo-contrast:light')!;
+		expect(pale.severity).toBe('should');
+		expect(pale.title).toBe('The logo cannot be read on the light background');
+	});
+
+	it('says the site disagrees with itself when no guideline was read', async () => {
+		const question = 'Corners come in 4 sizes (16, 24, 32, 48px plus pills). Which radius is the rule for cards and inputs, and which for buttons?';
+		const captured = (pages: { url: string; kind: string }[]) =>
+			({ meta: { url: 'https://klarna.com/', pages }, colors: [], ...EMPTY_CAPTURE, conflicts: [{ id: 'q-a4', topic: 'shape', question, evidence: [], related: [] }] }) as unknown as Brand;
+		const title = async (pages: { url: string; kind: string }[]) =>
+			(await audit(context(existing('#FFA8CD'), { captured: captured(pages) }))).find((f) => f.rule === 'capture-conflicts')!.title;
+		expect(await title([{ url: 'https://klarna.com/', kind: 'site' }])).toBe('The site disagrees with itself (corners)');
+		expect(await title([{ url: 'https://brand.klarna.com/', kind: 'guideline' }])).toBe('The site and its guidelines disagree (corners)');
+	});
+
+	it('never offers the ink as the brand colour', async () => {
+		const draft = existing('#FFA8CD');
+		delete draft.chosen.colors;
+		const captured = {
+			meta: { url: 'https://klarna.com/', pages: [] },
+			...EMPTY_CAPTURE,
+			colors: [{ id: 'c-ink', role: 'primary', value: { hex: '#0B051D', share: 0.08 }, evidence: [], source: 'observed' }],
+			conflicts: [{ id: 'q-a5', topic: 'colour', question: 'Main buttons are filled #0B051D, while the most-used brand colour is #FFA8CD. Which one signals “act here”?', observed: '#0B051D', evidence: [], related: ['c-ink'] }]
+		} as unknown as Brand;
+		const conflict = (await audit(context(draft, { captured }))).find((f) => f.rule === 'colors-conflict')!;
+		expect(conflict.alternatives?.map((a) => a.title)).not.toContain('Make #0B051D the brand colour');
 	});
 });
 

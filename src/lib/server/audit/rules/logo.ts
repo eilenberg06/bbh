@@ -236,9 +236,23 @@ function distinctColours(counts: Map<string, number>): string[] {
 	return clusters.sort((a, b) => b.count - a.count).map((cluster) => cluster.colour);
 }
 
+/** Every render of the audit is this many pixels on its longer side. */
+const RENDER_PX = 256;
+
+/**
+ * Render options that fit the longer side to RENDER_PX. Fitting the width alone turns a logo with
+ * `viewBox="0 0 1 300"` into a picture 256 by 76,800 pixels, gigabytes for one look at it.
+ */
+function fitted(svg: string) {
+	const probe = new Resvg(svg, { font: { loadSystemFonts: false } });
+	const mode = probe.width >= probe.height ? ('width' as const) : ('height' as const);
+	return { fitTo: { mode, value: RENDER_PX } };
+}
+
 function render(svg: string): { pixels?: SvgReport['pixels']; content?: SvgReport['content']; width: number; height: number } | undefined {
 	try {
-		const image = new Resvg(drawableSvg(svg), { fitTo: { mode: 'width', value: 256 } });
+		const safe = drawableSvg(svg);
+		const image = new Resvg(safe, fitted(safe));
 		const bbox = image.getBBox();
 		const rendered = image.render();
 		return {
@@ -362,7 +376,7 @@ function* solid({ data }: NonNullable<SvgReport['pixels']>) {
 }
 
 /** 0 to 1: how much of the logo's area stands out from this background by at least 3 to 1. */
-export function readableShare(report: SvgReport, background: string): number | undefined {
+export function readableShare(report: SvgReport, background: string, least = GRAPHIC_CONTRAST): number | undefined {
 	if (!report.pixels) return undefined;
 	const bg = rgb(hex(background));
 	if (!bg) return undefined;
@@ -370,7 +384,7 @@ export function readableShare(report: SvgReport, background: string): number | u
 	let [all, standing] = [0, 0];
 	for (const [r, g, b] of solid(report.pixels)) {
 		all++;
-		if (contrast(luminance(r, g, b), behind) >= GRAPHIC_CONTRAST) standing++;
+		if (contrast(luminance(r, g, b), behind) >= least) standing++;
 	}
 	return all ? standing / all : undefined;
 }
@@ -383,7 +397,8 @@ const withoutText = (svg: string, k: number) => {
 
 function renderBare(svg: string): Uint8Array | undefined {
 	try {
-		return new Resvg(drawableSvg(svg), { fitTo: { mode: 'width', value: 256 } }).render().pixels;
+		const safe = drawableSvg(svg);
+		return new Resvg(safe, fitted(safe)).render().pixels;
 	} catch {
 		return undefined;
 	}
@@ -397,7 +412,7 @@ function renderBare(svg: string): Uint8Array | undefined {
  * it, laid on the page colour. `undefined` when the text draws nothing (its font is missing on this
  * machine): the caller then compares with the page colour alone.
  */
-export function wordsStandOut(svg: string, k: number, fill: string, background: string): boolean | undefined {
+export function wordsStandOut(svg: string, k: number, fill: string, background: string, least = GRAPHIC_CONTRAST, enough = READABLE_SHARE): boolean | undefined {
 	const full = renderBare(svg);
 	const bare = renderBare(withoutText(svg, k));
 	const ink = rgb(hex(fill));
@@ -413,9 +428,9 @@ export function wordsStandOut(svg: string, k: number, fill: string, background: 
 		covered++;
 		const alpha = bare[i + 3] / 255;
 		const [r, g, b] = [0, 1, 2].map((c) => bare[i + c] * alpha + under[c] * (1 - alpha));
-		if (contrast(own, luminance(r, g, b)) >= GRAPHIC_CONTRAST) standing++;
+		if (contrast(own, luminance(r, g, b)) >= least) standing++;
 	}
-	return covered ? standing / covered >= READABLE_SHARE : undefined;
+	return covered ? standing / covered >= enough : undefined;
 }
 
 /** 0 to 1: how much of the logo's solid area is (near) this colour. */
@@ -528,7 +543,7 @@ function monogram(draft: Draft, label: string, why: string): Alternative {
 	return {
 		label,
 		title: `A stylised ${initial(draft.name)} monogram`,
-		note: `${why} Draws a flat, square mark${draft.chosen.colors ? " in the brand's colours" : ''}; choose_logo makes it the final logo.`,
+		note: `${why} Draws a flat, square mark${draft.chosen.colors ? " in the brand's colours" : ''}; it can then be made the final logo.`,
 		swatches: swatchesOf(draft),
 		action: {
 			tool: 'draw_logo',
@@ -545,12 +560,35 @@ const sameSubject = (draft: Draft, subject: string | undefined, label: string, w
 	label,
 	title: 'A stylised version of the same subject',
 	note: subject
-		? `${why} Draws "${subject}" again from a few flat shapes${draft.chosen.colors ? " in the brand's colours" : ''}; choose_logo makes it the final logo.`
-		: `${why} Call draw_logo with stylised true and a few words for what the logo shows: the model draws it again from simple shapes.`,
+		? `${why} Draws "${subject}" again from a few flat shapes${draft.chosen.colors ? " in the brand's colours" : ''}; it can then be made the final logo.`
+		: `${why} Say in a few words what the logo shows, and it is drawn again from a few simple shapes.`,
 	...(subject ? { action: { tool: 'draw_logo', input: { name: draft.name, subject, stylised: true } } } : {})
 });
 
 const finding = (f: Omit<Finding, 'area'>): Finding => ({ area: 'logo', ...f });
+
+/** On the brand's own light page ground, a logo reads when this share of its area stands apart by SOFT_CONTRAST. */
+const SOFT_CONTRAST = 1.8;
+const SOFT_SHARE = 0.85;
+
+/** A logo that reads on the brand's own light page, softly: a remark that offers the black version, never a fault. */
+function softOnLight(background: string): Finding {
+	return finding({
+		id: 'logo-contrast:light',
+		rule: 'logo-contrast',
+		kind: 'unclear',
+		severity: 'nice',
+		title: 'The logo is soft on the light background',
+		detail: `Nearly all of the logo stands apart from the light background (${hex(background)}) by ${SOFT_CONTRAST} to 1 or more, but not by the ${GRAPHIC_CONTRAST} to 1 that graphics are asked for. On the brand's own page that is the brand as it looks; small, or on a busy picture, the black version holds better.`,
+		evidence: [`the light background ${hex(background)}`],
+		fix: "Nothing needs to change. If the person wants the logo firmer on light ground, the logo pack's one-colour black version is there; otherwise accept this finding.",
+		todo: 'Nothing needs to change; use the black version where the logo has to be firmer.',
+		alternatives: [
+			{ label: 'A', title: 'Keep it as it is', note: "The logo in its own colours is how the brand looks on its own page." },
+			{ label: 'B', title: 'The black version, where it must be firmer', note: 'For small sizes and busy pictures, the logo pack has a version in black.', swatches: ['#000000', hex(background)] }
+		]
+	});
+}
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
@@ -613,7 +651,7 @@ export const rules: Rule[] = [
 								{
 									label: 'B',
 									title: 'Upload the vector original',
-									note: 'Gives the person an address to drop the SVG, PDF or EPS; then adopt_brand with redo ["logo"] takes it in.',
+									note: 'Gives the person an address to drop the SVG, PDF or EPS; then the logo is read again with it.',
 									action: { tool: 'get_upload_link', input: { kind: 'logo' } }
 								}
 							]
@@ -682,7 +720,7 @@ export const rules: Rule[] = [
 							{
 								label: 'B',
 								title: 'Upload the vector original',
-								note: 'Gives the person an address to drop the SVG, PDF or EPS; then adopt_brand with redo ["logo"] takes it in.',
+								note: 'Gives the person an address to drop the SVG, PDF or EPS; then the logo is read again with it.',
 								action: { tool: 'get_upload_link', input: { kind: 'logo' } }
 							}
 						]
@@ -700,7 +738,7 @@ export const rules: Rule[] = [
 					fix: 'Ask the person for the logo as SVG (or PDF or EPS from whoever designed it), add it with add_source and call adopt_brand. If there is none, draw a new logo with draw_logo and choose_logo.',
 					todo: 'Upload the logo as SVG (or PDF or EPS), or have a new logo drawn.',
 					alternatives: [
-						{ label: 'A', title: 'Get the vector original', note: 'Usually the designer or the agency that made the logo has it as SVG, PDF or EPS; add it with add_source.' },
+						{ label: 'A', title: 'Get the vector original', note: 'Usually the designer or the agency that made the logo has it as SVG, PDF or EPS; upload it.' },
 						monogram(draft, 'B', 'Draws a new vector mark of its own instead of tracing the picture.')
 					]
 				})
@@ -736,7 +774,7 @@ export const rules: Rule[] = [
 						{
 							label: 'A',
 							title: 'Convert the text to outlines',
-							note: 'In Figma, Illustrator or Inkscape: select the text, "Outline stroke" or "Object to path", export as SVG, and add it with add_source. The logo then looks the same everywhere.'
+							note: 'In Figma, Illustrator or Inkscape: select the text, "Outline stroke" or "Object to path", export as SVG, and upload it. The logo then looks the same everywhere.'
 						}
 					]
 				})
@@ -839,6 +877,15 @@ export const rules: Rule[] = [
 					(text, k) => text.words && !(wordsStandOut(logoSvg, k, text.fill, background) ?? contrastOf(text.fill, background) >= GRAPHIC_CONTRAST)
 				);
 				if ((share === undefined || share >= READABLE_SHARE) && !lost.length) return [];
+				// On the brand's own light page a vivid logo is the brand (orange #FF821F on #FCFAF7 is 2.4 to 1):
+				// it reads when nearly all of it stands apart by 1.8 to 1, and then the black version is only an option.
+				if (mode === 'light') {
+					const soft = readableShare(report, background, SOFT_CONTRAST);
+					const softWords = report.texts.every(
+						(text, k) => !text.words || (wordsStandOut(logoSvg, k, text.fill, background, SOFT_CONTRAST, SOFT_SHARE) ?? contrastOf(text.fill, background) >= SOFT_CONTRAST)
+					);
+					if (soft !== undefined && soft >= SOFT_SHARE && softWords) return [softOnLight(background)];
+				}
 				const seen = [
 					share !== undefined && share < READABLE_SHARE
 						? `Only ${Math.round(share * 100)}% of its area stands out from ${ground} (${hex(background)}) by ${GRAPHIC_CONTRAST} to 1 or more.`
@@ -873,7 +920,7 @@ export const rules: Rule[] = [
 							{
 								label: 'B',
 								title: onBrand ? "The brand's own version for its colour" : `The brand's own ${mode} version`,
-								note: 'If the designer made one, add it with add_source; it is then adopted with the logo.'
+								note: 'If the designer made one, upload it; it is then adopted with the logo.'
 							}
 						]
 					})
@@ -933,7 +980,7 @@ export const rules: Rule[] = [
 					todo: draft.path === 'existing' ? 'Upload the brand\'s square mark (a symbol or monogram), or have one drawn.' : 'Have a square mark drawn for icons.',
 					alternatives: [
 						monogram(draft, 'A', 'A square mark to stand for the logo where there is no room for it.'),
-						{ label: 'B', title: "The logo's symbol on its own", note: 'If the logo has a symbol beside the name, the designer can export the symbol alone; add it with add_source.' }
+						{ label: 'B', title: "The logo's symbol on its own", note: 'If the logo has a symbol beside the name, the designer can export the symbol alone; upload it.' }
 					]
 				})
 			];

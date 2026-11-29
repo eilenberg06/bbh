@@ -147,6 +147,12 @@ describe('svg', () => {
 		expect(svgColors(svg)).toEqual(['#123456']);
 	});
 
+	it('takes out event attributes that follow a slash instead of a space', () => {
+		const { svg, removed } = cleanSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect/onclick="steal()" width="5" height="5" fill="#123456"/><g/onmouseover=alert(1)><rect width="2" height="2"/></g></svg>');
+		expect(svg).not.toMatch(/onclick|onmouseover|steal|alert/i);
+		expect(removed).toContain('event attributes');
+	});
+
 	it('refuses SVGs that load from outside, wrap a picture or do not parse', () => {
 		expect(() => cleanSvg('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a.png"/></svg>')).toThrow(/outside/);
 		expect(() => cleanSvg('<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAAA"/></svg>')).toThrow(/only wraps a picture/);

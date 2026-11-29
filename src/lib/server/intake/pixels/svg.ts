@@ -41,7 +41,8 @@ export function cleanSvg(text: string, name = 'The file'): CleanSvg {
 	cut(/\sxmlns:(?:sodipodi|inkscape|sketch|i|x|adobe|graph)\s*=\s*("[^"]*"|'[^']*')/gi, '');
 	cut(/<script[\s\S]*?<\/script\s*>|<script[^>]*\/>/gi, 'a script');
 	cut(/<foreignObject[\s\S]*?<\/foreignObject\s*>|<foreignObject[^>]*\/>/gi, 'embedded HTML');
-	cut(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, 'event attributes');
+	// "/" separates attributes too (`<details/open/ontoggle=...>`), not only whitespace.
+	cut(/[\s/]on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, 'event attributes', ' ');
 	cut(/\s(?:xlink:)?href\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, 'a script link');
 
 	const start = svg.search(/<svg[\s>]/i);

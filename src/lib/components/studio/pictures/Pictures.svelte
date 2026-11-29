@@ -100,7 +100,7 @@
 
 <section class="grid gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-5 text-card-foreground" aria-labelledby="{uid}-title">
 	<div class="grid gap-1">
-		<h3 id="{uid}-title" class="heading text-lg">Pictures in this style</h3>
+		<h3 id="{uid}-title" class="heading text-lg">{pictures.length ? `${draft.name}’s pictures, kept here` : 'Pictures in this style'}</h3>
 		<p class="max-w-[68ch] text-sm text-pretty text-muted-foreground">
 			{#if canMake}
 				{pictures.length

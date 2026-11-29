@@ -103,6 +103,8 @@
 		}
 		// Typing may have gone on while it saved: that stays, measured against what was saved.
 		const now = held[key] as Held<T>;
+		// The card says "Saved." itself; the tool's reply ("Recorded: mission.") is for a model.
+		studio.notice = null;
 		held[key] = follow({ base: JSON.parse(JSON.stringify(value)) as T, value: now.value }, server, same);
 		savedHere[key] = true;
 		justSaved = true;

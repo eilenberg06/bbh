@@ -107,6 +107,8 @@
 			confirming = false;
 			return;
 		}
+		// The tool's reply lists the values for a model; the panel shows them, so a line in words is enough.
+		studio.notice = `${check.picked.length} values approved.`;
 		delete held[key];
 		confirming = false;
 		tried = false;

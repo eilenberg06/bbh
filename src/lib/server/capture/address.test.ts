@@ -9,7 +9,7 @@ afterEach(() => {
 
 describe('isPublicIp', () => {
 	it('refuses loopback, private, link-local, CGNAT, unique-local and the unspecified address', () => {
-		for (const ip of ['127.0.0.1', '127.8.9.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '::', '::1', 'fe80::1', 'fd00::1', 'fc12::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '64:ff9b::a9fe:a9fe', '2002:7f00:1::1', '[::1]', 'not-an-ip'])
+		for (const ip of ['127.0.0.1', '127.8.9.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '::', '::1', 'fe80::1', 'fd00::1', 'fc12::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::127.0.0.1', '::7f00:1', '::a9fe:a9fe', '64:ff9b::a9fe:a9fe', '2002:7f00:1::1', '[::1]', 'not-an-ip'])
 			expect(isPublicIp(ip), ip).toBe(false);
 	});
 	it('lets public addresses through', () => {
@@ -28,7 +28,7 @@ describe('isPublicAddress', () => {
 		const meta = await isPublicAddress('http://169.254.169.254/latest/meta-data/');
 		expect(meta).toMatchObject({ public: false });
 		if (!meta.public) expect(meta.reason).toMatch(/private network or on this server.*public address/);
-		for (const a of ['http://127.0.0.1:3000/', 'http://[::1]/', 'http://localhost:5173/', 'http://app.localhost/', 'http://metadata.google.internal/', 'http://printer.local/', 'http://intranet/', 'http://0/', 'http://2130706433/', 'http://0x7f.1/'])
+		for (const a of ['http://[::127.0.0.1]:3000/', 'http://[::7f00:1]:3000/', 'http://127.0.0.1:3000/', 'http://[::1]/', 'http://localhost:5173/', 'http://app.localhost/', 'http://metadata.google.internal/', 'http://printer.local/', 'http://intranet/', 'http://0/', 'http://2130706433/', 'http://0x7f.1/'])
 			expect((await isPublicAddress(a)).public, a).toBe(false);
 	});
 

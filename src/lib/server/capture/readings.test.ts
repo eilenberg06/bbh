@@ -159,6 +159,33 @@ describe('font files', () => {
 		expect(fontInfo(Buffer.from('<html>not a font</html>'.repeat(4)))).toBeNull();
 	});
 
+	it('cut off a decompression bomb: a tiny file whose table inflates far beyond what it declares', () => {
+		const zeros = Buffer.alloc(16 * 1024 * 1024);
+		// WOFF2: head (14 bytes) and OS/2 (96 bytes) declared, a brotli stream of 16 MB behind them.
+		const stream = brotliCompressSync(zeros);
+		const header = Buffer.alloc(48);
+		header.write('wOF2', 0, 'latin1');
+		header.writeUInt32BE(0x00010000, 4);
+		header.writeUInt16BE(2, 12);
+		header.writeUInt32BE(stream.length, 20);
+		const bomb2 = Buffer.concat([header, Buffer.from([1, 14, 6, 96]), stream]);
+		// WOFF: an OS/2 table declared as 96 bytes that inflates to 16 MB.
+		const packed = deflateSync(zeros);
+		const head = Buffer.alloc(64);
+		head.write('wOFF', 0, 'latin1');
+		head.writeUInt16BE(1, 12);
+		head.write('OS/2', 44, 'latin1');
+		head.writeUInt32BE(64, 48);
+		head.writeUInt32BE(packed.length, 52);
+		head.writeUInt32BE(96, 56);
+		const bomb1 = Buffer.concat([head, packed]);
+		expect(bomb2.length).toBeLessThan(2000);
+		const started = Date.now();
+		expect(fontInfo(bomb2)).toBeNull();
+		expect(fontInfo(bomb1)).toBeNull();
+		expect(Date.now() - started).toBeLessThan(1000);
+	});
+
 	it('name stems drop weight and style words only', () => {
 		expect(familyStem('FuturaRS20_EL_Light')).toMatchObject({ key: 'futurars20 el', weight: 300 });
 		expect(familyStem('FuturaRS20_el_bold')).toMatchObject({ key: 'futurars20 el', weight: 700 });

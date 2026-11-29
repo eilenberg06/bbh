@@ -41,12 +41,15 @@ const LOOPBACK = new BlockList();
 LOOPBACK.addSubnet('127.0.0.0', 8, 'ipv4');
 LOOPBACK.addAddress('::1', 'ipv6');
 
-/** An IPv4 address carried inside an IPv6 one (mapped `::ffff:a.b.c.d`, NAT64 `64:ff9b::`, 6to4 `2002:`), or null. */
+/**
+ * An IPv4 address carried inside an IPv6 one, or null: mapped `::ffff:a.b.c.d`, the old
+ * IPv4-compatible `::a.b.c.d` (which a URL writes in hex, `[::7f00:1]`), NAT64 `64:ff9b::`, 6to4 `2002:`.
+ */
 function embeddedV4(ip: string): string | null {
 	const v6 = ip.toLowerCase();
 	const dotted = v6.match(/^(?:::ffff:|::|64:ff9b::)(\d+\.\d+\.\d+\.\d+)$/);
 	if (dotted) return dotted[1];
-	const hex = v6.match(/^(?:::ffff:|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+	const hex = v6.match(/^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
 	if (hex) {
 		const a = parseInt(hex[1], 16), b = parseInt(hex[2], 16);
 		return `${a >> 8}.${a & 255}.${b >> 8}.${b & 255}`;

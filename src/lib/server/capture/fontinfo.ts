@@ -15,6 +15,9 @@ const KNOWN = 'cmap head hhea hmtx maxp name OS/2 post cvt  fpgm glyf loca prep 
 	.match(/.{4}\s?/g)!
 	.map((t) => t.slice(0, 4));
 
+/** The most a font's tables may inflate to while its weight is read (a decompression bomb is cut off here). */
+export const MAX_TABLES = 32 * 1024 * 1024;
+
 function fromOs2(os2: Buffer | undefined, variable: boolean): FontInfo | null {
 	if (!os2 || os2.length < 64) return null;
 	const weight = os2.readUInt16BE(4);
@@ -52,7 +55,12 @@ function woff1(buf: Buffer): FontInfo | null {
 		if (tag === 'fvar') variable = true;
 		if (tag === 'OS/2') {
 			const raw = buf.subarray(offset, offset + comp);
-			os2 = comp < orig ? inflateSync(raw) : raw;
+			// Never more than the table says it is (and never more than MAX_TABLES): a hostile font can
+			// be a few hundred bytes that inflate to gigabytes. One byte more than declared is allowed
+			// out so that an overflow shows; then (or on a throw) the weight is unknown.
+			if (orig > MAX_TABLES) return null;
+			os2 = comp < orig ? inflateSync(raw, { maxOutputLength: orig + 1 }) : raw;
+			if (os2.length !== orig) return null;
 		}
 	}
 	return fromOs2(os2, variable);
@@ -87,7 +95,11 @@ function woff2(buf: Buffer): FontInfo | null {
 		const length = transformed ? base128(buf, at) : orig;
 		tables.push({ tag, length });
 	}
-	const data = brotliDecompressSync(buf.subarray(at.i, at.i + compressed));
+	// Never more than the tables say they are, and never more than MAX_TABLES (see woff1).
+	const total = tables.reduce((sum, t) => sum + t.length, 0);
+	if (!total || total > MAX_TABLES) return null;
+	const data = brotliDecompressSync(buf.subarray(at.i, at.i + compressed), { maxOutputLength: total + 1 });
+	if (data.length !== total) return null;
 	let offset = 0;
 	let os2: Buffer | undefined;
 	for (const t of tables) {

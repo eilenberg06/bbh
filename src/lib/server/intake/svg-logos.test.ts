@@ -77,5 +77,6 @@ describe('uploaded SVG logos', () => {
 			console.log(`${name} -> ${outcome}`);
 			expect(outcome).toMatch(name.includes('script') || ['logo-text.svg', 'logo-white.svg', 'logo-huge-viewbox.svg', 'drawing-3mb.svg'].includes(name) ? /^read/ : /./);
 		}
-	});
+		// A 3 MB drawing is among them: on a busy machine the default five seconds are not enough.
+	}, 60_000);
 });

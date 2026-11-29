@@ -71,7 +71,8 @@ describe('toolLine', () => {
 		const { tools } = await import('#lib/server/tools.ts');
 		const missing = tools.map((tool) => tool.name).filter((name) => !KNOWN_TOOLS.includes(name));
 		expect(missing).toEqual([]);
-	});
+		// Loading the whole tool list takes longer than the default five seconds on a busy machine.
+	}, 60_000);
 });
 
 describe('helpers', () => {

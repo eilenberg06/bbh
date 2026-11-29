@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { FontFace } from '#lib/brand.ts';
+import { EXISTING, WEBSITE_ID } from '#lib/existing-fixture.ts';
 import { capturedName, declaredWeight, faceWarnings, weightFromName } from './font-weight.ts';
 
 /** A minimal sfnt with only an OS/2 table carrying `weight`. */
@@ -51,7 +52,7 @@ describe('declaredWeight', () => {
 	});
 
 	it('reads the WOFF 2 files of the bakery fixture', () => {
-		const folder = 'fixtures/existing/sources/website-6935e1cd/fonts';
+		const folder = `${EXISTING}/sources/${WEBSITE_ID}/fonts`;
 		for (const name of readdirSync(folder)) {
 			const weight = declaredWeight(readFileSync(`${folder}/${name}`));
 			expect(weight).toBeGreaterThanOrEqual(100);

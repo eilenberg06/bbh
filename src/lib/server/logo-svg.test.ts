@@ -2,11 +2,12 @@
 // one, and its result is inlined as HTML by the logo components. Attacks that got past the old
 // regex (and others) must be refused; real logos, F13 drawings, stylised marks and animations as
 // the model wrote them in a real run must still pass.
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it, vi } from 'vitest';
+import { CAPTURE_DIR, EXISTING, LOGO_ID, WEBSITE_ID } from '#lib/existing-fixture.ts';
 
 vi.mock('$app/env/private', () => ({ GEMINI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GEMINI_MODEL: undefined, ESPRESSO_API_KEY: undefined }));
 
@@ -139,13 +140,16 @@ describe('a file on the server\'s disk', () => {
 });
 
 describe('checkedSvg passes', () => {
+	// The existing fixture's ids change with every rebuild, so its SVGs are found, not named.
+	const svgsIn = (folder: string) =>
+		readdirSync(folder)
+			.filter((name) => name.endsWith('.svg'))
+			.map((name) => `${folder}/${name}`);
 	const files = [
 		'fixtures/fresh/logo-1.svg',
-		'fixtures/existing/sources/website-6935e1cd/logos/logo-1.svg',
-		'fixtures/existing/sources/website-6935e1cd/logos/favicon.svg',
-		'fixtures/existing/sources/logo-c098fa02/lumen-and-rye-logo.svg',
-		'fixtures/existing/sources/logo-c098fa02/logo.svg',
-		'fixtures/existing/captures/lumenandrye-example-mx115b1k/assets/2ccdfc930c43.svg',
+		...svgsIn(`${EXISTING}/sources/${WEBSITE_ID}/logos`),
+		...svgsIn(`${EXISTING}/sources/${LOGO_ID}`),
+		...svgsIn(`${CAPTURE_DIR}/assets`),
 		'fixtures/site/logo.svg'
 	];
 	for (const file of files) it(file, () => expect(checkedSvg(readFileSync(file, 'utf8'), 'logo')).toMatch(/^<svg[\s\S]*<\/svg>$/));

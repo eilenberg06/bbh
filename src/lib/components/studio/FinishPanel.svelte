@@ -7,7 +7,7 @@
 	import { at } from '#lib/at.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
+	import { STATUS_WORDS, isComplete, readyToSignOff, workLeft } from '#lib/gates.ts';
 	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
 	import {
@@ -19,8 +19,7 @@
 		needLine,
 		quietStale,
 		serverName,
-		waitingOptions,
-		withoutEchoes
+		waitingOptions
 	} from './shell/frame.ts';
 
 	/**
@@ -44,7 +43,7 @@
 		const said = new Set<string>();
 		return entries.map((entry) => {
 			// Second looks are said once, above, with the button that keeps them.
-			const lines = withoutEchoes(workLeft(entry), studio.state.findings).filter((line) => !said.has(line) && !isStaleLine(line));
+			const lines = workLeft(entry).filter((line) => !said.has(line) && !isStaleLine(line));
 			for (const line of lines) said.add(line);
 			return lines;
 		});
@@ -227,15 +226,15 @@
 								{#if entry.passed && pending.some((item) => entry.views.includes(item.step))}
 									<Badge variant="outline" class="border-primary">New options</Badge>
 								{:else if entry.passed}
-									<Badge variant="secondary">Passed</Badge>
+									<Badge variant="secondary">{STATUS_WORDS.passed}</Badge>
 								{:else if decided}
 									<Badge variant="outline">{quietStale(draft) ? 'Decided, keep?' : 'Second look'}</Badge>
 								{:else if waiting}
-									<Badge variant="outline">Done, waits</Badge>
+									<Badge variant="outline">{STATUS_WORDS.ready}</Badge>
 								{:else if !left.length}
-									<Badge variant="outline">{ready ? 'Ready' : 'Later'}</Badge>
+									<Badge variant="outline">{ready ? 'Ready' : STATUS_WORDS.later}</Badge>
 								{:else if !entry.reached}
-									<Badge variant="outline">Later</Badge>
+									<Badge variant="outline">{STATUS_WORDS.later}</Badge>
 								{:else if view !== 'finish'}
 									<Button size="sm" variant="outline" onclick={() => studio.go(view)}>Go to {VIEW_NAMES[view]}</Button>
 								{/if}

@@ -87,7 +87,7 @@
 		</button>
 		<p class="mb-1 px-2.5 text-xs text-muted-foreground tabular-nums">{passed} of {entries.length} gates passed</p>
 	{/if}
-	<ol class="grid">
+	<ol class="grid grid-cols-[minmax(0,1fr)]">
 		{#each entries as entry (entry.gate.id)}
 			{@const isActive = active?.gate.id === entry.gate.id}
 			{@const summary = gateSummary(entry, entries, started, draft)}
@@ -128,12 +128,15 @@
 							{entry.index + 1}
 						{/if}
 					</span>
-					<span class={['min-w-0 flex-1 truncate text-sm', entry.current && started ? 'font-medium' : '']}>{entry.gate.title}</span>
+					<!-- The gate's name keeps its room; the word beside it gives way (the audit's "Ready, waits
+					     for an earlier gate" is longer than the column), with the whole of it on hover. -->
+					<span class={['shrink-0 text-sm', entry.current && started ? 'font-medium' : '']}>{entry.gate.title}</span>
 					<span
 						class={[
-							'shrink-0 text-xs',
+							'min-w-0 flex-1 truncate text-end text-xs',
 							entry.current && !entry.passed && started ? 'text-foreground' : 'text-muted-foreground'
-						]}>{summary}</span
+						]}
+						title={summary}>{summary}</span
 					>
 				</button>
 
@@ -182,7 +185,7 @@
 							</div>
 						{/each}
 						{#if entry.missing.length && started}
-							{@const needed = stillNeeded(entry, studio.state.findings)}
+							{@const needed = stillNeeded(entry)}
 							{@const stale = staleOf(entry, draft)}
 							{@const lines = stale.length ? needed.lines.filter((line) => !isStaleLine(line)) : needed.lines}
 							{#if stale.length}

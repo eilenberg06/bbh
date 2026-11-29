@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, FontSystem } from '#lib/brand.ts';
-import { GATES, SIGN_OFF_MISSING, type Gate } from '#lib/gates.ts';
+import { GATES, SIGN_OFF_MISSING, STATUS_WORDS, gateStates, type Gate } from '#lib/gates.ts';
 import type { StudioState } from '#lib/studio.ts';
 import { DEFAULT_LOOK, fontFaceCss, fontsHref } from '#lib/theme.ts';
 import {
@@ -26,7 +26,6 @@ import {
 	stillNeeded,
 	viewStatus,
 	viewsOf,
-	withoutEchoes,
 	type GateEntry
 } from './frame.ts';
 import type { Finding } from '#lib/audit.ts';
@@ -132,9 +131,12 @@ describe('gateSummary', () => {
 		...patch
 	});
 	it('says in a word where a gate stands', () => {
-		expect(gateSummary(entry({ passed: true }), [], true)).toBe('Passed');
-		expect(gateSummary(entry({ reached: false, current: false }), [], true)).toBe('Done, waits');
-		expect(gateSummary(entry({ reached: false, current: false, missing: ['not decided: fonts'] }), [], true)).toBe('Later');
+		expect(gateSummary(entry({ passed: true }), [], true)).toBe(STATUS_WORDS.passed);
+		expect(gateSummary(entry({ reached: false, current: false }), [], true)).toBe(STATUS_WORDS.ready);
+		expect(gateSummary(entry({ reached: false, current: false, status: 'ready' }), [], true)).toBe(STATUS_WORDS.ready);
+		expect(gateSummary(entry({ reached: false, current: false, missing: ['not decided: fonts'] }), [], true)).toBe(STATUS_WORDS.later);
+		// The Assets gate asks the audit only: nothing of its own can be done before it is reached.
+		expect(gateSummary(entry({ gate: GATES[11], reached: false, current: false }), [], true)).toBe(STATUS_WORDS.later);
 		expect(gateSummary(entry({ missing: ['not decided: fonts', 'fonts: fonts is not decided'] }), [], true)).toBe('To do');
 		expect(gateSummary(entry({ missing: ['fonts: a', 'fonts: b'] }), [], true)).toBe('2 to settle');
 		expect(gateSummary(entry({ missing: [SIGN_OFF_MISSING] }), [], true)).toBe('Ready to sign off');
@@ -274,22 +276,17 @@ describe('stillNeeded', () => {
 	});
 });
 
-describe('withoutEchoes', () => {
-	const finding = (patch: Partial<Finding>): Finding =>
-		({ id: 'step-open:voice', area: 'voice', kind: 'missing', severity: 'blocker', title: 'voice is not decided', fix: '', ...patch }) as Finding;
-	it('leaves out a missing finding the gate already says in its own words', () => {
-		expect(withoutEchoes(['not decided: voice', 'voice: voice is not decided'], [finding({})])).toEqual(['not decided: voice']);
+describe('the gates from the audit', () => {
+	it('say a step that is not decided once (the audit no longer echoes it as a finding line)', () => {
+		const d = draft({ path: 'fresh' });
+		const states = gateStates(d, [{ id: 'step-open:voice', rule: 'step-open', area: 'voice', kind: 'missing', severity: 'blocker', title: 'The voice is not decided', fix: '' } as Finding], []);
+		const voice = states.find((state) => state.gate.id === 'voice');
+		expect(voice?.missing.filter((line) => /voice/i.test(line))).toEqual(['not decided: voice']);
 	});
-	it('keeps a finding that says something else, and a finding that is all the gate has', () => {
-		const wrong = finding({ id: 'w', kind: 'wrong', title: 'the samples contradict the traits' });
-		expect(withoutEchoes(['not decided: voice', 'voice: the samples contradict the traits'], [wrong])).toHaveLength(2);
-		expect(withoutEchoes(['voice: voice is not decided'], [finding({})])).toEqual(['voice: voice is not decided']);
-	});
-	it('is used by the stepper for a gate of one area', () => {
-		const [entry] = gateEntries(
-			state({ draft: draft(), gates: [{ gate: GATES[8], reached: true, passed: false, missing: ['not decided: voice', 'voice: voice is not decided'] }] })
-		);
-		expect(stillNeeded(entry, [finding({})]).lines).toEqual(['not decided: voice']);
+	it('build the states before the start with a status', () => {
+		const entries = gateEntries(state());
+		expect(entries[0].status).toBe('current');
+		expect(entries.slice(1).every((entry) => entry.status === 'later')).toBe(true);
 	});
 });
 

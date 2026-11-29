@@ -157,10 +157,10 @@ A damaged file does not stop the server: sessions and rate limits start again em
 
 Each brand has two secret MCP addresses, shown on its team page (`/b/<slug>/team`) with Copy and Renew:
 
-- **Edit:** `https://<your-domain>/b/<slug>/mcp/<edit key>`, every tool. Claude can collect sources, adopt, review, decide and sign off with the person.
+- **Edit:** `https://<your-domain>/b/<slug>/mcp/<edit key>`, every tool. Claude can collect sources, adopt, review and decide with the person.
 - **Build:** `https://<your-domain>/b/<slug>/mcp/<build key>/build`, read only. For coding agents that build with the brand.
 
-Anyone with an address can use it, so treat it like a password; Renew stops the old one at once. The edit server never signs off, accepts a finding, removes a source or discards the brand on the model's word alone: the model must tell the person what it will do and pass on their yes. For Claude Code:
+Anyone with an address can use it, so treat it like a password; Renew stops the old one at once. Signing a brand off and starting over are done by a person in the studio: an MCP client is given the address and cannot do either itself. The edit server never accepts a finding, takes a sign-off back or removes a source on the model's word alone: the model must tell the person what it will do and pass on their yes. For Claude Code:
 
 ```bash
 claude mcp add --transport http my-brand https://<your-domain>/b/<slug>/mcp/<edit key>

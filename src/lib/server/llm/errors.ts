@@ -7,8 +7,9 @@ import { describeError as describeClaudeError } from '../claude.ts';
  * - `refused`: the model declined (Claude's `refusal`, Gemini's content filter)
  * - `cut_off`: the answer hit its token limit
  * - `malformed`: the answer is not in the form that was asked for
+ * - `timeout`: no whole answer within the time the caller allowed
  */
-export type LlmErrorKind = 'unavailable' | 'refused' | 'cut_off' | 'malformed';
+export type LlmErrorKind = 'unavailable' | 'refused' | 'cut_off' | 'malformed' | 'timeout';
 
 /** An answer that came back but cannot be used. Callers tell the kinds apart by `kind`. */
 export class LlmError extends Error {

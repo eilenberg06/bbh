@@ -18,14 +18,14 @@ export type Measure = {
 	height: number;
 	/** The part of the canvas that is drawn on, so empty margins in the file do not count. */
 	box: Box;
-	/** For each ground: the share (0 to 1) of the drawing's outline that stands out against it. */
+	/** For each ground: the share (0 to 1) of the drawing's outline that stands out against it (3 to 1). */
 	reads: Record<Ground, number>;
+	/** The same at 4.5 to 1: the outline reads as comfortably as text does. */
+	strong?: Record<Ground, number>;
 };
 
-/** Below this share of visible outline, the page says parts of the logo get lost on a ground. */
+/** Below this share of its outline standing out at 3 to 1, a logo does not read on a ground. */
 export const READS_WELL = 0.85;
-/** Below this, most of it does. */
-export const MOSTLY_LOST = 0.6;
 
 const percent = (value: number) => `${Math.round(value * 10000) / 100}%`;
 
@@ -59,14 +59,27 @@ export function clearSpace(box: Box): { x: number; ofWidth: number; ofHeight: nu
 export const ratioOf = (box: Box) => (box.height > 0 ? box.width / box.height : 1);
 
 /**
- * The smallest the logo may be used, as a width. A compact mark holds up small; a wide wordmark
- * needs more width for its letters to stay readable.
+ * The smallest the logo may be used, along its long side: a width for a wide logo, a height for a
+ * tall one (a stacked lock-up held to 24 px of width would stand 300 px high). A compact mark
+ * holds up small; a long one needs more length for its detail to stay readable.
  */
-export function minimum(box: Box): { screen: number; print: number; kind: 'compact' | 'wide' | 'long' } {
+export function minimum(box: Box): { screen: number; print: number; kind: 'compact' | 'wide' | 'long'; side: 'width' | 'height' } {
 	const ratio = ratioOf(box);
-	if (ratio < 1.6) return { screen: 24, print: 8, kind: 'compact' };
-	if (ratio < 3) return { screen: 64, print: 18, kind: 'wide' };
-	return { screen: 96, print: 25, kind: 'long' };
+	const side = ratio < 1 ? 'height' : 'width';
+	const long = ratio < 1 ? 1 / ratio : ratio;
+	if (long < 1.6) return { screen: 24, print: 8, kind: 'compact', side };
+	if (long < 3) return { screen: 64, print: 18, kind: 'wide', side };
+	return { screen: 96, print: 25, kind: 'long', side };
+}
+
+/**
+ * How to size the logo in a tile of a fixed height: a wide logo by a share of the tile's width
+ * (`wide`), a tall one by a height, worked out as a width so the cropped background keeps its
+ * proportions (`tall`, a CSS width).
+ */
+export function tileWidth(measure: Pick<Measure, 'box'> | null, height = '6rem'): string | undefined {
+	const ratio = measure ? ratioOf(measure.box) : 1;
+	return ratio < 1 ? `calc(${height} * ${Math.round(ratio * 1000) / 1000})` : undefined;
 }
 
 /** The whole canvas, for a logo that could not be measured. */

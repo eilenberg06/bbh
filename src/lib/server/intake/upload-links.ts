@@ -5,6 +5,7 @@ import { currentBrand, perBrand } from '../brands/context.ts';
 import { brandUrl } from '../links.ts';
 import { readJson, writeJson } from '../store.ts';
 import type { NewSource } from './sources.ts';
+import { decodeText } from './text-file.ts';
 
 /**
  * Upload links: a one-time address `/upload/<token>` where the person drops the files a model
@@ -140,8 +141,7 @@ export function fileSource(file: { name: string; type: string; bytes: Uint8Array
 	if (!chosen || !isFileKind(chosen))
 		throw new Error(`${file.name}: this kind of file cannot be read. Use a PDF, an image, an SVG, a video, a font file or a text file.`);
 	if (chosen === 'text') {
-		const text = new TextDecoder('utf-8', { fatal: false }).decode(file.bytes);
-		if (text.includes('\u0000')) throw new Error(`${file.name} is not a text file.`);
+		const { text } = decodeText(file.bytes, file.name);
 		return { kind: 'text', text, name: file.name };
 	}
 	return { kind: chosen, file };
@@ -170,3 +170,17 @@ const TYPES: Record<string, string> = {
 
 /** A media type from a file name, for a sender that gave none (a browser that does not know `.woff2`). */
 export const typeOfName = (name: string) => TYPES[name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''] ?? 'application/octet-stream';
+
+/**
+ * The most one request may carry, as the Node server is told it (`BODY_SIZE_LIMIT`, read by
+ * `@sveltejs/adapter-node` itself, so it is read here the same way rather than declared in
+ * `env.ts`). `null` where there is none (the dev server, `Infinity`). A built server without the
+ * variable takes the adapter's default of 512 KB. Leaves room for the form's own bytes.
+ */
+export function batchLimit(value = process.env.BODY_SIZE_LIMIT, built = !import.meta.env.DEV): number | null {
+	if (!value?.trim() && built) value = '512K';
+	const match = value?.trim().match(/^(\d+(?:\.\d+)?)\s*([kmg]?)b?$/i);
+	if (!match) return null;
+	const scale = { '': 1, k: 1024, m: 1024 ** 2, g: 1024 ** 3 }[match[2].toLowerCase() as '' | 'k' | 'm' | 'g'];
+	return Math.floor(Number(match[1]) * scale * 0.98);
+}

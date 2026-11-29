@@ -27,6 +27,27 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe('buildExtract', () => {
+	it('does not copy a file the capture saved as a favicon or logo when its bytes are no picture', () => {
+		// A hostile page can make the capture save any file of the server under such a name.
+		const planted = (name: string, text: string) => {
+			fs.mkdirSync(path.join(captureDir, 'assets'), { recursive: true });
+			fs.writeFileSync(path.join(captureDir, 'assets', name), text);
+			return `assets/${name}`;
+		};
+		brand.assets.favicon = planted('859bc9ce6ccf.png', 'root:x:0:0:root:/root:/bin/bash');
+		brand.assets.images = brand.assets.images.map((entry) => ({ ...entry, value: { ...entry.value, file: planted('meta.jpg', '{"mcp":{"edit":"secret"}}') } }));
+		const extract = buildExtract(brand, { captureDir, sourceDir, maxText: 20_000 });
+		expect(extract.logos?.some((logo) => logo.kind === 'favicon')).toBe(false);
+		expect(extract.images ?? []).toEqual([]);
+		const copied = fs.readdirSync(sourceDir, { recursive: true }).map(String);
+		expect(copied.some((name) => /859bc9ce6ccf|meta\.jpg/.test(name))).toBe(false);
+		for (const name of copied) {
+			const full = path.join(sourceDir, name);
+			if (fs.statSync(full).isFile()) expect(fs.readFileSync(full, 'utf8')).not.toMatch(/root:x:0:0|secret/);
+		}
+		expect(extract.notes.join(' ')).toMatch(/left out, because (it is|they are) not the picture or font file/);
+	});
+
 	it('names an old capture again: Lumen & Rye, not its tagline', () => {
 		// A capture from before site.json, which named the bakery by its tagline.
 		expect(brand.meta.name).toBe('Lumen & Rye');

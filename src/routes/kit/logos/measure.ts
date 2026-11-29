@@ -10,8 +10,10 @@ import { GROUNDS, wholeCanvas, type Ground, type Measure } from '#lib/components
 
 /** Width of the small render the colours are counted on; enough for a fair share, quick to make. */
 const SAMPLE = 240;
-/** A pixel against its ground below this contrast is as good as gone. */
-const VISIBLE = 2;
+/** A pixel against its ground below this contrast does not count as seen: 3 to 1, WCAG's minimum for graphics. */
+const VISIBLE = 3;
+/** Comfortable: as much contrast as body text needs. */
+const STRONG = 4.5;
 /** Pixels more transparent than this are edges and shadows; they do not count. */
 const SOLID = 200;
 /** Pixels this transparent are the ground showing through. */
@@ -73,6 +75,7 @@ export function measure(svg: string, grounds: Record<Ground, string>): Measure |
 	};
 	const levels = GROUNDS.map((ground) => luminance(grounds[ground]));
 	const seen = [0, 0, 0];
+	const strong = [0, 0, 0];
 	let counted = 0;
 	for (let y = 0; y < down; y++)
 		for (let x = 0; x < across; x++) {
@@ -81,9 +84,12 @@ export function measure(svg: string, grounds: Record<Ground, string>): Measure |
 			counted++;
 			const own = 0.2126 * channel(pixels[i]) + 0.7152 * channel(pixels[i + 1]) + 0.0722 * channel(pixels[i + 2]);
 			levels.forEach((level, g) => {
-				if (level === undefined || contrast(own, level) >= VISIBLE) seen[g]++;
+				const ratio = level === undefined ? Infinity : contrast(own, level);
+				if (ratio >= VISIBLE) seen[g]++;
+				if (ratio >= STRONG) strong[g]++;
 			});
 		}
 	const reads = Object.fromEntries(GROUNDS.map((ground, g) => [ground, counted ? seen[g] / counted : 1])) as Record<Ground, number>;
-	return { width, height, box, reads };
+	const comfortable = Object.fromEntries(GROUNDS.map((ground, g) => [ground, counted ? strong[g] / counted : 1])) as Record<Ground, number>;
+	return { width, height, box, reads, strong: comfortable };
 }

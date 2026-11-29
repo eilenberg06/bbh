@@ -7,8 +7,9 @@
 	import Theme from '#lib/components/brand/Theme.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { Studio } from '#lib/studio/client.svelte.ts';
+	import { VIEW_NAMES } from '#lib/studio.ts';
 	import type { Look } from '#lib/theme.ts';
-	import { provenance } from './describe.ts';
+	import { specimenDraft, provenance } from './describe.ts';
 	import Provenance from './Provenance.svelte';
 
 	/**
@@ -23,8 +24,20 @@
 		step,
 		option,
 		look,
-		mode
-	}: { studio: Studio; draft: Draft; step: OptionStep; option: Option; look: Look; mode: Mode } = $props();
+		mode,
+		id,
+		badge = true
+	}: {
+		studio: Studio;
+		draft: Draft;
+		step: OptionStep;
+		option: Option;
+		look: Look;
+		mode: Mode;
+		id?: string;
+		/** Show where the option came from; off when every option on the table has the same origin. */
+		badge?: boolean;
+	} = $props();
 
 	let picking = $state(false);
 	const from = $derived(provenance(option.origin, studio.state.sources));
@@ -34,7 +47,13 @@
 	async function pick() {
 		picking = true;
 		try {
-			await studio.act('choose', { step, label: option.label });
+			const before = new Set(draft.stale);
+			const result = await studio.act('choose', { step, label: option.label });
+			// The tool's reply is written for a model ("Next: propose_..."); the person gets a line in words.
+			if (result && !result.isError) {
+				const second = (result.state.draft?.stale ?? []).filter((later) => !before.has(later)).length;
+				studio.notice = `${option.title} is decided for ${VIEW_NAMES[step].toLowerCase()}.${second ? ` ${second === 1 ? 'One later decision is' : `${second} later decisions are`} marked for a second look.` : ''}`;
+			}
 		} finally {
 			picking = false;
 		}
@@ -42,7 +61,8 @@
 </script>
 
 <article
-	class="overflow-hidden rounded-xl border-(length:--border-width) border-border shadow-sm @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0"
+	{id}
+	class="scroll-mt-32 overflow-hidden rounded-xl border-(length:--border-width) border-border shadow-sm @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0"
 	aria-labelledby="{uid}-title"
 >
 	<Theme {look} {mode} class="h-full bg-background text-foreground @4xl/steps:row-span-3 @4xl/steps:grid @4xl/steps:grid-rows-subgrid @4xl/steps:gap-y-0">
@@ -52,7 +72,7 @@
 					{option.label}
 				</span>
 				<span class="eyebrow text-muted-foreground">Option {option.label}</span>
-				<Provenance provenance={from} />
+				{#if badge}<Provenance provenance={from} />{/if}
 			</p>
 			<h3 id="{uid}-title" class="heading text-2xl/[1.15] text-balance">{option.title}</h3>
 			<p class="text-[15px]/6 text-pretty text-muted-foreground">{option.reason}</p>
@@ -60,7 +80,7 @@
 		</header>
 		<!-- The container is this row, not the card: a container cannot pass the shared rows on. -->
 		<div class="@container border-t border-border px-5 pt-5 pb-6">
-			<Specimen {draft} {step} value={option.value} {look} />
+			<Specimen draft={specimenDraft(draft)} {step} value={option.value} {look} />
 		</div>
 		<footer class="border-t border-border bg-muted/40 px-5 py-4">
 			<Button class="w-full" onclick={pick} disabled={choosing} aria-describedby="{uid}-title">

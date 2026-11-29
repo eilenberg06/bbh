@@ -1,4 +1,5 @@
 import { CONFIDENT, STEPS, missingStrategy, type Draft, type Option, type OptionStep, type Origin, type Step } from '#lib/brand.ts';
+import { converter, differenceEuclidean, parse } from 'culori';
 import type { Source } from '#lib/intake.ts';
 
 /**
@@ -115,6 +116,60 @@ export function typedHex(text: string): string | undefined {
 	return undefined;
 }
 
+/**
+ * Whether an option's or a decision's badge says anything. Where every option is our proposal the
+ * badge is noise; it is shown for a reading of the material, for what the person wrote, and for a
+ * proposal only beside options of another origin (or on a brand built from its material, where
+ * "proposed" is the exception).
+ */
+export function badgeShown(provenance: Provenance, others: Provenance[] = [], existing = false): boolean {
+	if (provenance.captured || provenance.badge === 'Your own') return true;
+	return existing || others.some((other) => other.badge !== provenance.badge);
+}
+
+/**
+ * The draft the step specimens are drawn from. Their sample lines come from the brand's voice;
+ * before a voice is decided the button would say "Get started" in English, whatever the brand's
+ * language, so until the brand has words of its own the lines come from its strategy and the
+ * button says only "→".
+ */
+export function specimenDraft(draft: Draft): Draft {
+	if (draft.chosen.voice) return draft;
+	const { purpose, mission, positioning } = draft.strategy;
+	const first = (text: string | undefined, max: number) => {
+		const plain = (text ?? '').trim().replace(/\s+/g, ' ');
+		return plain.length <= max ? plain : `${plain.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+	};
+	const samples = {
+		headline: first(purpose || draft.idea, 72) || draft.name,
+		body: first(mission || positioning || draft.idea, 220) || draft.name,
+		button: '→'
+	};
+	return { ...draft, chosen: { ...draft.chosen, voice: { traits: [], samples } } };
+}
+
+const toLab = converter('oklab');
+const apart = differenceEuclidean('oklab');
+
+/**
+ * The hex colours a decision's words name that the palette no longer has: an imagery "printed in
+ * bracken #8C4A27" kept after the colour changed to moss. Shown beside "Keep" on a second look.
+ */
+export function lostColours(draft: Draft, step: OptionStep): string[] {
+	const palette = draft.chosen.colors;
+	if (step === 'colors' || !palette || draft.chosen[step] === undefined) return [];
+	const words = JSON.stringify([draft.reasons[step], draft.chosen[step]]);
+	const named = [...new Set((words.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) ?? []).map(typedHex).filter((hex): hex is string => Boolean(hex)))];
+	if (!named.length) return [];
+	const have = [palette.recipe.anchor, ...Object.values(palette.light), ...Object.values(palette.dark)]
+		.map((value) => toLab(parse(value)))
+		.filter((colour): colour is NonNullable<typeof colour> => Boolean(colour));
+	return named.filter((hex) => {
+		const colour = toLab(parse(hex));
+		return Boolean(colour) && !have.some((own) => apart(own, colour!) < 0.03);
+	});
+}
+
 /** What to ask the studio's agent for, when a step is written rather than picked. */
 export function askFor(step: OptionStep, draft: Draft): string {
 	const again = draft.chosen[step] !== undefined ? ' The current decision stays until I pick one.' : '';
@@ -122,4 +177,19 @@ export function askFor(step: OptionStep, draft: Draft): string {
 		return `Please propose three tones of voice for ${draft.name} with propose_voice, each with traits and sample lines.${again}`;
 	if (step === 'imagery') return `Please propose three imagery styles for ${draft.name} with propose_imagery.${again}`;
 	return `Please propose three options for ${step}.${again}`;
+}
+
+/**
+ * Whether a brand colour is so light that it carries badly: its buttons get dark text, and links,
+ * focus rings and chart lines in it barely show on a light page (none of these are checked for
+ * contrast). By the WCAG relative luminance; `#FFE600` is light, `#B4472B` is not.
+ */
+export function tooLight(hex: string): boolean {
+	const value = typedHex(hex);
+	if (!value) return false;
+	const [r, g, b] = [1, 3, 5].map((i) => {
+		const c = parseInt(value.slice(i, i + 2), 16) / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45;
 }

@@ -2,6 +2,7 @@
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import { at } from '#lib/at.ts';
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
+	import Missing from '#lib/components/kit/words/Missing.svelte';
 	import PageHeader from '#lib/components/kit/PageHeader.svelte';
 	import Section from '#lib/components/kit/Section.svelte';
 	import BriefCard from '#lib/components/kit/media/BriefCard.svelte';
@@ -47,7 +48,7 @@
 			<div class="grid gap-3 rounded-xl border-(length:--border-width) border-dashed border-border p-6 sm:p-8">
 				<p class="heading text-xl">The imagery style is the step after the voice.</p>
 				<p class="max-w-prose text-muted-foreground">
-					Once it is decided in the studio, it is described here in a sentence and its attributes, with a prompt for an image model and a brief
+					Once it is decided, it is described here in a sentence and its attributes, with a prompt for an image model and a brief
 					for a photographer made from it.
 				</p>
 				{#if team()}<div><Button href={studio} variant="outline">Decide it in the studio</Button></div>{/if}
@@ -80,7 +81,8 @@
 		</Section>
 	{/if}
 
-	{#if !media.length}
+	<!-- An empty gallery tells the public nothing; the team learns where pictures come from. -->
+	{#if !media.length && team()}
 		<Section id="pictures" title="Pictures and films">
 			<div class="flex flex-wrap items-center gap-4 rounded-xl bg-muted/60 p-5 sm:p-6">
 				<span class="grid size-11 shrink-0 place-items-center rounded-full bg-background text-muted-foreground shadow-sm"><ImagePlus class="size-5" /></span>
@@ -91,4 +93,7 @@
 			</div>
 		</Section>
 	{/if}
+{:else}
+	<PageHeader eyebrow="Brand" title="Imagery" lead="What the brand’s pictures look like, how to ask for new ones, and the pictures and films it already has." />
+	<Missing title="No brand has been started yet." view="start" tool="start_brand">This page fills in as the brand is decided.</Missing>
 {/if}

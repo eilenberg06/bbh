@@ -91,8 +91,9 @@
 					aria-label={`Open ${item.kind === 'video' ? 'film' : 'picture'}: ${item.title}`}
 				>
 					{#if item.kind === 'image'}
+						<!-- The tile takes the small copy where the reading made one; the large view and the download take the file itself. -->
 						<img
-							src={at(item.src)}
+							src={at(item.preview ?? item.src)}
 							alt={item.alt}
 							width={item.width}
 							height={item.height}

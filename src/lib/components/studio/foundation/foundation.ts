@@ -235,7 +235,26 @@ export function sectionProblem(field: Field, value: string | Competitor[] | stri
 		return undefined;
 	}
 	if (field === 'personality') return (value as string[]).some((word) => word.trim()) ? undefined : 'Add at least one word.';
-	return (value as string).trim() ? undefined : 'Write an answer first. A section cannot be emptied, only answered anew.';
+	if (!(value as string).trim()) return 'Write an answer first. A section cannot be emptied, only answered anew.';
+	const words = wordCount(value as string);
+	if (words > MAX_SECTION_WORDS)
+		return `That is ${words} words. A section is the answer in one or two sentences, at most ${MAX_SECTION_WORDS} words: keep the point, and add the long text as a source in Collect.`;
+	return undefined;
+}
+
+/** Past this many words a text section stops reading as an answer: the kit's story and every later reason quote it whole. */
+export const LONG_SECTION_WORDS = 60;
+/** More than this is a pasted document, not an answer, and is not saved. */
+export const MAX_SECTION_WORDS = 250;
+
+export const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+/** A word on a text section that is getting long, or nothing. It saves up to `MAX_SECTION_WORDS`. */
+export function lengthNote(text: string): string | undefined {
+	const words = wordCount(text);
+	if (words <= LONG_SECTION_WORDS) return undefined;
+	if (words > MAX_SECTION_WORDS) return `${words} words: too long to save. Keep the answer to one or two sentences, at most ${MAX_SECTION_WORDS} words.`;
+	return `${words} words, long for a section: one or two sentences read best on the kit and in every step that quotes it.`;
 }
 
 /** What `set_strategy` is sent for one section: just that section, tidied. */

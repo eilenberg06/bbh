@@ -102,9 +102,24 @@ export type Palette = {
 	checks: ContrastCheck[];
 	/** What the server changed to make the pairs pass, in plain words. Empty if nothing. */
 	adjusted: string[];
+	/**
+	 * The mode the brand itself appears in, where its material shows that (a site that is dark
+	 * throughout). Pages open in this mode when the address names none. Left out: light.
+	 */
+	ownMode?: 'light' | 'dark';
 };
 
-export type Roundness = { id: string; title: string; note: string; radius: string };
+export type Roundness = {
+	id: string;
+	title: string;
+	note: string;
+	radius: string;
+	/**
+	 * The radius of buttons where it differs from everything else, as a CSS length: `9999px` for
+	 * pill buttons beside cards with small corners. Left out: buttons take `radius`.
+	 */
+	buttonRadius?: string;
+};
 
 export type Surface = {
 	id: string;
@@ -192,6 +207,12 @@ export type Draft = {
 	 * Left out on brands made before there were two ways in; those are fresh.
 	 */
 	path?: 'existing' | 'fresh';
+	/**
+	 * The language the brand's own words are written in, as a language tag (`de`, `en-GB`). Pages set
+	 * it on the brand's words so they are read aloud rightly, and sample copy follows it. Left out:
+	 * English.
+	 */
+	language?: string;
 	/** Where each decision came from. A decision that is not listed was generated. */
 	origins?: { [A in DecisionArea]?: Origin };
 	/** Audit findings the person has looked at and accepts as they are, by finding id. */

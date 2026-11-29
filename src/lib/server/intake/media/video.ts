@@ -75,6 +75,8 @@ async function framesInBrowser(bytes: Buffer, type: string, folder: string): Pro
 	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
+		// The film is served from memory below; nothing else is fetched from anywhere.
+		await context.route('**/*', (route) => route.abort('blockedbyclient'));
 		const page = await context.newPage();
 		await page.route(`${ORIGIN}/**`, async (route) => {
 			const url = new URL(route.request().url());

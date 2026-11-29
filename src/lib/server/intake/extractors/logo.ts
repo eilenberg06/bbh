@@ -66,10 +66,15 @@ export const extractor: Extractor = {
 async function readSvg(name: string, bytes: Buffer, dir: string): Promise<Extract> {
 	if (bytes.byteLength > MAX_SVG_BYTES)
 		throw new Error(`${name} is ${(bytes.byteLength / 1e6).toFixed(1)} MB, too large for a logo (an SVG logo is usually under 100 KB). It probably holds a picture or a whole drawing; export just the logo.`);
-	const { svg, removed } = cleanSvg(new TextDecoder().decode(bytes), name);
-	// The same check every SVG this server keeps goes through; after cleaning it cannot fail, but
-	// if the two ever disagree the logo must not be stored.
-	checkedSvg(svg, 'logo');
+	const { svg: cleaned, removed } = cleanSvg(new TextDecoder().decode(bytes), name);
+	// `cleanSvg` says plainly what an upload holds that a logo must not; the strict check every kept
+	// SVG goes through has the last word, and what it returns is what is stored and measured.
+	let svg: string;
+	try {
+		svg = checkedSvg(cleaned, 'logo');
+	} catch (e) {
+		throw new Error(`${name} cannot be kept as a logo: ${e instanceof Error ? e.message.replace(/^The logo /, 'it ') : String(e)}. Export it again from the design tool as plain shapes.`);
+	}
 	await writeFile(path.join(dir, LOGO_FILE), svg);
 
 	const size = svgSize(svg);

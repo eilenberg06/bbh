@@ -2,7 +2,7 @@
 // one turn through the model layer (Gemini, or Claude with only an Anthropic key).
 import { MODEL as CLAUDE_MODEL } from './claude.ts';
 import { claudeResult, geminiResult } from './llm/history.ts';
-import { converse, type ConverseEvent, type History, type ToolCall, type ToolDef, type ToolResult, type TurnInput } from './llm/index.ts';
+import { converse, describeError, type ConverseEvent, type History, type ToolCall, type ToolDef, type ToolResult, type TurnInput } from './llm/index.ts';
 import { describe, tools as registry, type Action, type Screen } from './tools.ts';
 
 const SYSTEM = `You are a logo designer talking with someone by voice. Everything you write is spoken aloud.
@@ -17,9 +17,9 @@ How to talk:
 
 The logo:
 1. Ask whether it is an existing startup or a fresh idea.
-2. Learn, one question at a time: the name (for a fresh idea, offer to suggest one), what it does, and the look they want. For an existing startup, ask what should change. Skip what they already told you.
+2. Learn, one question at a time and in this order: the name first (for a fresh idea, offer to suggest one), then what it does, then the look they want. For an existing startup, ask what should change. Skip what they already told you.
 3. Call show_ideas with three clearly different ideas for the mark, then ask which one they like. Exactly one of the three is stylised: a flat, geometric mark a designer would draw, the subject reduced to a few simple shapes. The other two are drawn as real things.
-4. Only after they pick or adjust an idea, call draw_logo. Never draw an idea they have not approved.
+4. Only after they pick or adjust an idea, call draw_logo. Never draw an idea they have not approved. Asking about a logo that is not drawn yet ("animate logo two") is not approval: ask which idea to draw.
 5. Messages starting with [screen] come from the app, not the person. When a logo is ready, ask whether they like it.
 6. If they want changes, call draw_logo again with a complete new subject: nothing is remembered between drawings. For a new direction, show new ideas.
 
@@ -63,12 +63,20 @@ export function answered(history: History, results: ToolResult[]): History {
 	return { ...history, messages: [...history.messages, ...added] };
 }
 
+/** How long one model round of a spoken turn may take. Rounds took 2 to 5 s with Gemini at low effort. */
+export const ROUND_TIMEOUT = 40_000;
+
+/** Said when the model gave nothing usable to say: an empty or cut-off answer. */
+export const SAY_AGAIN = 'Sorry, could you say that again?';
+/** Said when the tools ran but the model's words did not come (a failed or empty later round). */
+export const ON_IT = 'On it.';
+
 /**
  * One user turn. The page keeps the history and sends it back unchanged each time (it holds the
  * model's thinking blocks or thought signatures). Tools only record what to do; the page does the
- * slow work itself.
+ * slow work itself. `signal` stops the turn when the page has gone.
  */
-export async function chat(text: string, given: unknown, screen: Screen) {
+export async function chat(text: string, given: unknown, screen: Screen, signal?: AbortSignal) {
 	// A copy, because draw_logo counts the logos it starts within this turn.
 	const live = { ...screen };
 	let history = historyFrom(given);
@@ -77,15 +85,23 @@ export async function chat(text: string, given: unknown, screen: Screen) {
 	// Text from every round: the model often speaks alongside a tool call and says nothing after it.
 	const spoken: string[] = [];
 
-	// One round; a second only when the model called a tool without saying anything. The cap only
-	// guards against a loop.
+	// One round; another only when the model called a tool without saying anything, or a call
+	// failed (so the model can put it right instead of claiming it worked). The cap guards a loop.
 	// Results that no further round takes in; they are added to the history at the end.
 	let unsent: ToolResult[] = [];
 	for (let round = 0; round < 3; round++) {
 		let done: Extract<ConverseEvent, { type: 'done' }> | undefined;
-		// Effort low, and the same system, tools and model on every turn, or Claude's cache misses.
-		for await (const event of converse({ label: 'chat', system: SYSTEM, tools, history, input, effort: 'low', maxTokens: 16000 }))
-			if (event.type === 'done') done = event;
+		try {
+			// Effort low, and the same system, tools and model on every turn, or Claude's cache misses.
+			const turn = { label: 'chat', system: SYSTEM, tools, history, input, effort: 'low' as const, maxTokens: 16000 };
+			for await (const event of converse({ ...turn, signal, timeout: ROUND_TIMEOUT })) if (event.type === 'done') done = event;
+		} catch (e) {
+			// A first round that fails loses nothing: the page keeps its history and the turn's words.
+			// A later one comes after tools that already ran: keep what they did.
+			if (!round || !history) throw e;
+			console.error(`[voice] chat round ${round + 1} failed, keeping what the tools did: ${describeError(e)}`);
+			break;
+		}
 		unsent = [];
 		if (!done) break;
 		history = done.history;
@@ -93,9 +109,13 @@ export async function chat(text: string, given: unknown, screen: Screen) {
 			spoken.push('Sorry, I cannot help with that.');
 			break;
 		}
+		// A cut-off answer is not kept in the history and may stop mid-word: it is never spoken.
+		if (done.stop === 'cut_off') break;
 		const said = done.text.trim();
-		if (said) spoken.push(said);
-		if (done.stop !== 'tool_calls' || !done.calls.length) break;
+		if (done.stop !== 'tool_calls' || !done.calls.length) {
+			if (said) spoken.push(said);
+			break;
+		}
 
 		// Gemini sometimes makes the same call twice in one answer (seen with show_ideas); a second
 		// draw_logo would draw the logo twice, so a repeat is answered without running it.
@@ -106,14 +126,21 @@ export async function chat(text: string, given: unknown, screen: Screen) {
 			seen.add(key);
 			return run(call, live, actions);
 		});
+		// Words said alongside a call that failed ("Three ideas on screen") would not be true.
+		const failed = unsent.some((result) => result.isError);
 		// Tools return at once and do their work in the background, so another round would only
 		// add words. If the model already spoke, skip it: that saves a whole model call per tool turn.
-		if (said) break;
+		if (said && !failed) {
+			spoken.push(said);
+			break;
+		}
 		input = { results: unsent };
 	}
 	if (history && unsent.length) history = answered(history, unsent);
 
-	return { reply: spoken.join(' '), history, actions };
+	// Silence is the worst answer in a spoken conversation: the person cannot tell it from a hang.
+	const reply = spoken.join(' ') || (actions.length ? ON_IT : SAY_AGAIN);
+	return { reply, history, actions };
 }
 
 /** JSON with the keys of every object in order, so two calls compare equal whatever order the model wrote. */

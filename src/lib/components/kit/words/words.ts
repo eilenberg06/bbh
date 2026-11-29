@@ -34,7 +34,11 @@ export function ruleParts(rule: string): { dos: string[]; donts: string[] } {
 	for (const part of rule.split(/(?<=[.!?])\s+/)) {
 		// Cut at commas, semicolons and dashes only where a negation follows, so a plain list
 		// ("short, warm and direct") stays one rule.
-		const pieces = part.split(/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)/i);
+		// "... plainly and never uses the word 'artisanal'": a negation joined on by "and" or "but"
+		// is a don't of its own too, without a comma before it.
+		const pieces = part.split(
+			/\s*(?:[,;]|\s[—–-])\s*(?=(?:and\s+|but\s+)?(?:no|never|not|nor|don['’]t|do not|avoid|without|nothing|none)\b)|\s+(?=(?:and|but)\s+(?:never|no|not|nor|don['’]t|do not|avoid)\b)/i
+		);
 		for (const piece of pieces) {
 			const text = piece.replace(/^(?:and|but)\s+/i, '');
 			// "No exclamation marks, no urgency": a list of things not to do is one don't each.
@@ -152,6 +156,12 @@ export type NamedColor = { label: string; hex?: string };
  * last word that is a CSS colour name gives the swatch ("signal red" is drawn red). Words that name
  * no colour keep their label and get no swatch.
  */
+/**
+ * Words whose CSS colour is not what a person means by them: CSS "brown" is a dark red and "gold"
+ * a lemon yellow (and CSS "darkgrey" is lighter than "grey"), so a competitor "in brown and gold" would be drawn red and yellow.
+ */
+const SPOKEN: Record<string, string> = { brown: '#7a4a2a', gold: '#c9a227', golden: '#c9a227', beige: '#d9c7a7', cream: '#f3ead6', rust: '#a9472b', bronze: '#a0703a', copper: '#b4643c', mustard: '#d4a72c', petrol: '#1f5f6b', mint: '#9fd8bf', burgundy: '#7c1d2e', sand: '#d8c4a0', darkgrey: '#4b4b4b', darkgray: '#4b4b4b' };
+
 export function competitorColors(text: string): NamedColor[] {
 	return text
 		.split(/\s*(?:,|;|\/|\+|&|\band\b|\bwith\b)\s*/i)
@@ -166,6 +176,7 @@ export function competitorColors(text: string): NamedColor[] {
 				const pair = words[i + 1] ? `${words[i + 1]}${word}` : '';
 				for (const name of [pair, word]) {
 					if (!name || name === 'transparent' || name === 'currentcolor') continue;
+					if (SPOKEN[name]) return { label, hex: SPOKEN[name] };
 					const color = parse(name);
 					if (color) return { label, hex: formatHex(color) };
 				}
@@ -177,11 +188,16 @@ export function competitorColors(text: string): NamedColor[] {
 // ---------------------------------------------------------------------------------------------
 // Where a decision came from
 
-/** Where a decision came from, in a line ("Read from About us (leaflet), fairly sure"), or nothing for a generated one. */
-export function whereFrom(origin: Origin | undefined, sources: Source[]): string | undefined {
+/**
+ * Where a decision came from, in a line ("Read from About us (leaflet), fairly sure"), or nothing
+ * for a generated one. For the public (`team` false) only where: how sure the reading was and what
+ * it left open are the team's to settle ("worth confirming" is no line for a partner).
+ */
+export function whereFrom(origin: Origin | undefined, sources: Source[], team = true): string | undefined {
 	if (!origin || origin.from === 'generated') return undefined;
-	if (origin.from === 'person') return origin.note ? `Stated by the team: ${origin.note}` : 'Stated by the team.';
+	if (origin.from === 'person') return origin.note && team ? `Stated by the team: ${origin.note}` : 'Stated by the team.';
 	const names = origin.sources.map((id) => sources.find((source) => source.id === id)?.name).filter(Boolean);
+	if (!team) return names.length ? `Read from ${names.join(', ')}.` : 'Read from the brand’s own material.';
 	const sure = origin.confidence >= 0.85 ? 'stated outright' : origin.confidence >= 0.7 ? 'fairly sure' : 'read between the lines, worth confirming';
 	const where = names.length ? `Read from ${names.join(', ')}` : 'Read from the brand’s material';
 	return `${where} (${sure}).${origin.note ? ` ${sentence(origin.note)}` : ''}`;
@@ -217,13 +233,51 @@ export function valuesText(values: Value[]): string {
 	].join('\n');
 }
 
-/** The story as Markdown: every section that is written, and the values. */
-export function storyText(draft: Draft): string {
+/**
+ * Whether a text compares the brand with its competitors: it names one of them, or speaks of
+ * competitors or rivals. Such texts (an option's reason, "apart from Afterpay's mint") are for the
+ * team; a public brand page reads as the brand's own, not as a comparison.
+ */
+export function comparesWithCompetitors(text: string | undefined, draft: Pick<Draft, 'strategy'>): boolean {
+	if (!text) return false;
+	const lower = text.toLowerCase();
+	if (/\b(?:competitors?|competition|rivals?)\b/.test(lower)) return true;
+	return (draft.strategy.competitors ?? []).some(({ name }) => {
+		const plain = name.trim().toLowerCase();
+		return plain.length > 2 && lower.includes(plain);
+	});
+}
+
+/**
+ * An option's reason as a kit page shows it. The reason was written to the person choosing among
+ * three options, so sentences that compare with the others ("more self-assured than option A")
+ * are dropped: the others are gone. For the public (`team` false) a reason that speaks to the
+ * person ("your") or compares with competitors is left out whole; it was never meant for partners.
+ */
+export function kitReason(text: string | undefined, draft: Pick<Draft, 'strategy'>, team: boolean): string {
+	if (!text) return '';
+	const kept = text
+		.split(/(?<=[.!?])\s+/)
+		.filter((part) => !/\b(?:options?|proposals?)\s+[ABC]\b|\b[ABC]\s+(?:and|or)\s+[ABC]\b|\b(?:the other|other) (?:two|options?)\b/i.test(part))
+		.join(' ')
+		.trim();
+	if (team) return kept;
+	// Written to the person ("your", "dir") or as the assistant ("my recommendation", "meine Empfehlung").
+	const spoken = /\b(?:you|your|yours|yourself|du|dir|dich|dein\w*|euch|euer|eure\w*|ich|mein\w*|my)\b/i.test(kept) || /\bI\b/.test(kept);
+	if (spoken || comparesWithCompetitors(kept, draft)) return '';
+	return kept;
+}
+
+/**
+ * The story as Markdown: every section that is written, and the values. `publicView` leaves out
+ * the comparison with competitors, as the public Story page does.
+ */
+export function storyText(draft: Draft, publicView = false): string {
 	const s = draft.strategy;
 	const lines = [`# ${draft.name}: story`, ''];
 	for (const field of ['purpose', 'mission', 'vision', 'audience', 'positioning'] as const)
 		if (s[field]) lines.push(`## ${STRATEGY_NAMES[field]}`, '', s[field], '');
-	if (s.competitors?.length) {
+	if (s.competitors?.length && !publicView) {
 		lines.push('## Competitors', '');
 		for (const c of s.competitors) lines.push(`- **${c.name}**${c.colors ? ` (${c.colors})` : ''}${c.note ? `: ${c.note}` : ''}`);
 		lines.push('');
@@ -280,6 +334,22 @@ export function voiceBrief(draft: Draft, words: WordLists): string {
 		lines.push('Match their length, rhythm and tone. Do not copy them word for word.', '');
 	}
 	return lines.join('\n').trim() + '\n';
+}
+
+/**
+ * The brand's name as the start of a file name: "Bäckerei Groß & Söhne" is "baeckerei-gross-soehne",
+ * not "b-ckerei-gro-s-hne". German letters are spelt out, other accents dropped.
+ */
+export function fileSlug(name: string): string {
+	const spelt = name
+		.toLowerCase()
+		.replace(/ä/g, 'ae')
+		.replace(/ö/g, 'oe')
+		.replace(/ü/g, 'ue')
+		.replace(/ß/g, 'ss')
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '');
+	return spelt.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand';
 }
 
 /** The number of words in a line, for the notes under the samples. */

@@ -56,11 +56,21 @@ export function typeRules(fonts: FontSystem, scale: Scale): TypeRule[] {
 		});
 
 	const bold = body.weights.filter((weight) => weight >= 600);
-	if (bold.length)
+	// A face loaded in 400 and 700 only has no 500: labels then share the reading weight, and the rule says two weights, not three.
+	const reading = nearestWeight(body, 400);
+	const labels = nearestWeight(body, 500);
+	const strong = nearestWeight(body, 700);
+	if (bold.length && labels !== reading && labels !== strong)
 		rules.push({
 			id: 'weights',
 			title: 'Three weights of text',
-			text: `${named(nearestWeight(body, 400))} for reading, ${named(nearestWeight(body, 500))} for interface labels and buttons, ${named(nearestWeight(body, 700))} for the few words that must stand out. No other weights.`
+			text: `${named(reading)} for reading, ${named(labels)} for interface labels and buttons, ${named(strong)} for the few words that must stand out. No other weights.`
+		});
+	else if (bold.length)
+		rules.push({
+			id: 'weights',
+			title: 'Two weights of text',
+			text: `${named(reading)} for reading and for interface labels, ${named(strong)} for the few words that must stand out. No other weights.`
 		});
 	else
 		rules.push({

@@ -13,7 +13,7 @@
 	const prompt = $derived(imagePrompt(draft, aspect || undefined) ?? '');
 </script>
 
-<div class="flex flex-col gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
+<div class="flex min-w-0 flex-col gap-4 rounded-xl border-(length:--border-width) border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
 	<div class="flex items-start justify-between gap-3">
 		<div>
 			<p class="eyebrow text-muted-foreground">For an image model</p>
@@ -21,7 +21,7 @@
 		</div>
 		<CopyButton text={prompt} label="Copy prompt" />
 	</div>
-	<p class="font-mono text-[13px]/6 break-words">{prompt}</p>
+	<p class="font-mono text-[13px]/6 wrap-anywhere">{prompt}</p>
 	<div class="no-print flex flex-wrap items-center gap-1.5" role="group" aria-label="Format">
 		<span class="me-1 text-xs text-muted-foreground">Format</span>
 		{#each ['', ...ASPECTS] as const as value (value)}

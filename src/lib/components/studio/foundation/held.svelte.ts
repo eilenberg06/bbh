@@ -15,3 +15,16 @@ export const savedHere: Record<string, true> = $state({});
 export const open: Record<string, true> = $state({});
 
 export const keyOf = (createdAt: string | undefined, what: string) => `${createdAt ?? 'none'}|${what}`;
+
+let last: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs the panels' saves one after another. `set_strategy` reads, changes and writes the whole
+ * draft, so two sections saved at the same moment (a click here, Ctrl+Enter there) could each
+ * write over the other's change.
+ */
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
+	const run = last.then(work, work);
+	last = run.catch(() => {});
+	return run;
+}

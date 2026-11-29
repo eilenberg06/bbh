@@ -4,6 +4,7 @@
  * a dark-first brand described dark first, and a tall logo rendered at a small size.
  */
 import { readFileSync } from 'node:fs';
+import { formatHex, parse } from 'culori';
 import { describe, expect, it, vi } from 'vitest';
 import type { Brand } from '#lib/brand-json.ts';
 import type { Draft } from '#lib/brand.ts';
@@ -70,7 +71,9 @@ describe('what is decided at once', () => {
 	it('a lone reading is decided; options only when there is a second real one', () => {
 		expect(decides({})).toBe(true);
 		expect(decides({ alternatives: [] })).toBe(true);
-		expect(decides({ alternatives: [{ title: 'B', reason: '', value: {} as never }] })).toBe(false);
+		// Presets alone are no choice; another reading of the material is.
+		expect(decides({ alternatives: [{ title: 'B', reason: '', value: {} as never }] })).toBe(true);
+		expect(decides({ alternatives: [{ title: 'B', reason: '', value: {} as never, real: true }] })).toBe(false);
 	});
 });
 
@@ -101,6 +104,10 @@ describe('a dark-first brand', () => {
 		brand.components.buttons = [];
 		const reading = readColors({ draft: {} as Draft, sources: [website], extracts: [], captured: { brand, source: website, captureId: 't', dir: CAPTURE_DIR } })!;
 		expect(reading.value.ownMode).toBe('dark');
+		// Its own colour stays its own in its own mode, with white text on it.
+		expect(formatHex(parse(reading.value.dark.primary))!.toUpperCase()).toBe('#5E6AD2');
+		// No button was measured here, so the text is the system's near-white, not near-black.
+		expect(formatHex(parse(reading.value.dark['primary-foreground']))!.toUpperCase()).toMatch(/^#F[0-9A-F]F[0-9A-F]F[0-9A-F]$/);
 		expect(reading.reason).toContain('Its own mode is dark: the page is near-black #08090A with');
 		expect(reading.reason).toContain('light mode is derived from it');
 		expect(reading.reason).not.toMatch(/The page is white/);

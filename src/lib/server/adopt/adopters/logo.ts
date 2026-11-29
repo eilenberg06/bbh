@@ -1,5 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
 import { converter, formatHex, parse } from 'culori';
 import type { SeenLogo, Source } from '#lib/intake.ts';
 import type { Browser } from 'playwright';
@@ -166,24 +167,53 @@ const toOklch = converter('oklch');
 /** The colours an SVG paints with, as hex, each as often as it is used. */
 function paints(svg: string): string[] {
 	const found: string[] = [];
-	for (const match of svg.matchAll(/(?:fill|stroke|stop-color)\s*(?:=\s*["']|:\s*)([^"';)]+)/gi)) {
-		const value = match[1].trim();
+	// The whole attribute value, or the whole declaration in a style: `rgb(247, 248, 248)` has a `)`
+	// that a shorter match would cut off, and then no colour would be read at all.
+	const values = [
+		...[...svg.matchAll(/\b(?:fill|stroke|stop-color)\s*=\s*(["'])(.*?)\1/gi)].map((match) => match[2]),
+		...[...svg.matchAll(/(?:^|[\s;{"'])(?:fill|stroke|stop-color)\s*:\s*([^;}"'<]+)/gi)].map((match) => match[1])
+	];
+	for (const raw of values) {
+		const value = raw.replace(/!important/i, '').trim();
 		if (/^(none|transparent|currentcolor|inherit)$/i.test(value) || value.startsWith('url(')) continue;
 		const color = parse(value);
-		if (color) found.push(formatHex(color));
+		if (color && (color.alpha ?? 1) > 0.05) found.push(formatHex(color));
 	}
 	return found;
+}
+
+/** The lightness of what the logo draws, from a small render: the share of its drawn pixels that are light. */
+function renderedLightShare(svg: string): number | undefined {
+	try {
+		const size = new Resvg(svg, { font: { loadSystemFonts: false } });
+		const fitTo = size.width >= size.height ? { mode: 'width' as const, value: 64 } : { mode: 'height' as const, value: 64 };
+		const { pixels } = new Resvg(svg, { fitTo, font: { loadSystemFonts: false } }).render();
+		let drawn = 0;
+		let light = 0;
+		for (let i = 0; i < pixels.length; i += 4) {
+			if (pixels[i + 3] < 128) continue;
+			drawn++;
+			if (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2] >= 200) light++;
+		}
+		return drawn ? light / drawn : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /**
  * The ground a logo is made for: `dark` when most of what it paints is light (it would vanish on a
  * light page), `light` otherwise. Shapes without a fill of their own are painted black by SVG.
+ * Where no colour can be read from the markup, the rendered logo is measured instead of guessing.
  */
 export function groundOf(svg: string): 'light' | 'dark' {
 	const colors = paints(svg);
-	const unpainted = /<(path|rect|circle|ellipse|polygon)\b(?![^>]*\bfill\s*=)/i.test(svg) && !/<(svg|g)\b[^>]*\bfill\s*=/i.test(svg);
+	const unpainted = /<(path|rect|circle|ellipse|polygon)\b(?![^>]*\bfill\s*=)/i.test(svg) && !/<(svg|g)\b[^>]*\bfill\s*=/i.test(svg) && !/\bfill\s*:/i.test(svg);
 	if (unpainted) colors.push('#000000');
-	if (!colors.length) return 'light';
+	if (!colors.length) {
+		const share = renderedLightShare(svg);
+		return share !== undefined && share > 0.5 ? 'dark' : 'light';
+	}
 	const light = colors.filter((color) => (toOklch(color)?.l ?? 0) >= 0.8).length;
 	return light > colors.length / 2 ? 'dark' : 'light';
 }

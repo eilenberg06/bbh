@@ -365,6 +365,8 @@ function standIns(system: FontSystem, heading: Built, body?: Built): NonNullable
 	const mono = system.mono.source === 'system' ? replaced(system.mono, 'mono').face : system.mono;
 	const title = newHeading.family === newBody.family ? newHeading.family : `${newHeading.family} and ${newBody.family}`;
 	return {
+		// A face that cannot load needs a stand-in: a real choice, not a preset.
+		real: true,
 		title: `Closest on Google Fonts: ${title}`,
 		reason: `The brand's own faces where they load, and in place of the ones that cannot: ${list(lines)}. Free to use everywhere, in the weights the brand uses.`,
 		value: {

@@ -69,7 +69,7 @@ export type Reading<S extends OptionStep = OptionStep> = {
 	 * captured colours with only the contrast repaired) says so with its own `origin`, which the
 	 * option keeps, so picking it records `from: 'captured'`; without one it is our proposal.
 	 */
-	alternatives?: { title: string; reason: string; value: StepValue[S]; origin?: Origin }[];
+	alternatives?: { title: string; reason: string; value: StepValue[S]; origin?: Origin; real?: boolean }[];
 	/**
 	 * Decided although the confidence is low, because leaving it open hides something the brand
 	 * has: its own pictures, measured without a model, show only once imagery is decided. The audit
@@ -174,10 +174,13 @@ export async function readWithin(adopter: Adopter, evidence: Evidence, limit = A
 
 /**
  * Whether a reading of an option step is decided at once: when there is nothing else to choose
- * from. Options go on the table only when there are at least two real ones; a lone reading, however
+ * from. Options go on the table only when there are at least two real ones: another reading of the
+ * brand's own material (it carries an `origin`) or a repair the reading needs to work (`real`).
+ * Presets and palettes computed for a new brand are no choice for a brand that has its own. A lone reading, however
  * unsure, is decided at its confidence, and the review asks the person to confirm it when that is low.
  */
-export const decides = (reading: Pick<Reading, 'alternatives'>) => !reading.alternatives?.length;
+export const decides = (reading: Pick<Reading, 'alternatives'>) =>
+	!reading.alternatives?.some((alternative) => alternative.real || alternative.origin !== undefined);
 
 /** Writes one reading into the brand. Returns what happened, for the report. */
 async function apply(draft: Draft, reading: AnyReading): Promise<AdoptLine> {

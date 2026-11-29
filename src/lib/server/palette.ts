@@ -490,6 +490,17 @@ export type SeenColors = {
 	darkForeground?: string;
 	/** The quieter text on that dark surface. */
 	darkMuted?: string;
+	/**
+	 * The brand is dark throughout (`ownMode: 'dark'`): its dark sheet is the one it shows, so the
+	 * brand colour and its button text stay as measured there, and the light sheet is the derived one.
+	 */
+	darkFirst?: boolean;
+	/**
+	 * The accent role is a tint of the brand colour, not of the first further colour: set when that
+	 * colour is only seen in small amounts (Linear's lime), which as the accent would colour every
+	 * hovered and active item.
+	 */
+	accentFromBrand?: boolean;
 	/** Further brand colours, the most important first. */
 	accents?: string[];
 };
@@ -591,6 +602,22 @@ function seenDarkPrimary(anchor: Anchor, background: Lch, notes: string[]): [Lch
 	return [primary, contrast(ink, primary) >= AA ? ink : fit({ l: 0.16, c: 0, h: 0 })];
 }
 
+/**
+ * The brand colour in the dark mode of a brand that is dark throughout: the colour and the text on
+ * its buttons as the site shows them, where that pair reads (Linear's #5E6AD2 with white, about 4.9
+ * to 1); else white or near-black on the same colour; only when neither reads, the lighter version
+ * a completed dark mode uses.
+ */
+function ownDarkPrimary(anchor: Anchor, background: Lch, onPrimary: Lch | undefined, notes: string[]): [Lch, Lch] {
+	const given = readSeen(anchor.hex, 'brand')!;
+	if (onPrimary && contrast(onPrimary, given) >= AA) return [given, onPrimary];
+	const white = fit({ l: 0.985, c: Math.min(anchor.c, 0.012), h: anchor.h });
+	const black = fit({ l: 0.16, c: Math.min(anchor.c, 0.03), h: anchor.h });
+	const reads = [white, black].find((text) => contrast(text, given) >= AA);
+	if (reads) return [given, reads];
+	return seenDarkPrimary(anchor, background, notes);
+}
+
 type SeenOptions = { repair: boolean; keepButtonText: boolean };
 
 function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenColors, { repair, keepButtonText }: SeenOptions, notes: string[]): Sheet {
@@ -613,7 +640,9 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
 	const [primary, primaryText] = light
 		? seenLightPrimary(anchor, background, readSeen(seen.onPrimary, 'button text'), repair, keepButtonText, notes)
 		: ownPage
-			? seenDarkPrimary(anchor, background, notes)
+			? seen.darkFirst
+				? ownDarkPrimary(anchor, background, readSeen(seen.onPrimary, 'button text'), notes)
+				: seenDarkPrimary(anchor, background, notes)
 			: [base.primary, base['primary-foreground']];
 
 	// Surfaces step away from the brand's page the way shadcn's levels step away from white and black.
@@ -630,8 +659,9 @@ function seenSheet(mode: Mode, recipe: ColorRecipe, anchor: Anchor, seen: SeenCo
 	// The accent: a quiet tint of the brand's next colour, with that colour itself as its text.
 	let accent = base.accent;
 	let accentText = base['accent-foreground'];
-	if (accents[0]) {
-		const own = accents[0];
+	const accentSource = seen.accentFromBrand ? readSeen(anchor.hex, 'brand') : accents[0];
+	if (accentSource) {
+		const own = accentSource;
 		accent = fit({
 			l: light ? Math.min(background.l - 0.02, 0.955) : background.l + 0.07,
 			c: Math.min(own.c * (light ? 0.35 : 0.45), 0.045),

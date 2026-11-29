@@ -69,6 +69,8 @@ export type SeenFont = {
 	where: string;
 	file?: string;
 	role?: 'heading' | 'body' | 'mono';
+	/** The part of a site's text set in this family, 0 to 1, where a reading measured it. */
+	share?: number;
 	/** The style of the face in `file`, where the file says. */
 	style?: 'normal' | 'italic';
 	/** The licence the file names: its usual name where it is a known one ("SIL Open Font License"), else its own words, shortened. */

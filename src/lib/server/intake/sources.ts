@@ -20,8 +20,12 @@ const KEY = 'sources.json';
 /** The largest upload that is accepted, in bytes (40 MB; a brand film can be heavy). */
 export const MAX_UPLOAD = 40 * 1024 * 1024;
 
-/** Set by `extract.ts`: whether a reading of the source is going on in this process. */
-let readingNow: (id: string) => boolean = () => true;
+/**
+ * Set by `extract.ts`: whether a reading of the source is going on in this process. Until it is set
+ * nothing reads (only `extract.ts` starts readings), so a source left "reading" by a restart shows as
+ * stopped even on a page that never loads that module.
+ */
+let readingNow: (id: string) => boolean = () => false;
 export const setReadingCheck = (check: (id: string) => boolean) => void (readingNow = check);
 
 /** Sources added since this process started; one may wait a moment between being added and being read. */

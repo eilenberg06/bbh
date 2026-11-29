@@ -1,5 +1,6 @@
 import type { Draft } from '#lib/brand.ts';
 import { copyOf } from '#lib/components/brand/kit.ts';
+import { contrastOf } from '#lib/components/kit/colors/sheet.ts';
 import { hexOf, mediaOf } from '#lib/components/kit/media/media.ts';
 import type { ScaleStep, Scale } from '#lib/components/kit/typography/scale.ts';
 import type { ExportEntry } from '#lib/exports.ts';
@@ -28,6 +29,8 @@ export type Application = {
 	scale: number;
 	/** Its real size as a person says it ("1080 × 1080 px", "85 × 55 mm at 300 dpi"). */
 	size: string;
+	/** Dots to the inch of a printed piece, written into the PNG so a layout program places it at its real size. */
+	dpi?: number;
 	/** The widest it is shown on the page, in CSS pixels; tall pieces stay small enough to see whole. */
 	shown: number;
 };
@@ -112,6 +115,7 @@ export const APPLICATIONS: Application[] = [
 		height: Math.round(55 * MM),
 		scale: 1,
 		size: '85 × 55 mm at 300 dpi',
+		dpi: DPI,
 		shown: 440
 	},
 	{
@@ -122,6 +126,7 @@ export const APPLICATIONS: Application[] = [
 		height: Math.round(55 * MM),
 		scale: 1,
 		size: '85 × 55 mm at 300 dpi',
+		dpi: DPI,
 		shown: 440
 	},
 	{
@@ -212,9 +217,15 @@ export const sentences = (text: string) =>
  */
 function standalone(text: string): string[] {
 	return sentences(text).filter(
-		(line) => line.length >= 24 && line.length <= 110 && /[.!?]$/.test(line) && !/[#:;()[\]{}<>@]|https?:/.test(line)
+		(line) => line.length >= 24 && line.length <= 110 && /[.!?]$/.test(line) && !/[#:;()[\]{}<>@]|https?:/.test(line) && !broken(line)
 	);
 }
+
+/**
+ * A line that lost words on the way ("U1, U2, and U3" with the names in links read as ", , and "):
+ * doubled commas, or a list that ends on its "and".
+ */
+export const broken = (line: string) => /,\s*,|,\s*(and|or|und|oder)\s*[,.]|\b(and|or|und|oder)\s*[.!?]?$/i.test(line.trim());
 
 /** The brand's website from its sources: the host without `www.`, and the address. */
 function siteOf(sources: Source[]): { domain: string; site: string } | undefined {
@@ -245,9 +256,11 @@ export function wordsOf(draft: Draft, sources: Source[]): Words {
 	const voice = draft.chosen.voice?.samples;
 
 	const tagline = stated((f) => f.tagline);
-	const headline = clean(voice?.headline) || tagline || clean(copy.find((c) => c?.headlines?.length)?.headlines[0]) || fallback.headline;
-	const body = clean(voice?.body) || stated((f) => f.description) || clean(copy.find((c) => c?.body?.length)?.body[0]) || fallback.body;
-	const button = clean(voice?.button) || clean(copy.find((c) => c?.buttons?.length)?.buttons[0]) || fallback.button;
+	// The first line of the material that is whole: a fragment is no headline.
+	const whole = (kind: 'headlines' | 'body' | 'buttons') => clean(copy.find((c) => c?.[kind]?.length)?.[kind].find((line) => clean(line) && !broken(line)));
+	const headline = clean(voice?.headline) || tagline || whole('headlines') || fallback.headline;
+	const body = clean(voice?.body) || stated((f) => f.description) || whole('body') || fallback.body;
+	const button = clean(voice?.button) || whole('buttons') || fallback.button;
 
 	let points: Point[] = (draft.chosen.values ?? []).map((value) => ({ title: value.value, text: value.meaning }));
 	if (!points.length) {
@@ -437,6 +450,8 @@ export function signatureHtml(options: { name: string; words: Words; look: Look;
 	const ink = hex('foreground', '#111111');
 	const muted = hex('muted-foreground', '#666666');
 	const accent = hex('primary', '#111111');
+	// The link is text on white: the brand colour only where it reads there, else the ink.
+	const link = contrastOf(accent, '#ffffff') >= 4.5 ? accent : ink;
 	const heading = mailFamily(look.fonts.heading.family, look.fonts.heading.fallback);
 	const body = mailFamily(look.fonts.body.family, look.fonts.body.fallback);
 	const line = words.tagline ?? words.headline;
@@ -444,7 +459,7 @@ export function signatureHtml(options: { name: string; words: Words; look: Look;
 		named && logoUrl ? '' : `<div style="font-family:${heading};font-size:18px;line-height:24px;font-weight:600;color:${ink};">${escape(name)}</div>`,
 		line ? `<div style="font-family:${body};font-size:13px;line-height:19px;color:${muted};padding-top:2px;">${escape(line)}</div>` : '',
 		words.domain && site
-			? `<div style="font-family:${body};font-size:13px;line-height:19px;padding-top:6px;"><a href="${escape(site)}" style="color:${accent};text-decoration:none;font-weight:600;">${escape(words.domain)}</a></div>`
+			? `<div style="font-family:${body};font-size:13px;line-height:19px;padding-top:6px;"><a href="${escape(site)}" style="color:${link};text-decoration:none;font-weight:600;">${escape(words.domain)}</a></div>`
 			: ''
 	].filter(Boolean);
 	const logoCell = logoUrl

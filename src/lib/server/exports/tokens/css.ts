@@ -50,8 +50,10 @@ export function tokensCss(tokens: BrandTokens): string {
 		`--border-width: ${tokens.border.css};`,
 		`--duration: ${tokens.motion.duration};`,
 		`--easing: ${tokens.motion.easing};`,
+		...(tokens.motion.entrance ? [`--duration-entrance: ${tokens.motion.entrance.duration};`, `--easing-entrance: ${tokens.motion.entrance.easing};`] : []),
 		...tokens.text.flatMap((style) => [
 			`--text-${style.id}: ${style.size / 16}rem;`,
+			...(style.minSize ? [`--text-${style.id}-min: ${style.minSize / 16}rem;`] : []),
 			`--text-${style.id}-line-height: ${style.lineHeight};`,
 			`--text-${style.id}-letter-spacing: ${style.letterSpacingEm}em;`,
 			`--text-${style.id}-weight: ${style.weight};`
@@ -141,7 +143,8 @@ export function tokensScss(tokens: BrandTokens): string {
 			v('border-width', tokens.border.css),
 			...modes.flatMap((mode) => tokens.shadows.map((s) => v(`shadow-${mode === 'dark' ? 'dark-' : ''}${s.size}`, shadowCss(s[mode])))),
 			v('duration', tokens.motion.duration),
-			v('easing', tokens.motion.easing)
+			v('easing', tokens.motion.easing),
+			...(tokens.motion.entrance ? [v('duration-entrance', tokens.motion.entrance.duration), v('easing-entrance', tokens.motion.entrance.easing)] : [])
 		].join('\n'),
 		sassComment(['The tokens as CSS custom properties, for :root (light) or a dark scope.']),
 		`@mixin brand-custom-properties($mode: light) {

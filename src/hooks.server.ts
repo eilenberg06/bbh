@@ -35,6 +35,13 @@ import { brandBySlug, brandDir, brandOfMcpKey, isMemberOf, migrateRootBrand, ope
 
 /** At start: a data folder from before there were many brands is moved into one, then every brand folder is read. */
 export const init: ServerInit = async () => {
+	// A safety net: a promise nobody waits for (a save that failed in background work) is logged
+	// instead of ending the process. Once, also across a dev reload.
+	const once = globalThis as { __bbhRejectionsLogged?: boolean };
+	if (!once.__bbhRejectionsLogged) {
+		once.__bbhRejectionsLogged = true;
+		process.on('unhandledRejection', (reason) => console.error('[server] a failure nobody was waiting for:', reason));
+	}
 	await migrateRootBrand();
 	const index = await openRegistry();
 	const slugs = [...index.brands.values()].map((brand) => brand.slug);

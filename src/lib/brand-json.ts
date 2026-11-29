@@ -71,6 +71,7 @@ export interface TextStyleValue {
 	family: string;
 	cssFamily?: string;
 	size: number; // px
+	minSize?: number; // px on a phone, where a heading shrinks
 	weight: number;
 	lineHeight: number | null; // px
 	letterSpacing: number; // em

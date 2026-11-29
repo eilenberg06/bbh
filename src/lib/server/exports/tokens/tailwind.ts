@@ -90,8 +90,8 @@ export function tailwindPreset(tokens: BrandTokens): string {
 				// Preflight gives every border this colour, so a bare `border` is the brand's line.
 				borderColor: { DEFAULT: colorOf('border') },
 				boxShadow: { xs: shadows.sm, ...shadows, DEFAULT: shadows.sm },
-				transitionDuration: { DEFAULT: tokens.motion.duration, brand: tokens.motion.duration },
-				transitionTimingFunction: { DEFAULT: tokens.motion.easing, brand: tokens.motion.easing }
+				transitionDuration: { DEFAULT: tokens.motion.duration, brand: tokens.motion.duration, ...(tokens.motion.entrance ? { entrance: tokens.motion.entrance.duration } : {}) },
+				transitionTimingFunction: { DEFAULT: tokens.motion.easing, brand: tokens.motion.easing, ...(tokens.motion.entrance ? { entrance: tokens.motion.entrance.easing } : {}) }
 			}
 		}
 	};
@@ -160,7 +160,9 @@ export function tailwindTheme(tokens: BrandTokens): string {
 		`--default-border-width: ${tokens.border.css};`,
 		`--default-transition-duration: ${tokens.motion.duration};`,
 		`--default-transition-timing-function: ${tokens.motion.easing};`,
-		`--ease-brand: ${tokens.motion.easing};`
+		`--ease-brand: ${tokens.motion.easing};`,
+		// What appears on load or on scroll: `ease-entrance`, and `duration-(--duration-entrance)`.
+		...(tokens.motion.entrance ? [`--duration-entrance: ${tokens.motion.entrance.duration};`, `--ease-entrance: ${tokens.motion.entrance.easing};`] : [])
 	];
 	const usesVars = tokens.shadows.some((s) => /var\(/.test(s.css));
 	const header = [

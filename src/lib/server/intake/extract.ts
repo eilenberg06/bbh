@@ -151,17 +151,25 @@ export function readSource(id: string, origin = ''): Promise<void> {
 				}
 				await record({ status: 'read', extract: outcome, error: undefined });
 			} catch (e) {
-				await record({ status: 'failed', error: describeError(e) });
+				// The failure may be the save itself (a held file, a full disk): then recording it fails too.
+				try {
+					await record({ status: 'failed', error: describeError(e) });
+				} catch (again) {
+					console.error(`[sources] the failed reading of ${id} could not be recorded:`, again, 'after', e);
+				}
 			} finally {
 				clearTimeout(timer);
 			}
 		} finally {
 			release();
 		}
-	})().finally(() => {
-		running.delete(id);
-		return clearIfRemoved(id);
-	});
+	})()
+		.finally(() => {
+			running.delete(id);
+			return clearIfRemoved(id);
+		})
+		// Callers start a reading with `void`: a rejection here would be nobody's and end the process.
+		.catch((e) => console.error(`[sources] reading ${id} ended with an error that could not be recorded:`, e));
 	running.set(id, run);
 	return run;
 }

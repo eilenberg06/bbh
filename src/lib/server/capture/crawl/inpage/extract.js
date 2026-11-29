@@ -254,6 +254,11 @@
     let text = "";
     for (const n of el.childNodes) if (n.nodeType === 3) text += n.textContent;
     text = text.replace(/\s+/g, " ").trim();
+    // A sentence with words in links or emphasis ("U1, U2, and U3") is whole only with them:
+    // the element's own text nodes alone would read ", , and ".
+    let whole = text;
+    if (el.children.length && [...el.children].every((c) => /^(a|span|strong|em|b|i|u|small|mark|br)$/i.test(c.tagName)))
+      whole = (el.innerText || "").replace(/\s+/g, " ").trim() || text;
     if (text.length > 1 && r.area > 0) {
       const fs = px(cs.fontSize);
       const col = parseRGBA(cs.color);
@@ -280,7 +285,8 @@
       st.chars += text.length;
       st.count += 1;
       st.top = Math.min(st.top, r.y);
-      if (st.samples.length < 4 && !st.samples.includes(text)) st.samples.push(text.slice(0, 160));
+      const sample = kind === "body" ? whole : text;
+      if (st.samples.length < 4 && !st.samples.includes(sample.slice(0, 160))) st.samples.push(sample.slice(0, 160));
 
       if (kind === "button" && text.length < 40) copy.buttons.push(text);
       else if ((kind.startsWith("h") || fs >= 26) && text.length >= 3 && text.length <= 160) {
@@ -289,7 +295,7 @@
         const full = (block.innerText || text).replace(/\s+/g, " ").trim();
         copy.headlines.push({ text: full.length <= 160 ? full : text, size: fs, y: r.y });
       }
-      else if (kind === "body" && text.length >= 40) copy.body.push(text.slice(0, 500));
+      else if (kind === "body" && whole.length >= 40) copy.body.push(whole.slice(0, 500));
     }
 
     // borders

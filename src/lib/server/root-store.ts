@@ -12,6 +12,26 @@ import { DATA_DIR } from '$app/env/private';
 
 export const rootDir = () => path.resolve(DATA_DIR || 'data');
 
+/** What Windows answers while a virus scanner, an indexer or another reader holds the target open. */
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+
+/**
+ * Renames, and tries again for a moment when the target is held: on Windows a file that is open
+ * elsewhere cannot be replaced, and the hold usually ends within milliseconds.
+ */
+async function swapIn(partial: string, target: string): Promise<void> {
+	const TRIES = 8;
+	for (let attempt = 1, wait = 20; ; attempt++, wait = Math.min(wait * 2, 500)) {
+		try {
+			await rename(partial, target);
+			return;
+		} catch (e) {
+			if (attempt >= TRIES || !HELD.has((e as NodeJS.ErrnoException).code ?? '')) throw e;
+			await new Promise((resolve) => setTimeout(resolve, wait));
+		}
+	}
+}
+
 /** Small text files in one folder, by key. `store.ts` uses the same on the brand's folder. */
 export type Store = ReturnType<typeof storeIn>;
 
@@ -37,7 +57,12 @@ export function storeIn(folder: () => string) {
 		await mkdir(path.dirname(target), { recursive: true });
 		const partial = `${target}.${randomUUID()}.tmp`;
 		await writeFile(partial, text);
-		await rename(partial, target);
+		try {
+			await swapIn(partial, target);
+		} catch (e) {
+			await rm(partial, { force: true }).catch(() => {});
+			throw e;
+		}
 	}
 
 	async function remove(key: string): Promise<void> {

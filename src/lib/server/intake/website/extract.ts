@@ -218,7 +218,8 @@ export function buildExtract(brand: Brand, files: CaptureFiles): Extract {
 		const where = [value.usage, entry.source === 'declared' ? 'named in the guidelines' : value.share > 0 ? `${percent(value.share)} of the text` : '']
 			.filter(Boolean)
 			.join(', ');
-		return { family: value.family, weights: [...value.weights].sort((a, b) => a - b), where, role, ...(file ? { file } : {}) };
+		const share = Number.isFinite(value.share) && value.share > 0 ? Math.min(1, value.share) : undefined;
+		return { family: value.family, weights: [...value.weights].sort((a, b) => a - b), where, role, ...(share ? { share } : {}), ...(file ? { file } : {}) };
 	});
 
 	// ---- logos and the favicon

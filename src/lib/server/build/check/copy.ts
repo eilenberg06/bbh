@@ -84,6 +84,10 @@ export function checkCopy(text: string, draft: Draft, stated: string[], kind: Co
 	const placeholder = copy.match(PLACEHOLDER)?.[0];
 	if (placeholder) issues.push({ severity: 'must', text: `${quoted(placeholder)} is placeholder text: write real copy in the brand's voice (get_voice), with facts from get_design_system.` });
 
+	// Words that fell out on the way (names that stood in links or variables): ", , and" or a line ending on "and".
+	const gap = copy.split(/\n+/).find((line) => /,\s*,|,\s*(and|or|und|oder)\s*[,.]|\b(and|or|und|oder)\s*$/i.test(line.trim()));
+	if (gap) issues.push({ severity: 'must', text: `An item of a list is missing (${quoted(gap.trim(), 60)}): write the list out in full.` });
+
 	// What the brand's own guidelines rule out.
 	let exclamationRuled = false;
 	for (const line of stated)

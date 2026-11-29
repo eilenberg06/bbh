@@ -98,7 +98,13 @@ export function studioTokens(tokens: BrandTokens): Json {
 		borderWidth: { default: { value: n(tokens.border.px), type: 'borderWidth', description: tokens.border.description } },
 		motion: {
 			duration: { value: tokens.motion.duration, type: 'other', description: `How long a transition takes. ${tokens.motion.description}` },
-			easing: { value: tokens.motion.easing, type: 'other', description: 'The curve of every transition, as CSS.' }
+			easing: { value: tokens.motion.easing, type: 'other', description: 'The curve of every transition, as CSS.' },
+			...(tokens.motion.entrance
+				? {
+						durationEntrance: { value: tokens.motion.entrance.duration, type: 'other', description: 'How long something takes to appear as a page opens or scrolls into view.' },
+						easingEntrance: { value: tokens.motion.entrance.easing, type: 'other', description: 'The curve of what appears, as CSS.' }
+					}
+				: {})
 		}
 	};
 	return {

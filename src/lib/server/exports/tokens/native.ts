@@ -178,7 +178,16 @@ ${shadows}
 		public static let duration: Double = ${n(tokens.motion.ms / 1000, 4)}
 		/// The curve as its control points: ${tokens.motion.easing}${tokens.motion.exact ? '' : ' is no curve; this is the nearest one'}.
 		public static let curve: (Double, Double, Double, Double) = (${[x1, y1, x2, y2].map((v) => n(v)).join(', ')})
-		public static var animation: Animation { .timingCurve(curve.0, curve.1, curve.2, curve.3, duration: duration) }
+		public static var animation: Animation { .timingCurve(curve.0, curve.1, curve.2, curve.3, duration: duration) }${
+			tokens.motion.entrance
+				? `
+		/// How long something takes to appear as a screen opens, in seconds.
+		public static let entranceDuration: Double = ${n(tokens.motion.entrance.ms / 1000, 4)}
+		/// The curve of what appears: ${tokens.motion.entrance.easing}${tokens.motion.entrance.exact ? '' : ' is no curve; this is the nearest one'}.
+		public static let entranceCurve: (Double, Double, Double, Double) = (${tokens.motion.entrance.curve.map((v) => n(v)).join(', ')})
+		public static var entrance: Animation { .timingCurve(entranceCurve.0, entranceCurve.1, entranceCurve.2, entranceCurve.3, duration: entranceDuration) }`
+				: ''
+		}
 	}
 
 	/// A colour for light and dark mode, from sRGB channels.
@@ -419,7 +428,15 @@ object BrandMotion {
 	const val DurationMillis: Int = ${Math.round(tokens.motion.ms)}
 	/** ${tokens.motion.easing}${tokens.motion.exact ? '' : ' is no curve; this is the nearest one'}. */
 	val Easing = CubicBezierEasing(${[x1, y1, x2, y2].map((v) => `${n(v)}f`).join(', ')})
-	fun <T> spec(): FiniteAnimationSpec<T> = tween(durationMillis = DurationMillis, easing = Easing)
+	fun <T> spec(): FiniteAnimationSpec<T> = tween(durationMillis = DurationMillis, easing = Easing)${
+		tokens.motion.entrance
+			? `
+	/** How something appears as a screen opens: ${tokens.motion.entrance.easing}${tokens.motion.entrance.exact ? '' : ' is no curve; this is the nearest one'}. */
+	const val EntranceDurationMillis: Int = ${Math.round(tokens.motion.entrance.ms)}
+	val EntranceEasing = CubicBezierEasing(${tokens.motion.entrance.curve.map((v) => `${n(v)}f`).join(', ')})
+	fun <T> entranceSpec(): FiniteAnimationSpec<T> = tween(durationMillis = EntranceDurationMillis, easing = EntranceEasing)`
+			: ''
+	}
 }
 
 val LocalBrandColors = staticCompositionLocalOf { LightBrandColors }

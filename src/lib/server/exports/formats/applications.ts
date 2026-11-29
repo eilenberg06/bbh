@@ -1,4 +1,5 @@
 import { APPLICATIONS, parsePngFile, pixels, pngFile, type Application } from '#lib/components/kit/applications/applications.ts';
+import { crc32 } from 'node:zlib';
 import { slug } from '../slug.ts';
 import { fontFaceCss } from '#lib/theme.ts';
 import { currentBrand } from '../../brands/context.ts';
@@ -65,8 +66,42 @@ function render(context: ExportContext, app: Application, mode: 'light' | 'dark'
 			timeout: TIMEOUT,
 			clip: { x: 0, y: 0, width: app.width, height: app.height }
 		});
-		return new Uint8Array(png);
+		return app.dpi ? withResolution(new Uint8Array(png), app.dpi) : new Uint8Array(png);
 	});
+}
+
+/**
+ * Writes the resolution into a PNG (a `pHYs` chunk right after the header), without touching its
+ * pixels: a browser's picture says nothing about its size on paper, so a layout program would
+ * place a 300 dpi business card three to four times too large.
+ */
+export function withResolution(png: Uint8Array, dpi: number): Uint8Array {
+	// 8 bytes of signature, then IHDR: length, name, 13 bytes, CRC.
+	const after = 33;
+	const name = (at: number) => String.fromCharCode(...png.subarray(at + 4, at + 8));
+	if (png.length < after + 12 || name(8) !== 'IHDR') return png;
+	// A picture that already says its resolution keeps it.
+	for (let at = after; at + 12 <= png.length; ) {
+		const type = name(at);
+		if (type === 'pHYs') return png;
+		if (type === 'IDAT') break;
+		at += 12 + new DataView(png.buffer, png.byteOffset + at, 4).getUint32(0);
+	}
+	const perMetre = Math.round(dpi / 0.0254);
+	const chunk = new Uint8Array(21);
+	const view = new DataView(chunk.buffer);
+	view.setUint32(0, 9);
+	chunk.set([0x70, 0x48, 0x59, 0x73], 4);
+	view.setUint32(8, perMetre);
+	view.setUint32(12, perMetre);
+	// The unit: 1 is the metre.
+	chunk[16] = 1;
+	view.setUint32(17, crc32(chunk.subarray(4, 17)));
+	const out = new Uint8Array(png.length + chunk.length);
+	out.set(png.subarray(0, after), 0);
+	out.set(chunk, after);
+	out.set(png.subarray(after), after + chunk.length);
+	return out;
 }
 
 /** The picture of a piece: the one made since the brand last changed, or a new one when the renders before it are done. */

@@ -13,6 +13,7 @@
 	import { useTeam } from '#lib/components/kit/shell/viewer.ts';
 	import { facesOf } from '#lib/components/kit/typography/faces.ts';
 	import { typeRules } from '#lib/components/kit/typography/rules.ts';
+	import { kitReason } from '#lib/components/kit/words/words.ts';
 	import { scaleCss, scaleTailwind, typeScale } from '#lib/components/kit/typography/scale.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -58,7 +59,9 @@
 		}
 		if (origin?.from === 'person') return `Given by the brand team${origin.note ? `: ${origin.note}` : ''}.`;
 		const reason = draft.reasons.fonts;
-		return reason ? `Chosen from three proposals: ${reason.title}. ${reason.reason}` : '';
+		if (!reason) return '';
+		const why = kitReason(reason.reason, draft, team());
+		return `Chosen from three proposals: ${reason.title}.${why ? ` ${why}` : ''}`;
 	});
 	const stale = $derived(Boolean(draft?.stale.includes('fonts')));
 	const theme = $derived(data.exports.find((entry) => entry.file === 'theme.css' && !entry.unavailable));
@@ -110,7 +113,7 @@
 	{/snippet}
 	<div class="grid grid-cols-1 gap-6">
 		{#each faces as entry (entry.face.family)}
-			<FaceSpecimen {entry} {sample} origin={data.origin} />
+			<FaceSpecimen {entry} {sample} origin={data.origin} warnings={data.fontWarnings[entry.face.family] ?? []} />
 		{/each}
 	</div>
 </Section>

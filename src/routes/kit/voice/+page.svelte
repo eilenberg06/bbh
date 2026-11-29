@@ -9,7 +9,7 @@
 	import Rules from '#lib/components/kit/words/Rules.svelte';
 	import Samples from '#lib/components/kit/words/Samples.svelte';
 	import Words from '#lib/components/kit/words/Words.svelte';
-	import { materialTexts, voiceBrief, whereFrom, wordLists } from '#lib/components/kit/words/words.ts';
+	import { fileSlug, kitReason, materialTexts, voiceBrief, whereFrom, wordLists } from '#lib/components/kit/words/words.ts';
 	import type { PageProps } from './$types';
 
 	/**
@@ -24,14 +24,28 @@
 	const voice = $derived(draft?.chosen.voice);
 	const words = $derived(wordLists(materialTexts(draft, data.sources)));
 	const brief = $derived(draft ? voiceBrief(draft, words) : '');
-	const from = $derived(whereFrom(draft?.origins?.voice, data.sources));
-	const reason = $derived(draft?.reasons.voice);
+	const from = $derived(whereFrom(draft?.origins?.voice, data.sources, team()));
+	// An adopted voice's reason and its origin often quote the same sentence of the material: say it once.
+	const said = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+	const reason = $derived.by(() => {
+		const given = draft?.reasons.voice;
+		const note = draft?.origins?.voice?.note;
+		if (!given || !from || !note) return given;
+		const quote = said(note).slice(0, 60);
+		return quote && said(given.reason).includes(quote) ? undefined : given;
+	});
+	// A reason that compares with competitors is the team's working material, not the brand's page.
+	const shownReason = $derived.by(() => {
+		if (!reason || !draft) return reason;
+		return { title: reason.title, reason: kitReason(reason.reason, draft, team()) };
+	});
 	const waiting = $derived(draft?.options.voice?.length ?? 0);
-	const slug = $derived((draft?.name ?? 'brand').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand');
+	const slug = $derived(fileSlug(draft?.name ?? ''));
 	const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 	const lead = $derived.by(() => {
 		if (!voice?.traits.length) return 'How the brand speaks, with lines to write by.';
-		const traits = list(voice.traits.map((t, i) => (i === 0 ? t.trait : t.trait.toLowerCase())));
+		// As written, and joined by a sign rather than "and": a German voice keeps its own words and case.
+		const traits = [...new Set(voice.traits.map((t) => t.trait.trim()).filter(Boolean))].join(' · ');
 		return `${traits}. How ${draft?.name} speaks, with lines to write by and a brief to hand on.`;
 	});
 	// Where the material is, for the note under the words when it names none.
@@ -77,10 +91,10 @@
 
 			<Section id="samples" title="In its own words" note="The same three lines every voice is asked to write: a headline, the paragraph under it, and the button that ends it.">
 				<Samples {voice} name={draft.name} />
-				{#if reason || from}
+				{#if shownReason || from}
 					<p class="mt-6 max-w-[62ch] text-sm/6 text-muted-foreground">
-						{#if reason}Picked as “{reason.title}”: {reason.reason}{/if}
-						{#if from}{reason ? ' ' : ''}{from}{/if}
+						{#if shownReason}Picked as “{shownReason.title}”{shownReason.reason ? `: ${shownReason.reason}` : '.'}{/if}
+						{#if from}{shownReason ? ' ' : ''}{from}{/if}
 					</p>
 				{/if}
 			</Section>
@@ -90,6 +104,8 @@
 			</Section>
 		{/if}
 
+		<!-- The public reads what the material names; that nothing is named is only news to the team. -->
+		{#if words.use.length || words.avoid.length || team()}
 		<Section
 			id="words"
 			title="Words"
@@ -109,6 +125,7 @@
 				/>
 			{/if}
 		</Section>
+		{/if}
 
 		{#if voice}
 			<Section id="brief" title="Brief for writers and models" note="Everything above in one text, to paste into a brief, a style guide, or the instructions of a model that writes for {draft.name}.">

@@ -35,7 +35,7 @@
 				{#each pairs[mode] as pair (pair.text + pair.on)}
 					<li class="grid grid-cols-[5.5rem_1fr] items-center gap-3 sm:grid-cols-[9rem_1fr_auto]">
 						<span
-							class="flex h-12 items-center overflow-hidden rounded-md border border-border px-2.5"
+							class="flex h-12 items-center overflow-hidden rounded-md border border-border px-2.5 [print-color-adjust:exact]"
 							style:background-color={pair.onCss}
 							style:color={pair.textCss}
 						>

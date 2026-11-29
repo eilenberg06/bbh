@@ -27,6 +27,11 @@ export type AuditContext = {
 	captured?: Brand;
 	/** The chosen logo's SVG, if a logo is chosen and still on the board. */
 	logoSvg?: string;
+	/**
+	 * What the chosen logo shows, as it was drawn ("a green cordless drill, side view"), so a way out
+	 * can draw it again as a flat mark. Absent for a logo adopted from the material.
+	 */
+	logoSubject?: string;
 };
 
 export type Rule = {
@@ -47,7 +52,10 @@ const AREA_ORDER: Area[] = ['sources', ...AREAS, 'assets'];
 export async function auditContext(draft: Draft): Promise<AuditContext> {
 	const { captured, extracts } = await gather(draft);
 	const logo = draft.chosen.logo === undefined ? undefined : await finished(draft.chosen.logo).catch(() => undefined);
-	return { draft, sources: await listSources(), extracts, captured: captured?.brand, logoSvg: logo?.svg };
+	const subject = logo?.logo.subject?.trim();
+	// An adopted logo is put on the board with its description as the subject; that is no drawing brief.
+	const drawn = subject && draft.origins?.logo?.from !== 'captured' ? subject : undefined;
+	return { draft, sources: await listSources(), extracts, captured: captured?.brand, logoSvg: logo?.svg, logoSubject: drawn };
 }
 
 /** Every finding for the brand as it stands, most severe first, then in the order of the steps. */

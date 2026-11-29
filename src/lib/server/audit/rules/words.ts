@@ -471,7 +471,8 @@ const decode = (text: string) =>
 /** Parts of page titles that most pages share: "Lumen & Rye" in "About: Lumen & Rye" and "Lumen & Rye: slow bread". */
 function titleName(brand: Brand): string | undefined {
 	const pages = new Map<string, string>();
-	for (const page of brand.meta.pages ?? []) if (page.title) pages.set(page.url, page.title);
+	// The guideline site has titles of its own ("telli Brand Hub"); they say what the guideline is called, not the brand.
+	for (const page of brand.meta.pages ?? []) if (page.title && (page as { kind?: string }).kind !== 'guideline') pages.set(page.url, page.title);
 	if (pages.size < 2) return undefined;
 	const count = new Map<string, { text: string; n: number }>();
 	for (const title of pages.values())
@@ -590,7 +591,8 @@ export const rules: Rule[] = [
 						severity: thin === 'empty' ? 'blocker' : 'should',
 						title: thin === 'empty' ? `The ${field} only holds a place` : `The ${field} is too short to mean anything`,
 						detail: `It says ${quoted(text)}. ${thin === 'empty' ? 'That is a placeholder, not an answer.' : 'A section the later steps argue from needs a sentence that only this brand could say.'}`,
-						fix: `Write the ${field} as one or two plain sentences from the material or with the person, and record it with set_strategy.`
+						fix: `Write the ${field} as one or two plain sentences from the material or with the person, and record it with set_strategy.`,
+						todo: `Write the ${field} as one or two plain sentences that only this brand could say.`,
 					})
 				);
 			}
@@ -604,7 +606,8 @@ export const rules: Rule[] = [
 						severity: 'should',
 						title: `The personality has ${plural(personality.length, 'word')}`,
 						detail: `It says ${personality.length ? list(personality.map((word) => quoted(word))) : 'nothing but placeholders'}. Three to five adjectives give the voice and the look something to follow.`,
-						fix: 'Add adjectives for the brand as if it were a person, and record the whole list with set_strategy (personality).'
+						fix: 'Add adjectives for the brand as if it were a person, and record the whole list with set_strategy (personality).',
+						todo: 'Add adjectives for the brand as if it were a person: three to five in all.',
 					})
 				);
 			if (draft.strategy.competitors?.length === 1)
@@ -616,7 +619,8 @@ export const rules: Rule[] = [
 						severity: 'nice',
 						title: 'Only one competitor is named',
 						detail: `${draft.strategy.competitors[0].name} is the only alternative on record. With two to five, the colours can be placed against the category rather than against one company.`,
-						fix: 'Ask the person who else their customers compare them with, and record the whole list with set_strategy (competitors).'
+						fix: 'Ask the person who else their customers compare them with, and record the whole list with set_strategy (competitors).',
+						todo: 'Name who else your customers compare you with: two to five in all.',
 					})
 				);
 			return findings;
@@ -634,7 +638,8 @@ export const rules: Rule[] = [
 					severity: 'should',
 					title: `The ${a} and the ${b} say the same`,
 					detail: `${a}: ${quoted(draft.strategy[a as keyof Strategy] as string)}. ${b}: ${quoted(draft.strategy[b as keyof Strategy] as string)}. Each section answers its own question (why, what, where to, for whom, against whom).`,
-					fix: `Rewrite one of them for its own question and record it with set_strategy (${b}).`
+					fix: `Rewrite one of them for its own question and record it with set_strategy (${b}).`,
+					todo: `Rewrite the ${b} so it answers its own question.`,
 				})
 			);
 		}
@@ -656,7 +661,8 @@ export const rules: Rule[] = [
 					severity: blank.length ? 'should' : 'nice',
 					title: `${plural(names.length, 'competitor')} without colours`,
 					detail: `No colours on record for ${list(names)}${unknown.length ? ` (${list(unknown.map((entry) => entry.name))}: ${quoted(unknown[0].colors)})` : ''}. The colour step places the brand close to its category or apart from it, and it can only do that against colours it knows.`,
-					fix: 'Look the colours up on their websites or ask the person, and record the whole list again with set_strategy (competitors), colours in words with hex values.'
+					fix: 'Look the colours up on their websites or ask the person, and record the whole list again with set_strategy (competitors), colours in words with hex values.',
+					todo: 'Add the main colours of each competitor, in words and with hex values if you know them.',
 				})
 			];
 		}
@@ -678,7 +684,10 @@ export const rules: Rule[] = [
 					detail: `${value.meaning ? `Its meaning, ${quoted(value.meaning)}, could be said by anyone.` : 'It has no meaning written down.'} A value only guides the later steps if it says what it means for this brand in particular.`,
 					fix: chosen
 						? `Ask the person what "${value.value}" means here, in a sentence only this brand could say (or replace it), and record all values again with set_values.`
-						: `Sharpen its meaning or leave it out before the person approves the values with set_values.`
+						: `Sharpen its meaning or leave it out before the person approves the values with set_values.`,
+					todo: chosen
+						? `Say what "${value.value}" means for this brand, in a sentence only it could say, or replace it.`
+						: `Sharpen what "${value.value}" means, or leave it out, before picking the values.`
 				})
 			);
 		}
@@ -714,6 +723,7 @@ export const rules: Rule[] = [
 						fix: many
 							? 'Ask the person which five or six matter most and record them with set_values.'
 							: 'Ask the person what else the brand stands for (propose_values puts candidates on the table) and record five or six with set_values.',
+						todo: many ? 'Pick the five or six values that matter most.' : 'Say what else the brand stands for, until there are five or six values.',
 						alternatives
 					})
 				];
@@ -727,7 +737,8 @@ export const rules: Rule[] = [
 						severity: 'should',
 						title: `Only ${plural(draft.candidates.length, 'candidate value')} to pick from`,
 						detail: `On the table: ${list(draft.candidates.map((value) => value.value))}. The brand keeps five or six, so these are too few to choose from.`,
-						fix: 'Put eight to ten candidates on the table with propose_values (keep the ones the material states), then record five or six with set_values.'
+						fix: 'Put eight to ten candidates on the table with propose_values (keep the ones the material states), then record five or six with set_values.',
+						todo: 'Ask for eight to ten candidate values, then pick five or six.',
 					})
 				];
 			return [];
@@ -751,12 +762,16 @@ export const rules: Rule[] = [
 						severity: 'should',
 						title: `The voice has no sample ${list(missing)}`,
 						detail: 'The samples show the voice at work (the kit sets them as a real headline, paragraph and button); a voice without them is a description nobody has tried.',
-						fix: 'Propose the voice again with propose_voice, with all three samples written in it, and record the pick with choose.'
+						fix: 'Propose the voice again with propose_voice, with all three samples written in it, and record the pick with choose.',
+						todo: 'Ask for the voice again with a sample headline, paragraph and button written in it.',
 					})
 				);
+			// Samples read from the material are the brand's own lines: if they break a trait read from the
+			// same material, the reading of the trait is what is off, and their length is the brand's own.
+			const ownWords = draft.origins?.voice?.from === 'captured';
 			for (const name of Object.keys(SAMPLE_LIMITS) as SampleName[]) {
 				const line = samples[name]?.trim();
-				if (!line) continue;
+				if (!line || ownWords) continue;
 				const long = tooLong(name, line);
 				if (long)
 					findings.push(
@@ -767,14 +782,15 @@ export const rules: Rule[] = [
 							severity: 'should',
 							title: `The sample ${name} is too long`,
 							detail: `${quoted(line)} has ${long}; a ${name} should be ${SAMPLE_LIMITS[name].says}.`,
-							fix: 'Propose the voice again with propose_voice with a shorter sample, and record the pick with choose.'
+							fix: 'Propose the voice again with propose_voice with a shorter sample, and record the pick with choose.',
+							todo: `Ask for the voice again with a shorter sample ${name}.`,
 						})
 					);
 			}
 			const text = sampleText(voice);
 			if (!text) return findings;
 			const language = languageOf(text);
-			for (const check of VOICE_CHECKS) {
+			for (const check of ownWords ? [] : VOICE_CHECKS) {
 				const traits = (voice.traits ?? []).filter((entry) => check.cue.test(`${entry.trait} ${entry.description}`));
 				if (!traits.length) continue;
 				const broken = check.broken(text, language);
@@ -788,7 +804,8 @@ export const rules: Rule[] = [
 						title: `The samples break the voice's own trait "${traits[0].trait}"`,
 						detail: `The voice is ${check.asks} (${traits.map((entry) => `${entry.trait}: ${quoted(entry.description, 80)}`).join('; ')}), but its samples have ${list(broken)}.`,
 						evidence: [`headline ${quoted(samples.headline ?? '')}`, `body ${quoted(samples.body ?? '')}`, `button ${quoted(samples.button ?? '')}`],
-						fix: 'Propose the voice again with propose_voice, with samples written as the traits say, and record the pick with choose.'
+						fix: 'Propose the voice again with propose_voice, with samples written as the traits say, and record the pick with choose.',
+						todo: 'Ask for the voice again with samples written the way its traits say.',
 					})
 				);
 			}
@@ -804,7 +821,8 @@ export const rules: Rule[] = [
 								severity: 'should',
 								title: `The samples say "${rule.term}", which the voice rules out`,
 								detail: `The trait "${entry.trait}" says ${quoted(entry.description)}.`,
-								fix: 'Propose the voice again with propose_voice, with samples that keep the rule, and record the pick with choose.'
+								fix: 'Propose the voice again with propose_voice, with samples that keep the rule, and record the pick with choose.',
+								todo: `Ask for the voice again with samples that do not say "${rule.term}".`,
 							})
 						);
 			return findings;
@@ -833,6 +851,7 @@ export const rules: Rule[] = [
 						title: `The brand's name, "${name}", reads like a tagline`,
 						detail: `${candidates.length ? `The material calls the brand ${list(candidates.map((entry) => `"${entry.name}" (${entry.where})`))}.` : 'No other name was found in the material.'} The name is set on the logo, the kit and every export, so it has to be the name itself.`,
 						fix: 'Ask the person how the name is written, then correct it with rename_brand; the decisions stay as they are.',
+						todo: 'Say how the name is written, and correct it; the decisions stay as they are.',
 						alternatives: candidates.slice(0, 3).map((entry, i) => ({
 							label: 'ABC'[i],
 							title: `Call it "${entry.name}"`,
@@ -872,6 +891,7 @@ export const rules: Rule[] = [
 							fix: entry.capture
 								? `Record the right name for the capture with curate_capture (title "${name}"), or accept this finding if nothing is exported from the capture.`
 								: 'Nothing in the brand needs to change. Accept this finding once the person confirms the name.',
+							todo: `Confirm that the brand is called "${name}".`,
 							alternatives: fixCapture ? [fixCapture] : undefined
 						})
 					);
@@ -888,6 +908,7 @@ export const rules: Rule[] = [
 								: `The brand is called "${name}". The two are the same name written differently; a design system writes its name one way.`,
 							evidence: [entry.where],
 							fix: `Ask the person which spelling is right. If it is "${name}", accept this finding; if not, the brand's name has to be corrected (start_brand with replace, after the person confirms).`,
+							todo: `Say which spelling is right; if it is "${name}", keep it.`,
 							alternatives: fixCapture ? [fixCapture] : undefined
 						})
 					);
@@ -902,6 +923,7 @@ export const rules: Rule[] = [
 							detail: `The brand is called "${name}". Either the source is about something else (a parent company, a product, a former name) or one of the two is wrong.`,
 							evidence: [entry.where],
 							fix: `Ask the person. If the source is not about this brand, remove it (remove_source); if "${entry.name}" is right, the brand's name has to be corrected.`,
+							todo: `Say whether ${entry.where} is about this brand; if not, remove it, and if "${entry.name}" is the right name, correct the brand's name.`,
 							alternatives: fixCapture ? [fixCapture] : undefined
 						})
 					);
@@ -950,6 +972,7 @@ export const rules: Rule[] = [
 							.join(' '),
 						evidence: conflict.evidence.map((evidence) => `${evidence.page}, ${evidence.where}`),
 						fix: `Ask the person which is right and record the answer with curate_capture (answers, question ${conflict.id}); then decide the step to match.`,
+						todo: 'Say which is right, the guidelines or the site, and decide the step to match.',
 						alternatives: alternatives.length ? alternatives : undefined
 					});
 				});
@@ -997,7 +1020,8 @@ export const rules: Rule[] = [
 							title: `The guidelines say ${what}`,
 							detail: `${quoted(rule.sentence)} The voice is not decided yet; when it is proposed, one of its traits should carry this rule.`,
 							evidence,
-							fix: 'When proposing the voice with propose_voice, write the rule into a trait of every option.'
+							fix: 'When proposing the voice with propose_voice, write the rule into a trait of every option.',
+							todo: 'When the voice is proposed, make sure each option carries this rule.',
 						})
 					);
 					continue;
@@ -1014,7 +1038,8 @@ export const rules: Rule[] = [
 							title: `The guidelines say ${what}, and ${chosen ? 'the voice samples do' : `the samples of ${list(broken.map((entry) => entry.name))} do`}`,
 							detail: `${quoted(rule.sentence)} ${chosen ? 'The voice' : list(broken.map((entry) => entry.name))} ${rule.kind === 'word' ? `uses "${rule.term}"` : 'uses exclamation marks'} in its samples.`,
 							evidence,
-							fix: 'Propose the voice again with propose_voice, with the rule written into a trait and samples that keep it, and record the pick with choose.'
+							fix: 'Propose the voice again with propose_voice, with the rule written into a trait and samples that keep it, and record the pick with choose.',
+							todo: 'Ask for the voice again with this rule in its traits and samples that keep it.',
 						})
 					);
 				else if (uncarried.length)
@@ -1029,7 +1054,10 @@ export const rules: Rule[] = [
 							evidence,
 							fix: chosen
 								? 'Propose the voice again with propose_voice, with a trait that states the rule (for example "Plain: says bread, never artisanal"), and record the pick with choose; or accept this finding if the rule is no longer wanted.'
-								: 'Before choosing, propose the voice again with propose_voice and write the rule into a trait of every option.'
+								: 'Before choosing, propose the voice again with propose_voice and write the rule into a trait of every option.',
+							todo: chosen
+								? 'Add this rule to the voice, or say that it is no longer wanted.'
+								: 'Before picking a voice, have this rule written into each option.'
 						})
 					);
 			}

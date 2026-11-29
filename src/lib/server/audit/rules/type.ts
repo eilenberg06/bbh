@@ -303,6 +303,49 @@ const STRAY = 0.02;
 
 const finding = (fields: Omit<Finding, 'rule' | 'area'> & { rule: string }): Finding => ({ area: 'fonts', ...fields });
 
+/**
+ * A capture question that counts typefaces our reading split apart: "4 typefaces render
+ * (FuturaRS20_EL_Light, FuturaRS20_EL_Bold, FuturaRS20_el_light, FuturaRS20_el_bold)" is one face
+ * named by its files. Such a question is about our parsing, not the brand, and is not asked.
+ */
+function splitByUs(question: string): boolean {
+	const listed = question.match(/(\d+)\s+typefaces?[^(]*\(([^)]+)\)/i);
+	if (!listed) return false;
+	const names = listed[2].split(',').map((name) => name.trim()).filter(Boolean);
+	const faces = new Set(names.map((name) => key(clean(name))));
+	return names.length > 1 && faces.size < names.length && faces.size <= 3;
+}
+
+/** The family a file of a face was seen under in the material ("FuturaRS20_EL_Bold"), by its address. */
+function fileFamily({ extracts }: AuditContext, url: string): string | undefined {
+	for (const { extract } of extracts)
+		for (const font of extract.fonts ?? []) if (font.file && url.endsWith(font.file)) return font.family;
+	return undefined;
+}
+
+/** What a family name says its weight is: "Bold" 700, "Light" 300. */
+function namedWeight(family: string): number | undefined {
+	const name = family.toLowerCase().replace(/[^a-z]/g, ' ');
+	const words: [RegExp, number][] = [
+		[/\b(?:hairline|thin)\b/, 100],
+		[/\b(?:extra ?light|ultra ?light|el)\b/, 200],
+		[/\blight\b/, 300],
+		[/\b(?:regular|book|normal|roman)\b/, 400],
+		[/\bmedium\b/, 500],
+		[/\b(?:semi ?bold|demi ?bold)\b/, 600],
+		[/\b(?:extra ?bold|ultra ?bold)\b/, 800],
+		[/\b(?:black|heavy)\b/, 900],
+		[/\bbold\b/, 700]
+	];
+	// The last word that names a weight wins: "FuturaRS20 EL Bold" is the bold of the EL family.
+	let found: { at: number; weight: number } | undefined;
+	for (const [pattern, weight] of words) {
+		const at = name.search(new RegExp(`${pattern.source}(?!.*${pattern.source})`));
+		if (at >= 0 && (!found || at > found.at)) found = { at, weight };
+	}
+	return found?.weight;
+}
+
 export const rules: Rule[] = [
 	{
 		id: 'type-loading',
@@ -339,6 +382,7 @@ export const rules: Rule[] = [
 						fix: commercial
 							? `Add the brand's licensed font files with add_source (WOFF2, TTF or OTF) and call adopt_brand again, or put three presets on the table with propose_fonts and let the person pick.`
 							: 'Add the font files with add_source and call adopt_brand again, or put three presets on the table with propose_fonts and let the person pick.',
+						todo: commercial ? `Upload the font files of ${face.family} the brand is licensed to use, or pick one of three similar free typefaces.` : `Upload the font files of ${face.family}, or pick one of three similar free typefaces.`,
 						alternatives: lettered([
 							...loadableOptions(draft),
 							presetsAlternative(draft, system, roles, 'A'),
@@ -365,7 +409,8 @@ export const rules: Rule[] = [
 						title: `${face.family} is a commercial typeface: check the licence`,
 						detail: `${face.family} loads from the brand's own font files. A web licence for the brand's site does not always cover a brand kit, downloads, apps or documents made with it.`,
 						evidence: seenWhere(context, face.family),
-						fix: 'Ask the person whether the licence covers these uses. If it does, accept this finding with accept_finding; if not, put three presets on the table with propose_fonts.'
+						fix: 'Ask the person whether the licence covers these uses. If it does, accept this finding with accept_finding; if not, put three presets on the table with propose_fonts.',
+						todo: `Check that the licence for ${face.family} covers the brand kit, downloads, apps and documents; if not, pick one of three similar free typefaces.`,
 					})
 				);
 			}
@@ -375,12 +420,53 @@ export const rules: Rule[] = [
 	{
 		id: 'type-weights',
 		area: 'fonts',
-		check({ draft }) {
+		check(context) {
+			const { draft } = context;
 			const system = draft.chosen.fonts;
 			if (!system || isPreset(system)) return [];
 			const findings: Finding[] = [];
+			// A file registered at a weight its own name contradicts: the bold file as the regular one
+			// sets every running text in bold. Said once per face.
+			const told = new Set<string>();
+			for (const role of ROLES) {
+				const face = system[role];
+				if (!face?.family || sourceOf(face) !== 'files' || told.has(key(face.family))) continue;
+				const wrong = (face.files ?? []).flatMap((file) => {
+					if (/italic|oblique/i.test(file.style ?? '')) return [];
+					const family = fileFamily(context, file.url);
+					const said = family && namedWeight(family);
+					const range = weightRange(file.weight ?? '400');
+					if (!family || !said || !range || range[0] !== range[1] || Math.abs(said - range[0]) < 200) return [];
+					return [{ family, said, registered: range[0] }];
+				});
+				if (!wrong.length) continue;
+				told.add(key(face.family));
+				const roles = ROLES.filter((other) => key(system[other]?.family ?? '') === key(face.family));
+				findings.push(
+					finding({
+						id: `type-weights:${key(face.family)}-misregistered`,
+						rule: 'type-weights',
+						kind: 'wrong',
+						severity: roles.some((other) => other !== 'mono') ? 'should' : 'nice',
+						title: `A file of ${face.family} is registered at the wrong weight`,
+						detail: `${wrong.map((entry) => `The file of ${entry.family} (by its name weight ${entry.said}) is registered as weight ${entry.registered}`).join('; ')}. Wherever the ${list(roles)} ask for weight ${wrong[0].registered}, that file is drawn, so the text comes out ${wrong[0].said > wrong[0].registered ? 'bolder' : 'lighter'} than on the site.`,
+						evidence: seenWhere(context, face.family),
+						fix: `Read the fonts again once their weights are known (adopt_brand with redo ["fonts"]), or add the right files of ${face.family} with add_source and adopt again.`,
+						todo: `Have the typography read again so each file of ${face.family} sits at its own weight, or upload the right files.`,
+						alternatives: [
+							{
+								label: 'A',
+								title: 'Read the fonts again',
+								note: 'Adopts the typography afresh from the material, so each file is registered at the weight it has.',
+								action: { tool: 'adopt_brand', input: { redo: ['fonts'] } }
+							}
+						]
+					})
+				);
+			}
 			const { body, heading } = system;
-			if (body?.family && !unloadable(body)) {
+			// A face whose files are registered at the wrong weights has its weights told above; its "one weight" is our reading.
+			if (body?.family && !unloadable(body) && !told.has(key(body.family))) {
 				const heaviestBody = heaviest(body);
 				const { weights, ranges } = weightsOf(body);
 				const lightest = ranges.length ? Math.min(...ranges.map(([low]) => low)) : Math.min(...weights);
@@ -402,6 +488,10 @@ export const rules: Rule[] = [
 								sourceOf(body) === 'files'
 									? `Add the bold file of ${body.family} with add_source and call adopt_brand again, or put three presets on the table with propose_fonts.`
 									: 'Put three presets on the table with propose_fonts and let the person pick; each has a body face with 400 to 700.',
+						todo:
+							sourceOf(body) === 'files'
+								? `Upload the bold file of ${body.family}, or pick one of three typefaces that come with a bold.`
+								: 'Pick one of three typefaces that come with a bold.',
 							alternatives: lettered([
 								presetsAlternative(draft, system, sameAsHeading ? ['heading', 'body'] : ['body'], 'A'),
 								sourceOf(body) === 'files'
@@ -430,7 +520,8 @@ export const rules: Rule[] = [
 						severity: 'should',
 						title: `${face.family} has no file for weight ${list(faked.map(String))}`,
 						detail: `The ${role} face lists weight ${list(face.weights.map(String))}, but its files cover ${list(ranges.map(([low, high]) => (low === high ? `${low}` : `${low} to ${high}`)))}. The browser fakes the rest.`,
-						fix: `Add the missing files of ${face.family} with add_source and call adopt_brand again, or use only the weights there are.`
+						fix: `Add the missing files of ${face.family} with add_source and call adopt_brand again, or use only the weights there are.`,
+						todo: `Upload the missing files of ${face.family}, or use only the weights there are.`,
 					})
 				);
 			}
@@ -454,6 +545,7 @@ export const rules: Rule[] = [
 						title: 'The font system has no monospace',
 						detail: 'Code, numbers in tables and keys in the components need a face whose letters are all the same width. Without one they fall back to whatever the reader has installed.',
 						fix: 'Put three presets on the table with propose_fonts; each brings a monospace that fits its heading and body.',
+						todo: 'Pick one of three font systems that each bring a monospace for code and numbers.',
 						alternatives: lettered([presetsAlternative(draft, system, ['mono'], 'A')])
 					})
 				];
@@ -467,6 +559,7 @@ export const rules: Rule[] = [
 						title: `${mono.family} may not be a monospace`,
 						detail: `${mono.family} is set for code, but neither its name nor its fallback (${mono.fallback || 'none'}) says its letters are all the same width. Code and tables would not line up.`,
 						fix: 'Check the face. If it is not monospaced, put three presets on the table with propose_fonts.',
+						todo: `Check whether ${mono.family} has letters of one width; if not, pick a font system with a real monospace.`,
 						alternatives: lettered([presetsAlternative(draft, system, ['mono'], 'A')])
 					})
 				];
@@ -494,6 +587,7 @@ export const rules: Rule[] = [
 						title: `${body.family} is made for ${b.kind === 'mono' ? 'code' : 'headlines'}, not for running text`,
 						detail: `The body face sets paragraphs, labels and forms. ${body.family} is ${b.kind === 'script' ? 'a script face' : b.kind === 'mono' ? 'a monospace' : 'a display face'}, tiring to read for more than a line.`,
 						fix: 'Put three presets on the table with propose_fonts that keep the heading face where the set has it.',
+						todo: 'Pick a font system with a face made for running text.',
 						alternatives: lettered([presetsAlternative(draft, system, ['body'], 'A')])
 					})
 				);
@@ -515,6 +609,7 @@ export const rules: Rule[] = [
 								? `Both faces are serifs with their own details; side by side they compete instead of taking turns. A pairing works best with one serif and one sans, or one family for both.`
 								: `Both are ${describe(h)}. Next to each other the headings do not stand out from the text, and the difference reads as a mistake rather than a choice.`,
 							fix: 'Show the person the pair set together. To keep it, accept this finding with accept_finding; otherwise put three presets on the table with propose_fonts.',
+							todo: 'Look at the two faces set together: keep the pair, or pick a font system whose faces take turns.',
 							alternatives: lettered([presetsAlternative(draft, system, ['body'], 'A')])
 						})
 					);
@@ -559,7 +654,10 @@ export const rules: Rule[] = [
 					evidence: families.flatMap((entry) => seenWhere(context, entry.family).slice(0, 1)),
 					fix: chosen
 						? 'Ask the person whether the faces left out matter. If not, accept this finding with accept_finding; if one should replace a chosen face, add its files with add_source and call adopt_brand again.'
-						: 'Ask the person which faces carry the brand, then decide the fonts (adopt_brand reads the most used ones, or propose_fonts for presets).'
+						: 'Ask the person which faces carry the brand, then decide the fonts (adopt_brand reads the most used ones, or propose_fonts for presets).',
+					todo: chosen
+						? 'Say whether the typefaces left out of the system matter; if one should replace a chosen face, upload its files.'
+						: 'Say which typefaces carry the brand, then decide the typography.'
 				})
 			];
 		}
@@ -571,7 +669,7 @@ export const rules: Rule[] = [
 			const chosen = draft.chosen.fonts;
 			const families = chosen ? ROLES.map((role) => chosen[role]?.family ?? '').filter(Boolean) : [];
 			return (captured?.conflicts ?? [])
-				.filter((conflict) => conflict.topic === 'type')
+				.filter((conflict) => conflict.topic === 'type' && !splitByUs(conflict.question))
 				.map((conflict) => {
 					const declared = conflict.declared ?? '';
 					// The decision already follows the guideline: the question is answered, only worth confirming.
@@ -592,7 +690,10 @@ export const rules: Rule[] = [
 						evidence: conflict.evidence.map(evidenceLine).slice(0, 5),
 						fix: follows
 							? 'Confirm with the person that the guideline is right, then accept this finding with accept_finding.'
-							: 'Ask the person (or the brand team) which is right. Then decide the fonts accordingly: adopt_brand again after adding the right files with add_source, or propose_fonts for presets; or accept this finding with accept_finding.'
+							: 'Ask the person (or the brand team) which is right. Then decide the fonts accordingly: adopt_brand again after adding the right files with add_source, or propose_fonts for presets; or accept this finding with accept_finding.',
+						todo: follows
+							? 'Confirm that the guideline is right; the typography already follows it.'
+							: 'Say which is right, the guideline or the site, and decide the typography to match.'
 					});
 				});
 		}
@@ -631,7 +732,8 @@ export const rules: Rule[] = [
 						.filter(Boolean)
 						.join(' '),
 					evidence: scale.evidence.map(evidenceLine).slice(0, 4),
-					fix: 'Nothing to set: show the person the kit\'s typography page next to the site. If the steps look right, accept this finding with accept_finding.'
+					fix: 'Nothing to set: show the person the kit\'s typography page next to the site. If the steps look right, accept this finding with accept_finding.',
+					todo: 'Look at the kit\'s type sizes next to the site; if the steps look right, keep them.',
 				})
 			];
 		}

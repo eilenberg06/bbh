@@ -228,7 +228,14 @@ suite('colour rules', () => {
 		// The palette is built on the first one already: picking it is accepting.
 		expect(a.action).toBeUndefined();
 		expect(b.title).toBe('It is Crust rust #B94A2E');
-		expect(expectProposal(b.action)[0].anchor).toBe('#B94A2E');
+		// An existing brand's palette stays as read: the answer is recorded, no palettes are computed.
+		expect(b.action).toBeUndefined();
+		expect(b.note).toContain('#B4472B is drift');
+		// Before its colours are decided, the way out does put palettes on the table.
+		const open = lumen();
+		delete open.chosen.colors;
+		const asked = (await run(context(open, { captured: captured(), extracts: [leaflet(), pdf] }))).find((finding) => finding.rule === 'colors-near')!;
+		expect(expectProposal(asked.alternatives![1].action)[0].anchor).toBe('#B94A2E');
 		expect(pair.evidence?.some((line) => line.includes('page 2'))).toBe(true);
 	});
 
@@ -256,9 +263,16 @@ suite('colour rules', () => {
 		});
 		const findings = await run(context(lumen(), { captured: captured(), extracts: [leaflet(), pdf] }));
 		const many = findings.find((finding) => finding.id === 'colors-count')!;
-		expect(many.title).toBe('The material uses 5 brand colours; a design system holds about 4');
-		expect(many.alternatives).toHaveLength(3);
-		for (const alternative of many.alternatives!) expectProposal(alternative.action);
+		// The bakery's palette is decided and its own: the question is only what the others are for.
+		expect(many.title).toBe('The material shows 4 more colours besides the brand colour');
+		expect(many.severity).toBe('nice');
+		expect(many.alternatives?.map((alternative) => alternative.action)).toEqual([undefined, undefined]);
+		// Undecided, it asks which leads and puts palettes on the table for each.
+		const open = lumen();
+		delete open.chosen.colors;
+		const ask = (await run(context(open, { captured: captured(), extracts: [leaflet(), pdf] }))).find((finding) => finding.id === 'colors-count')!;
+		expect(ask.title).toBe('The material uses 5 brand colours; a design system holds about 4');
+		for (const alternative of ask.alternatives!) expectProposal(alternative.action);
 		// The real bakery has three: rust, moss, honey.
 		expect((await run(context(lumen(), { captured: captured(), extracts: [leaflet()] }))).some((f) => f.id === 'colors-count')).toBe(false);
 	});
@@ -321,7 +335,8 @@ suite('colour rules', () => {
 		expect(missing.detail).not.toContain('Crust rust');
 		expect(missing.alternatives![0].action).toBeUndefined();
 		expect(missing.alternatives![1].title).toBe('Build on Field moss #5E6B3A');
-		expect(expectProposal(missing.alternatives![1].action)[0].anchor).toBe('#5E6B3A');
+		// The bakery's palette is its own: building on moss is advice, not three new palettes.
+		expect(missing.alternatives![1].action).toBeUndefined();
 	});
 
 	it('finds a palette that sits on a competitor’s colour, unless it was meant to', async () => {

@@ -97,6 +97,11 @@ export const rules: Rule[] = [
 						: generate
 							? 'Offer to generate a first few pictures in the decided style with generate_pictures, or add pictures the brand has with add_source. Until then the description stands on its own; accept this finding if that is fine.'
 							: 'When the brand has its first pictures, add a few with add_source. Until then the description stands on its own; accept this finding if that is fine.',
+				todo: adopted
+					? 'Upload a few pictures the brand uses: from the website, campaigns or social posts.'
+					: generate
+						? 'Have three first pictures made in this style, or upload pictures of your own; or leave it at the description for now.'
+						: 'Upload a few pictures once the brand has some; until then the description stands on its own.',
 					...(alternatives && { alternatives })
 				}
 			];
@@ -121,6 +126,7 @@ export const rules: Rule[] = [
 							(source.kind === 'logo' ? ' It is a logo file, so the brand may lose its own logo.' : ''),
 						evidence: [source.url ?? source.file?.name ?? source.name],
 						fix: `Try read_source_again; if it fails again, ask the person for the same material in another form (a PDF instead of a link, a PNG instead of a HEIC) and add it with add_source, or remove_source if it does not matter.`,
+						todo: 'Try reading it again; if it fails again, upload the same thing in another form (a PDF instead of a link, a PNG instead of a HEIC), or remove it.',
 						alternatives: [readAgain(source, 'A'), remove(source, 'B', 'If it does not matter for the brand, so the list stays clean.')]
 					})
 				);
@@ -143,6 +149,7 @@ export const rules: Rule[] = [
 						detail: `What the ${kindName(source)} says is not known yet, so what was adopted so far may miss it. A website takes a minute or two, a file seconds.`,
 						evidence: [source.url ?? source.file?.name ?? source.name],
 						fix: 'Wait for it (list_sources shows the status), then call adopt_brand so it is taken into the brand.',
+						todo: 'Wait until it is read; then take it into the brand.',
 						alternatives: [remove(source, 'A', 'If it is not needed after all, so nothing waits for it.')]
 					})
 				);
@@ -166,6 +173,7 @@ export const rules: Rule[] = [
 							detail: `${video.file}${video.seconds ? `, ${Math.round(video.seconds)} s` : ''}: without a poster the kit shows an empty frame until it plays, and its colours are not known.`,
 							evidence: [`${source.name}: ${video.file}`],
 							fix: 'Ask the person for a still of the video (a screenshot of a good frame) and add it with add_source, or for the video as WebM, which the server can take a frame from, and read it again.',
+							todo: 'Upload a still of the video (a screenshot of a good frame), or the video as WebM.',
 							alternatives: source.kind === 'video' ? [readAgain(source, 'A')] : undefined
 						});
 			// A video file that was read but in which no video could be opened.
@@ -181,6 +189,7 @@ export const rules: Rule[] = [
 						detail: `The video could not be opened to take a frame from it${source.extract?.notes.length ? ` (${source.extract.notes.join(' ')})` : ''}, so the kit shows an empty frame until it plays.`,
 						evidence: [source.file?.name ?? source.name],
 						fix: 'Ask the person for a still of the video and add it with add_source, or for the video as WebM and add that instead.',
+						todo: 'Upload a still of the video, or the video as WebM.',
 						alternatives: [remove(source, 'A', 'If the video is not needed for the brand.')]
 					});
 			return findings;
@@ -194,7 +203,8 @@ export const rules: Rule[] = [
 			const used = usedSources(context);
 			const nothingAdopted = used.size === 0;
 			return sources
-				.filter((source) => source.file && UPLOADS.includes(source.kind) && source.status === 'read' && !used.has(source.id))
+				// A picture made for the brand (generate_pictures) is the imagery at work, not material waiting to be adopted.
+				.filter((source) => source.file && !source.generated && UPLOADS.includes(source.kind) && source.status === 'read' && !used.has(source.id))
 				.map((source): Finding => {
 					const area = AREA_OF[source.kind];
 					const decided = area && (area === 'logo' ? draft.chosen.logo !== undefined : draft.chosen[area as Exclude<DecisionArea, 'strategy' | 'logo'>] !== undefined);
@@ -225,6 +235,7 @@ export const rules: Rule[] = [
 						fix: nothingAdopted
 							? 'Call adopt_brand to take the material into the brand.'
 							: `Ask the person what the file is for: adopt_brand${decided ? ` with redo ["${area}"]` : ''} takes it in, remove_source drops it.`,
+						todo: nothingAdopted ? 'Take what this file says into the brand, or remove it if it does not belong.' : 'Say what this file is for: read the brand again with it, or remove it if it does not belong.',
 						alternatives: [adopt, remove(source, 'B', 'If it does not belong to the brand.')]
 					};
 				});

@@ -49,8 +49,13 @@ export type Finding = {
 	detail: string;
 	/** Where it was seen: "telli.com/pricing, button text", "brand-guide.pdf page 4". */
 	evidence?: string[];
-	/** What to do about it, naming the tool to call. */
+	/** What to do about it, naming the tool to call. Written for the calling model. */
 	fix: string;
+	/**
+	 * What to do about it, in words for the person: no tool names, and worded for how the brand
+	 * began (a brand from an idea has no "material"). Pages show this; `fix` is for models.
+	 */
+	todo?: string;
 	/** Up to three ways out the person can choose between. */
 	alternatives?: Alternative[];
 	/** The person looked at it and keeps things as they are. An accepted finding blocks nothing. */
@@ -64,6 +69,13 @@ export const KIND_NAMES: Record<FindingKind, string> = { missing: 'Missing', unc
 /** The findings that still stand in the way: not accepted, and at least as severe as asked. */
 export const open = (findings: Finding[], atLeast: Severity = 'blocker') =>
 	findings.filter((finding) => !finding.accepted && SEVERITY_RANK[finding.severity] <= SEVERITY_RANK[atLeast]);
+
+/**
+ * Findings that only restate a requirement of a gate: a step not decided or marked for a second
+ * look, empty strategy sections, no final logo. The gate says it in its own line already, and
+ * accepting one would not let the gate through.
+ */
+export const restatesRequirement = (finding: Pick<Finding, 'rule'>) => finding.rule === 'step-open' || finding.rule === 'strategy-missing';
 
 /** How many open findings of each severity. */
 export function tally(findings: Finding[]): Record<Severity, number> {

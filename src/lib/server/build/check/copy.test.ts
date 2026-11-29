@@ -36,7 +36,11 @@ describe('check_copy', () => {
 		expect(texts('Borrow Every Tool Today', [], 'button').some((text) => text.includes('Title Case'))).toBe(true);
 		expect(texts('Get Started', [], 'button')).toEqual(['The button is in Title Case; the voice writes buttons in sentence case ("Borrow properly").']);
 		expect(texts('We are excited to announce our revolutionary drill.').at(-1)).toMatch(/^"excited to announce", "revolutionary" say nothing/);
-		expect(texts('Start renting the right tools for every job today', [], 'button')[0]).toBe('A button of 9 words; keep it to one to three.');
+		expect(texts('Start renting the right tools for every job today', [], 'button')[0]).toBe(
+			'A button of 9 words ("Start renting the right tools for every job today"); keep it to one to three.'
+		);
+		// Three labels sent in one call, one to a line, are three buttons.
+		expect(texts('Choose Bench\nBorrow properly\nChoose crew', [], 'button').filter((text) => text.startsWith('A button'))).toEqual([]);
 	});
 
 	it('finds placeholders and empty words', () => {

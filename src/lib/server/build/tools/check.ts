@@ -68,7 +68,7 @@ export const tools: Tool[] = [
 		input_schema: object(
 			{
 				text: { type: 'string', description: 'The copy, as the person will read it. Several lines may go together, one per line.' },
-				kind: { type: 'string', enum: ['headline', 'body', 'button', 'any'], description: 'What the text is (optional, default any): headlines and buttons are also checked for length.' }
+				kind: { type: 'string', enum: ['headline', 'body', 'button', 'any'], description: 'What the text is (optional, default any): headlines and buttons are also checked for length, each line on its own, so several labels can go in one call, one to a line.' }
 			},
 			['kind']
 		),

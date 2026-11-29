@@ -193,6 +193,12 @@ const PHRASES: Record<string, (input: Record<string, unknown>, known: Known) => 
 	choose: ({ step, label }) =>
 		say('Picking', 'Picked', 'pick', `${letter(label) ? `option ${letter(label)}` : 'an option'} for ${area(step)}`),
 	keep: ({ step }) => say('Keeping', 'Kept', 'keep', `${area(step)} as it is`),
+	dismiss_options: ({ step }) => say('Setting aside', 'Set aside', 'set aside', `the open options for ${area(step)}`),
+	set_fonts: ({ heading, body }) => {
+		const faces = [str(heading) && `headings in ${str(heading)}`, str(body) && `text in ${str(body)}`].filter(Boolean);
+		return say('Setting', 'Set', 'set', faces.length ? `the typefaces: ${faces.join(', ')}` : 'the typefaces');
+	},
+	set_colors: () => say('Writing down', 'Wrote down', 'write down', 'what the colours are for'),
 	get_preview: ({ page }) => look(str(page) === 'brand' || !str(page) ? 'the preview of the brand' : `the preview of ${area(page)}`),
 	choose_logo: ({ logo }) => say('Making', 'Made', 'make', `${num(logo) ? `logo ${num(logo)}` : 'the logo'} the brand's logo`),
 	export_brand: () => say('Gathering', 'Gathered', 'gather', 'the downloads'),

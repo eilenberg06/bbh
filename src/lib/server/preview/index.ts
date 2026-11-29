@@ -47,9 +47,9 @@ const LEAD: Record<PreviewPage, string> = {
 
 const DISTANCE = { close: 'close to the category', between: 'between close and apart', apart: 'apart from the category' };
 
-/** A small piece of product interface in whatever look is in scope. */
+/** A small piece of product interface in whatever look is in scope, in the brand's own words (no placeholder copy). */
 const ui = (name: string, copy: Copy) =>
-	`<div class="c"><p class="h">Welcome to ${esc(name)} <span class="q">New</span></p><p class="x">Leave your address and we will keep you posted.</p><span class="i">you@example.com</span><p class="y"><span class="b">${esc(copy.button)}</span><span class="u">Not now</span></p></div>`;
+	`<div class="c"><p class="h">${esc(name)} <span class="q">New</span></p><p class="x">${esc(clip(copy.body, 110))}</p><span class="i">&nbsp;</span><p class="y"><span class="b">${esc(copy.button)}</span><span class="u">${esc(name)}</span></p></div>`;
 
 /** Where a face comes from, for faces that are not on Google Fonts (they are not loaded here). */
 function faceLine(role: string, face: FontFace): string {
@@ -122,7 +122,7 @@ function panel(step: OptionStep, draft: Draft, copy: Copy): string {
 	const card = ui(draft.name, copy);
 	switch (step) {
 		case 'fonts':
-			return `<p class="h l">${esc(clip(copy.headline, 70))}</p><p>${esc(clip(copy.body, 150))}</p><p class="y"><span class="b">${esc(copy.button)}</span><span class="u">Learn more</span></p><p class="mo">0123456789 {a =&gt; b} != 1Il|O0</p>`;
+			return `<p class="h l">${esc(clip(copy.headline, 70))}</p><p>${esc(clip(copy.body, 150))}</p><p class="y"><span class="b">${esc(copy.button)}</span></p><p class="mo">0123456789 {a =&gt; b} != 1Il|O0</p>`;
 		case 'colors':
 			return SWATCHES + card;
 		case 'roundness':

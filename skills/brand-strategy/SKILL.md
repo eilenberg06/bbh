@@ -14,7 +14,7 @@ For a brand that already exists, skip the start: the brand comes from `adopt_bra
 1. Call `get_brand`. The server keeps one brand. If one is in progress, tell the person its name and ask whether to continue with it or discard it. `start_brand` only replaces a brand when they have confirmed that by name.
 2. In one message, ask what the idea is and whether they have anything already: notes, a pitch, a strategy paper, a deck or PDF, images such as a moodboard or screenshots of brands they like.
 3. Read all of it before asking anything else. On this way the server never sees the files, only what you pass as text, so read them yourself (files on disk in Claude Code, uploads in Claude). For images, note what they show: colours, typefaces, mood, and what the brands they like have in common.
-4. Call `start_brand` with the name, the idea in your own words, and a summary of the material that keeps the facts and wording that matter for a brand: audience, competitors, claims, tone, colours or names already in use. If there is no name yet, agree on a working name; it can change.
+4. Call `start_brand` with the name, the language the brand speaks to its customers when it is not English (`language`, a tag such as `de`), the idea in your own words, and a summary of the material that keeps the facts and wording that matter for a brand: audience, competitors, claims, tone, colours or names already in use. If there is no name yet, agree on a working name; it can change.
 
 ## 2. Strategy
 
@@ -47,7 +47,7 @@ A table of value, what it means, and keywords. Example row:
 
 1. Derive eight to ten candidates from the strategy, mainly from positioning, audience and personality, and put them on the table with `propose_values`. Offer more than will be kept, and include candidates that pull in different directions (say, "Playful" next to "Exacting"), so that picking is a real decision about what the brand is.
 2. Show the table. The person picks five or six, rewords them, or adds their own.
-3. Read the final list back and ask for approval. Only after an explicit yes, call `set_values`. This is the first sign-off; changing the values later puts every decision after it in question.
+3. If the person named five or six of the candidates as they stand, that is their approval. If anything was reworded, merged or added, read the final list back and ask for approval first. Only then call `set_values`. This is the first sign-off; changing the values later puts every decision after it in question.
 
 What makes a value usable:
 

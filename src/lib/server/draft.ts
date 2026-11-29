@@ -15,7 +15,7 @@ import {
 import type { Source } from '#lib/intake.ts';
 import { EventEmitter } from 'node:events';
 import { currentBrand, maybeBrand, perBrand } from './brands/context.ts';
-import { readJson, remove, writeJson } from './store.ts';
+import { DamagedFile, readJson, remove, writeJson } from './store.ts';
 
 /**
  * The brand being worked on: the one of the request (`brands/context.ts`). Every tool reads it,
@@ -59,7 +59,20 @@ export const announceChange = () => {
 	changes.emit('any', id);
 };
 
-export const loadDraft = () => readJson<Draft>(KEY);
+/**
+ * The brand, or undefined before one is started. A draft.json that cannot be read is refused in
+ * one sentence and never written over: everything the brand is lives in it, so it must come back
+ * from a backup, and a tool that went on as if there were no brand would replace it.
+ */
+export async function loadDraft(): Promise<Draft | undefined> {
+	try {
+		return await readJson<Draft>(KEY);
+	} catch (e) {
+		if (!(e instanceof DamagedFile)) throw e;
+		console.error(`[draft] DAMAGED: ${e.message}`);
+		throw new Error("This brand's data is damaged (its draft.json cannot be read): it must be restored from a backup of the data folder by the people who run this server. Nothing was changed.");
+	}
+}
 export async function saveDraft(draft: Draft): Promise<void> {
 	await writeJson(KEY, draft);
 	announceChange();
@@ -182,7 +195,9 @@ export function setValues(draft: Draft, values: Value[]): void {
 function settle(draft: Draft, step: Step): void {
 	const redo = draft.chosen[step] !== undefined;
 	draft.stale = draft.stale.filter((s) => s !== step);
-	if (redo) draft.stale = [...new Set([...draft.stale, ...later(draft, step)])];
+	// A brand that already exists was not built in this order: its colours did not come from its
+	// fonts, so changing one decision puts no other in doubt (and must not reopen a signed-off kit).
+	if (redo && draft.path !== 'existing') draft.stale = [...new Set([...draft.stale, ...later(draft, step)])];
 }
 
 const HOW: Record<Step, string> = {
@@ -261,7 +276,14 @@ function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
 		!STEPS.some((step) => step !== 'values' && draft.options[step]?.some((option) => !option.origin));
 	if (untouched)
 		parts.push(
-			'Show the person what was read from their material and where it was seen (get_brand gives each decision with its source and how sure the reading is), and let them correct it before anything is decided.'
+			'Show the person what was read from their material and where it was seen (get_brand gives each decision with its source and how sure the reading is), and ask whether anything is wrong before anything else is decided.'
+		);
+	// Readings the audit calls uncertain stay open until the person has said they are right; naming
+	// them with their ids gives the caller something it can finish instead of a reminder it can skip.
+	const unsure = findings ? open(findings, 'nice').filter((finding) => finding.rule === 'captured-unsure') : [];
+	if (unsure.length)
+		parts.push(
+			`Read but not certain, so not confirmed until the person says so: ${unsure.map((finding) => `${finding.area} (${finding.id})`).join(', ')}. Show each with what was read and where, ask whether it is right, and accept_finding with its id only once they say it is.`
 		);
 	const table = onTable(draft);
 	const read = table.filter((step) => step !== 'values' && draft.options[step]?.some((option) => option.origin));
@@ -277,7 +299,9 @@ function existingGuide(draft: Draft, findings: Finding[] | undefined): string {
 			);
 			// Nothing blocks any more: the rest is the person's to look at, and the sign-off is in reach.
 			if (!open(findings, 'blocker').length && !undecided(draft).length && !draft.published)
-				parts.push('None of them blocks: once get_gates says everything is ready for the sign-off and the person confirms the whole design system, publish_brand signs it off.');
+				parts.push(
+					'None of them blocks the sign-off, but each is the person\'s to see before it: they are not optional extras to mention in passing. Take them to the person one at a time (remarks may be gathered in one message); once each is fixed, accepted by the person, or seen and left open by their choice, and the person confirms the whole design system, publish_brand signs it off.'
+				);
 		} else if (draft.published) parts.push('Nothing is open in review_brand, and the brand is signed off.');
 		else
 			parts.push(
@@ -321,6 +345,10 @@ export function guide(draft: Draft | undefined, seen: Seen = {}): string {
 		return `Next: the strategy. Still missing: ${missingStrategy(draft).join(', ')}. Fill what the material answers, ask the person for the rest, and record it with set_strategy.${stale}`;
 	if (next === 'logo')
 		return `Next: the logo. Show three ideas with show_ideas, draw the one the person picks with draw_logo, and record the final one with choose_logo.${stale}`;
+	if (next === 'done' && draft.stale.length) {
+		const [first, ...rest] = draft.stale;
+		return `Next: ${first} was decided before an earlier step changed. Show the person ${first} next to what changed and ask: keep it as it is (keep) or propose three again.${rest.length ? ` After it: ${rest.join(', ')}.` : ''}`;
+	}
 	if (next === 'done') {
 		const findings = seen.findings;
 		const review = !findings

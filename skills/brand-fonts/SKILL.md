@@ -32,4 +32,4 @@ Things worth knowing when you argue:
 
 Show the preview (see `brand-presenting`): the same text set in the three systems. Ask which one, or what is missing. Record the pick with `choose`. If none fits, ask what bothers them, then propose three again; that replaces the open options.
 
-Avoid: recommending what is popular; typefaces outside the set for a fresh brand (if the person asks for one, say the set is fixed for now and offer the closest system; a brand's own typefaces come in with its material instead); reasons that describe the typeface without mentioning a value.
+Avoid: the same few systems for every brand (a serif with a grotesque is not the answer to everything: read the moods afresh each time, and use the whole set); recommending what is popular; typefaces outside the set for a fresh brand (if the person asks for one, say the set is fixed for now and offer the closest system; a brand's own typefaces come in with its material instead); reasons that describe the typeface without mentioning a value.

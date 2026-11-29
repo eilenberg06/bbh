@@ -57,7 +57,7 @@ describe('who signs off', () => {
 	// Proves the whole chain once the MCP server passes `by: 'mcp'` and `confirmed` into the tool
 	// context (h-mcp's confirmation helper) and the studio passes `by: 'assistant'` for its agent
 	// (h-studio-talk). Until then `callTool` passes only the origin, so a call says nobody and is let through.
-	it.skip('refuses publish_brand through callTool unless a person is behind it (needs the confirmation helper in the tool context)', async () => {
+	it('refuses publish_brand through callTool unless a person is behind it', async () => {
 		const { callTool } = await import('../call.ts');
 		const dir = brand();
 		const result = await inBrand(dir, () => callTool('publish_brand', {}, 'http://x'));

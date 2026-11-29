@@ -125,8 +125,12 @@ export function checkCopy(text: string, draft: Draft, stated: string[], kind: Co
 	}
 
 	if (kind === 'headline' || kind === 'button') {
-		const count = wordsOf(copy).length;
-		if (count > LIMITS[kind]) issues.push({ severity: 'should', text: `A ${kind} of ${count} words; keep it to ${kind === 'button' ? 'one to three' : 'under ten'}.` });
+		// Several labels or headlines sent at once come one to a line; each is measured on its own.
+		for (const line of copy.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)) {
+			const count = wordsOf(line).length;
+			if (count > LIMITS[kind])
+				issues.push({ severity: 'should', text: `A ${kind} of ${count} words (${quoted(line, 60)}); keep it to ${kind === 'button' ? 'one to three' : 'under ten'}.` });
+		}
 	}
 
 	if (language === 'en') {

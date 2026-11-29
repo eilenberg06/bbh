@@ -184,6 +184,20 @@ describe('the "Next:" line', () => {
 		expectRealTools(line);
 	});
 
+	it('names the readings that are not certain until the person confirms them', () => {
+		const findings = [finding('captured-unsure:strategy', 'strategy', 'should'), finding('captured-unsure:fonts', 'fonts', 'should', true)];
+		const line = guide(adopted(), { findings });
+		expect(line).toContain('not confirmed until the person says so: strategy (captured-unsure:strategy).');
+		expect(line).not.toContain('captured-unsure:fonts');
+		expect(guide(adopted(), { findings: [findings[1]] })).not.toContain('not certain');
+	});
+
+	it('says that findings which do not block still go to the person before the sign-off', () => {
+		const line = guide(finished('existing'), { findings: [finding('logo-dark', 'logo', 'should')] });
+		expect(line).toContain('not optional extras');
+		expect(line).toContain('publish_brand');
+	});
+
 	it('says which options on the table were read from the material', () => {
 		const draft = adopted();
 		draft.options.fonts = (['A', 'B', 'C'] as const).map((label) => ({ label, title: label, reason: '', value: {} as never }));

@@ -22,6 +22,8 @@ The answer can be long. To keep it in hand, filter: `severity` "blocker" for wha
 
 Never show the person the raw list. Read it, then take the findings to them one at a time.
 
+A filter is for reading, not for skipping: after the blockers, the findings that are worth fixing and the remarks still come to the person. They do not hold up the sign-off, but they are questions about their brand all the same, so they are not a footnote of "optional notes" at the end.
+
 ## One finding, one question
 
 Go in the order the review gives: gate by gate, and within a gate the most serious first. For each finding, in one message:
@@ -37,13 +39,15 @@ Then wait. The person's answer decides what happens:
 - **They pick a way out with a tool call:** `apply_fix` with the finding's id and the label. Read the reply before you go on: what the tool said, whether the finding is resolved, findings that are new because of the change, and gates that are now passed. Tell them in a sentence; new findings are the next questions.
 - **They pick advice:** an alternative that is advice only is carried out with the tool the fix names (proposing three options for a step, writing a strategy section). Do that; `apply_fix` refuses it and says so.
 - **They want something else:** do it with the tools directly (propose again with their idea among the options, record what they said), then look at the review again.
-- **They keep it as it is:** `accept_finding` with its id. From then on it blocks nothing and is listed as accepted.
+- **They keep it as it is:** `accept_finding` with its id and `confirmed: true`, which stands for their word in this conversation about this finding. From then on it blocks nothing and is listed as accepted.
 
 **Never accept a finding on the person's behalf.** Call `accept_finding` only after they have seen the finding and said it stays: not because it is a remark, not because it is quick, not to get a gate passed, and not because you think it does not matter. Accepting is the person signing off. If they change their mind, `reopen_finding` takes it back.
 
 **Never apply a way out silently,** even an obvious one. A contrast repair changes the colour their customers know; ask first.
 
 Remarks of little weight may be gathered: list them in one message and ask whether to keep them as they are or look at one. Accept only the ones they agree to keep, each by its id.
+
+**Readings that were not certain** (`captured-unsure:<area>`) are the first questions on an existing brand: show what was read for that area and where, ask whether it is right, and accept the finding once they say it is. Until then, what was read is your guess about their brand, not their decision.
 
 ## What the kinds ask of you
 
@@ -60,7 +64,7 @@ The ids stay the same as long as the cause is the same, so a finding can be pick
 
 ## Sign-off
 
-The sign-off comes last: the person looks at the whole design system and confirms it. When `get_gates` says everything is ready for it, show them the brand page or the kit and ask whether they confirm it as it is; never sign off because it became possible. `publish_brand` records the sign-off; if anything is still missing it refuses, changes nothing, and lists what is open gate by gate, which is the work left, not an error to apologise for. Once it is signed off, the kit is public and the reply gives the addresses of the brand kit, the downloads and the server for building; show them as `brand-presenting` describes.
+The sign-off comes last: the person looks at the whole design system and confirms it. When `get_gates` says everything is ready for it and every open finding has been in front of the person, show them the brand page or the kit, say how many findings they chose to leave open, and ask whether they confirm it as it is; never sign off because it became possible. `publish_brand` with `confirmed: true`, once they said yes to exactly that, records the sign-off; if anything is still missing it refuses, changes nothing, and lists what is open gate by gate, which is the work left, not an error to apologise for. Once it is signed off, the kit is public and the reply gives the addresses of the brand kit, the downloads and the server for building; show them as `brand-presenting` describes.
 
 Changes after the sign-off are fine; the review then says whether anything is open again. `unpublish_brand` takes the sign-off back and makes it a draft again, only when the person asks for that.
 
